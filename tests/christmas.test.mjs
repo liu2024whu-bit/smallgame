@@ -39,3 +39,21 @@ test('Christmas resumes the correct view after reload, even with malformed stora
   assert.equal(restoreWinter({...solved,delivered:true}).delivered,true);
   assert.ok(restoreWinter(null).sound);
 });
+
+test('Custom trees survive cycling in both directions and invalid settings fall back per field',async()=>{
+  const { LOOKS, restoreLook, nextLook }=await import('../src/christmas/looks.js');
+  const first=restoreLook(null);
+  const custom=restoreLook({sky:2,scene:1,shape:999,palette:-7,ornament:'0',speed:2.5,topper:null});
+  assert.deepEqual(custom,{...first,sky:2,scene:1});
+  assert.deepEqual(restoreLook(nextLook(first,null,-1)),restoreLook(LOOKS.at(-1)));
+  for(const delta of [-1,1]){
+    let look=custom;
+    const seen=new Set();
+    for(let i=0;i<LOOKS.length;i++){
+      look=restoreLook(nextLook(look,custom,delta));
+      seen.add(look.palette);
+    }
+    assert.equal(seen.size,LOOKS.length);
+    assert.deepEqual(nextLook(look,custom,delta),custom);
+  }
+});

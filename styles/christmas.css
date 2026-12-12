@@ -1,6 +1,6 @@
 :root { color-scheme:dark; --gold:#ffe3a4; --ice:#c0dae4; --sky:#082039; }
 body {
-  min-height:100dvh; color:#fff7e6; background:var(--sky) url('../assets/scenes/christmas-night.webp') center bottom/cover no-repeat;
+  min-height:100dvh; color:#fff7e6; background:var(--sky);
   font-family:var(--font-note); text-shadow:0 2px 12px #011324;
 }
 [hidden] { display:none!important }
@@ -8,13 +8,17 @@ a,button { display:inline-flex; align-items:center; justify-content:center; colo
 a:focus-visible,button:focus-visible { outline-color:var(--gold); }
 @media (hover:hover) { a:hover,button:hover {color:var(--gold)} }
 button:active:not(#tree) {transform:translateY(1px)}
-#lights {position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+#landscape,#sky,#lights {position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+#landscape {overflow:hidden;background:#06162c}
+#landscape img {position:absolute;inset:auto auto 0 0;width:100%;max-width:none;height:auto;mask-image:linear-gradient(transparent,black 22%)}
+body:not(.watching) #sky {mask-image:linear-gradient(90deg,#0005,black 55%)}
+
 .winter-nav {position:absolute;inset:max(12px,env(safe-area-inset-top)) max(3vw,env(safe-area-inset-right)) auto max(3vw,env(safe-area-inset-left));display:flex;align-items:center;gap:clamp(3px,1vw,16px);font:14px var(--font-ui);color:#daeaf0;z-index:2}
 .winter-nav a:first-child {margin-right:auto;gap:10px}
 .winter-nav span {font:28px Georgia,serif;margin-top:-4px}
 .winter-nav [aria-pressed=true] {color:var(--gold)}
 main {position:relative;min-height:max(340px,100dvh);display:grid;grid-template-columns:35% 65%;align-items:center;padding:0 4vw 0 9vw;}
-.story {position:relative;z-index:1;align-self:center;padding-bottom:17vh;pointer-events:none}
+.story {position:relative;z-index:1;pointer-events:none}
 .story button {pointer-events:auto}
 .edition {font:12px/1.6 Georgia,serif;letter-spacing:.22em;color:var(--gold);margin:0 0 1.2rem}
 .edition span {margin-inline:.6em}
@@ -28,8 +32,43 @@ h1 {font-family:var(--font-print);font-size:clamp(38px,min(5.2vw,8dvh),86px);lin
 .stage {display:grid;position:relative;place-items:center;height:79dvh;min-height:248px;user-select:none;-webkit-user-select:none}
 #tree {position:absolute;inset:0;margin:auto;width:min(100%,74dvh);height:100%;cursor:grab;touch-action:none;-webkit-tap-highlight-color:transparent;}
 #tree:active {cursor:grabbing}
+#arrival,#finish {display:contents}
+#dress {margin-left:10px;min-height:48px;padding:0 22px;border-radius:32px;letter-spacing:.06em;font-size:17px;border:1px solid #ffebb991;background:#0a223e70;color:var(--gold)}
+#dress:hover {background:#364657}
+#chooser {position:absolute;top:calc(100% + 1dvh);display:flex;align-items:center;color:#fff9df;background:#09223dbc;box-shadow:0 3px 15px #0c274024;border:1px solid #d9e8ff42;border-radius:36px;backdrop-filter:blur(9px)}
+#chooser button {width:46px;min-height:44px;font:25px/1 Georgia,serif;border-radius:24px;padding-bottom:4px}
+#chooser #look {width:90px;letter-spacing:.09em;font:16px/1.5 var(--font-note);padding:0}
+#chooser button:hover {background:#ffffff10}
+#atelier {position:relative;z-index:1;padding:15px clamp(16px,1.6vw,28px);background:linear-gradient(135deg,#0c233bde,#07192fbc);backdrop-filter:blur(15px);box-shadow:0 16px 60px #00102432;border:1px solid #ffedbf45;border-radius:22px;color:#f7f2dc;font-size:clamp(15px,1.16vw,18px)}
+#atelier button {padding:0 6px;white-space:nowrap;min-width:0}
+.tabs,.tools,.row,.row>div {display:flex;align-items:center}
+.tabs {gap:1.1em;border-bottom:1px solid #fff8dc33;margin-bottom:10px}
+.tabs button {font-size:1.1em;color:var(--ice);letter-spacing:.1em;border-bottom:2px solid transparent}
+.tabs [aria-pressed=true] {color:var(--gold);border-color:var(--gold)}
+#revert {margin-left:auto;font-size:.92em}
+.row>span {flex:none;width:3.1em;color:#b8ceda;font-size:.92em}
+.row {min-height:clamp(44px,6.5dvh,67px)}
+.row>div {flex:1;justify-content:space-between}
+.row button {position:relative;flex:1;isolation:isolate}
+.row button[aria-pressed=true] {color:var(--gold)}
+.row:not(.palette) button[aria-pressed=true]::before {content:'';position:absolute;inset:5px 1px;z-index:-1;border-radius:18px;background:#ffdf991a;box-shadow:inset 0 0 0 1px #ffe9b952}
+.palette button::before {content:'';width:clamp(17px,1.45vw,24px);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 32% 26%,#ffffffe3 0%,#ffffff23 21%,transparent 32%,#08102d58 80%,#ffffffe0),var(--gem);box-shadow:0 2px 5px #00152f80,inset 0 0 0 1px #ffffff3b}
+.palette button[aria-pressed=true]::before {outline:1px solid var(--gold);outline-offset:4px}
+.tools {justify-content:space-between;border-top:1px solid #fff8dc33;padding-top:15px;margin-top:10px}
+#atelier .gilt {padding-inline:1em;min-height:44px;min-width:0;font-size:1em}
+#detail {margin:10px 0 0;font-size:.87em;color:var(--ice)}
+#resume {position:fixed;right:max(4vw,env(safe-area-inset-right));bottom:max(3dvh,env(safe-area-inset-bottom));letter-spacing:.05em;background:#09223db0;color:#fff8e5;font-size:15px;padding:0 18px;border-radius:28px}
+.watching main::before {display:none}
+.watching .stage {grid-column:2}
+@media (orientation:landscape) and (min-width:971px) and (max-height:780px) {
+  #atelier {padding-block:9px}
+  #atelier #detail {margin:5px 0}
+  .story .verse {margin:.85em 0 1.1em;line-height:1.8}
+}
+.still *,.still *::before {animation:none!important;transition:none!important}
 .open .story {padding-bottom:15vh}
-body.open {background-image:linear-gradient(90deg,#031b359c,transparent 46%),url('../assets/scenes/christmas-night.webp')}
+main::before {content:'';position:absolute;pointer-events:none;inset:0;background:radial-gradient(ellipse 40% 49% at 20% 35%,#031834bb 0%,transparent 95%)}
+body.open main::before {background:linear-gradient(90deg,#031b35cc,transparent 55%)}
 .open .verse {margin:.6em 0 1em}
 #photos {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:min(4dvh,2.3vw);width:min(47vw,75dvh,750px)}
 .print {--tilt:-3deg;position:relative;display:grid;padding:clamp(6px,.88vw,14px);padding-bottom:3px;background:#fcf7e8;color:#33494b;text-shadow:none;border-radius:2px;box-shadow:0 10px 28px #00132870,inset 0 0 18px #bc8d4d24;transform:rotate(var(--tilt));animation:unfurl .58s cubic-bezier(.2,.7,.24,1) both}
@@ -67,8 +106,30 @@ body.open {background-image:linear-gradient(90deg,#031b359c,transparent 46%),url
 #letter button:hover {color:#a05d2c}
 .postscript {font-size:.92em}
 #fold {color:#805323;padding:0;border-bottom:1px solid #b99357}
-@media (orientation:landscape) and (max-height:740px), (orientation:landscape) and (max-width:920px) {
-  body,body.open {background-image:linear-gradient(90deg,#011830ce 0%,#03193286 31%,transparent 52%),url('../assets/scenes/christmas-night.webp')}
+@media (orientation:landscape) {
+  #atelier {align-self:start;margin: max(62px,9dvh) 0 0 min(14vw,39vw - 324px);width:clamp(324px,25vw,440px)}
+  body:not(.open) .story {width:max-content}
+  body:not(.open) .stage {align-self:end;margin-bottom:10dvh}
+  #atelier .row button {padding:0 2px}
+  #atelier .row {min-height:clamp(44px,5.6dvh,56px)}
+  #atelier .tabs {margin-bottom:3px}
+  .story {align-self:start;margin-top:clamp(80px,16dvh,220px);padding-bottom:0}
+  body:not(.open) .story {margin-left:min(14vw,39vw - 305px)}
+  body.open main .story {margin-top:0;align-self:center}
+  .watching main {padding-block:0}
+}
+@media (orientation:landscape) and (min-width:971px) and (max-width:1250px) and (min-height:626px) {
+  #atelier,body:not(.open) .story {margin-left:14vw}
+  #atelier {width:clamp(296px,28vw,324px);padding-inline:12px}
+  body:not(.open) .stage {margin-left:8vw;margin-bottom:7.5dvh}
+  body:not(.open) #chooser {top:99%}
+  body:not(.open) #dress {margin-left:2px;padding-inline:13px}
+}
+@media (min-aspect-ratio:19/10) {
+  #landscape img {bottom:-2dvh}
+}
+@media (orientation:landscape) and (max-height:625px), (orientation:landscape) and (max-width:970px) {
+  main::before,body.open main::before {background:linear-gradient(90deg,#011830de 0%,#031932a6 31%,transparent 52%)}
   main {padding:38px 3vw 0 max(6vw,env(safe-area-inset-left));min-height:max(300px,100dvh);grid-template-columns:38% 62%}
   .winter-nav {top:env(safe-area-inset-top);font-size:13px}
   .stage {height:76dvh;min-height:205px}
@@ -87,9 +148,31 @@ body.open {background-image:linear-gradient(90deg,#031b359c,transparent 46%),url
   .ring {font-size:14px;min-height:38px}
   .ring small {font-size:12px}
   .open .edition {display:none}
+  #dress {font-size:15px;padding:0 12px;min-height:44px;margin-left:4px}
+  #chooser button {min-height:37px}
+  #atelier {width:clamp(270px,38vw,360px);padding:6px 12px;font-size:14px;align-self:center;margin:0 0 0 -2vw}
+  body:not(.open) .story {margin:0;align-self:center;width:100%}
+  #atelier .row {min-height:40px}
+  body:not(.open) .stage {height:min(79dvh,100dvh - 106px);min-height:160px;margin-bottom:max(10dvh,48px)}
+  #chooser {bottom:auto;top:100%}
+  body.watching .stage {height:84dvh;margin-bottom:9dvh}
+  .tabs {margin-bottom:2px}
+  .tools {padding-top:5px;margin-top:2px}
+  #detail {margin-top:3px}
+  #atelier .row button {padding:0 2px}
 }
 @media (orientation:portrait) {
-  body,body.open {background-position:33% bottom}
+  #landscape img {width:106%}
+  body:not(.watching) #sky {mask-image:linear-gradient(#0004,black 52%)}
+  body:not(.open) .stage {width:83%;margin:56px 0 0 17%;height:min(51dvh,94vw)}
+  body:not(.open) #chooser {top:auto;bottom:calc(100% + 9px);margin-right:20.5%;background:#0a223e55;border-color:#d9e8ff29}
+  body:not(.open) main {justify-content:flex-end;padding-bottom:3.8vw}
+  body:not(.open) .story {margin-bottom:auto;margin-top:auto}
+  body.editing #atelier {margin-top:auto;margin-bottom:auto}
+  body.editing:not(.watching) .stage {height:min(94vw,100dvh - 475px)}
+  body.watching .stage {height:min(87dvh,95vw);margin-top:0}
+  #resume {top:4dvh;bottom:auto}
+  main::before,body.open main::before {background:linear-gradient(#0413279c 0%,#04172c63 30%,transparent 54%)}
   main {display:flex;flex-direction:column;padding:max(68px,calc(48px + env(safe-area-inset-top))) 4vw max(16px,env(safe-area-inset-bottom));justify-content:center;min-height:100dvh}
   .story,.open .story {text-align:center;padding:0;width:100%}
   h1 {font-size:clamp(30px,8.6vw,55px)}
@@ -97,7 +180,7 @@ body.open {background-image:linear-gradient(90deg,#031b359c,transparent 46%),url
   .verse,.open .verse {font-size:clamp(15px,3.9vw,21px);margin:.65em 0;line-height:1.65}
   .gilt {font-size:16px;min-height:44px;min-width:150px}
   .aside {font-size:14px;margin:.6em 0 0}
-  .stage {width:100%;height:clamp(290px,56dvh,132vw);margin:8px 0 3dvh}
+  .stage {width:100%;margin:8px 0 3dvh}
   .open .stage {height:auto;min-height:0;margin-bottom:0}
   .open .edition {display:none}
   #photos {width:min(88vw,62dvh,680px);gap:2.8dvh 3vw}
@@ -109,9 +192,27 @@ body.open {background-image:linear-gradient(90deg,#031b359c,transparent 46%),url
   .winter-nav {gap:2px;font-size:13px;top:max(4px,env(safe-area-inset-top))}
   .winter-nav a,.winter-nav button {padding-inline:6px}
   .winter-nav a:first-child {gap:4px}
+  #dress {font-size:16px;padding:0 16px;min-height:44px;margin-left:4px}
+  #chooser button {min-height:40px}
+  .editing main {padding-top:max(53px,env(safe-area-inset-top))}
+  #atelier {width:min(96vw,490px);margin:0;padding:6px 14px;font-size:15px}
+  .tabs {margin-bottom:1px}
+  #atelier .row button {padding:0 2px}
+  .tools {padding-top:6px;margin-top:2px}
+  #detail {margin:5px 0;text-align:center}
+  .editing .stage {min-height:210px}
+}
+@media (orientation:landscape) and (max-height:625px) and (min-width:800px) {
+  body:not(.open) .story {align-self:start;margin:5dvh 0 0 21.5vw;width:max-content}
+  #atelier {margin-left:21.5vw;width:clamp(274px,26vw,360px);align-self:start}
+  body:not(.open) .stage {margin-left:11vw}
+  main::before {background:radial-gradient(ellipse 36% 62% at 32% 35%,#03183452,transparent)}
 }
 @media (max-height:390px) and (orientation:landscape) {
   .open .story {padding-bottom:0}
+  #detail {display:none}
+  #atelier .row button {min-height:37px}
+  #atelier .row {min-height:37px}
   .open h1 {font-size:24px}
   .open .verse {font-size:14px;line-height:1.5}
   .ring {min-height:34px}
@@ -119,7 +220,10 @@ body.open {background-image:linear-gradient(90deg,#031b359c,transparent 46%),url
 }
 @media (orientation:portrait) and (max-height:685px) {
   main {padding-block:max(48px,env(safe-area-inset-top)) 6px;}
-  .stage {height:51dvh;margin-bottom:0}
+  #detail {display:none}
+  #atelier .row button,.row {min-height:37px}
+  body.editing:not(.watching) .stage {height:calc(100dvh - 395px);min-height:150px}
+  body:not(.open) .stage {height:44dvh;min-height:160px}
   .photo {aspect-ratio:1.55}
   .photo span {font-size:14px;padding:0 4px}
   .open .verse {line-height:1.45;margin:.3em 0}

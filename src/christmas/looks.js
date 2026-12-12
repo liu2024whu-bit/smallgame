@@ -1,0 +1,44 @@
+// One arrangement per light palette. A single change can be made without
+// replacing the rest of the scene, including the weather and rotation.
+export const LOOKS = [
+  {name:'松林暖灯', palette:0, shape:0, ornament:0, topper:0, scene:0, sky:0, snow:1, speed:1},
+  {name:'蓝冰初月', palette:1, shape:1, ornament:1, topper:1, scene:2, sky:2, snow:2, speed:1},
+  {name:'玫瑰糖霜', palette:2, shape:2, ornament:2, topper:3, scene:1, sky:2, snow:1, speed:1},
+  {name:'紫藤星河', palette:3, shape:3, ornament:1, topper:1, scene:2, sky:1, snow:0, speed:1},
+  {name:'冬青红果', palette:4, shape:0, ornament:3, topper:0, scene:1, sky:3, snow:1, speed:1},
+  {name:'鎏金舞曲', palette:5, shape:3, ornament:0, topper:0, scene:0, sky:2, snow:0, speed:2},
+  {name:'彩糖礼花', palette:6, shape:2, ornament:0, topper:3, scene:2, sky:3, snow:1, speed:1},
+  {name:'薄荷极光', palette:7, shape:1, ornament:1, topper:2, scene:1, sky:1, snow:1, speed:1},
+];
+
+export const OPTIONS = {
+  shape:['树形','雪松','塔松','圆杉','缎带'],
+  palette:['灯色','松绿','冰蓝','玫瑰','藤紫','绯红','香槟','彩虹','薄荷'],
+  ornament:['挂饰','金球','雪花','绸结','铃铛','留空'],
+  topper:['树顶','星星','弯月','冰晶','爱心'],
+  scene:['远景','小木屋','白桦林','冰湖边'],
+  sky:['夜空','星夜','极光','流星','烟花'],
+  snow:['落雪','雪停','细雪','大雪'],
+  speed:['旋转','静止','慢转','轻快'],
+};
+export const SCENES=['night','deer','lake'].map(id=>'assets/scenes/christmas-'+id+'.webp');
+
+export function restoreLook(data){
+  const look={};
+  for(const [key,items] of Object.entries(OPTIONS)){
+    const n=data?.[key];
+    look[key]=Number.isInteger(n)&&n>=0&&n<items.length-1?n:LOOKS[0][key];
+  }
+  return look;
+}
+
+export function isPreset(look){
+  const preset=LOOKS[look.palette];
+  return Object.keys(OPTIONS).every(key=>look[key]===preset[key]);
+}
+
+export function nextLook(current,custom,delta){
+  const count=LOOKS.length+(custom?1:0);
+  const index=isPreset(current)?current.palette:LOOKS.length;
+  return LOOKS[(index+delta+count)%count]??custom;
+}

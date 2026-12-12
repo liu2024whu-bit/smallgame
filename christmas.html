@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#082039">
   <title>雪夜来信 · 第20圈以前</title>
-  <meta name="description" content="转一转星光织成的圣诞树，听几声藏在照片里的铃响。">
+  <meta name="description" content="在雪夜里装扮一棵会跳舞的圣诞树，听几声藏在照片里的铃响。">
   <link rel="icon" href="assets/mark.svg" type="image/svg+xml">
   <link rel="preload" href="assets/scenes/christmas-night.webp" as="image">
   <link rel="stylesheet" href="styles/base.css">
@@ -13,6 +13,8 @@
   <script type="module" src="src/christmas/main.js"></script>
 </head>
 <body>
+  <div id="landscape" aria-hidden="true"><img src="assets/scenes/christmas-night.webp" alt=""></div>
+  <canvas id="sky" aria-hidden="true"></canvas>
   <canvas id="lights" aria-hidden="true"></canvas>
   <nav class="winter-nav" aria-label="小屋和声音">
     <a href="./"><span aria-hidden="true">‹</span> 回到小屋</a>
@@ -25,9 +27,8 @@
       <p class="edition" lang="en">12 / 25 <span>✦</span> CHRISTMAS</p>
       <h1>雪夜来信</h1>
       <div id="arrival">
-        <p class="verse">下雪了。<br>听，树上好像藏着几枚铃铛。</p>
+        <p class="verse">树一转，铃铛就响了。<br>还有什么藏在星光里呢？</p>
         <button id="unfold" class="gilt">拨开星光</button>
-        <p class="aside">轻轻一拨，整棵树都会转起来。</p>
       </div>
       <div id="melody" hidden>
         <p class="verse">原来是小屋里的老照片。<br>四枚铃铛，哪一枚先响呢？</p>
@@ -41,14 +42,35 @@
       <div id="finish" hidden>
         <p class="verse">最后一声铃响，<br>树梢上飘下来一封信。</p>
         <button id="read" class="gilt">拆开来信</button>
-        <div class="choices"><button id="replay">再听一遍</button><button id="again">再玩一次</button></div>
       </div>
+      <button id="dress" aria-controls="atelier">布置雪夜</button>
+      <div class="choices" id="encore" hidden><button id="replay">再听一遍</button><button id="again">再玩一次</button></div>
     </div>
+    <section id="atelier" aria-label="布置雪夜" hidden>
+      <div class="tabs" role="group" aria-label="布置哪一处">
+        <button id="branches" aria-pressed="true">圣诞树</button>
+        <button id="weather" aria-pressed="false">雪夜</button>
+        <button id="revert">还原</button>
+      </div>
+      <div id="options"></div>
+      <div class="tools">
+        <button id="done" class="gilt">布置好了</button>
+        <button id="watch">赏景</button>
+        <button id="snap">存为图片</button>
+      </div>
+      <p id="detail" role="status">碰一碰夜空，还会开出烟花。</p>
+    </section>
     <div class="stage">
       <button id="tree" aria-label="圣诞树，轻点拨开星光，左右拖动或用方向键旋转"></button>
+      <div id="chooser" role="group" aria-label="整套搭配">
+        <button id="previous" aria-label="上一套搭配">‹</button>
+        <button id="look" aria-live="polite"></button>
+        <button id="next" aria-label="下一套搭配">›</button>
+      </div>
       <div id="photos" role="group" aria-label="四张可以翻看的照片" hidden></div>
     </div>
   </main>
+  <button id="resume" hidden>‹ 继续布置</button>
   <dialog aria-labelledby="greeting" id="letter">
     <button id="close" aria-label="收起信纸">×</button>
     <p class="edition" lang="en">A LITTLE ROOM <span>✦</span> 12 / 25</p>

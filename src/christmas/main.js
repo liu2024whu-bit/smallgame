@@ -1,5 +1,7 @@
 import { SCENE_ART } from '../data/assets.js';
 import { CARDS, inTune, restoreWinter, ringBell } from '../puzzles/christmas.js';
+import { createAtelier } from './atelier.js';
+import { createSky } from './sky.js';
 import { createTree } from './tree.js';
 import { createChimes } from './sound.js';
 
@@ -12,6 +14,8 @@ const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 let moving=!reduced.matches;
 const tree=createTree($('lights'),document.querySelector('.stage'),{moving});
 const audio=createChimes();
+const sky=createSky($('sky'));
+const atelier=createAtelier({tree,sky,note:index=>cue('note',index),refresh:settings});
 const letter=$('letter');
 const names=order=>order.map(id=>CARDS.find(card=>card.id===id).name);
 const focus=id=>$(id).focus({preventScroll:true});
@@ -33,6 +37,9 @@ function settings(){
   $('motion').textContent=moving?'动效开':'动效关';
   $('replay').textContent=state.sound?'再听一遍':'再看一遍';
   $('replay').hidden=!state.sound&&!moving;
+  atelier.render(state.opened,moving);
+  $('tree').ariaLabel=atelier.editing?'左右拖动或用方向键旋转，轻点放烟花':
+    inTune(state.order)?'读圣诞来信，左右拖动或用方向键转动圣诞树':'轻点拨开星光，左右拖动或用方向键转动圣诞树';
   tree.set({opened:state.opened,complete:inTune(state.order),animate:moving});
 }
 function showScene(){
@@ -41,8 +48,7 @@ function showScene(){
   $('arrival').hidden=state.opened||complete;
   $('melody').hidden=$('photos').hidden=!state.opened;
   $('tree').hidden=state.opened;
-  $('tree').ariaLabel=complete?'读圣诞来信，左右拖动或用方向键转动圣诞树':'轻点拨开星光，左右拖动或用方向键转动圣诞树';
-  $('finish').hidden=!complete;
+  $('finish').hidden=$('encore').hidden=!complete;
   $('read').textContent=state.delivered?'重读来信':'拆开来信';
   $('unfold').textContent=state.order.length||state.flipped.length?'再看照片':'拨开星光';
   settings();
@@ -139,7 +145,7 @@ document.addEventListener('keydown',e=>{
 });
 
 const crown=$('tree');
-let drag=null, ignoreClick=false;
+let drag=null, ignoreClick=false, lastChime=-1000;
 crown.onpointerdown=e=>{
   if(drag || e.button!==0)return;
   ignoreClick=false;
@@ -150,7 +156,12 @@ crown.onpointerdown=e=>{
 crown.onpointermove=e=>{
   if(e.pointerId!==drag?.id)return;
   if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>6)drag.moved=true;
-  if(drag.moved)tree.slide(e.clientX,e.clientY);
+  if(!drag.moved)return;
+  tree.slide(e.clientX,e.clientY);
+  if(!atelier.editing&&!inTune(state.order)&&Math.abs(e.clientX-drag.x)>28&&performance.now()-lastChime>900){
+    lastChime=performance.now();
+    cue('note',e.clientX>drag.x?2:1);
+  }
 };
 crown.onlostpointercapture=e=>{
   if(e.pointerId!==drag?.id)return;
@@ -161,7 +172,11 @@ crown.onlostpointercapture=e=>{
 crown.onpointercancel=()=>{drag=null;tree.release();};
 crown.onclick=e=>{
   if(!e.detail||(!ignoreClick&&!drag?.moved)){
-    if(inTune(state.order))read();else spread(true);
+    if(atelier.editing){
+      const rect=crown.getBoundingClientRect();
+      sky.burst(e.detail?e.clientX:rect.x+rect.width*.82,e.detail?e.clientY:rect.y+rect.height*.27);
+      cue('note',3);
+    }else if(inTune(state.order))read();else spread(true);
   }
   drag=null;ignoreClick=false;
 };

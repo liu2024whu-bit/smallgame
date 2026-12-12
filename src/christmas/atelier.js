@@ -1,0 +1,177 @@
+import { LOOKS, OPTIONS, SCENES, isPreset, nextLook, restoreLook } from './looks.js';
+
+const $=id=>document.getElementById(id);
+const key='smallgame:public:christmas:look:v1';
+const groups=[['shape','palette','ornament','topper'],['scene','sky','snow','speed']];
+const gems=['#55e8aa','#80c9ff','#ff88ad','#b88dfb','#fa5145','#ffcc76','conic-gradient(#ff8590,#ffdf7c,#71eeb7,#70caff,#bc89ff,#ff8590)','#6ffff0'];
+const help='轻碰夜空，烟花就开了。';
+
+function scenery(scene){
+  const holder=$('landscape');
+  const url=SCENES[scene];
+  holder.dataset.scene=scene;
+  if(holder.lastElementChild.getAttribute('src')===url)return;
+  const image=new Image();
+  image.alt='';
+  image.onload=()=>{
+    if(holder.dataset.scene!==String(scene))return;
+    const last=holder.lastElementChild;
+    holder.replaceChildren(last,image);
+    if(document.body.classList.contains('still')||!image.animate)last.remove();
+    else image.animate([{opacity:0},{opacity:1}],{duration:480,easing:'ease-out'}).onfinish=()=>last.remove();
+  };
+  image.onerror=()=>{$('detail').textContent='远处的风景还没来，稍后再试试看。';};
+  image.src=url;
+}
+
+// Keep the actual view, including the current angle, snow and lights, but
+// leave all controls and the contrast veil behind the text out of the print.
+function snapshot(scene){
+  const picture=$('landscape').lastElementChild;
+  if(picture.getAttribute('src')!==SCENES[scene]||!picture.naturalWidth){
+    $('detail').textContent='风景还在路上，稍等一下。';
+    return;
+  }
+  const output=document.createElement('canvas');
+  const ratio=Math.min(2.5,Math.max(devicePixelRatio,1920/Math.max(innerWidth,innerHeight)),3840/Math.max(innerWidth,innerHeight));
+  output.width=Math.round(innerWidth*ratio);
+  output.height=Math.round(innerHeight*ratio);
+  const ctx=output.getContext('2d');
+  ctx.scale(ratio,ratio);
+  ctx.imageSmoothingQuality='high';
+  const rect=picture.getBoundingClientRect();
+  ctx.fillStyle=getComputedStyle($('landscape')).backgroundColor;
+  ctx.fillRect(0,0,innerWidth,innerHeight);
+  ctx.drawImage(picture,rect.left,rect.top,rect.width,rect.height);
+  if(rect.top+rect.height*.22>0){
+    const fade=ctx.createLinearGradient(0,rect.top,0,rect.top+rect.height*.22);
+    fade.addColorStop(0,ctx.fillStyle);
+    fade.addColorStop(1,'rgba(6,22,44,0)');
+    ctx.fillStyle=fade;
+    ctx.fillRect(0,rect.top-1,innerWidth,rect.height*.22+1);
+  }
+  for(const id of ['sky','lights'])ctx.drawImage($(id),0,0,innerWidth,innerHeight);
+  output.toBlob(blob=>{
+    if(!blob){$('detail').textContent='没有存好，稍后再试一次吧。';return;}
+    const link=document.createElement('a');
+    link.download='雪夜来信.png';
+    link.href=URL.createObjectURL(blob);
+    link.click();
+    setTimeout(()=>URL.revokeObjectURL(link.href),60000);
+  });
+}
+
+export function createAtelier({tree,sky,note,refresh}){
+  let data;
+  try {data=JSON.parse(localStorage.getItem(key));} catch { /* Keep the scene in memory. */ }
+  let look=restoreLook(data?.current),custom=restoreLook(data?.custom);
+  if(isPreset(custom))custom=null;
+  let original=look,previousCustom=custom,editing=false,watching=false;
+  let group=0,animating=true;
+  function refreshMotion(){
+    for(const button of $('options').querySelectorAll('[data-part=speed]'))button.disabled=!animating;
+    $('detail').textContent=animating||!group?help:'动效关着，树也歇一会儿。';
+  }
+  function apply(next,quiet=false){
+    const before=look;
+    look=restoreLook(next);
+    tree.style(look);
+    scenery(look.scene);
+    const preset=isPreset(look);
+    if(!preset)custom=previousCustom&&Object.keys(look).every(k=>look[k]===previousCustom[k])?previousCustom:look;
+    $('look').textContent=preset?LOOKS[look.palette].name:'我的雪夜';
+    $('look').ariaLabel=$('look').textContent+'，换下一套搭配';
+    for(const button of $('options').querySelectorAll('button')){
+      button.setAttribute('aria-pressed',look[button.dataset.part]===Number(button.value));
+    }
+    $('revert').disabled=custom===previousCustom&&Object.keys(look).every(k=>look[k]===original[k]);
+    if(quiet)return;
+    if(before.sky!==look.sky)refresh();
+    note(look.palette%4);
+    refreshMotion();
+    try {localStorage.setItem(key,JSON.stringify({current:look,custom}));}
+    catch {$('detail').textContent='这幅雪景只能留到关上网页之前。';}
+  }
+
+  function controls(index){
+    group=index;
+    $('branches').setAttribute('aria-pressed',index===0);
+    $('weather').setAttribute('aria-pressed',index===1);
+    $('options').replaceChildren();
+    for(const part of groups[group]){
+      const [title,...items]=OPTIONS[part];
+      const row=document.createElement('div');
+      row.className='row '+part;
+      row.setAttribute('role','group');
+      row.ariaLabel=title;
+      const label=document.createElement('span');
+      label.textContent=title;
+      row.append(label);
+      const choices=document.createElement('div');
+      items.forEach((name,n)=>{
+        const button=document.createElement('button');
+        button.value=n;
+        button.dataset.part=part;
+        button.setAttribute('aria-pressed',look[part]===n);
+        if(part==='palette'){
+          button.style.setProperty('--gem',gems[n]);
+          button.title=button.ariaLabel=name;
+        }else button.textContent=name;
+        button.onclick=()=>apply({...look,[part]:n});
+        choices.append(button);
+      });
+      row.append(choices);
+      $('options').append(row);
+    }
+    refreshMotion();
+  }
+
+  function changeMode(edit,watch=false){
+    if(!editing&&edit){
+      original=look;previousCustom=custom;
+      $('revert').disabled=true;
+      refreshMotion();
+    }
+    editing=edit;
+    watching=watch;
+    document.body.classList.toggle('editing',edit);
+    document.body.classList.toggle('watching',watch);
+    $('atelier').hidden=!edit||watch;
+    document.querySelector('.story').hidden=edit;
+    $('resume').hidden=!watch;
+    document.querySelector('.winter-nav').hidden=watch;
+    refresh();
+    $(watch?'resume':!edit?'dress':group?'weather':'branches').focus({preventScroll:true});
+  }
+  const cycle=delta=>apply(nextLook(look,custom,delta));
+  $('previous').onclick=()=>cycle(-1);
+  $('next').onclick=$('look').onclick=()=>cycle(1);
+  $('branches').onclick=()=>controls(0);
+  $('weather').onclick=()=>controls(1);
+  $('dress').onclick=$('resume').onclick=()=>changeMode(true);
+  $('watch').onclick=()=>changeMode(true,true);
+  $('done').onclick=()=>changeMode(false);
+  $('revert').onclick=()=>{custom=previousCustom;apply(original);};
+  $('snap').onclick=()=>snapshot(look.scene);
+  document.addEventListener('keydown',event=>{
+    if(editing&&event.key==='Escape')changeMode(watching);
+  });
+  document.querySelector('main').addEventListener('click',e=>{
+    if(document.body.classList.contains('open')||e.target.closest('button, #atelier, .story'))return;
+    sky.burst(e.clientX,e.clientY);
+    note(3);
+  });
+  controls(0);
+  apply(look,true);
+  return {
+    get editing(){return editing;},
+    render(open,moving){
+      $('chooser').hidden=open||watching;
+      $('dress').hidden=open;
+      sky.set(open?0:look.sky,!open&&moving);
+      document.body.classList.toggle('still',!moving);
+      animating=moving;
+      refreshMotion();
+    },
+  };
+}

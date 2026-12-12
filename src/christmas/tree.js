@@ -1,3 +1,5 @@
+import { makeOrnament, makeTopper } from './ornaments.js';
+
 const TAU = Math.PI * 2;
 const clamp = n => Math.max(0, Math.min(1, n));
 
@@ -39,19 +41,71 @@ function heartPoint(edge) {
   return [0,.44];
 }
 
-function treeModel(small) {
-  const points=[];
-  const mint=glow('#70e7bd'), pine=glow('#34ae94'), snow=glow('#c8ffed');
-  const gold=glow('#ffc458',true), pearl=glow('#ffedd1',true), red=glow('#ff4b3b',true);
+// Needles, frost, two shades of fairy light and a jewel accent.
+const COLORS=[
+  ['#70e7bd','#34ae94','#c8ffed','#ffc458','#ffedd1','#ff5552'],
+  ['#78b9fc','#3277de','#baf8ff','#9edbff','#ebfcff','#6c91ff'],
+  ['#ff91ab','#c44473','#ffd4dc','#ffc074','#fff4ce','#fd506d'],
+  ['#bb94ff','#6946da','#e6ccff','#e7a3ff','#ffddf3','#62d7ff'],
+  ['#ff6d59','#ca2e3d','#ffac8e','#ffb339','#ffe9ab','#ee3228'],
+  ['#ffcd82','#da7b2d','#fff3bd','#ffc564','#fff5d8','#ff875b'],
+  ['#70e7bd','#34ae94','#c8ffed','#ffd76a','#ffe6cd','#fc668c'],
+  ['#81f7d9','#208ba1','#c1fff6','#77f8e5','#f2ffff','#91e6ff'],
+];
+const RAINBOW=['#ff596a','#f8913d','#ffe063','#57ff9b','#44deed','#648dff','#bc6cff','#ff82de'];
+
+function palette(index){
+  const colors=COLORS[index];
+  const lights=colors.map((color,i)=>glow(color,i>=3));
+  const spectrum=index===6?RAINBOW.map(color=>glow(color)):null;
+  return {
+    sparkle:lights[3],
+    paint:p=>spectrum?spectrum[p.band]:lights[p.ink],
+    topper:i=>makeTopper(i,colors[3]),
+    pendant:i=>makeOrnament(i,i===2?colors[5]:colors[2]),
+  };
+}
+
+// A common set of branch samples keeps every fairy light and decoration on
+// its original strand when a different silhouette is selected.
+function branch(p,shape){
+  let angle=p.a, radius=p.radius, y=p.base;
+  const f=clamp((y-.08)/.81);
+  if(shape===1){
+    radius*=.51+.24*f*f;
+    y+=Math.sin(7*f*TAU)*.011;
+  }else if(shape===2){
+    radius*=1+2.18*(1-f)**2;
+    radius*=1-.35*clamp((f-.7)/.3)**2;
+    y+=.04*Math.sin(f*Math.PI);
+  }else if(shape===3){
+    if(!p.strand){
+      // A broad, translucent ribbon with a rolled, densely lit upper edge.
+      const coil=clamp((y-.09)/.795);
+      angle=TAU*(4.8*coil+.16);
+      radius=(.024+.337*coil)*(.945+.061*Math.cos(p.seed));
+      y=.103+.79*coil+(.012+.021*coil)*Math.sin(angle*4)+Math.sin(p.seed)*(.009+coil*.012);
+    }
+  }
+  p.x=Math.cos(angle)*radius;
+  p.z=Math.sin(angle)*radius;
+  p.y=y;
+}
+
+function treeModel(small){
+  const points=[],pendants=[];
   const random=Math.random;
-  function add(a,r,y,paint,size,light=false){
-    const t=random()*TAU, orbit=.36+random()*.42;
+  function add(a,radius,base,ink,size,strand=false){
+    const seed=random()*TAU, orbit=.36+random()*.42, light=ink>=3;
     const [hx,hy]=heartPoint(light);
-    points.push({
-      x:Math.cos(a)*r,z:Math.sin(a)*r,y,paint,size,light,
-      seed:t,ex:Math.cos(t)*orbit,ey:.5+Math.sin(t)*orbit*.78,
-      hx,hy,
-    });
+    const p={
+      a,radius,base,ink,size,light,strand,
+      seed,ex:Math.cos(seed)*orbit,ey:.5+Math.sin(seed)*orbit*.78,hx,hy,
+      band:Math.floor(clamp((base-.06)*1.05)*7.99),
+    };
+    branch(p,0);
+    points.push(p);
+    return p;
   }
   // Each bough fans out and dips at the tip, with a dusting of frost.
   for(let tier=0;tier<10;tier++){
@@ -64,8 +118,8 @@ function treeModel(small) {
         const f=Math.sqrt(random()), drift=random()-.5;
         const frost=random()<.13;
         const y=base+f*(.12+.008*tier)-f*f*f*.025+drift*.074*(1.1-.65*f)-(frost?.017:0);
-        add(a+(random()-.5)*TAU*1.28/n, length*f,y,
-          frost?snow:random()<.54?mint:pine, .004+random()*.009);
+        add(a+(random()-.5)*TAU*1.28/n,length*f,y,
+          frost?2:random()<.54?0:1, .004+random()*.009);
       }
     }
   }
@@ -75,39 +129,35 @@ function treeModel(small) {
     const f=i/count, a=TAU*(4.8*f+.16);
     const r=.027+.339*f+random()*.011;
     const y=.103+.79*f+(.012+.021*f)*Math.sin(a*4.0)+(random()-.5)*.012;
-    add(a,r,y,random()<.75?gold:pearl,.006+random()*.009,true);
+    const p=add(a,r,y,random()<.75?3:4,.006+random()*.009,true);
+    // Place a pendant at each low point; skip the tip and the snow line.
+    if(f>.09&&f<.96&&Math.cos(a*4)<=0&&Math.cos(a*4-TAU*19.2/count)>0){
+      p.hook={size:.035+.026*y};
+      pendants.push(p.hook);
+    }
   }
-  for(let i=0;i<(small?105:172);i++){
+  for(let i=0;i<(small?78:135);i++){
     const f=Math.sqrt(random()),a=random()*TAU;
-    add(a,.021+.33*f,.08+.807*f, i%4===0?red:i%3===0?pearl:gold,.014+random()*.023,true);
+    add(a,.021+.33*f,.08+.807*f,i%4===0?5:i%3===0?4:3,.014+random()*.023);
   }
-  return points;
-}
-
-function starSprite() {
-  const star=document.createElement('canvas');
-  star.width=star.height=256;
-  const ctx=star.getContext('2d');
-  ctx.translate(128,128);
-  const halo=ctx.createRadialGradient(0,0,1,0,0,128);
-  halo.addColorStop(0,'#fffacc');halo.addColorStop(.22,'#ffba41a8');halo.addColorStop(1,'#ffc24500');
-  ctx.fillStyle=halo;ctx.fillRect(-128,-128,256,256);
-  for(let i=0;i<10;i++){
-    const a=i*TAU/10-Math.PI/2, b=a+TAU/10;
-    const r=i%2?18:42,s=i%2?42:18;
-    ctx.beginPath();ctx.moveTo(0,0);
-    ctx.lineTo(Math.cos(a)*r,Math.sin(a)*r);ctx.lineTo(Math.cos(b)*s,Math.sin(b)*s);
-    ctx.fillStyle=['#fff9c4','#ffc864','#fffdf2','#ffe495'][i%4];ctx.fill();
-  }
-  return star;
+  return {points,pendants};
 }
 
 export function createTree(canvas,stage,{moving}){
   const ctx=canvas.getContext('2d');
   const compact=matchMedia('(max-width: 900px), (pointer:coarse)').matches;
-  const points=treeModel(compact),star=starSprite(), flake=glow('#d7f3ff'), sparkle=glow('#ffde7d',true);
+  const {points,pendants}=treeModel(compact),flake=glow('#d7f3ff');
+  const style={shape:0,palette:0,ornament:0,topper:0,snow:1,speed:1};
+  const rotation=[0,.16,.5];
+  let paints=palette(style.palette),sparkle=paints.sparkle;
+  for(const p of points)p.paint=paints.paint(p);
+  let crest=paints.topper(style.topper),pendant=paints.pendant(style.ornament);
+  let morph=1,retint=1,unfurl=1;
+  const lightSnow=compact?64:144;
+  const snowfall=[0,lightSnow,3*lightSnow];
+  const shadow=glow('#112644');
   const rose=glow('#ff6a89'), cherry=glow('#ffb497',true);
-  const flakes=Array.from({length:compact?94:205},()=>({
+  const flakes=Array.from({length:lightSnow*3},()=>({
     x:Math.random(),y:Math.random(),speed:.014+Math.random()*.055,size:2+Math.random()**3*13,
   }));
   let width,height,scale,cx,top;
@@ -131,6 +181,36 @@ export function createTree(canvas,stage,{moving}){
     ctx.globalAlpha=clamp(opacity);
     ctx.drawImage(sprite,x-size/2,y-size/2,size,size);
   }
+  function dress(next){
+    const updated={...style,...next};
+    const changed=updated.palette!==style.palette;
+    if(changed){
+      paints=palette(updated.palette);sparkle=paints.sparkle;
+      for(const p of points){
+        if(retint>=p.base)p.previousInk=p.paint;
+        p.paint=paints.paint(p);
+      }
+      retint=moving&&last?0:1;
+    }
+    if(updated.shape!==style.shape){
+      const f=morph*morph*(3-2*morph);
+      for(const p of points){
+        p.startX=morph===1?p.x:p.startX+(p.x-p.startX)*f;
+        p.startY=morph===1?p.y:p.startY+(p.y-p.startY)*f;
+        p.startZ=morph===1?p.z:p.startZ+(p.z-p.startZ)*f;
+        branch(p,updated.shape);
+      }
+      morph=moving&&last?0:1;
+    }
+    if(updated.topper!==style.topper||changed)crest=paints.topper(updated.topper);
+    if(updated.ornament!==style.ornament||changed){
+      pendant=paints.pendant(updated.ornament);
+      unfurl=moving&&last?0:1;
+    }
+    if(!updated.speed)velocity=0;
+    Object.assign(style,updated);
+    request();
+  }
   function draw(){
     ctx.clearRect(0,0,width,height);
     const cos=Math.cos(angle),sin=Math.sin(angle);
@@ -141,36 +221,51 @@ export function createTree(canvas,stage,{moving}){
     const heart=beat*beat*(3-2*beat);
     const throb=1+.024*Math.sin(pulse*TAU/.57);
     ctx.globalCompositeOperation='source-over';
-    for(const f of flakes){
+    const snowCount=snowfall[style.snow];
+    for(let i=0;i<snowCount;i++){
+      const f=flakes[i];
       const x=f.x*width+Math.sin(f.x*100+time*f.speed*7)*23;
       stamp(flake,x,((f.y+time*f.speed)%1)*height,f.size,.38+f.speed*5);
     }
+    ctx.save();
+    ctx.translate(cx,top+scale*.925);
+    ctx.scale(1,.098);
+    stamp(shadow,0,0,scale*1.08,.44*(1-mix)*(1-heart));
+    ctx.restore();
     ctx.globalCompositeOperation='lighter';
     ctx.save();
-    ctx.translate(cx,top+scale*.941);
+    ctx.translate(cx,top+scale*.93);
     ctx.scale(1,.14);
-    stamp(sparkle,0,0,scale*1.03,.32*(1-mix));
+    stamp(sparkle,0,0,scale*1.03,.24*(1-mix));
     stamp(rose,0,0,scale*1.45,.45*heart);
     ctx.restore();
     const density=compact ? 1.32 : 1.08;
     const intro=moving ? 1+time*4 : 3;
     const factor=scale*density;
+    const shift=morph*morph*(3-2*morph);
     for(let i=0;i<points.length;i++){
       const p=points[i];
       if(spread===1 && i%6) continue;
-      const depth=p.x*sin+p.z*cos;
+      const u=morph===1?p.x:p.startX+(p.x-p.startX)*shift;
+      const v=morph===1?p.y:p.startY+(p.y-p.startY)*shift;
+      const w=morph===1?p.z:p.startZ+(p.z-p.startZ)*shift;
+      const depth=u*sin+w*cos;
       const perspective=1+depth*.37;
-      const x=(p.x*cos-p.z*sin)*perspective;
-      const y=p.y+depth*(.17-p.y*.075);
+      const x=(u*cos-w*sin)*perspective;
+      const y=v+depth*(.17-v*.075);
       const twinkle=Math.sin(p.seed*36+time*(1.4+p.seed*.32));
-      const opacity=(p.light ? .72 : .51)+depth*.82+twinkle*.22;
+      const opacity=(p.light ? .69 : .51)+depth*.74+twinkle*.18;
       const fade=(i%6 ? 1-mix : 1-mix*.42)*clamp(intro-2*p.y+mix);
       const size=Math.max(2.8,p.size*factor*perspective*(1+.17*twinkle))*(1+mix*.23);
       const drift=spread*twinkle*.012;
       const px=cx+scale*(x+(p.ex-x)*mix+(p.hx*throb-x)*heart+drift);
       const py=top+scale*(y+(p.ey-y)*mix+(p.hy-y)*heart+drift);
+      if(p.hook){
+        p.hook.x=px;p.hook.y=py;p.hook.depth=depth;p.hook.fade=fade;
+      }
       const heartTint=heart>0 && (i%37)/37<heart;
-      stamp(heartTint?(p.light?cherry:rose):p.paint,px,py,
+      const paint=retint<p.base?p.previousInk:p.paint;
+      stamp(heartTint?(p.light?cherry:rose):paint,px,py,
         size,opacity*fade*(lit?1.08:1));
       if(p.light && size>factor*.016 && twinkle>.78 && mix===0){
         const light=(twinkle-.78)*3.3*fade;
@@ -178,6 +273,16 @@ export function createTree(canvas,stage,{moving}){
         ctx.drawImage(sparkle,px-size,py-size*.07,size*2,size*.14);
         ctx.drawImage(sparkle,px-size*.07,py-size,size*.14,size*2);
       }
+    }
+    if(pendant&&mix<1&&heart<1){
+      ctx.globalCompositeOperation='source-over';
+      for(const hook of pendants){
+        if(hook.depth<-.035)continue;
+        const size=scale*hook.size*(1+hook.depth*.37)*unfurl;
+        const opacity=clamp((hook.depth+.035)*10)*(1-mix)*(1-heart)*hook.fade*unfurl;
+        stamp(pendant,hook.x,hook.y+size*.5,size,opacity);
+      }
+      ctx.globalCompositeOperation='lighter';
     }
     // A loose helix of gold dust rises around the folded tree.
     if(!open && moving){
@@ -205,7 +310,7 @@ export function createTree(canvas,stage,{moving}){
       }
     }
     ctx.globalCompositeOperation='source-over';
-    stamp(star,cx,top+scale*.055,scale*(lit ? .25 : .216)*(1+.028*Math.sin(time*2)),(1-mix)*(1-heart));
+    stamp(crest,cx,top+scale*.055,scale*(lit ? .25 : .216)*(1+.028*Math.sin(time*2)),(1-mix)*(1-heart));
     ctx.globalAlpha=1;
   }
   function request(){
@@ -218,12 +323,18 @@ export function createTree(canvas,stage,{moving}){
     last=now;
     if(moving){
       time+=dt;
+      morph=clamp(morph+dt*1.55);
+      retint=clamp(retint+dt*2.25);
+      unfurl=clamp(unfurl+dt*3);
       spread=clamp(spread+dt*(open?1.32:-1.32));
       if(!drag) {
-        angle+=dt*(.16+velocity);
+        angle+=dt*(rotation[style.speed]+velocity);
         velocity*=Math.exp(-dt*3.4);
       }
-    }else spread=Number(open);
+    }else{
+      spread=Number(open);
+      morph=retint=unfurl=1;
+    }
     draw();
     if(moving)request();
   }
@@ -237,6 +348,7 @@ export function createTree(canvas,stage,{moving}){
   });
   resize();
   return {
+    style:dress,
     set({opened,complete,animate}){
       if(!complete||!animate)burst=-10;
       if(!animate)trail.length=0;
@@ -254,6 +366,6 @@ export function createTree(canvas,stage,{moving}){
       velocity=Math.max(-4,Math.min(4,1000*delta/Math.max(10,now-drag.time)));
       angle+=delta;drag={x,time:now};request();
     },
-    release(){if(drag&&performance.now()-drag.time>85)velocity=0;drag=null;},
+    release(){if(!style.speed||!moving||(drag&&performance.now()-drag.time>85))velocity=0;drag=null;},
   };
 }
