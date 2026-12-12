@@ -28,7 +28,20 @@
  .maze-controls { display:grid; grid-template-columns:1fr auto 1fr; align-items:center; gap:20px; width:100%; }
  .maze-navigation { grid-column:2; display:flex; justify-content:center; align-items:center; gap:24px; }.maze-navigation>button { min-width:44px; min-height:44px; }
  .maze-navigation button[aria-current="true"] { border-bottom-color:#869377; }
- .maze-status { grid-column:3; justify-self:start; margin:0; font-size:14px; line-height:1.7; color:#828c73; }
+ .maze-status { grid-column:1/-1; text-align:center; margin:0; font-size:14px; line-height:1.5; color:#58664e; }
+ .maze-status:empty { display:none; }
+ @media (orientation:landscape) and (max-height:660px) {
+  .puzzle-maze .dialog-header {padding:2px 12px}
+  .puzzle-maze .dialog-body {padding:4px 10px}
+  .puzzle-maze .maze-workbench {gap:2px}
+  .puzzle-maze.steady-workbench .maze-viewport {
+   width:min(100%,calc((100dvh - 108px - env(safe-area-inset-top) - env(safe-area-inset-bottom))*var(--maze-aspect)));
+  }
+  .puzzle-maze.puzzle-complete .maze-viewport {max-width:calc((100dvh - 150px)*var(--maze-aspect))}
+ }
+ @media (min-height:661px) and (max-height:800px) and (orientation:landscape) {
+  .puzzle-maze.steady-workbench .maze-viewport {width:min(100%,calc((100dvh - 185px)*var(--maze-aspect)))}
+ }
 }
 @layer room {
  .world-maze-mechanism { position:absolute; inset:0; z-index:1; pointer-events:none; container-type:size; }

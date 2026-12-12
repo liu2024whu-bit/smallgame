@@ -5,8 +5,8 @@ import {routeMeasure} from './motion/maze.js';
 
 // Presentation first; commit the proven journey only after the ball arrives.
 // Closing or replacing the panel cancels the preview without claiming a win.
-export function createMazeAutoRoll(root,model,p,{roll,feedback}){
- const destination=mazeAutoTravel(p);if(!destination)return {start(){},dispose(){}};
+export function createMazeAutoRoll(root,model,p,{roll,feedback,blocked}){
+ const destination=mazeAutoTravel(p);if(!destination)return {start:blocked,dispose(){}};
  let frame=0,active=true,running=false,committed=false;
  const start=()=>{
   frame=0;if(!active||!model.isConnected||!root.open)return;

@@ -44,7 +44,7 @@ function showScene(){
   $('tree').ariaLabel=complete?'读圣诞来信，左右拖动或用方向键转动圣诞树':'轻点拨开星光，左右拖动或用方向键转动圣诞树';
   $('finish').hidden=!complete;
   $('read').textContent=state.delivered?'重读来信':'拆开来信';
-  $('unfold').textContent=state.order.length||state.flipped.length?'接着排铃声':'拨开星光';
+  $('unfold').textContent=state.order.length||state.flipped.length?'再看照片':'拨开星光';
   settings();
 }
 function showOrder(){
@@ -54,17 +54,18 @@ function showOrder(){
     const at=state.order.indexOf(card.id);
     const ring=$('ring-'+card.id);
     ring.setAttribute('aria-pressed',at!==-1);
-    ring.querySelector('small').textContent=at===-1?'响铃':'第'+(at+1)+'声';
-    ring.ariaLabel=at===-1?card.name+'响铃':'取下'+card.name+'的铃铛';
+    ring.querySelector('small').textContent=at===-1?'摇铃':'第'+'一二三四'[at]+'声';
+    ring.ariaLabel=at===-1?card.name+'摇铃':'取下'+card.name+'的铃铛';
     buttons[i].disabled=!order[i];
     buttons[i].textContent=order[i]??['Ⅰ','Ⅱ','Ⅲ','Ⅳ'][i];
     buttons[i].ariaLabel='第'+(i+1)+'声'+(order[i]?'，取下'+order[i]:'，空');
   }
   $('clear').disabled=!order.length;
   const busy=order.length===CARDS.length&&!inTune(state.order);
-  $('feedback').textContent=busy?'再想想，哪两声挨在一起？':
-    order.length?'排好的铃，轻点就能取下。':'轻点翻面，碰下沿响铃。';
-  $('notice').textContent=order.join('、')+'。'+$('feedback').textContent;
+  $('feedback').textContent=busy?'咦，和照片背面写的对不上。':
+    order.length?'轻点排好的铃，就能取下来。':
+    state.flipped.length?'每张照片下边都能摇铃。':'照片背面，好像还写了几行字。';
+  $('notice').textContent=(order.length?order.join('、')+'。':'')+$('feedback').textContent;
 }
 function flip(card){
   const photo=$('photo-'+card.id), back=state.flipped.includes(card.id);
@@ -78,7 +79,7 @@ function select(id){
   if(inTune(state.order)){
     state.opened=false;
     showScene();
-    $('notice').textContent='铃声接起来了，树上有一封圣诞来信。';
+    $('notice').textContent='四声铃响，树上落下来一封信。';
     focus('read');
     tree.celebrate();
     cue('celebrate');
@@ -96,7 +97,7 @@ for(const [i,card] of CARDS.entries()){
   $('photo-'+card.id).onclick=()=>{
     state.flipped=state.flipped.includes(card.id)
       ? state.flipped.filter(id=>id!==card.id) : [...state.flipped,card.id];
-    flip(card);save();
+    flip(card);showOrder();save();
   };
   $('ring-'+card.id).onclick=()=>select(card.id);
   const slot=document.createElement('button');

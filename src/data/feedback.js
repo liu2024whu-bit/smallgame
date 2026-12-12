@@ -20,12 +20,12 @@ export const FINISH_REACTIONS = Object.freeze({
   sweets: ['这四份，刚刚好。', 'daisy'],
   ribbons: ['纸带都理顺了。', 'leaf'],
   birthdayLock: ['生日快乐。', 'star'],
-  maze: ['这条路通啦。', 'star'],
+  maze: ['两颗星，刚好照亮了月亮。', 'star'],
   balance: ['天平稳住了。', 'paw'],
   drawers: ['还藏着甜的。', 'leaf'],
   flips: ['花都开了。', 'rose'],
-  packing: ['拼在一起了。', 'star'],
-  melody: ['是这支小调。', 'moon'],
+  packing: ['围巾又飘起来了。', 'star'],
+  melody: ['原来是这支小调呀。', 'moon'],
   piano:['琴腹里响了一声。','moon'],
 });
 export const BLOCKED_LINES=Object.freeze({calibration:'窗边，好像还差一点。',paper:'夹扣还扣着，边上有道细缝。',drawers:'木销挡着。',stitch:'这一针没有穿过去。',belt:'线还绕在轮槽里。',ribbons:'还被别的纸带压着呢。'});

@@ -1,8 +1,8 @@
 // The writing on each postcard and its rule describe the same four bells.
 export const CARDS = [
-  {id:'window', name:'窗边', line:'第二声？那可不是窗边的铃。', matches:p=>p.window!==1},
-  {id:'birthday', name:'蛋糕', line:'蛋糕边的铃，没和门铃挨着响。', matches:p=>Math.abs(p.birthday-p.entry)>1},
-  {id:'entry', name:'门边', line:'门铃响得比书桌那枚早。', matches:p=>p.entry<p.desk},
+  {id:'window', name:'窗边', line:'第二声响起时，窗边的铃没动。', matches:p=>p.window!==1},
+  {id:'birthday', name:'蛋糕', line:'蛋糕旁的铃和门铃，没挨着响。', matches:p=>Math.abs(p.birthday-p.entry)>1},
+  {id:'entry', name:'门边', line:'门铃比书桌上那枚响得早。', matches:p=>p.entry<p.desk},
   {id:'desk', name:'书桌', line:'书桌和窗边的两声，总挨在一起。', matches:p=>Math.abs(p.desk-p.window)===1},
 ];
 

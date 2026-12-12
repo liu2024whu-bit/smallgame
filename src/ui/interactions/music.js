@@ -42,7 +42,12 @@ export function bindMusic(root,progress,{move,solved,play=()=>{},stopPlayback=()
     end(g,event,cancelled){
       if(cancelled||!inside(event))return;
       if(g.kind==='crank'){if(Math.abs(g.wind)>=45)play();return;}
-      if(g.note!==undefined){releasing=true;if(!move({type:'set-note',index:g.index,note:Math.round(g.note)})){releasing=false;update(g.index,progress.notes[g.index]);}}
+      const note=Math.round(musicNoteAt(g.index,point(event)[1]-g.offset));
+      releasing=true;
+      if(!move({type:'set-note',index:g.index,note})){
+        releasing=false;
+        update(g.index,progress.notes[g.index]);
+      }
     },
     clear(){if(!releasing&&field.isConnected)progress.notes.forEach((note,index)=>update(index,note));if(crank?.isConnected&&!field.dataset.musicPlaying)setMusicCrank(crank);},
   });
