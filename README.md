@@ -2,7 +2,9 @@
 
 一间可以慢慢解开的手绘小屋。八个场景、27处机关，画册、蛋糕、琴声和路边的小记。
 
-[开始游戏](https://liu2024whu-bit.github.io/smallgame/) · [通关手册（含解法）](https://liu2024whu-bit.github.io/smallgame/guide.html)
+[开始游戏](https://liu2024whu-bit.github.io/smallgame/) · [圣诞特别篇《雪夜来信》](https://liu2024whu-bit.github.io/smallgame/christmas.html) · [通关手册（含解法）](https://liu2024whu-bit.github.io/smallgame/guide.html)
+
+圣诞特别篇从首页直接进入。拖动星光转动圣诞树，轻点散开，翻看照片，再试试四枚铃铛的响铃顺序。支持鼠标、触屏、键盘和减少动态效果，无需摄像头。特别篇的进度只留在当前浏览器，与小屋的多份进度及其备份分开。
 
 手册覆盖27处机关、道具去向、生日结尾与可选收藏，完整答案默认折叠，支持按机关或道具搜索、打印或保存为PDF。游戏开始菜单的“这间小屋”也能打开。
 

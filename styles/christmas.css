@@ -1,0 +1,138 @@
+:root { color-scheme:dark; --gold:#ffe3a4; --ice:#c0dae4; --sky:#082039; }
+body {
+  min-height:100dvh; color:#fff7e6; background:var(--sky) url('../assets/scenes/christmas-night.webp') center bottom/cover no-repeat;
+  font-family:var(--font-note); text-shadow:0 2px 12px #011324;
+}
+[hidden] { display:none!important }
+a,button { display:inline-flex; align-items:center; justify-content:center; color:inherit; text-decoration:none; min-height:44px; padding:0 10px; text-shadow:inherit; transition:color .2s,background-color .2s,transform .2s; }
+a:focus-visible,button:focus-visible { outline-color:var(--gold); }
+@media (hover:hover) { a:hover,button:hover {color:var(--gold)} }
+button:active:not(#tree) {transform:translateY(1px)}
+#lights {position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+.winter-nav {position:absolute;inset:max(12px,env(safe-area-inset-top)) max(3vw,env(safe-area-inset-right)) auto max(3vw,env(safe-area-inset-left));display:flex;align-items:center;gap:clamp(3px,1vw,16px);font:14px var(--font-ui);color:#daeaf0;z-index:2}
+.winter-nav a:first-child {margin-right:auto;gap:10px}
+.winter-nav span {font:28px Georgia,serif;margin-top:-4px}
+.winter-nav [aria-pressed=true] {color:var(--gold)}
+main {position:relative;min-height:max(340px,100dvh);display:grid;grid-template-columns:35% 65%;align-items:center;padding:0 4vw 0 9vw;}
+.story {position:relative;z-index:1;align-self:center;padding-bottom:17vh;pointer-events:none}
+.story button {pointer-events:auto}
+.edition {font:12px/1.6 Georgia,serif;letter-spacing:.22em;color:var(--gold);margin:0 0 1.2rem}
+.edition span {margin-inline:.6em}
+h1 {font-family:var(--font-print);font-size:clamp(38px,min(5.2vw,8dvh),86px);line-height:1.35;letter-spacing:.11em}
+.verse {font-size:clamp(16px,1.35vw,23px);line-height:2;margin:1.2em 0 1.65em;}
+.gilt {background:#ffe9bc;color:#303a40;text-shadow:none;font-size:18px;letter-spacing:.12em;min-height:50px;min-width:170px;border-radius:28px;box-shadow:inset 0 1px #fff7df,0 0 28px #ffc97430}
+.gilt::before {content:'✦';color:#986326;font-size:15px;margin-right:12px}
+.gilt:hover {color:#593517;background:#fff3d8;box-shadow:0 0 30px #ffd87761}
+.aside {font-size:15px;color:var(--ice);margin:1.1em 0 0;}
+.choices {display:flex;align-items:center;margin-left:-10px;gap:15px;color:var(--gold);font-size:16px;margin-top:8px;}
+.stage {display:grid;position:relative;place-items:center;height:79dvh;min-height:248px;user-select:none;-webkit-user-select:none}
+#tree {position:absolute;inset:0;margin:auto;width:min(100%,74dvh);height:100%;cursor:grab;touch-action:none;-webkit-tap-highlight-color:transparent;}
+#tree:active {cursor:grabbing}
+.open .story {padding-bottom:15vh}
+body.open {background-image:linear-gradient(90deg,#031b359c,transparent 46%),url('../assets/scenes/christmas-night.webp')}
+.open .verse {margin:.6em 0 1em}
+#photos {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:min(4dvh,2.3vw);width:min(47vw,75dvh,750px)}
+.print {--tilt:-3deg;position:relative;display:grid;padding:clamp(6px,.88vw,14px);padding-bottom:3px;background:#fcf7e8;color:#33494b;text-shadow:none;border-radius:2px;box-shadow:0 10px 28px #00132870,inset 0 0 18px #bc8d4d24;transform:rotate(var(--tilt));animation:unfurl .58s cubic-bezier(.2,.7,.24,1) both}
+.print:nth-child(2) {--tilt:3deg;animation-delay:.06s}
+.print:nth-child(3) {--tilt:2deg;animation-delay:.12s}
+.print:nth-child(4) {--tilt:-2deg;animation-delay:.18s}
+@keyframes unfurl {from {opacity:0;transform:translateY(4vh) scale(.72) rotate(0)}to {opacity:1;transform:rotate(var(--tilt))}}
+.photo {padding:0;display:grid;perspective:850px;width:100%;aspect-ratio:1.65;touch-action:manipulation}
+.photo>* {grid-area:1/1;width:100%;height:100%;backface-visibility:hidden;transition:transform .47s ease}
+.photo img {object-fit:cover;min-height:0;position:absolute;inset:0}
+.photo span {display:grid;place-items:center;padding:.5em 1em;line-height:1.6;font-size:clamp(15px,min(1.45vw,2.7dvh),22px);color:#414d40;transform:rotateY(180deg);background:linear-gradient(#c5985110,#dac39913),repeating-linear-gradient(transparent 0 calc(1.6em - 1px),#7a888924 calc(1.6em - 1px) 1.6em);text-wrap:balance}
+.photo[aria-pressed=true] img {transform:rotateY(-180deg)}
+.photo[aria-pressed=true] span {transform:rotateY(0)}
+.ring {justify-content:space-between;padding:0 3px;font-size:clamp(16px,1.4vw,21px);gap:4px}
+.ring small {font:13px var(--font-ui);color:#99532e}
+.ring:hover,.ring[aria-pressed=true] {color:#a1462e}
+.print:has(.ring[aria-pressed=true]) {background:#fff1c7;box-shadow:0 0 24px #ffce795e}
+#score {display:flex;gap:6px;width:min(28vw,315px)}
+#score button {flex:1 1 0;min-width:0;padding:0;border-bottom:1px solid #ffd8869c;font-size:clamp(14px,1.3vw,19px);color:var(--gold)}
+#score button:disabled {opacity:.76;font:15px Georgia,serif;color:var(--ice)}
+#feedback {min-height:1.7em}
+#letter {
+  --paper-width:min(490px,91vw,72dvh);
+  margin:auto;position:fixed;width:var(--paper-width);max-height:94dvh;overflow:auto;
+  color:#474337;text-shadow:none;border:0;padding:0;border-radius:4px;box-shadow:0 15px 75px #00132099;
+  background:#ffedcf;font:clamp(16px,min(2.55dvh,4.6vw),19px)/1.8 var(--font-note);
+}
+#letter::before {content:'';position:absolute;inset:0;z-index:-1;background:url('../assets/illustrations/christmas-letter.webp') center/100% 100% no-repeat}
+#letter[open] {isolation:isolate;min-height:calc(var(--paper-width)*1.25);padding:calc(var(--paper-width)*.093) calc(var(--paper-width)*.086) calc(var(--paper-width)*.35)}
+#letter::backdrop {background:#00162899;backdrop-filter:blur(4px)}
+#letter[open] {animation:unfurl .35s ease-out;--tilt:0deg}
+#letter .edition {color:#956332;margin-bottom:8px}
+#letter h2 {font-size:1.8em;color:#426051;margin-bottom:.5em;letter-spacing:.1em}
+#close {position:absolute;top:7px;right:7px;width:44px;font:25px Georgia,serif;background:#fff4ddec;border-radius:50%}
+#letter button:hover {color:#a05d2c}
+.postscript {font-size:.92em}
+#fold {color:#805323;padding:0;border-bottom:1px solid #b99357}
+@media (orientation:landscape) and (max-height:740px), (orientation:landscape) and (max-width:920px) {
+  body,body.open {background-image:linear-gradient(90deg,#011830ce 0%,#03193286 31%,transparent 52%),url('../assets/scenes/christmas-night.webp')}
+  main {padding:38px 3vw 0 max(6vw,env(safe-area-inset-left));min-height:max(300px,100dvh);grid-template-columns:38% 62%}
+  .winter-nav {top:env(safe-area-inset-top);font-size:13px}
+  .stage {height:76dvh;min-height:205px}
+  .story,.open .story {padding:0 0 9dvh}
+  h1 {font-size:clamp(28px,5vw,42px)}
+  .edition {margin:0 0 6px;font-size:10px}
+  .verse,.open .verse {font-size:15px;line-height:1.65;margin:.55em 0 .75em}
+  .aside {font-size:13px;margin:.45em 0 0}
+  .gilt {min-height:44px;font-size:16px;min-width:145px}
+  .choices {margin-top:0;gap:4px;font-size:14px}
+  #score {width:100%}
+  #photos {width:min(48vw,83dvh);gap:2dvh 2.3vw}
+  .print {padding:5px 5px 0}
+  .photo {aspect-ratio:1.85}
+  .photo span {font-size:14px;line-height:1.4;padding:1px 4px}
+  .ring {font-size:14px;min-height:38px}
+  .ring small {font-size:12px}
+  .open .edition {display:none}
+}
+@media (orientation:portrait) {
+  body,body.open {background-position:33% bottom}
+  main {display:flex;flex-direction:column;padding:max(68px,calc(48px + env(safe-area-inset-top))) 4vw max(16px,env(safe-area-inset-bottom));justify-content:center;min-height:100dvh}
+  .story,.open .story {text-align:center;padding:0;width:100%}
+  h1 {font-size:clamp(30px,8.6vw,55px)}
+  .edition {margin:0 0 5px;font-size:11px}
+  .verse,.open .verse {font-size:clamp(15px,3.9vw,21px);margin:.65em 0;line-height:1.65}
+  .gilt {font-size:16px;min-height:44px;min-width:150px}
+  .aside {font-size:14px;margin:.6em 0 0}
+  .stage {width:100%;height:clamp(290px,56dvh,132vw);margin:8px 0 3dvh}
+  .open .stage {height:auto;min-height:0;margin-bottom:0}
+  .open .edition {display:none}
+  #photos {width:min(88vw,62dvh,680px);gap:2.8dvh 3vw}
+  .print {padding:6px 6px 0}
+  .photo {aspect-ratio:1.32}
+  .photo span {font-size:clamp(15px,3.8vw,20px);padding:.4em}
+  .choices,#score {justify-content:center;margin:0 auto}
+  #score {width: min(78vw,345px)}
+  .winter-nav {gap:2px;font-size:13px;top:max(4px,env(safe-area-inset-top))}
+  .winter-nav a,.winter-nav button {padding-inline:6px}
+  .winter-nav a:first-child {gap:4px}
+}
+@media (max-height:390px) and (orientation:landscape) {
+  .open .story {padding-bottom:0}
+  .open h1 {font-size:24px}
+  .open .verse {font-size:14px;line-height:1.5}
+  .ring {min-height:34px}
+  .photo span {font-size:13px}
+}
+@media (orientation:portrait) and (max-height:685px) {
+  main {padding-block:max(48px,env(safe-area-inset-top)) 6px;}
+  .stage {height:51dvh;margin-bottom:0}
+  .photo {aspect-ratio:1.55}
+  .photo span {font-size:14px;padding:0 4px}
+  .open .verse {line-height:1.45;margin:.3em 0}
+  .open #feedback {margin:0}
+  #photos {gap:10px 3vw}
+}
+@media (max-height:600px) and (orientation:landscape) {
+  #letter {--paper-width:min(83vw,570px);font-size:15px;line-height:1.52}
+  #letter[open] {min-height:0;padding:17px calc(var(--paper-width)*.25) 15px 24px}
+  #letter p {margin-bottom:.55em}
+  #letter h2 {font-size:22px;margin-bottom:.25em}
+  #letter::before {background-size:auto 100%;background-position:bottom right;mask-image:linear-gradient(90deg,transparent 55%,black 72%)}
+}
+@media (prefers-reduced-motion:reduce) {
+  *, *::before {transition:none!important;animation:none!important}
+}

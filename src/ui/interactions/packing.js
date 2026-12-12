@@ -66,8 +66,9 @@ export function bindPacking(root, progress, move) {
       update(gesture, gesture.last);
       if(motionAllowed()){const mini=gesture.ghost.querySelector('.piece-mini'),unit=parseFloat(gesture.ghost.style.getPropertyValue('--unit'));mini.style.transformOrigin=((gesture.grabColumn+gesture.u)*unit)+'px '+((gesture.grabRow+gesture.v)*unit)+'px';mini.animate([{transform:`rotate(${angle-90}deg)`},{transform:'rotate(0deg)'}],{duration:180,easing:'cubic-bezier(.2,.65,.25,1)'});}
     },
-    end(gesture, _, cancelled) {
+    end(gesture, event, cancelled) {
       if (cancelled) return;
+      if (event.clientX !== gesture.last.clientX || event.clientY !== gesture.last.clientY) update(gesture, event);
       if (gesture.valid) {const placed=progress.placed.map((p,id)=>id===gesture.id?gesture.position:p);move({type:'drop',id:gesture.id,...gesture.position});if(placed.every(Boolean)&&!pictureFits(placed))announce('都放下了，画似乎还没接上。');}
       else if (!gesture.inside && gesture.fromBoard) move({ type: 'unplace', id: gesture.id });
       else { gesture.returnToSource=true;announce('这儿有点挤。'); if (motionAllowed()) board.animate([{ translate: '-2px' }, { translate: '2px' }, { translate: '0' }], { duration: 170 }); }

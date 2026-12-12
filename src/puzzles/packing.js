@@ -33,6 +33,11 @@ export function pieceTiles(id, turns = 0) {
 // Earlier saves may contain a different preview turn; placed wood keeps its real pose.
 export const visiblePackingTurn=(state,id)=>state.placed[id]?.turn??(state.selected===id?state.turn:0);
 
+function selectPiece(state, id) {
+  if (id === state.selected) return state;
+  return { ...state, selected: id, turn: visiblePackingTurn(state, id) };
+}
+
 export function pictureFits(placed) {
   return placed.every((position, id) => position && pieceTiles(id, position.turn).every(tile => tile.turn === 0 && tile.print === (tile.row + position.row) * PACK_COLS + tile.column + position.column));
 }
@@ -59,12 +64,20 @@ export const packing = {
       if (!indexIn(position.row, PACK_ROWS) || !indexIn(position.column, PACK_COLS) || !fitsPiece(state.placed, action.id, position)) return state;
       return { ...state, selected: action.id, turn: action.turn, placed: state.placed.map((value, id) => id === action.id ? position : value) };
     }
-    if (action.type === 'select' && indexIn(action.index, 5)) return { ...state, selected: action.index, turn: state.placed[action.index]?.turn ?? 0 };
+    if (action.type === 'select' && indexIn(action.index, 5)) return selectPiece(state, action.index);
     if (action.type === 'rotate') return state.placed[state.selected] ? state : { ...state, turn: (state.turn + 1) % 4 };
     if (action.type === 'remove') return { ...state,turn:state.placed[state.selected]?.turn??state.turn, placed: state.placed.map((v, i) => i === state.selected ? null : v) };
     if (action.type !== 'cell' || !indexIn(action.index, PACK_ROWS * PACK_COLS)) return state;
     const position = { row: Math.floor(action.index / PACK_COLS), column: action.index % PACK_COLS, turn: state.turn };
-    if (!fitsPiece(state.placed, state.selected, position)) return state;
+    const fits = fitsPiece(state.placed, state.selected, position);
+    // A turned T can fit around an occupied top-left corner. Keep that tap-to-place route.
+    if (state.placed[state.selected] || !fits) {
+      const hit = state.placed.findIndex((p, id) => p && pieceCells(id, p.turn).some(
+        ([r, c]) => p.row + r === position.row && p.column + c === position.column
+      ));
+      if (hit >= 0) return selectPiece(state, hit);
+    }
+    if (!fits) return state;
     return { ...state, placed: state.placed.map((v, i) => i === state.selected ? position : v) };
   },
   solved: state => state.placed.every(Boolean) && occupiedCells(state.placed).length === PACK_ROWS * PACK_COLS && state.placed.every((position, id) => fitsPiece(state.placed, id, position)) && pictureFits(state.placed),

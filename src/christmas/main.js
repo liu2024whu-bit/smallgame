@@ -1,0 +1,172 @@
+import { SCENE_ART } from '../data/assets.js';
+import { CARDS, inTune, restoreWinter, ringBell } from '../puzzles/christmas.js';
+import { createTree } from './tree.js';
+import { createChimes } from './sound.js';
+
+const $=id=>document.getElementById(id);
+const key='smallgame:public:christmas:v1';
+let saved;
+try { saved=JSON.parse(localStorage.getItem(key)); } catch { /* Private browsing can disable storage. */ }
+const state=restoreWinter(saved);
+const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+let moving=!reduced.matches;
+const tree=createTree($('lights'),document.querySelector('.stage'),{moving});
+const audio=createChimes();
+const letter=$('letter');
+const names=order=>order.map(id=>CARDS.find(card=>card.id===id).name);
+const focus=id=>$(id).focus({preventScroll:true});
+
+function save(){
+  try {localStorage.setItem(key,JSON.stringify(state));} catch {
+    $('notice').textContent='这次的铃声只能留到网页关上为止。';
+  }
+}
+function cue(action,index){
+  if(!state.sound)return;
+  if(audio.setEnabled(true))audio[action](index);
+  else {state.sound=false;settings();}
+}
+function settings(){
+  $('sound').setAttribute('aria-pressed',state.sound);
+  $('sound').textContent=state.sound?'铃声开':'铃声关';
+  $('motion').setAttribute('aria-pressed',moving);
+  $('motion').textContent=moving?'动效开':'动效关';
+  $('replay').textContent=state.sound?'再听一遍':'再看一遍';
+  $('replay').hidden=!state.sound&&!moving;
+  tree.set({opened:state.opened,complete:inTune(state.order),animate:moving});
+}
+function showScene(){
+  const complete=inTune(state.order);
+  document.body.classList.toggle('open',state.opened);
+  $('arrival').hidden=state.opened||complete;
+  $('melody').hidden=$('photos').hidden=!state.opened;
+  $('tree').hidden=state.opened;
+  $('tree').ariaLabel=complete?'读圣诞来信，左右拖动或用方向键转动圣诞树':'轻点拨开星光，左右拖动或用方向键转动圣诞树';
+  $('finish').hidden=!complete;
+  $('read').textContent=state.delivered?'重读来信':'拆开来信';
+  $('unfold').textContent=state.order.length||state.flipped.length?'接着排铃声':'拨开星光';
+  settings();
+}
+function showOrder(){
+  const order=names(state.order);
+  const buttons=$('score').children;
+  for(const [i,card] of CARDS.entries()){
+    const at=state.order.indexOf(card.id);
+    const ring=$('ring-'+card.id);
+    ring.setAttribute('aria-pressed',at!==-1);
+    ring.querySelector('small').textContent=at===-1?'响铃':'第'+(at+1)+'声';
+    ring.ariaLabel=at===-1?card.name+'响铃':'取下'+card.name+'的铃铛';
+    buttons[i].disabled=!order[i];
+    buttons[i].textContent=order[i]??['Ⅰ','Ⅱ','Ⅲ','Ⅳ'][i];
+    buttons[i].ariaLabel='第'+(i+1)+'声'+(order[i]?'，取下'+order[i]:'，空');
+  }
+  $('clear').disabled=!order.length;
+  const busy=order.length===CARDS.length&&!inTune(state.order);
+  $('feedback').textContent=busy?'再想想，哪两声挨在一起？':
+    order.length?'排好的铃，轻点就能取下。':'轻点翻面，碰下沿响铃。';
+  $('notice').textContent=order.join('、')+'。'+$('feedback').textContent;
+}
+function flip(card){
+  const photo=$('photo-'+card.id), back=state.flipped.includes(card.id);
+  photo.setAttribute('aria-pressed',back);
+  photo.ariaLabel=card.name+(back?'，'+card.line+' 翻回正面':'，翻看背面');
+}
+function select(id){
+  const adding=!state.order.includes(id);
+  state.order=ringBell(state.order,id);
+  if(adding)cue('note',CARDS.findIndex(card=>card.id===id));
+  if(inTune(state.order)){
+    state.opened=false;
+    showScene();
+    $('notice').textContent='铃声接起来了，树上有一封圣诞来信。';
+    focus('read');
+    tree.celebrate();
+    cue('celebrate');
+  }else showOrder();
+  save();
+}
+
+for(const [i,card] of CARDS.entries()){
+  const print=document.createElement('div');
+  print.className='print';
+  print.innerHTML=`<button class="photo" id="photo-${card.id}"><img src="${SCENE_ART[card.id]}" loading="lazy" alt=""><span>${card.line}</span></button>
+    <button class="ring" id="ring-${card.id}">${card.name}<small></small></button>`;
+  $('photos').append(print);
+  flip(card);
+  $('photo-'+card.id).onclick=()=>{
+    state.flipped=state.flipped.includes(card.id)
+      ? state.flipped.filter(id=>id!==card.id) : [...state.flipped,card.id];
+    flip(card);save();
+  };
+  $('ring-'+card.id).onclick=()=>select(card.id);
+  const slot=document.createElement('button');
+  slot.onclick=()=>{
+    if(!state.order[i])return;
+    const id=state.order[i];select(id);focus('ring-'+id);
+  };
+  $('score').append(slot);
+}
+function spread(open){
+  state.opened=open;
+  if(open){showOrder();cue('scatter');}
+  showScene();save();
+  focus(open?'photo-'+CARDS[0].id:'unfold');
+}
+function read(){
+  state.delivered=true;save();
+  $('read').textContent='重读来信';
+  letter.showModal();
+}
+$('sound').onclick=()=>{
+  state.sound=!state.sound;
+  if(state.sound)cue('note',1);else audio.setEnabled(false);
+  settings();save();
+};
+$('motion').onclick=()=>{moving=!moving;settings();};
+reduced.addEventListener('change',e=>{moving=!e.matches;settings();});
+$('unfold').onclick=()=>spread(true);
+$('gather').onclick=()=>spread(false);
+$('clear').onclick=()=>{state.order=[];showOrder();save();focus('photo-'+CARDS[0].id);};
+$('read').onclick=read;
+$('close').onclick=$('fold').onclick=()=>letter.close();
+$('again').onclick=()=>{state.order=[];state.flipped=[];CARDS.forEach(flip);spread(true);};
+$('replay').onclick=()=>{tree.celebrate();cue('celebrate');};
+document.addEventListener('visibilitychange',()=>{if(document.hidden)audio.stop();});
+window.addEventListener('pagehide',()=>audio.stop());
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape' && state.opened && !letter.open)spread(false);
+});
+
+const crown=$('tree');
+let drag=null, ignoreClick=false;
+crown.onpointerdown=e=>{
+  if(drag || e.button!==0)return;
+  ignoreClick=false;
+  drag={id:e.pointerId,x:e.clientX,y:e.clientY,moved:false};
+  crown.setPointerCapture(e.pointerId);
+  tree.grab(e.clientX);
+};
+crown.onpointermove=e=>{
+  if(e.pointerId!==drag?.id)return;
+  if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>6)drag.moved=true;
+  if(drag.moved)tree.slide(e.clientX,e.clientY);
+};
+crown.onlostpointercapture=e=>{
+  if(e.pointerId!==drag?.id)return;
+  ignoreClick=drag.moved;
+  drag=null;
+  tree.release();
+};
+crown.onpointercancel=()=>{drag=null;tree.release();};
+crown.onclick=e=>{
+  if(!e.detail||(!ignoreClick&&!drag?.moved)){
+    if(inTune(state.order))read();else spread(true);
+  }
+  drag=null;ignoreClick=false;
+};
+crown.onkeydown=e=>{
+  if(e.key==='ArrowRight'||e.key==='ArrowLeft'){
+    e.preventDefault();tree.turn(e.key==='ArrowRight' ? .35 : -.35);
+  }
+};
+showOrder();showScene();

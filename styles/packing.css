@@ -1,8 +1,7 @@
 @layer puzzles {
  .puzzle-packing .puzzle-field {padding:0;min-height:0;}
- /* Short screens may scroll the dialog; the rack still needs room for every piece. */
- .packing-workbench {--packing-height:clamp(360px,calc(100dvh - 250px),480px);height:var(--packing-height);display:grid;grid-template-columns:minmax(0,1.65fr) minmax(210px,1fr);grid-template-rows:minmax(0,1fr);align-items:center;gap:20px;padding:12px 56px 18px 64px;}
- .packing-tray {position:relative;justify-self:center;width:min(100%,calc((var(--packing-height) - 30px)*var(--tray-ratio)));aspect-ratio:var(--tray-ratio);min-width:0;min-height:0;}
+ .packing-workbench {--packing-height:clamp(360px,calc(100dvh - 250px),480px);--tray-padding:15px;height:var(--packing-height);display:grid;grid-template-columns:minmax(0,1.65fr) minmax(210px,1fr);grid-template-rows:minmax(0,1fr);align-items:center;gap:20px;padding:var(--tray-padding) 56px var(--tray-padding) 64px;}
+ .packing-tray {position:relative;justify-self:center;width:min(100%,calc((var(--packing-height) - 2 * var(--tray-padding))*var(--tray-ratio)));aspect-ratio:var(--tray-ratio);min-width:0;min-height:0;}
  .packing-tray-art {position:absolute;inset:0;width:100%;height:100%;pointer-events:none;}
  .packing-grid {position:absolute;left:var(--grid-left);top:var(--grid-top);width:var(--grid-width);height:var(--grid-height);display:grid;grid-template-columns:repeat(var(--pack-cols),1fr);grid-template-rows:repeat(4,1fr);gap:0;}
  .packing-finished-art {position:absolute;inset:0;width:100%;height:100%;pointer-events:none;}
@@ -16,15 +15,17 @@
  .print-tile {display:block;position:absolute;inset:0;overflow:hidden;transform:rotate(var(--print-turn));background:#fffcf2;pointer-events:none;}
  .print-source {position:absolute;width:500%;height:400%;left:calc(var(--print-x) * -100%);top:calc(var(--print-y) * -100%);display:flex;justify-content:center;}
  .print-source .character-art {display:block;width:100%;height:100%;}
- .packing-side {min-width:0;align-self:center;}
- .piece-rack {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px;align-items:center;}
- .piece-rack button {display:grid;justify-items:center;align-content:center;gap:8px;min-width:0;min-height:100px;padding:4px;border:0;box-shadow:none;background:transparent;border-radius:45%;font-size:11px;}
+ .packing-side {min-width:0;align-self:stretch;display:grid;grid-template-rows:minmax(0,1fr) auto auto;}
+ .piece-rack {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(0,1fr);gap:8px 12px;}
+ .piece-rack button {display:grid;container-type:size;justify-items:center;align-content:center;gap:4px;min-width:0;min-height:0;padding:2px;border:0;box-shadow:none;background:transparent;border-radius:45%;font-size:11px;}
  .piece-rack button:hover:not(:disabled) {background:#d7d2b71f;}
  .piece-rack .selected-piece {background:#d7d2b729;outline:0;}
- .pack-tag {font-size:12px;letter-spacing:.07em;color:#817155;}
- .pack-vacancy {display:grid;place-items:center;width:70px;height:60px;color:#9e977651;font:italic 28px Georgia,serif;}
+ .pack-tag {font-size:12px;line-height:16px;letter-spacing:.07em;color:#817155;}
+ .pack-vacancy {display:grid;place-items:center;height:min(60px,calc(100cqh - 20px));color:#9e977651;font:italic 28px Georgia,serif;}
  .piece-in-picture .pack-tag {color:#9d997d;}
  .piece-mini {--unit:30px;display:grid;grid-template-columns:repeat(var(--mini-cols),var(--unit));grid-template-rows:repeat(var(--mini-rows),var(--unit));gap:0;align-content:center;filter:drop-shadow(0 1.5px 1px #745a3438);}
+ /* Reserve the label and gap in each slot so turning a piece never moves the controls. */
+ .piece-rack .piece-mini {--unit:min(30px,calc(100cqw / var(--mini-cols)),calc((100cqh - 20px) / var(--mini-rows)));}
  .piece-mini .mini-filled .print-tile{box-shadow:inset 0 0 0 .6px #aa8d5d4a;}
  .piece-mini i {position:relative;width:var(--unit);height:var(--unit);}
  .packing-tools {display:flex;justify-content:center;gap:10px;margin-top:12px;}
@@ -34,24 +35,42 @@
  .packing-workbench .drag-source {outline:0;}
  .packing-ghost .mini-filled {outline:0;border-radius:0;background:transparent;}
  .packing-cell.drop-valid {background:#b3be8f22;outline:0;}.packing-cell.drop-invalid {background:#c7927628;outline:0;}
- .puzzle-complete.puzzle-packing .packing-workbench {grid-template-columns:minmax(0,1fr);padding:12px 24px;}
+ .puzzle-complete.puzzle-packing .packing-workbench {grid-template-columns:minmax(0,1fr);padding-inline:24px;}
  .puzzle-complete.puzzle-packing .packing-side {display:none;}
  .puzzle-complete.puzzle-packing .printed-cell::after {display:none;}
  .world-packing-top {position:absolute;inset:0;pointer-events:none;}
  .packing-room-bitmap {position:absolute;left:0;top:0;width:250px;height:200px;background-size:100% 100%;transform-origin:0 0;filter:contrast(.92) brightness(1.03);}
  @media(max-width:900px) {
-  .packing-workbench {padding:12px 24px;gap:8px;grid-template-columns:minmax(0,1.5fr) minmax(185px,1fr);}
-  .piece-mini {--unit:25px;}
+  .packing-workbench {padding-inline:24px;gap:8px;grid-template-columns:minmax(0,1.5fr) minmax(185px,1fr);}
  }
- @media(min-width:651px) and (max-height:700px){
-  .piece-rack button{min-height:64px;gap:4px;padding:2px;}
-  .piece-mini{--unit:22px;}
- }
- @media(max-width:650px) {
-  .packing-workbench {height:auto;min-height:420px;grid-template-columns:1fr;padding:16px 24px;gap:2px;}
+ @media(max-width:650px) and (orientation:portrait),(max-width:479px) {
+  .packing-workbench {height:auto;grid-template: auto auto / 1fr;padding:10px;gap:2px;}
   .packing-tray {width:min(100%,450px);}
-  .packing-side {width:100%;}
+  .packing-side {grid-template-rows:80px auto auto;}
   .piece-rack {grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;}
-  .piece-rack button {min-height:64px;}.piece-mini {--unit:12px;}.pack-vacancy {width:35px;height:40px;}
+  .pack-tag {font-size:11px;letter-spacing:0;}
+ }
+ @media(any-pointer:coarse) {
+  .packing-side .hand-note {display:none;}
+ }
+ @media(orientation:landscape) and (min-width:480px) and (max-height:620px) {
+  #explore-dialog.puzzle-packing {
+   --usable-height:calc(100dvh - max(12px,env(safe-area-inset-top)) - max(12px,env(safe-area-inset-bottom)));
+   max-height:var(--usable-height);
+  }
+  .puzzle-packing .dialog-header {padding:2px 12px;}
+  .puzzle-packing .dialog-body {padding:5px 10px;}
+  .puzzle-packing .workbench-footer {margin-top:6px;}
+  /* Header, footer, margins and dialog borders leave the rest for the tray. */
+  .packing-workbench {
+   --packing-height:max(168px,calc(var(--usable-height) - 112px));
+   --tray-padding:0px;
+   padding-inline:4%;
+   grid-template-columns:minmax(0,1.2fr) minmax(175px,1fr);
+  }
+  .packing-side {padding-block:6px;}
+  .piece-rack {grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;}
+  .packing-tools {margin-top:6px;}
+  .packing-side .hand-note {display:none;}
  }
 }

@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#082039">
+  <title>雪夜来信 · 第20圈以前</title>
+  <meta name="description" content="转一转星光织成的圣诞树，听几声藏在照片里的铃响。">
+  <link rel="icon" href="assets/mark.svg" type="image/svg+xml">
+  <link rel="preload" href="assets/scenes/christmas-night.webp" as="image">
+  <link rel="stylesheet" href="styles/base.css">
+  <link rel="stylesheet" href="styles/christmas.css">
+  <script type="module" src="src/christmas/main.js"></script>
+</head>
+<body>
+  <canvas id="lights" aria-hidden="true"></canvas>
+  <nav class="winter-nav" aria-label="小屋和声音">
+    <a href="./"><span aria-hidden="true">‹</span> 回到小屋</a>
+    <button id="sound" aria-pressed="true">铃声开</button>
+    <button id="motion" aria-pressed="true">动效开</button>
+    <a href="guide.html#christmas" target="_blank" rel="noopener">手册</a>
+  </nav>
+  <main>
+    <div class="story">
+      <p class="edition" lang="en">12 / 25 <span>✦</span> CHRISTMAS</p>
+      <h1>雪夜来信</h1>
+      <div id="arrival">
+        <p class="verse">小屋落了雪。<br>四枚铃铛，躲进了树上的星光里。</p>
+        <button id="unfold" class="gilt">拨开星光</button>
+        <p class="aside">轻轻拖动，树也会跟着转。</p>
+      </div>
+      <div id="melody" hidden>
+        <p class="verse">照片背面留了字。<br>四枚铃铛，哪一枚先响呢？</p>
+        <div id="score" role="group" aria-label="响铃顺序，点选可取下"></div>
+        <p class="aside" id="feedback"></p>
+        <div class="choices">
+          <button id="gather">收拢星光</button>
+          <button id="clear">重新排</button>
+        </div>
+      </div>
+      <div id="finish" hidden>
+        <p class="verse">铃声落下，<br>一封信从树梢飘了下来。</p>
+        <button id="read" class="gilt">拆开来信</button>
+        <div class="choices"><button id="replay">再听一遍</button><button id="again">再玩一次</button></div>
+      </div>
+    </div>
+    <div class="stage">
+      <button id="tree" aria-label="圣诞树，轻点拨开星光，左右拖动或用方向键旋转"></button>
+      <div id="photos" role="group" aria-label="四张可以翻看的照片" hidden></div>
+    </div>
+  </main>
+  <dialog aria-labelledby="greeting" id="letter">
+    <button id="close" aria-label="收起信纸">×</button>
+    <p class="edition" lang="en">A LITTLE ROOM <span>✦</span> 12 / 25</p>
+    <h2 id="greeting">圣诞快乐</h2>
+    <p>刚才你拨开树枝，有几颗星星掉进了雪里。</p>
+    <p>我捡了一颗，夹在信里。<br>剩下的，就让它们照着回家的路吧。</p>
+    <p class="postscript">对了，窗边的位子还给你留着呢。</p>
+    <button id="fold">把星星收好</button>
+  </dialog>
+  <p id="notice" class="sr-only" role="status"></p>
+  <noscript>圣诞树需要开启 JavaScript 才会亮起来。</noscript>
+</body>
+</html>

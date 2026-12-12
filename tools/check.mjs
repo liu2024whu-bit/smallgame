@@ -14,5 +14,12 @@ for(const file of await walk(join(root,'src'))){
 }
 for(const path of Object.values({...ASSETS,...SCENE_ART})){const bytes=await readFile(join(root,path));if(bytes.toString('ascii',0,4)!=='RIFF'||bytes.toString('ascii',8,12)!=='WEBP'||bytes.readUInt32LE(4)+8!==bytes.length)throw Error('Invalid illustration');}
 for(const p of PUZZLES)if(!RULES[p.id].valid(RULES[p.id].create()))throw Error('Invalid rule: '+p.id);
-const html=await readFile(join(root,'index.html'),'utf8');for(const [,path]of html.matchAll(/(?:href|src)="([^"]+)"/g))await access(join(root,path));
-console.log('Checked current source imports, illustrations and 27 puzzle definitions.');
+for(const page of ['index.html','christmas.html','guide.html']){
+ const html=await readFile(join(root,page),'utf8');
+ for(const [,path]of html.matchAll(/(?:href|src)="([^"#]+)(?:#[^"]*)?"/g)){
+  if(!path.includes('://'))await access(join(root,path));
+ }
+}
+const winter=await readFile(join(root,'styles/christmas.css'),'utf8');
+for(const [,path] of winter.matchAll(/url\('([^']+)'\)/g))await access(resolve(root,'styles',path));
+console.log('Checked source imports, illustrations, 27 puzzle definitions, Christmas and guide assets.');

@@ -18,7 +18,17 @@
   .welcome-links button { display:flex; align-items:center; gap:7px; min-height:44px; padding:2px 0; color:#576e5d; font-size:15px; border-bottom:1px solid transparent; }
   .welcome-links button:hover { border-bottom-color:#9ea890; }
   .welcome-links .icon { width:17px; height:17px; }
-  .welcome-colophon { margin:26px 0 0; color:#727b69; font-size:11px; letter-spacing:.08em; }
+  .winter-entry {
+    display:inline-flex; align-items:center; gap:13px; min-height:48px; margin-top:21px;
+    color:#fef7e7; text-decoration:none; font-size:17px; letter-spacing:.09em;
+    padding:4px 15px 4px 22px; border-radius:5px;
+    background:linear-gradient(90deg,#0a273ab0,#0a273a52),url('../assets/scenes/christmas-night.webp') center 52% / cover;
+    box-shadow:0 3px 8px #15344319; transition:filter .2s;
+  }
+  .winter-entry:hover { filter:brightness(1.18) }
+  .winter-entry .icon { width:18px; height:18px; }
+  .winter-entry span { color:#ffdf9d; font-size:13px; }
+  .winter-entry span::before {content:'✦'; margin-right:7px}
   .invitation { padding:0 0 8px; }
   .invitation h1 { font-size:clamp(24px,2.1vw,35px); line-height:1.6; color:#52695a; margin:0 0 30px; letter-spacing:.04em; }
   .invitation-copy { color:#5c6a56; font-size:clamp(16px,1.38vw,21px); line-height:2.2; margin:0 0 33px; text-wrap:pretty; }
@@ -50,14 +60,24 @@
     .welcome-title h1 { font-size:clamp(34px,10vw,52px); letter-spacing:.07em; }
     .welcome-date { margin-bottom:20px; }.welcome-dedication { font-size:14px; margin-bottom:10px; }
     .welcome-subtitle { margin:9px 0 22px; font-size:16px; }.welcome-start { min-height:62px; gap:20px; }
-    .welcome-links { margin-top:19px; gap:25px; }.welcome-colophon { margin-top:18px; }
+    .welcome-links { margin-top:19px; gap:clamp(9px,4vw,25px); }.winter-entry { margin-top:12px; }
     .invitation h1 { font-size:25px; margin-bottom:21px; }.invitation-copy { font-size:16px; line-height:2.1; margin-bottom:23px; }
     .invitation .welcome-date { margin-bottom:18px; }.invitation { padding-bottom:4px; }
   }
   @media (max-height:520px) and (orientation:landscape) {
     .welcome-content { padding-top:24px; padding-bottom:24px; }.welcome-date { margin-bottom:12px; }
     .welcome-dedication { margin-bottom:6px; }.welcome-title h1 { font-size:36px; }.welcome-subtitle { margin:5px 0 16px; font-size:15px; }
-    .welcome-links { margin-top:10px; padding-top:3px; }.welcome-colophon { margin-top:8px; }.welcome-start { min-height:54px; }
+    .welcome-links { margin-top:10px; padding-top:3px; }.winter-entry { margin-top:8px; min-height:44px; }.welcome-start { min-height:54px; }
     .invitation h1 { margin-bottom:15px; font-size:24px; }.invitation-copy { line-height:1.9; margin-bottom:18px; }.invitation-copy p { margin-bottom:15px; }.welcome-back { margin-top:13px; }
+  }
+  @media (max-width:740px) {
+    .welcome-links {gap:clamp(7px,3vw,15px);}
+    .welcome-links button {font-size:14px;gap:4px;}
+  }
+  @media (max-height:386px) and (orientation:landscape) {
+    .welcome-content {padding-block:6px}
+    .welcome-title .welcome-date {margin-bottom:5px}
+    .welcome-subtitle {margin-bottom:5px}
+    .welcome-links {margin-top:3px}
   }
 }

@@ -15,6 +15,9 @@ const entries=[...document.querySelectorAll('[data-guide-entry]')];
 const searchable=GUIDE_ENTRIES.map(entry=>[PUZZLE_BY_ID[entry.id].title,entry.where,entry.idea,...entry.steps,entry.after,entry.watch].join(' ').toLocaleLowerCase());
 document.querySelector('#guide-search').addEventListener('input',event=>{
  const query=event.target.value.trim().toLocaleLowerCase();let count=0;
+ const winter=document.querySelector('[data-seasonal]');
+ winter.hidden=!!query&&!winter.textContent.toLocaleLowerCase().includes(query);
+ if(!winter.hidden)count++;
  entries.forEach((el,i)=>{el.hidden=!!query&&!searchable[i].includes(query);if(!el.hidden)count++;});
  document.querySelectorAll('[data-guide-chapter]').forEach(el=>{el.hidden=![...el.querySelectorAll('[data-guide-entry]')].some(entry=>!entry.hidden);});
  document.querySelector('#search-status').textContent=query?(count?`找到 ${count} 处。完整答案仍收在折页里。`:'这一页没有找到，可以试试机关或道具的另一个名字。'):'';

@@ -1,0 +1,104 @@
+const [C, D, E, F, G] = [0, 2, 4, 5, 7];
+const bells = [C, E, G, C + 12];
+
+// The last eight bars of Jingle Bells, with a soft bass on the first beat.
+const carol = [
+  [C, E, E, E],    [C, E, E, E],
+  [C, E, G, C, D], [C, E],
+  [F, F, F, F, F], [C, F, E, E, E],
+  [G, G, G, F, D], [C, C],
+];
+
+// A single struck tine. Slightly detuned partials shimmer as the attack dies away.
+function makeTine(context) {
+  const rate = 24000;
+  const buffer = context.createBuffer(1, rate * 2, rate);
+  const samples = buffer.getChannelData(0);
+  for (let i = 0; i < samples.length; i++) {
+    const time = i / rate;
+    const phase = 2 * Math.PI * 523.25 * time;
+    const body = (.75 * Math.sin(phase) + .25 * Math.sin(phase * 1.002)) * Math.exp(-3.9 * time);
+    const ring = .18 * Math.sin(phase * 2.008) * Math.exp(-7 * time);
+    const strike = .08 * Math.sin(phase * 4.19) * Math.exp(-36 * time);
+    samples[i] = .12 * Math.min(1, time / .005) * (body + ring + strike);
+  }
+  return buffer;
+}
+
+export function createChimes() {
+  let context, tine, enabled = false;
+  const voices = new Map();
+
+  function stop() {
+    for (const [source, gain] of voices) {
+      gain.gain.setTargetAtTime(0, context.currentTime, .009);
+      source.stop(context.currentTime + .05);
+    }
+    voices.clear();
+  }
+
+  function setEnabled(value) {
+    enabled = false;
+    if (!value) {
+      stop();
+      return false;
+    }
+    try {
+      if (!context || context.state === 'closed') {
+        const Audio = globalThis.AudioContext || globalThis.webkitAudioContext;
+        if (!Audio) return false;
+        context = new Audio();
+        tine = makeTine(context);
+      }
+      if (context.state !== 'running') context.resume().catch(stop);
+      enabled = true;
+    } catch {
+      stop();
+    }
+    return enabled;
+  }
+
+  function play(score) {
+    if (!enabled || document.hidden || context.state === 'closed') return;
+    stop();
+    const start = context.currentTime;
+    score((pitch, delay = 0, level = 1) => {
+      const source = context.createBufferSource();
+      const gain = context.createGain();
+      source.buffer = tine;
+      source.playbackRate.value = 2 ** (pitch / 12);
+      gain.gain.value = level;
+      source.connect(gain).connect(context.destination);
+      voices.set(source, gain);
+      source.onended = () => {
+        source.disconnect();
+        gain.disconnect();
+        voices.delete(source);
+      };
+      source.start(start + delay);
+    });
+  }
+
+  function note(index) {
+    if (bells[index] !== undefined) play(chime => chime(bells[index]));
+  }
+
+  function scatter() {
+    play(chime => bells.forEach((pitch, i) => chime(pitch, i * .085, .66 - i * .1)));
+  }
+
+  function celebrate() {
+    play(chime => {
+      const beat = .285;
+      carol.forEach(([bass, ...melody], bar) => {
+        const at = bar * 4 * beat;
+        chime(bass - 12, at, .38);
+        melody.forEach((pitch, i) => chime(pitch, at + i * beat, i ? .68 : .82));
+      });
+      chime(G, beat * 29, .4);
+      chime(C + 12, beat * 30, .36);
+    });
+  }
+
+  return { setEnabled, note, scatter, celebrate, stop };
+}
