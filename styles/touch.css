@@ -52,7 +52,7 @@
     .tools-dock .workbench-tools{gap:6px;margin-bottom:10px;padding-bottom:8px;}
     .tools-dock .workbench-tools>button{min-height:44px;}
   }
-  @media (any-pointer:coarse) and (orientation:landscape) and (max-height:600px){
+  @media (orientation:landscape) and (max-height:600px){
     .steady-layout{display:grid;grid-template-columns:minmax(0,1fr) 142px;gap:10px 18px;align-items:start;}
     .steady-object{grid-column:1;grid-row:1/span 2;min-width:0;}
     .steady-tools{grid-column:2;grid-row:1;min-width:0;}

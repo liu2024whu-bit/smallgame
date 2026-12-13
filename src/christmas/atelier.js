@@ -154,7 +154,7 @@ export function createAtelier({tree,sky,note,refresh}){
   $('revert').onclick=()=>{custom=previousCustom;apply(original);};
   $('snap').onclick=()=>snapshot(look.scene);
   document.addEventListener('keydown',event=>{
-    if(editing&&event.key==='Escape')changeMode(watching);
+    if(editing&&event.key==='Escape'&&!document.querySelector('dialog[open]'))changeMode(watching);
   });
   document.querySelector('main').addEventListener('click',e=>{
     if(document.body.classList.contains('open')||e.target.closest('button, #atelier, .story'))return;
@@ -164,6 +164,7 @@ export function createAtelier({tree,sky,note,refresh}){
   controls(0);
   apply(look,true);
   return {
+    get look(){return {...look};},
     get editing(){return editing;},
     render(open,moving){
       $('chooser').hidden=open||watching;

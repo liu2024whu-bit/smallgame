@@ -40,7 +40,8 @@ function flare(x,y,color,age=0){
   return {x,y,color,age,sparks};
 }
 
-export function createSky(canvas){
+export function createSky(canvas,{manual=false}={}){
+  let paused=false;
   const ctx=canvas.getContext('2d');
   const fabric=document.createElement('canvas');
   fabric.width=704;fabric.height=300;
@@ -109,7 +110,7 @@ export function createSky(canvas){
     ctx.globalAlpha=1;
   }
   function queue(){
-    if(!frame && !document.hidden && moving && (mode||shells.length))
+    if(!manual&&!paused&&!frame && !document.hidden && moving && (mode||shells.length))
       frame=requestAnimationFrame(tick);
   }
   function tick(now){
@@ -117,6 +118,10 @@ export function createSky(canvas){
     if(last && now-last<30){queue();return;}
     const dt=last?Math.min(.08,(now-last)/1000):0;
     last=now;
+    advance(dt);
+    queue();
+  }
+  function advance(dt){
     time+=dt;
     for(const shell of shells)shell.age+=dt;
     shells=shells.filter(shell=>shell.age<2.65);
@@ -125,7 +130,7 @@ export function createSky(canvas){
       shells.push(flare(u*width,(.15+.21*random())*height,glow[serial++%glow.length]));
       next=time+1.6+random()*.55;
     }
-    draw();queue();
+    draw();
   }
   function set(value,animate){
     if(value===mode && animate===moving && (mode||moving||!shells.length))return;
@@ -152,11 +157,25 @@ export function createSky(canvas){
     ctx.setTransform(dpr,0,0,dpr,0,0);
     draw();
   }
+  if(manual)return {
+    layout(value){
+      width=canvas.width;height=canvas.height;
+      span=Math.min(width,height)*.19;
+      mode=-1;
+      set(value,true);
+    },
+    paint:advance,
+  };
   addEventListener('resize',resize);
   document.addEventListener('visibilitychange',()=>{
     if(document.hidden){cancelAnimationFrame(frame);frame=last=0;}
     else queue();
   });
   resize();
-  return {set,burst};
+  return {set,burst,pause(value){
+    paused=value;
+    cancelAnimationFrame(frame);
+    last=frame=0;
+    if(!value)queue();
+  }};
 }

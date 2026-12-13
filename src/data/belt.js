@@ -18,8 +18,9 @@ export const BELT_FIT_ITEMS=Object.freeze(['thread','pulley','crank','needle']);
 // The four centers in the painted paper gauge are 38 source pixels apart.
 // Four marks enclose three intervals; the moving needle measures the interval.
 export const BELT_PITCH=38;
-export const BELT_CAMERAS=Object.freeze({whole:[100,85,1436,835],left:[120,110,800,750],right:[800,150,690,690]});
+export const BELT_CAMERAS=Object.freeze({whole:[100,85,1436,835],left:[120,110,800,750],right:[625,150,875,710]});
 export const BELT_RATIO_POINTS=Object.freeze([714,780,848]);
+export const beltNotchAt=x=>BELT_RATIO_POINTS.reduce((best,at,i)=>Math.abs(at-x)<Math.abs(BELT_RATIO_POINTS[best]-x)?i:best,0);
 // Anchor the painted feet to the shelf surface beside the books, rather than
 // placing the transparent canvas by eye. Both the room and close-up use this.
 const width=11.55,height=width*(1672/941)/(1536/1024);

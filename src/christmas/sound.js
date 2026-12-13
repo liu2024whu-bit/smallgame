@@ -25,8 +25,8 @@ function makeTine(context) {
   return buffer;
 }
 
-export function createChimes() {
-  let context, tine, enabled = false;
+export function createChimes(output) {
+  let context = output?.context, tine, enabled = false;
   const voices = new Map();
 
   function stop() {
@@ -48,8 +48,9 @@ export function createChimes() {
         const Audio = globalThis.AudioContext || globalThis.webkitAudioContext;
         if (!Audio) return false;
         context = new Audio();
-        tine = makeTine(context);
+        tine = null;
       }
+      tine ??= makeTine(context);
       if (context.state !== 'running') context.resume().catch(stop);
       enabled = true;
     } catch {
@@ -68,7 +69,7 @@ export function createChimes() {
       source.buffer = tine;
       source.playbackRate.value = 2 ** (pitch / 12);
       gain.gain.value = level;
-      source.connect(gain).connect(context.destination);
+      source.connect(gain).connect(output ?? context.destination);
       voices.set(source, gain);
       source.onended = () => {
         source.disconnect();

@@ -1,7 +1,7 @@
 import {pointerSession} from './pointer.js';
 import {sweptTargets} from './sweep.js';
 import {belt} from '../../puzzles/belt.js';
-import {BELT_WHEELS,BELT_RATIO_POINTS,BELT_CAMERAS} from '../../data/belt.js';
+import {BELT_WHEELS,BELT_RATIO_POINTS,BELT_CAMERAS,beltNotchAt} from '../../data/belt.js';
 import {paintBeltCord} from '../puzzles/belt-cord.js';
 import {captureBelt,previewBeltCrank,settleBelt,freezeBeltCamera,releaseBeltCamera} from '../../services/motion/belt.js';
 export function bindBelt(root,p,{move,feedback=()=>{}}){
@@ -11,7 +11,7 @@ export function bindBelt(root,p,{move,feedback=()=>{}}){
  // Use source positions so an in-progress camera tween cannot hide the
  // controls that will be visible at its destination.
  for(const button of field.querySelectorAll('button')){
-  const node=button.hasAttribute('data-belt-node')||button.hasAttribute('data-belt-end'),x=parseFloat(button.style.left)*15.36+(node?0:parseFloat(button.style.width)*15.36/2),y=parseFloat(button.style.top)*10.24+(node?0:parseFloat(button.style.height)*10.24/2);
+  const x=parseFloat(button.style.left)*15.36,y=parseFloat(button.style.top)*10.24;
   button.hidden=x<left||x>left+width||y<top||y>top+height;
  }
  paintBeltCord(field,p);
@@ -36,10 +36,9 @@ export function bindBelt(root,p,{move,feedback=()=>{}}){
  });
  const adjusting=pointerSession(root,{
   pick(e){const source=e.target.closest('[data-belt-ratio]');if(!source||source.disabled)return null;freezeBeltCamera(field);return {source};},
-  start(g){g.before=captureBelt(field);},
-  move(g,e){const [x]=local(e);g.value=BELT_RATIO_POINTS.reduce((best,at,i)=>Math.abs(at-x)<Math.abs(BELT_RATIO_POINTS[best]-x)?i:best,0);const art=field.querySelector('[data-belt-selector-art]');art.style.left=(BELT_RATIO_POINTS[g.value]-35)/15.36+'%';if(g.notch!==g.value){g.notch=g.value;feedback('detent');}g.source.setAttribute('aria-valuenow',g.value+1);},
+  move(g,e){const [x]=local(e);g.value=beltNotchAt(x);const art=field.querySelector('[data-belt-selector-art]');art.style.left=(BELT_RATIO_POINTS[g.value]-35)/15.36+'%';if(g.notch!==g.value){g.notch=g.value;feedback('detent');}g.source.setAttribute('aria-valuenow',g.value+1);},
   end(g,e,cancelled){if(!cancelled&&inside(e)&&g.value!==undefined)move({type:'set-ratio',value:g.value});},
-  clear(){if(!field.isConnected)return;const before=captureBelt(field),art=field.querySelector('[data-belt-selector-art]');art.style.left=(BELT_RATIO_POINTS[p.ratio]-35)/15.36+'%';settleBelt(field,before,{cancel:true});releaseBeltCamera(field);},
+  clear(){if(!field.isConnected)return;field.querySelector('[data-belt-ratio]').setAttribute('aria-valuenow',p.ratio+1);const before=captureBelt(field),art=field.querySelector('[data-belt-selector-art]');art.style.left=(BELT_RATIO_POINTS[p.ratio]-35)/15.36+'%';settleBelt(field,before,{cancel:true});releaseBeltCamera(field);},
  });
  const cranking=pointerSession(root,{
   pick(e){const source=e.target.closest('[data-belt-crank]');if(!source||source.disabled)return null;freezeBeltCamera(field);const b=field.getBoundingClientRect(),cx=b.left+BELT_WHEELS[0].x/1536*b.width,cy=b.top+BELT_WHEELS[0].y/1024*b.height;return {source,cx,cy,last:Math.atan2(e.clientY-cy,e.clientX-cx),turn:0};},
@@ -48,6 +47,11 @@ export function bindBelt(root,p,{move,feedback=()=>{}}){
   end(g,e,cancelled){if(!cancelled&&inside(e)&&g.degrees>=300)move({type:'crank'});},
   clear(){if(!field.isConnected)return;const before=captureBelt(field);previewBeltCrank(field,p,0);settleBelt(field,before,{cancel:true});releaseBeltCamera(field);},
  });
+ root.addEventListener('click',e=>{
+  if(!e.target.closest('[data-belt-ratio]')||e.detail&&Date.now()<Number(root.dataset.suppressUntil??0))return;
+  if(e.detail===0)move({type:'ratio'});
+  else move({type:'set-ratio',value:beltNotchAt(local(e)[0])});
+ },{signal});
  root.addEventListener('keydown',e=>{
   const slider=e.target.closest('[data-belt-ratio]');if(!slider)return;
   if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;e.preventDefault();e.stopPropagation();move({type:'set-ratio',value:e.key==='Home'?0:e.key==='End'?2:Math.max(0,Math.min(2,p.ratio+(e.key==='ArrowRight'?1:-1)))});

@@ -5,11 +5,12 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#082039">
   <title>雪夜来信 · 第20圈以前</title>
-  <meta name="description" content="在雪夜里装扮一棵会跳舞的圣诞树，听几声藏在照片里的铃响。">
+  <meta name="description" content="在雪夜里装扮一棵会跳舞的圣诞树，翻翻旧照片，写一张会下雪的贺卡。">
   <link rel="icon" href="assets/mark.svg" type="image/svg+xml">
   <link rel="preload" href="assets/scenes/christmas-night.webp" as="image">
   <link rel="stylesheet" href="styles/base.css">
   <link rel="stylesheet" href="styles/christmas.css">
+  <link rel="stylesheet" href="styles/card.css">
   <script type="module" src="src/christmas/main.js"></script>
 </head>
 <body>
@@ -18,6 +19,7 @@
   <canvas id="lights" aria-hidden="true"></canvas>
   <nav class="winter-nav" aria-label="小屋和声音">
     <a href="./"><span aria-hidden="true">‹</span> 回到小屋</a>
+    <button id="write" aria-haspopup="dialog" aria-controls="post">写贺卡</button>
     <button id="sound" aria-pressed="true">铃声开</button>
     <button id="motion" aria-pressed="true">动效开</button>
     <a href="guide.html#christmas" target="_blank" rel="noopener">手册</a>
@@ -27,16 +29,16 @@
       <p class="edition" lang="en">12 / 25 <span>✦</span> CHRISTMAS</p>
       <h1>雪夜来信</h1>
       <div id="arrival">
-        <p class="verse">树一转，铃铛就响了。<br>还有什么藏在星光里呢？</p>
+        <p class="verse">风过树梢，叮铃一声。<br>原来星星也会响。</p>
         <button id="unfold" class="gilt">拨开星光</button>
       </div>
       <div id="melody" hidden>
-        <p class="verse">原来是小屋里的老照片。<br>四枚铃铛，哪一枚先响呢？</p>
+        <p class="verse">四张老照片，四枚小铃铛。<br>最先响起的是哪一枚呢？</p>
         <div id="score" role="group" aria-label="响铃顺序，点选可取下"></div>
         <p class="aside" id="feedback"></p>
         <div class="choices">
           <button id="gather">收拢星光</button>
-          <button id="clear">从头排</button>
+          <button id="clear">重新排</button>
         </div>
       </div>
       <div id="finish" hidden>
@@ -79,6 +81,52 @@
     <p>我捡了一颗，夹在信里。<br>剩下的，就让它们照着回家的路吧。</p>
     <p class="postscript">对了，窗边的位子还给你留着呢。</p>
     <button id="fold">把星星收好</button>
+  </dialog>
+  <dialog id="post" aria-labelledby="post-title">
+    <div class="card-view">
+      <canvas id="card-preview" width="1920" height="1080" aria-label="雪夜贺卡预览，点照片放大，拖动取景"></canvas>
+    </div>
+    <div class="card-panel">
+      <header>
+        <h2 id="post-title">写张贺卡</h2>
+        <button id="card-close" aria-label="回到雪夜" autofocus>×</button>
+      </header>
+      <fieldset id="card-fields">
+        <div class="card-line">
+          <div class="card-format" role="group" aria-label="贺卡方向">
+            <button id="horizontal" aria-pressed="true">横版</button>
+            <button id="vertical" aria-pressed="false">竖版</button>
+          </div>
+          <button id="card-reset">清空草稿</button>
+        </div>
+        <div class="names">
+          <label>写给<input id="recipient" maxlength="12" placeholder="圣诞快乐" autocomplete="off"></label>
+          <label>落款<input id="signature" maxlength="12" placeholder="可以留白" autocomplete="off"></label>
+        </div>
+        <div class="card-line"><label for="wish">祝福</label><button id="suggest">换一句</button></div>
+        <textarea id="wish" maxlength="48" rows="2" autocomplete="off" placeholder="有句话，想趁下雪说给你听。"></textarea>
+        <div class="card-line" id="ornaments">
+          <button id="add-photo">＋ 挂照片</button>
+          <input hidden multiple type="file" id="photo-files" accept="image/png,image/jpeg,image/webp">
+          <div id="lockets"></div>
+        </div>
+        <p id="privacy">最多三张。照片和文字只留在这页，刷新后就会清空。</p>
+        <div class="card-line">
+          <label id="spark-words">树灯拼成<input id="spark-text" maxlength="4" placeholder="圣诞快乐" autocomplete="off"></label>
+          <button id="spark-toggle" aria-pressed="false">点亮</button>
+          <label id="chime-option"><input id="with-chimes" type="checkbox">配铃声</label>
+        </div>
+      </fieldset>
+      <footer>
+        <div class="card-actions">
+          <button id="save-card" class="gilt">存图片</button>
+          <button id="play-card">试看</button>
+          <button id="film-card">录短片</button>
+          <button id="cancel-film" hidden>取消录制</button>
+        </div>
+        <div class="card-line"><span id="post-message" role="status"></span><a id="file-link" hidden>再下载</a></div>
+      </footer>
+    </div>
   </dialog>
   <p id="notice" class="sr-only" role="status"></p>
   <noscript>圣诞树需要开启 JavaScript 才会亮起来。</noscript>

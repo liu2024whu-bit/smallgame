@@ -14,7 +14,7 @@ export const ITEMS = Object.freeze({
   pageC: { name: '画页 C', sprite: 9, description: '这一页，是小雏菊。' },
   pageD: { name: '画页 D', sprite: 10, description: '页角有颗星。' },
   board: { name: '装订托板', sprite: 11, description: '四角的小木桩，刚好拦住画页。' },
-  birthdayCard: {name:'贺卡',sprite:{asset:'giftCard',index:0},description:'两道折痕之间，印着一弯月亮。'},
+  birthdayCard: {name:'贺卡',sprite:{asset:'giftCard',index:0},description:'三折贺卡，封面上有一弯月亮。'},
   birthdayRibbon: {name:'孔带',sprite:{asset:'ribbonStencil',index:0},description:'盒底纸套里的一张薄纸，角边留着小星星。'},
 });
 

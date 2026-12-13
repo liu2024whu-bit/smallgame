@@ -8,6 +8,7 @@ export function createNotices({host,root,dialog,openPanel}){
  let timer;
  const delay=()=>{clearTimeout(timer);if(!host.hidden)timer=setTimeout(clear,host.classList.contains('journal-notice')?8000:3500);};
  const sync=()=>{
+  if(dialog.open&&host.parentElement===root&&!host.classList.contains('journal-notice'))clear();
   const header=dialog.open&&host.classList.contains('journal-notice')?dialog.querySelector('.dialog-header'):null,parent=header??(dialog.open?dialog:root);
   if(host.parentElement!==parent){if(header)header.insertBefore(host,header.lastElementChild);else parent.append(host);}
  };

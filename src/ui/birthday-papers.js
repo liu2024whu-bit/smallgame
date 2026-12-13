@@ -1,4 +1,4 @@
-import {BIRTHDAY_GRID,birthdayCell,birthdayHolePoint,DECODER_CARD,DECODER_FOLDED,DECODER_PRINT,DECODER_MIRROR,decoderReflection} from '../data/birthday-lock.js';
+import {APERTURE_RADIUS,BIRTHDAY_GRID,birthdayCell,birthdayHolePoint,DECODER_CARD,DECODER_FOLDED,DECODER_PRINT,DECODER_MIRROR,decoderReflection} from '../data/birthday-lock.js';
 import {atlas,itemSprite} from './dom.js';
 
 export const decoderBox=([x,y,w,h])=>`left:${x}px;top:${y}px;width:${w}px;height:${h}px`;
@@ -15,7 +15,7 @@ export function decoderPaperStack(p,{passive=false,selected=-1,reflected=false}=
   const sx=p.back?400-x:x,[cx,cy]=p.mirror,{width:w,height:h,aperture:a}=DECODER_MIRROR;
   const inMirror=((DECODER_PRINT[0]+sx/400*130-cx)/(w*a[2]/2))**2+((DECODER_PRINT[1]+y/160*52-cy)/(h*a[3]/2))**2<1;
   if(p.fitted[2]&&(reflected?!inMirror:inMirror))return false;
-  return !p.fitted[1]||[0,1,2,3].some(i=>{const [hx,hy]=birthdayHolePoint(i,p);return Math.abs(sx-hx-p.offset[0]*400/130)<24&&Math.abs(y-hy-p.offset[1]*160/52)<11;});
+  return !p.fitted[1]||[0,1,2,3].some(i=>{const [hx,hy]=birthdayHolePoint(i,p);return Math.abs(sx-hx-p.offset[0]*400/130)<APERTURE_RADIUS[0]&&Math.abs(y-hy-p.offset[1]*160/52)<APERTURE_RADIUS[1];});
  };
  const card=p.fitted[0]?`<${passive?'span':'button'} class="decoder-card" data-decoder-card style="${decoderBox(cardRect)}" ${passive?'':`data-decoder-card-toggle data-tool-target="birthday-fit:${selected>=0?selected:0}" data-focus="decoder-card" aria-label="${p.unfolded?'翻过贺卡':'展开贺卡'}"`}>${giftPaper(p,exposed)}</${passive?'span':'button'}>`:'';
  const [x,y,w,h]=DECODER_PRINT,strip=p.fitted[1]?`<${passive?'span':'button'} class="decoder-strip" data-decoder-strip style="${decoderBox([x+p.offset[0],y+p.offset[1],w,h])}" ${passive?'':`data-decoder-drag="paper" data-tool-target="birthday-fit:${selected>=0?selected:1}" data-focus="decoder-strip" aria-label="移动孔带" aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown"`}>${perforatedRibbon(p.turned,p.stripBack)}</${passive?'span':'button'}>`:'';

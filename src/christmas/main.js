@@ -17,6 +17,23 @@ const audio=createChimes();
 const sky=createSky($('sky'));
 const atelier=createAtelier({tree,sky,note:index=>cue('note',index),refresh:settings});
 const letter=$('letter');
+const post=$('post');
+let postcard;
+$('write').onclick=async()=>{
+  $('write').disabled=true;
+  try {
+    if(!postcard){
+      const {createPostcard}=await import('./postcard.js');
+      postcard=createPostcard(post,paused=>{tree.pause(paused);sky.pause(paused);});
+    }
+    $('write').disabled=false;
+    audio.stop();
+    $('write').textContent='写贺卡';
+    await postcard.open(atelier.look,tree.angle,moving,state.sound);
+  } catch {
+    $('write').textContent='重试贺卡';
+  } finally { $('write').disabled=false; }
+};
 const names=order=>order.map(id=>CARDS.find(card=>card.id===id).name);
 const focus=id=>$(id).focus({preventScroll:true});
 
@@ -69,8 +86,8 @@ function showOrder(){
   $('clear').disabled=!order.length;
   const busy=order.length===CARDS.length&&!inTune(state.order);
   $('feedback').textContent=busy?'咦，和照片背面写的对不上。':
-    order.length?'轻点排好的铃，就能取下来。':
-    state.flipped.length?'每张照片下边都能摇铃。':'照片背面，好像还写了几行字。';
+    order.length?'排好的铃铛，碰一下就能取下。':
+    state.flipped.length?'相片下沿，藏着一枚枚小铃铛。':'照片背面，好像还写了几行字。';
   $('notice').textContent=(order.length?order.join('、')+'。':'')+$('feedback').textContent;
 }
 function flip(card){
@@ -136,12 +153,12 @@ $('gather').onclick=()=>spread(false);
 $('clear').onclick=()=>{state.order=[];showOrder();save();focus('photo-'+CARDS[0].id);};
 $('read').onclick=read;
 $('close').onclick=$('fold').onclick=()=>letter.close();
-$('again').onclick=()=>{state.order=[];state.flipped=[];CARDS.forEach(flip);spread(true);};
+$('again').onclick=()=>{state.order=[];state.flipped=[];state.delivered=false;CARDS.forEach(flip);spread(true);};
 $('replay').onclick=()=>{tree.celebrate();cue('celebrate');};
 document.addEventListener('visibilitychange',()=>{if(document.hidden)audio.stop();});
 window.addEventListener('pagehide',()=>audio.stop());
 document.addEventListener('keydown',e=>{
-  if(e.key==='Escape' && state.opened && !letter.open)spread(false);
+  if(e.key==='Escape' && state.opened && !letter.open && !post.open)spread(false);
 });
 
 const crown=$('tree');

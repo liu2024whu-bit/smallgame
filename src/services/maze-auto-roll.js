@@ -5,7 +5,7 @@ import {routeMeasure} from './motion/maze.js';
 
 // Presentation first; commit the proven journey only after the ball arrives.
 // Closing or replacing the panel cancels the preview without claiming a win.
-export function createMazeAutoRoll(root,model,p,{roll,feedback,blocked}){
+export function createMazeAutoRoll(root,model,p,{roll,feedback,blocked,returned}){
  const destination=mazeAutoTravel(p);if(!destination)return {start:blocked,dispose(){}};
  let frame=0,active=true,running=false,committed=false;
  const start=()=>{
@@ -17,7 +17,10 @@ export function createMazeAutoRoll(root,model,p,{roll,feedback,blocked}){
   feedback('roll');
   material.animate(pose,destination,route,{duration,blocking:true,onFinish:()=>{
    if(!active||!model.isConnected||!root.open)return;
-   running=false;committed=true;const changed=roll(destination);
+   running=false;committed=true;
+   // A trial ends at its original pose. No save, undo entry or repaint is due.
+   if(!finished){material.preview(p);returned();return;}
+   const changed=roll(destination);
    if(!changed&&model.isConnected)material.preview(p);
   }});
  };

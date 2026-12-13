@@ -1,5 +1,5 @@
 import {SCENE_ART,ASSETS,ROOM_DETAIL_ASSETS} from '../data/assets.js';
-import {BASE_SCENE_PAINT,SCENE_CHANGES} from '../data/scene-changes.js';
+import {BASE_SCENE_PAINT,sceneChanges} from '../data/scene-changes.js';
 import {openScenes,neighborScene} from '../core/exploration.js';
 
 export function scenePreloadSources(state){
@@ -8,7 +8,7 @@ export function scenePreloadSources(state){
  const sources=[];
  for(const id of scenes){
   sources.push(SCENE_ART[id]);
-  for(const paint of [...BASE_SCENE_PAINT,...SCENE_CHANGES])if(paint.scene===id)sources.push(ASSETS[paint.asset]);
+  for(const paint of [...BASE_SCENE_PAINT,...sceneChanges({...state,scene:id})])if(paint.scene===id)sources.push(ASSETS[paint.asset]);
   for(const asset of ROOM_DETAIL_ASSETS[id]??[])sources.push(ASSETS[asset]);
  }
  return [...new Set(sources.filter(Boolean))];
@@ -19,8 +19,12 @@ export function createScenePreloader(){
  return state=>{
   for(const src of scenePreloadSources(state)){
    if(prepared.has(src))continue;
-   prepared.add(src);const image=new Image();image.decoding='async';image.onerror=()=>prepared.delete(src);image.src=src;
-   image.decode?.().catch(()=>prepared.delete(src));
+   prepared.add(src);
+   const image=new Image();
+   image.fetchPriority='low';
+   image.decoding='async';
+   image.onerror=()=>prepared.delete(src);
+   image.src=src;
   }
  };
 }

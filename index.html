@@ -10,73 +10,85 @@
   <link rel="preload" href="assets/scenes/welcome.webp" as="image">
   <link rel="prefetch" href="assets/illustrations/invitation.webp" as="image">
   <link rel="stylesheet" href="styles/base.css">
-  <link rel="stylesheet" href="styles/room.css">
   <link rel="stylesheet" href="styles/welcome.css">
-  <link rel="stylesheet" href="styles/session.css">
-  <link rel="stylesheet" href="styles/puzzles.css">
-  <link rel="stylesheet" href="styles/notebook.css">
-  <link rel="stylesheet" href="styles/exhibits.css">
-  <link rel="stylesheet" href="styles/interactions.css">
-  <link rel="stylesheet" href="styles/apparatus.css">
-  <link rel="stylesheet" href="styles/maze.css">
-  <link rel="stylesheet" href="styles/balance.css">
-  <link rel="stylesheet" href="styles/drawers.css">
-  <link rel="stylesheet" href="styles/melody.css">
-  <link rel="stylesheet" href="styles/flips.css">
-  <link rel="stylesheet" href="styles/packing.css">
-  <link rel="stylesheet" href="styles/flowers.css">
-  <link rel="stylesheet" href="styles/press.css">
-  <link rel="stylesheet" href="styles/press-back.css">
-  <link rel="stylesheet" href="styles/cloud.css">
-  <link rel="stylesheet" href="styles/cloud-gap.css">
-  <link rel="stylesheet" href="styles/light.css">
-  <link rel="stylesheet" href="styles/locks.css">
-  <link rel="stylesheet" href="styles/postal.css">
-  <link rel="stylesheet" href="styles/library.css">
-  <link rel="stylesheet" href="styles/screen.css">
-  <link rel="stylesheet" href="styles/belt.css">
-  <link rel="stylesheet" href="styles/film.css">
-  <link rel="stylesheet" href="styles/campus.css">
-  <link rel="stylesheet" href="styles/records.css">
-  <link rel="stylesheet" href="styles/birthday.css">
-  <link rel="stylesheet" href="styles/chocolate.css">
-  <link rel="stylesheet" href="styles/cocoa.css">
-  <link rel="stylesheet" href="styles/workshop.css">
-  <link rel="stylesheet" href="styles/sweets.css">
-  <link rel="stylesheet" href="styles/ribbons.css">
-  <link rel="stylesheet" href="styles/puzzle-details.css">
-  <link rel="stylesheet" href="styles/wordlock.css">
-  <link rel="stylesheet" href="styles/album.css">
-  <link rel="stylesheet" href="styles/stitch.css">
-  <link rel="stylesheet" href="styles/motion.css">
-  <link rel="stylesheet" href="styles/companions.css">
-  <link rel="stylesheet" href="styles/story.css">
-  <link rel="stylesheet" href="styles/ending.css">
-  <link rel="stylesheet" href="styles/music.css">
-  <link rel="stylesheet" href="styles/invitation.css">
-  <link rel="stylesheet" href="styles/cursors.css">
-  <link rel="stylesheet" href="styles/calendar.css">
-  <link rel="stylesheet" href="styles/navigation.css">
-  <link rel="stylesheet" href="styles/piano.css">
-  <link rel="stylesheet" href="styles/jianghu.css">
-  <link rel="stylesheet" href="styles/view-controls.css">
-  <link rel="stylesheet" href="styles/saves.css">
-  <link rel="stylesheet" href="styles/touch.css">
+  <template id="room-styles">
+    <link rel="stylesheet" href="styles/room.css">
+    <link rel="stylesheet" href="styles/session.css">
+    <link rel="stylesheet" href="styles/puzzles.css">
+    <link rel="stylesheet" href="styles/notebook.css">
+    <link rel="stylesheet" href="styles/exhibits.css">
+    <link rel="stylesheet" href="styles/interactions.css">
+    <link rel="stylesheet" href="styles/apparatus.css">
+    <link rel="stylesheet" href="styles/maze.css">
+    <link rel="stylesheet" href="styles/balance.css">
+    <link rel="stylesheet" href="styles/drawers.css">
+    <link rel="stylesheet" href="styles/melody.css">
+    <link rel="stylesheet" href="styles/flips.css">
+    <link rel="stylesheet" href="styles/packing.css">
+    <link rel="stylesheet" href="styles/flowers.css">
+    <link rel="stylesheet" href="styles/press.css">
+    <link rel="stylesheet" href="styles/press-back.css">
+    <link rel="stylesheet" href="styles/cloud.css">
+    <link rel="stylesheet" href="styles/cloud-gap.css">
+    <link rel="stylesheet" href="styles/light.css">
+    <link rel="stylesheet" href="styles/locks.css">
+    <link rel="stylesheet" href="styles/postal.css">
+    <link rel="stylesheet" href="styles/library.css">
+    <link rel="stylesheet" href="styles/screen.css">
+    <link rel="stylesheet" href="styles/belt.css">
+    <link rel="stylesheet" href="styles/film.css">
+    <link rel="stylesheet" href="styles/campus.css">
+    <link rel="stylesheet" href="styles/records.css">
+    <link rel="stylesheet" href="styles/birthday.css">
+    <link rel="stylesheet" href="styles/chocolate.css">
+    <link rel="stylesheet" href="styles/cocoa.css">
+    <link rel="stylesheet" href="styles/workshop.css">
+    <link rel="stylesheet" href="styles/sweets.css">
+    <link rel="stylesheet" href="styles/ribbons.css">
+    <link rel="stylesheet" href="styles/puzzle-details.css">
+    <link rel="stylesheet" href="styles/wordlock.css">
+    <link rel="stylesheet" href="styles/album.css">
+    <link rel="stylesheet" href="styles/stitch.css">
+    <link rel="stylesheet" href="styles/motion.css">
+    <link rel="stylesheet" href="styles/companions.css">
+    <link rel="stylesheet" href="styles/story.css">
+    <link rel="stylesheet" href="styles/ending.css">
+    <link rel="stylesheet" href="styles/music.css">
+    <link rel="stylesheet" href="styles/invitation.css">
+    <link rel="stylesheet" href="styles/cursors.css">
+    <link rel="stylesheet" href="styles/calendar.css">
+    <link rel="stylesheet" href="styles/navigation.css">
+    <link rel="stylesheet" href="styles/piano.css">
+    <link rel="stylesheet" href="styles/jianghu.css">
+    <link rel="stylesheet" href="styles/view-controls.css">
+    <link rel="stylesheet" href="styles/saves.css">
+    <link rel="stylesheet" href="styles/touch.css">
+  </template>
 </head>
 <body>
   <main id="app" aria-label="第20圈以前">
-    <div class="boot-message"><p id="boot-status" role="status">等一下……</p><button id="boot-retry" class="quiet-button" type="button" hidden>再推一次门</button></div>
+    <section class="welcome" id="opening" aria-label="小屋门口">
+      <img class="welcome-painting" src="assets/scenes/welcome.webp" alt="" fetchpriority="high">
+      <div class="welcome-content">
+        <div class="welcome-title">
+          <h1>第20圈以前</h1>
+          <p id="boot-status" role="status">小屋里的灯，正一盏盏亮起来。</p>
+          <button id="boot-retry" class="quiet-button" type="button" hidden>重新打开</button>
+          <a class="winter-entry" href="christmas.html"><span>圣诞特别篇</span>雪夜来信　›</a>
+        </div>
+      </div>
+    </section>
   </main>
   <div id="live-region" class="sr-only" aria-live="polite" aria-atomic="true"></div>
-  <noscript>书房还没能打开，请检查浏览器设置后重试。</noscript>
-  <script type="module" src="src/main.js"></script>
+  <noscript>小屋需要浏览器开启 JavaScript。</noscript>
+  <script type="module" src="src/door.js"></script>
   <script>
     (()=>{
       const retry=document.getElementById('boot-retry');
       retry.addEventListener('click',()=>location.reload());
       document.querySelector('script[type="module"]').addEventListener('error',()=>{
         const status=document.getElementById('boot-status');if(!status)return;
-        status.textContent='小屋还没展开，再推一次门？';
+        status.textContent='小屋没能打开。网络恢复后，可以再试一次。';
         retry.hidden=false;
       });
     })();

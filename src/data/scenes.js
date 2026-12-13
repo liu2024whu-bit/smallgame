@@ -56,7 +56,7 @@ export const SCENES = Object.freeze([
     {...puzzle('drawers','柜侧的小样',...DRAWER_SAMPLE_ROOM.center,DRAWER_SAMPLE_ROOM.width,DRAWER_SAMPLE_ROOM.height),id:'drawer-sample'},
     { id: 'ring-lamp', kind: 'ending', label: '年轮灯', x: 60, y: 44, width: 15, height: 26 },
     { id: 'dog', kind: 'pet', target: 'dog', label: '打盹的小狗', x: 39.5, y: 76, width: 21, height: 18 },
-    { id: 'birthday-gift', kind: 'birthday', label: '10月29日的小礼物', x: 74, y: 50, width: 10, height: 11 },
+    { id: 'birthday-gift', kind: 'birthday', label: '门边的小礼物', x: 74, y: 50, width: 10, height: 11 },
   ] },
   { id: 'rain', title: '雨廊', requires:['calibration'], door:0, closed:'门缝里，还漏着一线光。', unlocked:'外面有雨声。', hotspots: [
     inspect('rain-jianghu','桌下的小抽屉','yanyun',48,60,21,10),

@@ -1,17 +1,17 @@
 // Short anchors supplied by the user, with game-fiction surroundings kept separate.
 export const SCENE_NOTES=Object.freeze({
-  desk:'翻翻旧纸，阳光也落在这一页。',
-  window:'熟悉的斗篷，还停在云边。',
-  collection:'你喜欢的故事，也在这里留了位置。',
-  entry:'门里面，蛋糕已经准备好了。',
-  rain:'这里还留着两张明信片。',
+  desk:'阳光挪了半张桌子，正好晒到猫。',
+  window:'窗台上，花和云各占了半边。',
+  collection:'挑一部电影的工夫，音乐盒都快唱完了。',
+  entry:'隔着门都闻到奶油香了。',
+  rain:'雨下了好一会儿，明信片倒是干的。',
   atelier:'这回写歪了，也没人扣分。',
-  birthday:'今天你最大。蛋糕可以再多分一点。',
-  party:'缎带绕得倒是挺认真。',
+  birthday:'奶油最多的那块蛋糕，归你。',
+  party:'系缎带那会儿，好像有点太认真了。',
 });
 export const CHAPTER_NOTES=Object.freeze({
-  paper:'一本速写本，还留着许多空页。',
-  film:'灯暗下来，电影开始了。',
+  paper:'透片里那扇小窗，对着光看更清楚。',
+  film:'片尾那几片纸叶，也进了手账。',
   wordlock:'SUN 是阳光，XX 是罗马数字二十。',
-  stitch:'画册装好了，去看看门后的蛋糕吧。',
+  stitch:'画册装好了。门边那盏年轮灯，该亮了吧？',
 });

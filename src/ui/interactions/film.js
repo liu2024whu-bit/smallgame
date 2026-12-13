@@ -1,5 +1,5 @@
 import {film as rule} from '../../puzzles/film.js';
-import {createFilmPlayer} from '../../services/film-player.js';
+import {createFilmPlayer,reelPosition} from '../../services/film-player.js';
 import {filmPose} from '../../services/film-pose.js';
 import {motionAllowed} from '../../services/motion.js';
 import {icon} from '../dom.js';
@@ -13,26 +13,41 @@ export function bindFilm(root,progress,{view={},move,changeView,feedback=()=>{}}
  const field=root.querySelector('.film-workbench');
  if(!field){on(root,'click',event=>{if(event.target.closest('[data-film-unfold]')){changeView({filmOpen:true,filmView:'whole'});feedback('turn');}});return ()=>abort.abort();}
  const button=field.querySelector('[data-film-play]'),seek=field.querySelector('[data-film-seek]');
+ const papers=field.querySelectorAll('.film-stage-papers .film-paper-turn'),petal=field.querySelector('.film-petal'),clips=field.querySelectorAll('[data-film-clip]');
+ const mark=id=>{
+  clips.forEach(el=>el.classList.toggle('frame-inspecting',Number(el.dataset.filmClip)===id));
+  seek.setAttribute('aria-valuetext',id<0?'片头':`第${progress.order.indexOf(id)+1}格，胶片${['Ⅰ','Ⅱ','Ⅲ'][id]}`);
+ };
  let previousId=view.filmPlayback?.id??-1;
+ mark(previousId);
  const player=createFilmPlayer({initial:view.filmPlayback,
   frame(id,phase){
    const pose=filmPose(id,progress.reverse[id],motionAllowed()?phase:phase<.5?0:1);
-   field.querySelectorAll('.film-stage-papers .film-paper-turn').forEach((el,i)=>el.style.transform=`rotateY(${pose.angles[i]}deg)`);
-   const petal=field.querySelector('.film-petal');petal.style.top=`${7+pose.time*68}%`;petal.style.rotate=`${-30+pose.time*90}deg`;
-   seek.value=phase;seek.disabled=!progress.fitted[0]||id<0;seek.setAttribute('aria-label',id<0?'片头停格':`第${id+1}段胶片停格`);
-   field.querySelectorAll('[data-film-clip]').forEach(el=>el.classList.toggle('frame-inspecting',Number(el.dataset.filmClip)===id));
+   papers.forEach((el,i)=>el.style.transform=`rotateY(${pose.angles[i]}deg)`);
+   petal.style.top=`${7+pose.time*68}%`;petal.style.rotate=`${-30+pose.time*90}deg`;
+   seek.value=reelPosition(progress.order,id,phase);
+   if(id===previousId)return;
+   mark(id);
    const held=field.querySelector('[data-film-sample]');
    if(held&&id>=0&&Number(held.dataset.filmSample)!==id){const focused=held.contains(document.activeElement);held.outerHTML=filmDetail(id,progress);if(focused)field.querySelector('.film-selected-clip button')?.focus({preventScroll:true});}
-   view.filmPlayback=player.snapshot();
-   if(id!==previousId&&id>=0){feedback('detent');previousId=id;}
+   if(id>=0)feedback('detent');
+   previousId=id;
   },
-  state(snapshot){view.filmPlayback=snapshot;button.innerHTML=icon(snapshot.playing?'pause':'play')+(snapshot.playing?'停一停':snapshot.frames.length&&!snapshot.finished&&snapshot.phase>0?'接着放':snapshot.frames.length===1?'放这段':'放一遍');button.setAttribute('aria-pressed',snapshot.playing);}
+  state(snapshot){
+   view.filmPlayback=snapshot;
+   const label=snapshot.playing?'停一停':!snapshot.finished&&(snapshot.phase>0||snapshot.index>0)?'接着放':snapshot.frames.length===1?'放这段':'放一遍';
+   if(button.textContent!==label)button.innerHTML=icon(snapshot.playing?'pause':'play')+label;
+   button.setAttribute('aria-pressed',snapshot.playing);
+  }
  });
  const stop=()=>player.pause();
  const change=patch=>{stop();changeView(patch);};
  controllers.set(root,(action,next=rule.move(progress,action))=>{
-  stop();const current=player.snapshot();
-  if(current.id>=0){const phase=progress.reverse[current.id]!==next.reverse[current.id]?1-current.phase:current.phase;player.select(current.id,phase);}
+  const current=stop();
+  if(!current.frames.length||action.type&&!['reverse','reorder','shift'].includes(action.type))return;
+  const phase=progress.reverse[current.id]!==next.reverse[current.id]?1-current.phase:current.phase;
+  const order=current.frames.length===1?[current.id]:current.frames[0]===-1?[-1,...next.order]:next.order;
+  player.select(current.id,phase,order);
  });
  on(root,'click',event=>{
   if(Date.now()<Number(root.dataset.suppressUntil??0)&&event.detail!==0)return;
@@ -48,8 +63,8 @@ export function bindFilm(root,progress,{view={},move,changeView,feedback=()=>{}}
   if(b.hasAttribute('data-film-view')){change({filmView:b.dataset.filmView});feedback('turn');}
   if(b.hasAttribute('data-film-fold')){change({filmOpen:false});feedback('turn');}
  });
- on(root,'input',event=>{if(event.target===seek)player.seek(Number(seek.value));});
- on(root,'pointerdown',event=>{if(event.target.closest('[data-film-clip]'))stop();},{capture:true});
+ on(root,'input',event=>{if(event.target===seek)player.seekReel(progress.order,Number(seek.value));});
+ on(root,'pointerdown',event=>{if(event.target===seek||event.target.closest('[data-film-clip]'))stop();},{capture:true});
  on(root,'keydown',event=>{
   if(!event.altKey||!['ArrowLeft','ArrowRight'].includes(event.key)||progress.opened)return;
   const clip=event.target.closest('[data-film-clip]');if(!clip||clip.closest('[inert]'))return;

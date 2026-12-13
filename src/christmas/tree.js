@@ -143,9 +143,36 @@ function treeModel(small){
   return {points,pendants};
 }
 
-export function createTree(canvas,stage,{moving}){
+// Sample the ink once. The same lights that form the branches settle onto the strokes.
+function sampleLetters(words,count){
+  const sheet=document.createElement('canvas');
+  sheet.width=sheet.height=480;
+  const ink=sheet.getContext('2d');
+  ink.font='600 195px KaiTi,STKaiti,"Noto Serif SC",serif';
+  ink.textAlign='center';ink.textBaseline='middle';
+  const chars=Array.from(words);
+  if(chars.length<=2)ink.fillText(words,240,240);
+  else{
+    ink.fillText(chars.slice(0,2).join(''),240,134);
+    ink.fillText(chars.slice(2).join(''),240,348);
+  }
+  const data=ink.getImageData(0,0,480,480).data;
+  const samples=[];
+  for(let i=3;i<data.length;i+=4)if(data[i]>135)samples.push(i>>2);
+  if(!samples.length)return null;
+  const targets=new Float32Array(count*2);
+  for(let i=0;i<count;i++){
+    const p=samples[Math.floor(samples.length*((i*.61803398875)%1))];
+    targets[i*2]=(p%480-240)/543;
+    targets[i*2+1]=.49+(Math.floor(p/480)-240)/543;
+  }
+  return targets;
+}
+
+export function createTree(canvas,stage,{moving,manual=false}){
+  let paused=false,letters=null,writing=0;
   const ctx=canvas.getContext('2d');
-  const compact=matchMedia('(max-width: 900px), (pointer:coarse)').matches;
+  const compact=!manual&&matchMedia('(max-width: 900px), (pointer:coarse)').matches;
   const {points,pendants}=treeModel(compact),flake=glow('#d7f3ff');
   const style={shape:0,palette:0,ornament:0,topper:0,snow:1,speed:1};
   const rotation=[0,.16,.5];
@@ -156,6 +183,7 @@ export function createTree(canvas,stage,{moving}){
   const lightSnow=compact?64:144;
   const snowfall=[0,lightSnow,3*lightSnow];
   const shadow=glow('#112644');
+  const gold=manual?glow('#ffc564',true):null;
   const rose=glow('#ff6a89'), cherry=glow('#ffb497',true);
   const flakes=Array.from({length:lightSnow*3},()=>({
     x:Math.random(),y:Math.random(),speed:.014+Math.random()*.055,size:2+Math.random()**3*13,
@@ -173,9 +201,12 @@ export function createTree(canvas,stage,{moving}){
   }
   function place(){
     const rect=stage.getBoundingClientRect();
+    position(rect);
+    request();
+  }
+  function position(rect){
     scale=Math.min(rect.height,rect.width*1.22);
     cx=rect.left+rect.width/2;top=rect.top+(rect.height-scale)/2;
-    request();
   }
   function stamp(sprite,x,y,size,opacity){
     ctx.globalAlpha=clamp(opacity);
@@ -260,6 +291,16 @@ export function createTree(canvas,stage,{moving}){
       const drift=spread*twinkle*.012;
       const px=cx+scale*(x+(p.ex-x)*mix+(p.hx*throb-x)*heart+drift);
       const py=top+scale*(y+(p.ey-y)*mix+(p.hy-y)*heart+drift);
+      if(writing>0&&letters){
+        const f=clamp(writing*1.26-.26*p.seed/TAU);
+        const reach=f*f*(3-2*f);
+        const arc=scale*.175*Math.sin(f*Math.PI);
+        const x=px+(cx+scale*letters[2*i]-px)*reach+arc*Math.cos(p.seed);
+        const y=py+(top+scale*letters[2*i+1]-py)*reach+arc*Math.sin(p.seed);
+        stamp(f>.5?gold:p.paint,x,y,size*(1-f)+scale*(p.light?.018:.011)*f,
+          opacity*(1-f)+(.49+.21*twinkle)*f);
+        continue;
+      }
       if(p.hook){
         p.hook.x=px;p.hook.y=py;p.hook.depth=depth;p.hook.fade=fade;
       }
@@ -274,7 +315,7 @@ export function createTree(canvas,stage,{moving}){
         ctx.drawImage(sparkle,px-size*.07,py-size,size*.14,size*2);
       }
     }
-    if(pendant&&mix<1&&heart<1){
+    if(pendant&&mix<1&&heart<1&&!writing){
       ctx.globalCompositeOperation='source-over';
       for(const hook of pendants){
         if(hook.depth<-.035)continue;
@@ -285,7 +326,7 @@ export function createTree(canvas,stage,{moving}){
       ctx.globalCompositeOperation='lighter';
     }
     // A loose helix of gold dust rises around the folded tree.
-    if(!open && moving){
+    if(!open && moving && !writing){
       const t=(time*.128)%1;
       for(let i=0;i<98;i++){
         const u=t-i*.0015;
@@ -310,17 +351,21 @@ export function createTree(canvas,stage,{moving}){
       }
     }
     ctx.globalCompositeOperation='source-over';
-    stamp(crest,cx,top+scale*.055,scale*(lit ? .25 : .216)*(1+.028*Math.sin(time*2)),(1-mix)*(1-heart));
+    stamp(crest,cx,top+scale*.055,scale*(lit ? .25 : .216)*(1+.028*Math.sin(time*2)),(1-mix)*(1-heart)*(1-writing));
     ctx.globalAlpha=1;
   }
   function request(){
-    if(!frame && !document.hidden)frame=requestAnimationFrame(tick);
+    if(!manual&&!paused&&!frame&&!document.hidden)frame=requestAnimationFrame(tick);
   }
   function tick(now){
     frame=0;
     const dt=Math.min(.05,(now-(last||now))/1000);
     if(moving && last && now-last<15 && !drag){request();return;}
     last=now;
+    advance(dt);
+    if(moving)request();
+  }
+  function advance(dt){
     if(moving){
       time+=dt;
       morph=clamp(morph+dt*1.55);
@@ -336,8 +381,24 @@ export function createTree(canvas,stage,{moving}){
       morph=retint=unfurl=1;
     }
     draw();
-    if(moving)request();
   }
+
+  // Cards use this same painter on a fixed canvas, with one shared animation clock.
+  if(manual)return {
+    layout(rect,look,startAngle){
+      width=canvas.width;height=canvas.height;
+      position(rect);
+      dress(look);
+      angle=startAngle;
+      time=1;
+    },
+    inscription(words){letters=sampleLetters(words,points.length);},
+    paint(dt,amount=0,pulse=-10){
+      writing=amount;
+      burst=pulse<0?-10:time+dt-pulse;
+      advance(dt);
+    },
+  };
   const observer=new ResizeObserver(place);
   observer.observe(stage);
   addEventListener('resize',resize);
@@ -349,6 +410,13 @@ export function createTree(canvas,stage,{moving}){
   resize();
   return {
     style:dress,
+    get angle(){return angle;},
+    pause(value){
+      paused=value;
+      cancelAnimationFrame(frame);
+      last=frame=0;
+      if(!value)request();
+    },
     set({opened,complete,animate}){
       if(!complete||!animate)burst=-10;
       if(!animate)trail.length=0;

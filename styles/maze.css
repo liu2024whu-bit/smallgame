@@ -29,7 +29,8 @@
  .maze-navigation { grid-column:2; display:flex; justify-content:center; align-items:center; gap:24px; }.maze-navigation>button { min-width:44px; min-height:44px; }
  .maze-navigation button[aria-current="true"] { border-bottom-color:#869377; }
  .maze-status { grid-column:1/-1; text-align:center; margin:0; font-size:14px; line-height:1.5; color:#58664e; }
- .maze-status:empty { display:none; }
+ .maze-status { min-height:1.5em; }
+ .maze-navigation+.maze-status:empty { display:none; }
  @media (orientation:landscape) and (max-height:660px) {
   .puzzle-maze .dialog-header {padding:2px 12px}
   .puzzle-maze .dialog-body {padding:4px 10px}

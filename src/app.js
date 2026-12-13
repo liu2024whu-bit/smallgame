@@ -28,6 +28,7 @@ import { bindSaveTransfer } from './services/save-transfer.js';
 import { bindMusicControls } from './ui/music-controls.js';
 import {bindSessionView} from './ui/session-view.js';
 import {updateMusicView} from './ui/music.js';
+import {updatePianoPhrase} from './ui/puzzles/piano.js';
 import {capturePickup,playPickup} from './services/collect-motion.js';
 import { audioOnlyUpdate } from './core/presentation-updates.js';
 import {paintBeltCord} from './ui/puzzles/belt-cord.js';
@@ -95,7 +96,8 @@ function renderDialog(preserveFocus = true, restore = null) {
   disposeInteractions();disposeSession();musicBox.stop();
   if (!ui.panel) return;
   ui.panel.view??={};
-  dialog.show(renderPanel(ui.panel, context()), { preserveFocus, restore,save:{writable:store.writable(),info:storage?.summary?.()} });
+  const showJournal=ui.panel.type!=='journal'&&!ui.stack.some(panel=>panel.type==='journal');
+  dialog.show(renderPanel(ui.panel, context()), { preserveFocus, restore,showJournal,save:{writable:store.writable(),info:storage?.summary?.()} });
   notices.sync();
   if (ui.panel.type === 'ambient') audio.rain(); else audio.stopRain();
   const state = store.get(), id = ui.panel.type === 'puzzle' ? ui.panel.id : null;
@@ -109,7 +111,7 @@ function render(state,previous=null) {
   const signature=sceneSignature(state);
   if (signature !== roomSignature) {
     const sameScene = stage.dataset.scene === state.scene;
-    const previousArt=roomPainting(stage);
+    const previousArt=sameScene||ui.home?null:roomPainting(stage);
     const previousPaint=new Set([...stage.querySelectorAll('[data-world-change]')].map(el=>el.dataset.worldChange));
     stage.innerHTML = renderRoom(state); stage.dataset.scene = state.scene; roomSignature = signature;
     stage.querySelectorAll('[data-belt-case]').forEach(field=>paintBeltCord(field,state.progress.belt));
@@ -137,10 +139,16 @@ function render(state,previous=null) {
   const audioOnly=audioOnlyUpdate(previous,state);
   const visibleSettingsChanged=ui.panel?.type==='settings'&&['sound','music','volume','musicVolume','effectsVolume'].some(key=>previous?.settings[key]!==state.settings[key]);
   if(audioOnly&&ui.panel?.type==='music')updateMusicView(dialog.element,context());else if(!audioOnly||visibleSettingsChanged)renderDialog();
-  preloadScenes(state);
+  if(!ui.home)preloadScenes(state);
 }
 function openPanel(panel, push = true) {
   musicBox.stop();
+  // A notice can link to a new entry while we're reading a page inside the notebook.
+  if(panel.type==='journal'){
+    const index=ui.stack.findIndex(parent=>parent.type==='journal');
+    if(index>=0)ui.stack.length=index;
+    if(index>=0||ui.panel?.type==='journal')push=false;
+  }
   if (push && ui.panel) { ui.panel.presentation=dialog.capture(); ui.stack.push(ui.panel); }
   ui.panel = panel;
   renderDialog(false);
@@ -215,7 +223,12 @@ const actions = {
   ...companions.actions,
   close: closePanel,
   journal: () => openPanel({ type: 'journal', tab: 'clues' }),
-  'journal-tab': button => { ui.panel = { type: 'journal', tab: button.dataset.tab }; renderDialog(false); },
+  'journal-tab': button => {
+    if(ui.panel?.tab===button.dataset.tab)return;
+    ui.panel = { type: 'journal', tab: button.dataset.tab };
+    renderDialog(false);
+    dialog.element.querySelector('.notebook-tabs [aria-current="true"]')?.focus({preventScroll:true});
+  },
   collection: button => openCollection(button.dataset.id),
   evidence: button => { activity(`evidence:${button.dataset.id}`); openPanel({ type: 'evidence', id: button.dataset.id }); },
   campus: button => openPanel({ type:'campus', id:Number(button.dataset.index) }),
@@ -277,6 +290,10 @@ document.addEventListener('keydown', event => {
   if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') { event.preventDefault(); look(event.key === 'ArrowLeft' ? -1 : 1); }
 });
 store.subscribe((state, previous,action) => {
+  if(action?.type==='move'&&action.id==='piano'&&ui.panel?.type==='puzzle'&&ui.panel.id==='piano'){
+    if(state.progress.piano.opened)ui.panel.view.pianoCamera='whole';
+    else if(store.writable()&&updatePianoPhrase(dialog.element,state.progress.piano,action.move.type))return;
+  }
   render(state,previous);
   const revealed=openScenes(state).filter(scene=>!sceneOpen(previous,scene.id));
   if(revealed.length)toast(revealed[0].unlocked);

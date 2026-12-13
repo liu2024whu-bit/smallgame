@@ -10,6 +10,7 @@ function copyPainting(layer){
  return copy;
 }
 export function roomPainting(root) {
+  if(!motionAllowed())return null;
   const source=root.querySelector('.scene-image')?.getAttribute('src');
   const layers=[...root.children].filter(el=>el.matches('.scene-image,.scene-change,.room-light,[aria-hidden="true"]')&&!el.classList.contains('scene-transition')).map(copyPainting);
   return source?{source,layers,ratio:root.clientWidth/root.clientHeight}:null;

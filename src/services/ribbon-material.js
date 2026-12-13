@@ -1,6 +1,6 @@
 import {ASSETS} from '../data/assets.js';
 import {RIBBON_TEXTURES,RIBBON_PAPER} from '../data/ribbons.js';
-import {BIRTHDAY_HOLES,birthdayCell} from '../data/birthday-lock.js';
+import {APERTURE_RADIUS,BIRTHDAY_HOLES,birthdayCell} from '../data/birthday-lock.js';
 
 let materials;
 function prepare(){
@@ -10,7 +10,8 @@ function prepare(){
    const paper=document.createElement('canvas');paper.width=800;paper.height=320;
    const ctx=paper.getContext('2d'),[x,y,w,h]=RIBBON_PAPER.frames[0];ctx.drawImage(img,x,y,w,h,0,0,800,320);
    // Apertures are registered to the real paper grid, not a visible vector prop.
-   for(const [column,row] of BIRTHDAY_HOLES.entries()){const [cx,cy]=birthdayCell(row,column);ctx.clearRect((cx-24)*2,(cy-11)*2,96,44);}
+   const [rx,ry]=APERTURE_RADIUS;
+   for(const [column,row] of BIRTHDAY_HOLES.entries()){const [cx,cy]=birthdayCell(row,column);ctx.clearRect((cx-rx)*2,(cy-ry)*2,rx*4,ry*4);}
    ctx.font='28px Georgia';ctx.textAlign='center';ctx.fillStyle='#86765c';for(let i=0;i<4;i++)ctx.fillText(['I','II','III','IV'][i],birthdayCell(0,i)[0]*2,301);
    resolve({textures,paper});
   };img.onerror=reject;img.src=ASSETS.ribbonParts;

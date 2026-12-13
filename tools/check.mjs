@@ -3,6 +3,7 @@ import {dirname,join,resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {spawnSync} from 'node:child_process';
 import {ASSETS,SCENE_ART} from '../src/data/assets.js';
+import {SCENES as winterScenes} from '../src/christmas/looks.js';
 import {PUZZLES} from '../src/data/puzzles.js';
 import {RULES} from '../src/puzzles/index.js';
 const root=fileURLToPath(new URL('../',import.meta.url));
@@ -10,9 +11,9 @@ async function walk(path){const out=[];for(const entry of await readdir(path,{wi
 for(const file of await walk(join(root,'src'))){
  const code=await readFile(file,'utf8'),checked=spawnSync(process.execPath,['--check',file],{encoding:'utf8'});
  if(checked.status)throw Error(checked.stderr);
- for(const [,path]of code.matchAll(/(?:from\s+|import\s*)['"](\.[^'"]+)['"]/g))await access(resolve(dirname(file),path));
+ for(const [,path]of code.matchAll(/(?:from\s+|import\s*\(?\s*)['"](\.[^'"]+)['"]/g))await access(resolve(dirname(file),path));
 }
-for(const path of Object.values({...ASSETS,...SCENE_ART})){const bytes=await readFile(join(root,path));if(bytes.toString('ascii',0,4)!=='RIFF'||bytes.toString('ascii',8,12)!=='WEBP'||bytes.readUInt32LE(4)+8!==bytes.length)throw Error('Invalid illustration');}
+for(const path of [...Object.values({...ASSETS,...SCENE_ART}),...winterScenes,'assets/illustrations/christmas-locket.webp']){const bytes=await readFile(join(root,path));if(bytes.toString('ascii',0,4)!=='RIFF'||bytes.toString('ascii',8,12)!=='WEBP'||bytes.readUInt32LE(4)+8!==bytes.length)throw Error('Invalid illustration');}
 for(const p of PUZZLES)if(!RULES[p.id].valid(RULES[p.id].create()))throw Error('Invalid rule: '+p.id);
 for(const page of ['index.html','christmas.html','guide.html']){
  const html=await readFile(join(root,page),'utf8');
