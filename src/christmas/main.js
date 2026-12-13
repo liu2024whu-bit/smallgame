@@ -21,6 +21,7 @@ const post=$('post');
 let postcard;
 $('write').onclick=async()=>{
   $('write').disabled=true;
+  $('write').textContent='铺开中…';
   try {
     if(!postcard){
       const {createPostcard}=await import('./postcard.js');

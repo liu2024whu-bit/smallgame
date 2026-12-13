@@ -11,7 +11,39 @@
   <link rel="stylesheet" href="styles/base.css">
   <link rel="stylesheet" href="styles/christmas.css">
   <link rel="stylesheet" href="styles/card.css">
-  <script type="module" src="src/christmas/main.js"></script>
+  <link rel="modulepreload" href="src/christmas/postcard.js">
+  <script type="module" id="winter-game" src="src/christmas/main.js"></script>
+  <script>
+    // The page can paint before the module graph arrives. Honour the last
+    // deliberate press once, including on a slow first visit from the room.
+    (()=>{
+      const entry=document.getElementById('winter-game');
+      let pending;
+      function waitForScene(event){
+        const button=event.target.closest('button');
+        if(!button)return;
+        event.stopImmediatePropagation();
+        pending?.removeAttribute('aria-busy');
+        pending=button;
+        button.setAttribute('aria-busy','true');
+      }
+      function release(){
+        document.removeEventListener('click',waitForScene,true);
+        pending?.removeAttribute('aria-busy');
+      }
+      document.addEventListener('click',waitForScene,true);
+      entry.addEventListener('load',()=>{
+        release();
+        if(pending?.getClientRects().length)pending.click();
+      });
+      entry.addEventListener('error',()=>{
+        release();
+        const retry=document.getElementById('unfold');
+        retry.textContent='重新载入雪夜';
+        retry.onclick=()=>location.reload();
+      });
+    })();
+  </script>
 </head>
 <body>
   <div id="landscape" aria-hidden="true"><img src="assets/scenes/christmas-night.webp" alt=""></div>
@@ -66,7 +98,7 @@
       <button id="tree" aria-label="圣诞树，轻点拨开星光，左右拖动或用方向键旋转"></button>
       <div id="chooser" role="group" aria-label="整套搭配">
         <button id="previous" aria-label="上一套搭配">‹</button>
-        <button id="look" aria-live="polite"></button>
+        <button id="look" aria-live="polite">点灯中…</button>
         <button id="next" aria-label="下一套搭配">›</button>
       </div>
       <div id="photos" role="group" aria-label="四张可以翻看的照片" hidden></div>
