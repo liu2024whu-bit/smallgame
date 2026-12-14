@@ -2,6 +2,14 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { CARDS, inTune, restoreWinter, ringBell } from '../src/puzzles/christmas.js';
 
+test('Christmas greetings use one face per inscription and match every light palette',async()=>{
+  const { brushFont }=await import('../src/christmas/lettering.js');
+  const { INKS, LOOKS }=await import('../src/christmas/looks.js');
+  for(const phrase of ['圣诞快乐','平安喜乐','新年快乐'])assert.match(brushFont(phrase),/^WinterBrush,/);
+  for(const phrase of ['冬日🎄','Hi','好朋友'])assert.doesNotMatch(brushFont(phrase),/WinterBrush/);
+  for(const look of LOOKS)assert.match(INKS[look.palette],/^#[a-f0-9]{6}$/i);
+});
+
 function permutations(ids) {
   if (!ids.length) return [[]];
   return ids.flatMap(id=>permutations(ids.filter(key=>key!==id)).map(order=>[id,...order]));

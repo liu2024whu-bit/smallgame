@@ -30,7 +30,7 @@
   .winter-entry:hover { filter:brightness(1.18) }
   .winter-entry .icon { width:18px; height:18px; }
   .winter-entry span { color:#ffdf9d; font-size:13px; }
-  .winter-entry span::before {content:'✦'; margin-right:7px}
+  .winter-entry img {display:block;width:clamp(87px,8vw,108px);height:auto;aspect-ratio:3}
   .invitation { padding:0 0 8px; }
   .invitation h1 { font-size:clamp(24px,2.1vw,35px); line-height:1.6; color:#52695a; margin:0 0 30px; letter-spacing:.04em; }
   .invitation-copy { color:#5c6a56; font-size:clamp(16px,1.38vw,21px); line-height:2.2; margin:0 0 33px; text-wrap:pretty; }

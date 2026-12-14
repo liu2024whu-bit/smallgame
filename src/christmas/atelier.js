@@ -1,4 +1,4 @@
-import { LOOKS, OPTIONS, SCENES, isPreset, nextLook, restoreLook } from './looks.js';
+import { INKS, LOOKS, OPTIONS, SCENES, isPreset, nextLook, restoreLook } from './looks.js';
 
 const $=id=>document.getElementById(id);
 const key='smallgame:public:christmas:look:v1';
@@ -75,6 +75,7 @@ export function createAtelier({tree,sky,note,refresh}){
   function apply(next,quiet=false){
     const before=look;
     look=restoreLook(next);
+    document.body.style.setProperty('--script-ink',INKS[look.palette]);
     tree.style(look);
     scenery(look.scene);
     const preset=isPreset(look);

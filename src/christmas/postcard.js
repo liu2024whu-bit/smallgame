@@ -59,16 +59,16 @@ export function createPostcard(dialog,pauseScene){
       wish:lines.length>4?lines.join(' '):wish,
     };
   }
-  const lampText=()=>$('spark-text').value.trim()||'圣诞快乐';
+  const lampText=()=>$('spark-text').value.trim()||$('spark-text').placeholder;
   let lit=false;
-  function illuminate(value){
+  function illuminate(value,animate=false){
     lit=value;
     $('spark-toggle').setAttribute('aria-pressed',lit);
     $('spark-toggle').textContent=lit?'看树':'点亮';
-    art.inscription(lampText(),lit);
+    art.inscription(lampText(),lit,animate);
   }
   $('spark-toggle').onclick=()=>{
-    illuminate(!lit);
+    illuminate(!lit,autoplay);
     clearFile();
     status();
   };

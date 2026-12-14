@@ -13,7 +13,7 @@ for(const file of await walk(join(root,'src'))){
  if(checked.status)throw Error(checked.stderr);
  for(const [,path]of code.matchAll(/(?:from\s+|import\s*\(?\s*)['"](\.[^'"]+)['"]/g))await access(resolve(dirname(file),path));
 }
-for(const path of [...Object.values({...ASSETS,...SCENE_ART}),...winterScenes,'assets/illustrations/christmas-locket.webp']){const bytes=await readFile(join(root,path));if(bytes.toString('ascii',0,4)!=='RIFF'||bytes.toString('ascii',8,12)!=='WEBP'||bytes.readUInt32LE(4)+8!==bytes.length)throw Error('Invalid illustration');}
+for(const path of [...Object.values({...ASSETS,...SCENE_ART}),...winterScenes,'assets/illustrations/christmas-locket.webp','assets/illustrations/snow-lettering.webp']){const bytes=await readFile(join(root,path));if(bytes.toString('ascii',0,4)!=='RIFF'||bytes.toString('ascii',8,12)!=='WEBP'||bytes.readUInt32LE(4)+8!==bytes.length)throw Error('Invalid illustration');}
 for(const p of PUZZLES)if(!RULES[p.id].valid(RULES[p.id].create()))throw Error('Invalid rule: '+p.id);
 for(const page of ['index.html','christmas.html','guide.html']){
  const html=await readFile(join(root,page),'utf8');
@@ -23,4 +23,9 @@ for(const page of ['index.html','christmas.html','guide.html']){
 }
 const winter=await readFile(join(root,'styles/christmas.css'),'utf8');
 for(const [,path] of winter.matchAll(/url\('([^']+)'\)/g))await access(resolve(root,'styles',path));
+for(const name of ['ma-shan-zheng','great-vibes']){
+ const bytes=await readFile(join(root,'assets/fonts',name+'-winter.woff2'));
+ if(bytes.toString('ascii',0,4)!=='wOF2'||bytes.readUInt32BE(8)!==bytes.length)throw Error('Invalid font: '+name);
+ await access(join(root,'assets/fonts',name+'-OFL.txt'));
+}
 console.log('Checked source imports, illustrations, 27 puzzle definitions, Christmas and guide assets.');

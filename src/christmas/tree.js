@@ -1,4 +1,6 @@
 import { makeOrnament, makeTopper } from './ornaments.js';
+import { brushFont } from './lettering.js';
+import { INKS } from './looks.js';
 
 const TAU = Math.PI * 2;
 const clamp = n => Math.max(0, Math.min(1, n));
@@ -148,29 +150,45 @@ function sampleLetters(words,count){
   const sheet=document.createElement('canvas');
   sheet.width=sheet.height=480;
   const ink=sheet.getContext('2d');
-  ink.font='600 195px KaiTi,STKaiti,"Noto Serif SC",serif';
-  ink.textAlign='center';ink.textBaseline='middle';
-  const chars=Array.from(words);
-  if(chars.length<=2)ink.fillText(words,240,240);
-  else{
-    ink.fillText(chars.slice(0,2).join(''),240,134);
-    ink.fillText(chars.slice(2).join(''),240,348);
-  }
+  const family=brushFont(words);
+  ink.font=(family.startsWith('WinterBrush')?'400':'600')+' 195px '+family;
+  ink.textAlign='center';
+  const chars=globalThis.Intl?.Segmenter
+    ? Array.from(new Intl.Segmenter().segment(words),part=>part.segment)
+    : Array.from(words);
+  const lines=chars.length<=2||/^[\x20-\x7e]+$/.test(words)
+    ? [words] : [chars.slice(0,2).join('').trim(),chars.slice(2).join('').trim()].filter(Boolean);
+  // Centre the ink itself. Brush strokes, Latin capitals and emoji have very different baselines.
+  const metrics=lines.map(line=>ink.measureText(line));
+  const widths=metrics.map(m=>m.actualBoundingBoxLeft+m.actualBoundingBoxRight||m.width);
+  const heights=metrics.map(m=>m.actualBoundingBoxAscent+m.actualBoundingBoxDescent||195);
+  const single=lines.length===1;
+  const fit=Math.min(single?1.55:1.12,396/Math.max(...widths),(single?298:178)/Math.max(...heights));
+  metrics.forEach((m,index)=>{
+    const dx=(m.actualBoundingBoxLeft-m.actualBoundingBoxRight)/2||0;
+    const dy=((m.actualBoundingBoxAscent??132)-(m.actualBoundingBoxDescent??0))/2;
+    ink.setTransform(fit,0,0,fit,240,single?240:133+214*index);
+    ink.fillText(lines[index],dx,dy);
+  });
   const data=ink.getImageData(0,0,480,480).data;
   const samples=[];
   for(let i=3;i<data.length;i+=4)if(data[i]>135)samples.push(i>>2);
   if(!samples.length)return null;
-  const targets=new Float32Array(count*2);
+  // Store reading order alongside each target so the sweep also runs backwards on the return.
+  const targets=new Float32Array(count*3);
   for(let i=0;i<count;i++){
     const p=samples[Math.floor(samples.length*((i*.61803398875)%1))];
-    targets[i*2]=(p%480-240)/543;
-    targets[i*2+1]=.49+(Math.floor(p/480)-240)/543;
+    const x=p%480-240,y=Math.floor(p/480)-240;
+    const row=single||y<0?0:1;
+    targets[i*3]=x/543;
+    targets[i*3+1]=y/543;
+    targets[i*3+2]=(row+clamp(.5+x/(widths[row]*fit)))/lines.length;
   }
   return targets;
 }
 
 export function createTree(canvas,stage,{moving,manual=false}){
-  let paused=false,letters=null,writing=0;
+  let paused=false,letters=null,writing=0,arrival=null;
   const ctx=canvas.getContext('2d');
   const compact=!manual&&matchMedia('(max-width: 900px), (pointer:coarse)').matches;
   const {points,pendants}=treeModel(compact),flake=glow('#d7f3ff');
@@ -183,16 +201,18 @@ export function createTree(canvas,stage,{moving,manual=false}){
   const lightSnow=compact?64:144;
   const snowfall=[0,lightSnow,3*lightSnow];
   const shadow=glow('#112644');
-  const gold=manual?glow('#ffc564',true):null;
+  let ink=manual?glow(INKS[style.palette],true):null;
   const rose=glow('#ff6a89'), cherry=glow('#ffb497',true);
   const flakes=Array.from({length:lightSnow*3},()=>({
     x:Math.random(),y:Math.random(),speed:.014+Math.random()*.055,size:2+Math.random()**3*13,
   }));
   let width,height,scale,cx,top;
+  let wordX,wordY,wordScale;
   let open=false,lit=false,spread=0,angle=0,velocity=0,drag=null;
   let time=0,last=0,burst=-10,frame=0;
   const trail=[];
   function resize(){
+    arrival=null;
     width=innerWidth;height=innerHeight;
     const dpr=Math.min(devicePixelRatio||1,compact?2:1.65);
     canvas.width=Math.round(width*dpr);canvas.height=Math.round(height*dpr);
@@ -217,6 +237,7 @@ export function createTree(canvas,stage,{moving,manual=false}){
     const changed=updated.palette!==style.palette;
     if(changed){
       paints=palette(updated.palette);sparkle=paints.sparkle;
+      if(manual)ink=glow(INKS[updated.palette],true);
       for(const p of points){
         if(retint>=p.base)p.previousInk=p.paint;
         p.paint=paints.paint(p);
@@ -241,6 +262,29 @@ export function createTree(canvas,stage,{moving,manual=false}){
     if(!updated.speed)velocity=0;
     Object.assign(style,updated);
     request();
+  }
+  // Follow the last stroke into the crown. On a narrow screen go round
+  // the outside of the invitation, leaving its text and actions clear.
+  function flyingStar(){
+    if(!arrival)return 0;
+    const {x,y,born}=arrival;
+    const t=time-born;
+    if(t>1.62){arrival=null;return 0;}
+    const portrait=height>=width;
+    const bend=portrait ? (width*.95-(x+cx)/2) : scale*.06;
+    const lift=portrait ? 0 : -scale*.116;
+    const end=top+scale*.055;
+    for(let i=0;i<31;i++){
+      const u=(t-i*.009)/1.05;
+      if(u<0||u>1)continue;
+      const along=u*u*(3-2*u),arc=Math.sin(Math.PI*u);
+      const dust=i/31;
+      const ox=arc*bend+Math.sin(i*23)*dust*6;
+      const oy=arc*lift+Math.cos(i*13)*dust*6;
+      stamp(sparkle,x+(cx-x)*along+ox,y+(end-y)*along+oy,
+        i?scale*(.018-.01*dust):scale*.076,(1-dust)*clamp(u*14));
+    }
+    return Math.sin(Math.PI*clamp((t-.87)/.72));
   }
   function draw(){
     ctx.clearRect(0,0,width,height);
@@ -291,18 +335,22 @@ export function createTree(canvas,stage,{moving,manual=false}){
       const drift=spread*twinkle*.012;
       const px=cx+scale*(x+(p.ex-x)*mix+(p.hx*throb-x)*heart+drift);
       const py=top+scale*(y+(p.ey-y)*mix+(p.hy-y)*heart+drift);
-      if(writing>0&&letters){
-        const f=clamp(writing*1.26-.26*p.seed/TAU);
-        const reach=f*f*(3-2*f);
-        const arc=scale*.175*Math.sin(f*Math.PI);
-        const x=px+(cx+scale*letters[2*i]-px)*reach+arc*Math.cos(p.seed);
-        const y=py+(top+scale*letters[2*i+1]-py)*reach+arc*Math.sin(p.seed);
-        stamp(f>.5?gold:p.paint,x,y,size*(1-f)+scale*(p.light?.018:.011)*f,
-          opacity*(1-f)+(.49+.21*twinkle)*f);
-        continue;
-      }
       if(p.hook){
         p.hook.x=px;p.hook.y=py;p.hook.depth=depth;p.hook.fade=fade;
+      }
+      if(writing>0&&letters){
+        const k=i*3;
+        const f=clamp(writing*1.72-.67*letters[k+2]-.05*p.seed/TAU);
+        const reach=f*f*(3-2*f);
+        const arc=scale*.42*reach*(1-reach);
+        const x=px+(wordX+wordScale*letters[k]-px)*reach+arc*Math.cos(p.seed);
+        const y=py+(wordY+wordScale*letters[k+1]-py)*reach+arc*Math.sin(p.seed);
+        const tint=clamp((reach-.35)*2.5);
+        const glint=clamp(1-Math.abs(f-.87)/.13);
+        const radius=size*(1-reach)+scale*(p.light?.017:.011)*reach;
+        if(tint<1)stamp(p.paint,x,y,radius,opacity*(1-tint));
+        if(tint>0)stamp(ink,x,y,radius*(1+.14*glint),(.5+.14*twinkle+.2*glint)*tint);
+        continue;
       }
       const heartTint=heart>0 && (i%37)/37<heart;
       const paint=retint<p.base?p.previousInk:p.paint;
@@ -315,18 +363,19 @@ export function createTree(canvas,stage,{moving,manual=false}){
         ctx.drawImage(sparkle,px-size*.07,py-size,size*.14,size*2);
       }
     }
-    if(pendant&&mix<1&&heart<1&&!writing){
+    const trim=letters?1-clamp(writing*4):1;
+    if(pendant&&mix<1&&heart<1&&trim){
       ctx.globalCompositeOperation='source-over';
       for(const hook of pendants){
         if(hook.depth<-.035)continue;
         const size=scale*hook.size*(1+hook.depth*.37)*unfurl;
         const opacity=clamp((hook.depth+.035)*10)*(1-mix)*(1-heart)*hook.fade*unfurl;
-        stamp(pendant,hook.x,hook.y+size*.5,size,opacity);
+        stamp(pendant,hook.x,hook.y+size*.5,size,opacity*trim);
       }
       ctx.globalCompositeOperation='lighter';
     }
     // A loose helix of gold dust rises around the folded tree.
-    if(!open && moving && !writing){
+    if(!open && moving && trim){
       const t=(time*.128)%1;
       for(let i=0;i<98;i++){
         const u=t-i*.0015;
@@ -335,7 +384,7 @@ export function createTree(canvas,stage,{moving,manual=false}){
         const jitter=scale*(i*.0001);
         stamp(sparkle,cx+Math.cos(a)*radius+jitter*Math.sin(17*i),
           top+scale*(.94-.9*u)+Math.sin(a)*radius*.1+jitter*Math.cos(43*i),
-          scale*(i ? .012 : .046),clamp(1.4-i/72)*clamp((1-u)*16)*(1-heart)*(1-mix));
+          scale*(i ? .012 : .046),clamp(1.4-i/72)*clamp((1-u)*16)*(1-heart)*(1-mix)*trim);
       }
     }
     for(const dot of trail){
@@ -350,8 +399,9 @@ export function createTree(canvas,stage,{moving,manual=false}){
         stamp(sparkle,cx+r*Math.cos(p.seed),top+scale*(.034+.7*f*f)+r*Math.sin(p.seed),scale*(.008+.008*(i%5)),1-f);
       }
     }
+    const glint=flyingStar();
     ctx.globalCompositeOperation='source-over';
-    stamp(crest,cx,top+scale*.055,scale*(lit ? .25 : .216)*(1+.028*Math.sin(time*2)),(1-mix)*(1-heart)*(1-writing));
+    stamp(crest,cx,top+scale*.055,scale*(lit ? .25 : .216)*(1+.028*Math.sin(time*2)+.15*glint),(1-mix)*(1-heart)*(1-writing));
     ctx.globalAlpha=1;
   }
   function request(){
@@ -388,6 +438,11 @@ export function createTree(canvas,stage,{moving,manual=false}){
     layout(rect,look,startAngle){
       width=canvas.width;height=canvas.height;
       position(rect);
+      // Keep portrait lettering above the deer, clear of the shoreline.
+      const grove=height>width&&look.scene===1;
+      wordX=grove?width*.5:cx;
+      wordY=top+scale*(grove?.35:.49);
+      wordScale=grove?scale*.83:scale;
       dress(look);
       angle=startAngle;
       time=1;
@@ -410,14 +465,17 @@ export function createTree(canvas,stage,{moving,manual=false}){
   resize();
   return {
     style:dress,
+    welcome(x,y){if(moving&&!open)arrival={x,y,born:time+.73};},
     get angle(){return angle;},
     pause(value){
       paused=value;
+      if(paused)arrival=null;
       cancelAnimationFrame(frame);
       last=frame=0;
       if(!value)request();
     },
     set({opened,complete,animate}){
+      arrival=null;
       if(!complete||!animate)burst=-10;
       if(!animate)trail.length=0;
       moving=animate;open=opened;lit=complete;
@@ -426,7 +484,7 @@ export function createTree(canvas,stage,{moving,manual=false}){
     },
     celebrate(){if(moving)burst=time+(spread ? .6 : -.3);},
     turn(amount){angle+=amount;request();},
-    grab(x){drag={x,time:performance.now()};velocity=0;},
+    grab(x){arrival=null;drag={x,time:performance.now()};velocity=0;},
     slide(x,y){
       if(!drag)return;
       if(moving&&trail.length<95)trail.push({x,y,born:time,size:11+Math.random()*16});

@@ -11,6 +11,9 @@ export const LOOKS = [
   {name:'薄荷极光', palette:7, shape:1, ornament:1, topper:2, scene:1, sky:1, snow:1, speed:1},
 ];
 
+// Warm highlights remain legible even on the glacial and aurora backgrounds.
+export const INKS=['#ffe3a4','#c3eaff','#ffd2d9','#ead5ff','#ffcea3','#ffe1a2','#ffdfa4','#bcf8ef'];
+
 export const OPTIONS = {
   shape:['树形','雪松','塔松','圆杉','缎带'],
   palette:['灯色','松绿','冰蓝','玫瑰','藤紫','绯红','香槟','彩虹','薄荷'],

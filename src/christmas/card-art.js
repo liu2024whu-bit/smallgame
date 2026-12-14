@@ -1,6 +1,7 @@
 import { createTree } from './tree.js';
 import { createSky } from './sky.js';
-import { SCENES } from './looks.js';
+import { INKS, SCENES } from './looks.js';
+import { brushFont, prepareInk } from './lettering.js';
 
 const serif='"Songti SC", SimSun, "Noto Serif SC", serif';
 const pen='KaiTi, STKaiti, FangSong, "Noto Serif SC", serif';
@@ -48,21 +49,36 @@ function wrap(ctx,message,width){
   return lines;
 }
 
-function lettering(ctx,{recipient,wish,signature},vertical){
-  const x=vertical?540:605, y=vertical?204:144;
-  const width=vertical?890:715;
+function lettering(ctx,{recipient,wish,signature},vertical,look){
+  const accent=INKS[look.palette];
+  // Leave space for the antlers and the lit rooftops by the lake.
+  const framed=look.scene!==0&&!vertical;
+  const x=vertical?540:framed?697:605,y=vertical?210:153;
+  const width=vertical?890:framed?500:715;
+  const titleWidth=framed?580:width;
   ctx.save();
+  // Keep snow and passing lights behind the ink, not on the strokes.
+  const wash=ctx.createRadialGradient(x,y+125,20,x,y+125,vertical?630:520);
+  wash.addColorStop(0,'#03162fc2');wash.addColorStop(.58,'#02183066');wash.addColorStop(1,'#011a3000');
+  ctx.fillStyle=wash;ctx.fillRect(0,0,ctx.canvas.width,ctx.canvas.height);
   ctx.textAlign='center';
-  ctx.shadowColor='#04132c';ctx.shadowBlur=14;
-  ctx.fillStyle='#ffe3a9';
-  ctx.font='27px Georgia,serif';
-  ctx.fillText('M E R R Y    C H R I S T M A S',x,y);
+  ctx.shadowColor='#04132c';ctx.shadowBlur=12;
+  ctx.fillStyle=accent;
+  ctx.font=(vertical?78:66)+'px WinterScript,Georgia,serif';
+  ctx.save();
+  ctx.translate(x,y);
+  ctx.rotate(-.045);
+  ctx.fillText('Merry Christmas',0,0,titleWidth*.8);
+  ctx.restore();
   const heading=recipient?'给 '+recipient:'圣诞快乐';
-  ctx.font='86px '+serif;
-  ctx.font=Math.min(86,Math.floor(86*width/ctx.measureText(heading).width))+'px '+serif;
+  const family=recipient?serif:brushFont(heading);
+  const limit=recipient?88:vertical?126:114;
+  ctx.font=limit+'px '+family;
+  const sizeHeading=Math.min(limit,Math.floor(limit*titleWidth/ctx.measureText(heading).width));
+  ctx.font=sizeHeading+'px '+family;
   ctx.fillStyle='#fff6e1';
-  ctx.fillText(heading,x,y+124,width);
-  let size=vertical?48:43,lines;
+  ctx.fillText(heading,x,y+98+sizeHeading*.33,titleWidth);
+  let size=vertical?55:43,lines;
   const height=vertical?245:198;
   do {
     ctx.font=size+'px '+pen;
@@ -70,13 +86,13 @@ function lettering(ctx,{recipient,wish,signature},vertical){
     if(size<=26||lines.length*size*1.48<=height)break;
     size-=1;
   } while(true);
-  let baseline=y+161;
+  let baseline=y+(vertical?179:161);
   for(const line of lines){
     baseline+=size*1.48;
     ctx.fillText(line,x,baseline,width+22);
   }
   if(signature){
-    ctx.fillStyle='#ffdead';
+    ctx.fillStyle=accent;
     ctx.font='37px '+pen;
     ctx.fillText('—  '+signature,x,baseline+75,width);
   }
@@ -120,7 +136,7 @@ function framePhoto(ctx,{photo,x,y,side},rim,hook,angle){
 // Only the tree, sky and pendants change each frame.
 export async function cardArt(canvas,look,angle){
   const [landscape,frame]=await Promise.all([
-    image(SCENES[look.scene]),image('assets/illustrations/christmas-locket.webp'),
+    image(SCENES[look.scene]),image('assets/illustrations/christmas-locket.webp'),prepareInk(),
   ]);
   const rim=mountOnNight(frame);
   const layers=Array.from({length:4},()=>document.createElement('canvas'));
@@ -130,6 +146,7 @@ export async function cardArt(canvas,look,angle){
   const ctx=canvas.getContext('2d',{alpha:false});
   const paper=back.getContext('2d'),ink=text.getContext('2d');
   let vertical,hooks,center,time=0,photos=[],spot=-1,lightsOnly=false,inscription;
+  let letteringProgress=0;
   const ease=n=>.5-.5*Math.cos(Math.PI*clamp(n,1));
   function layout(portrait){
     vertical=portrait;
@@ -152,13 +169,11 @@ export async function cardArt(canvas,look,angle){
     fade.addColorStop(0,'#06162c');fade.addColorStop(1,'#06162c00');
     paper.fillStyle=fade;
     paper.fillRect(0,h-height-1,w,height*.26);
-    const wash=paper.createRadialGradient(vertical?540:600,350,10,vertical?540:600,350,vertical?610:490);
-    wash.addColorStop(0,'#02162f92');wash.addColorStop(1,'#011a3000');
-    paper.fillStyle=wash;paper.fillRect(0,0,w,h);
   }
   function paint(delta,elapsed=-1){
     time+=delta;
-    const words=lightsOnly&&elapsed<0?1:ease((elapsed-5.22)/1.34)*ease((9.52-elapsed)/1.25);
+    if(elapsed<0)letteringProgress=clamp(letteringProgress+delta*(lightsOnly?1:-1)/1.12,1);
+    const words=elapsed<0?ease(letteringProgress):ease((elapsed-5.22)/1.34)*ease((9.52-elapsed)/1.25);
     const pulse=!photos.length&&elapsed<5?elapsed:-1;
     tree.paint(delta,words,pulse);
     if(look.sky)night.paint(delta);
@@ -192,20 +207,27 @@ export async function cardArt(canvas,look,angle){
   }
   return {
     layout,paint,
-    inscription(words,show=false){
-      spot=-1;lightsOnly=show;
+    inscription(words,show=false,animate=false){
+      spot=-1;
+      lightsOnly=show;
+      if(!animate)letteringProgress=Number(show);
       if(inscription!==words){tree.inscription(words);inscription=words;}
       paint(0);
     },
-    collapse(){spot=-1;paint(0);},
+    collapse(){
+      spot=-1;
+      // Saving during a transition should always give the selected, fully settled frame.
+      letteringProgress=Number(lightsOnly);
+      paint(0);
+    },
     write(fields,selected){
       photos=selected;spot=-1;
       ink.clearRect(0,0,canvas.width,canvas.height);
-      lettering(ink,fields,vertical);
+      lettering(ink,fields,vertical,look);
       paint(0);
     },
     grab(x,y){
-      if(lightsOnly)return;
+      if(lightsOnly||letteringProgress>0)return;
       const near=hook=>Math.hypot(hook.left-x,hook.top+.576*hook.size-y)<.48*hook.size;
       if(spot!==-1&&!near(center)){spot=-1;paint(0);return;}
       const index=spot!==-1?spot:photos.findIndex((_,i)=>near(hooks[i]));

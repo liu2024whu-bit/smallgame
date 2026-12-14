@@ -25,7 +25,7 @@ body:has(#post[open]) {overflow:hidden}
 }
 .card-panel header,.card-line,.card-actions,.card-format,#lockets,.names {display:flex;align-items:center;justify-content:space-between}
 .card-panel header {position:sticky;top:0;z-index:1;padding:clamp(6px,2.5vh,30px) 0 6px;background:#091e35}
-#post-title {font:clamp(23px,2.1vw,30px)/1.35 var(--font-print);letter-spacing:.09em;color:#fff4d8}
+#post-title {font:clamp(27px,2.3vw,37px)/1.25 var(--brush);letter-spacing:.09em;color:#fff4d8}
 #card-close {font:28px Georgia,serif;width:44px;margin-right:-10px;border-radius:50%}
 #post button:focus:not(:focus-visible) {outline:none}
 #card-fields {flex:none;border:none;margin:auto 0;min-width:0;padding:0;display:grid;gap:6px}
@@ -107,7 +107,8 @@ body:has(#post[open]) {overflow:hidden}
   #ornaments {margin:3px 0 0}
   .card-actions button {min-height:42px}
 }
-@media (max-width:390px) {
-  .winter-nav {gap:0;left:4px;right:4px}
+@media (max-width:370px) {
+  .winter-nav {gap:2px;inset-inline:4px}
   .winter-nav a,.winter-nav button {padding-inline:4px}
+  .winter-nav #write {padding-inline:6px}
 }

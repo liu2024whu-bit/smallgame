@@ -204,3 +204,11 @@ crown.onkeydown=e=>{
   }
 };
 showOrder();showScene();
+
+const title=document.querySelector('h1 img');
+title.decode().then(()=>{
+  if(!moving||state.opened||atelier.editing||post.open||letter.open)return;
+  const box=title.getBoundingClientRect();
+  document.body.classList.add('signed');
+  tree.welcome(box.left+box.width*.744,box.top+box.height*.823);
+}).catch(()=>title.replaceWith(title.alt));

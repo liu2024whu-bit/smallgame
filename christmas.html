@@ -8,6 +8,8 @@
   <meta name="description" content="在雪夜里装扮一棵会跳舞的圣诞树，翻翻旧照片，写一张会下雪的贺卡。">
   <link rel="icon" href="assets/mark.svg" type="image/svg+xml">
   <link rel="preload" href="assets/scenes/christmas-night.webp" as="image">
+  <link rel="preload" href="assets/illustrations/snow-lettering.webp" as="image">
+  <link rel="preload" href="assets/fonts/great-vibes-winter.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="styles/base.css">
   <link rel="stylesheet" href="styles/christmas.css">
   <link rel="stylesheet" href="styles/card.css">
@@ -58,10 +60,10 @@
   </nav>
   <main>
     <div class="story">
-      <p class="edition" lang="en">12 / 25 <span>✦</span> CHRISTMAS</p>
-      <h1>雪夜来信</h1>
+      <p class="edition" lang="en">Merry Christmas</p>
+      <h1><img src="assets/illustrations/snow-lettering.webp" width="2172" height="724" alt="雪夜来信"></h1>
       <div id="arrival">
-        <p class="verse">风过树梢，叮铃一声。<br>原来星星也会响。</p>
+        <p class="verse">风吹过树梢，叮铃一声。<br>原来星星也会响。</p>
         <button id="unfold" class="gilt">拨开星光</button>
       </div>
       <div id="melody" hidden>
@@ -74,7 +76,7 @@
         </div>
       </div>
       <div id="finish" hidden>
-        <p class="verse">最后一声铃响，<br>树梢上飘下来一封信。</p>
+        <p class="verse">最后一声铃响了。<br>一封信从树梢飘了下来。</p>
         <button id="read" class="gilt">拆开来信</button>
       </div>
       <button id="dress" aria-controls="atelier">布置雪夜</button>
@@ -107,11 +109,11 @@
   <button id="resume" hidden>‹ 继续布置</button>
   <dialog aria-labelledby="greeting" id="letter">
     <button id="close" aria-label="收起信纸">×</button>
-    <p class="edition" lang="en">A LITTLE ROOM <span>✦</span> 12 / 25</p>
+    <p class="edition" lang="en">Merry Christmas</p>
     <h2 id="greeting">圣诞快乐</h2>
-    <p>刚才树枝一晃，几颗星星掉进了雪里。</p>
-    <p>我捡了一颗，夹在信里。<br>剩下的，就让它们照着回家的路吧。</p>
-    <p class="postscript">对了，窗边的位子还给你留着呢。</p>
+    <p>树枝一晃，落了几颗星星。</p>
+    <p>我捡了一颗，夹在信里。<br>余下的，刚好照亮回家的路。</p>
+    <p class="postscript">窗边的位子，还给你留着呢。</p>
     <button id="fold">把星星收好</button>
   </dialog>
   <dialog id="post" aria-labelledby="post-title">
@@ -144,7 +146,7 @@
         </div>
         <p id="privacy">最多三张。照片和文字只留在这页，刷新后就会清空。</p>
         <div class="card-line">
-          <label id="spark-words">树灯拼成<input id="spark-text" maxlength="4" placeholder="圣诞快乐" autocomplete="off"></label>
+          <label id="spark-words">树灯拼成<input id="spark-text" maxlength="4" placeholder="平安喜乐" autocomplete="off"></label>
           <button id="spark-toggle" aria-pressed="false">点亮</button>
           <label id="chime-option"><input id="with-chimes" type="checkbox">配铃声</label>
         </div>
