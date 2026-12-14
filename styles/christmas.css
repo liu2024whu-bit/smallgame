@@ -63,7 +63,8 @@ body:not(.open) .verse {letter-spacing:.09em;margin-top:1em}
 .gilt::before {content:'';display:block;flex:none;width:1.26em;aspect-ratio:1;margin-right:10px;background:url('../assets/illustrations/winter-trimmings.webp') 0 0 / 400% 200% no-repeat}
 #unfold::before {background-position:100% 100%;width:1.45em}
 .gilt:hover {color:#355043;background:#f0efde}
-#atelier :focus-visible,#chooser :focus-visible {outline-color:var(--green)}
+#read::before {background-image:url('../assets/illustrations/motifs.webp');background-size:400% 300%;background-position:66.667% 100%}
+#atelier :focus-visible {outline-color:var(--green)}
 .aside {font-size:15px;color:var(--ice);margin:1.1em 0 0;}
 .choices {display:flex;align-items:center;margin-left:-10px;gap:15px;color:var(--gold);font-size:16px;margin-top:8px;}
 .stage {display:grid;position:relative;place-items:center;height:79dvh;min-height:248px;user-select:none;-webkit-user-select:none}
@@ -73,10 +74,19 @@ body:not(.open) .verse {letter-spacing:.09em;margin-top:1em}
 #arrival,#finish {display:contents}
 #dress {margin-left:10px;min-height:48px;padding:0 22px;border-radius:4px 7px 3px 6px;letter-spacing:.06em;font-size:17px;border:1px solid #faf7d8ae;background:#1b374665;color:#fff5db}
 #dress:hover {background:#435965}
-#chooser {position:absolute;top:calc(100% + 4px);display:flex;align-items:center;color:#374840;background:#faf9f193;text-shadow:none;border-radius:4px 7px 3px 6px}
+#chooser {display:flex;align-items:center;justify-content:center;color:#ffeecb;text-shadow:0 1px 5px #132346}
+.story #chooser {margin:clamp(10px,2.3dvh,28px) auto 0;width:max-content}
+.stage #chooser {position:absolute;top:calc(100% + 4px);color:#35374c;text-shadow:0 1px 3px #fffbea}
 #chooser button {width:46px;min-height:44px;font:23px/1 Georgia,serif;border-radius:4px;padding-bottom:4px}
 #chooser #look {width:90px;letter-spacing:.09em;font:16px/1.5 var(--font-note);padding:0}
-#chooser button:hover {background:#859e8720;color:#425c49}
+#chooser button:hover {color:#fff;text-shadow:0 0 10px #ffd494}
+.stage #chooser button:hover {color:#48311d;text-shadow:0 0 8px #fff}
+#chooser #previous,#chooser #next {font-size:25px;color:var(--script-ink)}
+.stage #chooser #previous,.stage #chooser #next {color:inherit}
+@media (hover:hover) {
+  #previous:hover {transform:translateX(-3px)}
+  #next:hover {transform:translateX(3px)}
+}
 #atelier {position:relative;z-index:1;padding:15px clamp(16px,1.6vw,28px);background:linear-gradient(110deg,#fdfbf3,#f4f0e5);text-shadow:none;box-shadow:0 8px 21px #10213524,inset 0 0 0 4px #fbf9f1,inset 0 0 0 5px #dcdcc9;border:1px solid #a5a891;border-radius:4px 10px 5px 9px;color:var(--ink);font-size:clamp(15px,1.16vw,18px)}
 #atelier button {padding:0 6px;white-space:nowrap;min-width:0}
 .tabs,.tools,.row,.row>div {display:flex;align-items:center}
@@ -153,7 +163,8 @@ body.open main::before {background:linear-gradient(90deg,#031b35cc,transparent 5
 @media (orientation:landscape) {
   #atelier {align-self:start;margin: max(62px,9dvh) 0 0 min(14vw,39vw - 324px);width:clamp(324px,25vw,440px)}
   body:not(.open) .story {width:max-content}
-  body:not(.open) .stage {align-self:end;margin-bottom:min(5.55vw,max(57px,7.3dvh))}
+  body:not(.open) .stage {align-self:end;margin-bottom:min(4.35vw,7.6dvh)}
+  body.editing:not(.watching) .stage {margin-bottom:min(5.55vw,max(57px,7.3dvh))}
   #atelier .row button {padding:0 2px}
   #atelier .row {min-height:clamp(44px,5.6dvh,56px)}
   #atelier .tabs {margin-bottom:3px}
@@ -197,7 +208,9 @@ body.open main::before {background:linear-gradient(90deg,#031b35cc,transparent 5
   body:not(.open) .story,body:not(.open) .story:has(#finish:not([hidden])) {margin:0;align-self:center;width:100%}
   #atelier .row {min-height:40px}
   body:not(.open) .stage {height:min(79dvh,100dvh - 106px);min-height:160px;margin-bottom:47px}
-  #chooser {bottom:auto;top:calc(100% + 1px)}
+  .stage #chooser {top:calc(100% + 1px)}
+  .story #chooser {margin-top:3px}
+  body:not(.open):not(.editing) .stage {height:min(79dvh,100dvh - 88px);margin-bottom:min(4.2vw,8dvh)}
   body.watching .stage {height:84dvh;margin-bottom:7dvh}
   .tabs {margin-bottom:2px}
   .tools {padding-top:5px;margin-top:2px}
@@ -207,8 +220,10 @@ body.open main::before {background:linear-gradient(90deg,#031b35cc,transparent 5
 @media (orientation:portrait) {
   #landscape img {width:108%}
   body:not(.watching) #sky {mask-image:linear-gradient(#0004,black 52%)}
-  body:not(.open) .stage {width:83%;margin:56px 0 0 17%;height:min(51dvh,94vw)}
-  body:not(.open) #chooser {top:auto;bottom:calc(100% + 9px);margin-right:20.5%;color:#fff0ca;background:none}
+  body:not(.open) .stage {width:83%;margin:14px 0 0 17%;height:min(51dvh,94vw)}
+  body.editing:not(.open) .stage {margin-top:56px}
+  body:not(.open) .stage #chooser {top:auto;bottom:calc(100% + 9px);margin-right:20.5%;color:#fff0ca;text-shadow:inherit}
+  .story #chooser {margin-top:12px}
   body:not(.open) main {justify-content:flex-end;padding-bottom:3.8vw}
   body:not(.open) .story {margin-bottom:auto;margin-top:auto}
   body:not(.editing):has(#encore:not([hidden])) .stage {height:min(48dvh,94vw)}
@@ -250,7 +265,7 @@ body.open main::before {background:linear-gradient(90deg,#031b35cc,transparent 5
   .editing .stage {min-height:210px}
 }
 @media (orientation:landscape) and (max-height:625px) and (min-width:800px) {
-  body:not(.open) .story {align-self:start;margin:5dvh 0 0 20vw;width:max-content}
+  body:not(.open) .story,body:not(.open) .story:has(#finish:not([hidden])) {align-self:start;margin:5dvh 0 0 19vw;width:max-content}
   #atelier {margin-left:21.5vw;width:clamp(274px,26vw,360px);align-self:start}
   body:not(.open) .stage {margin-left:11vw}
   main::before {background:radial-gradient(ellipse 36% 62% at 32% 35%,#03183452,transparent)}
@@ -262,6 +277,13 @@ body.open main::before {background:linear-gradient(90deg,#031b35cc,transparent 5
   body:not(.open) .story,body:not(.open) .story:has(#finish:not([hidden])) {width:max(220px,100%)}
   .winter-nav {inset-inline:max(8px,env(safe-area-inset-left)) max(8px,env(safe-area-inset-right))}
 }
+@media (orientation:landscape) and (min-width:600px) and (max-width:799px) and (max-height:480px) {
+  body:not(.editing):not(.open) main::before {background:radial-gradient(ellipse 31% 59% at 31% 35%,#071d3554,transparent)}
+  body:not(.open) .story,body:not(.open) .story:has(#finish:not([hidden])) {margin-left:16.5vw;width:222px}
+  body:not(.open) .stage {margin-left:14vw}
+  .story .gilt {min-width:116px;padding-inline:7px;font-size:15px}
+  #dress {padding-inline:9px}
+}
 @media (max-height:390px) and (orientation:landscape) {
   .open .story {padding-bottom:0}
   #detail {display:none}
@@ -271,6 +293,7 @@ body.open main::before {background:linear-gradient(90deg,#031b35cc,transparent 5
   body:not(.open) .story {padding-bottom:0}
   body:not(.open) .story:has(#finish:not([hidden])) {margin-top:0}
   .story:has(#finish:not([hidden])) .edition {display:none}
+  body:not(.open) .story:has(#finish:not([hidden])) .verse {margin:.15em 0 .4em}
   .open .verse {font-size:14px;line-height:1.5}
   .ring {min-height:34px}
   .photo span {font-size:13px}
@@ -286,7 +309,9 @@ body.open main::before {background:linear-gradient(90deg,#031b35cc,transparent 5
   .story .edition {display:none}
   body:not(.open) .verse,.open .verse {line-height:1.45;margin:.3em 0}
   body:not(.open) .choices {gap:4px}
-  body:not(.open) .stage {margin-top:50px}
+  body:not(.open) .stage {margin-top:0}
+  body.editing:not(.open) .stage {margin-top:50px}
+  .story #chooser {margin-top:0}
   body:not(.editing):has(#encore:not([hidden])) .stage {height:40dvh}
   .story #encore {margin:0 auto}
   .open h1 {font-size:26px}

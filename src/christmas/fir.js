@@ -4,7 +4,7 @@ import { artwork } from './ornaments.js';
 const TAU=Math.PI*2;
 // Dye the shadows of the printed needles with reflected light. Keep the
 // brightest colours in the lamps, leaving the texture of the snow visible.
-const washes=['#183e4964','#17468599','#b05e8d84','#64438588','#1a414e75','#9d581745','#294d665e','#0d676e91'];
+const washes=['#123f5976','#17468599','#67397470','#64438588','#123d5370','#65544254','#23486064','#0d676e91'];
 
 // Every branch has a fixed joint on the trunk. Project its tip using the
 // same yaw and foreshortening as the lights; paint the near side last.
@@ -19,7 +19,7 @@ function makeBranches(){
       branches.push({
         angle:a, tier, width:side*(1+.074*Math.cos(n*3.83)),
         base:.079+tier*.073+.008*Math.sin(n*2),
-        drop:.099+.005*tier+.016*Math.cos(n*13),
+        drop:.076+.005*tier+.023*Math.cos(n*13),
         bud:budAt(tier,.07,(1+Math.sin(n*7))*.5),
         frost:[1,0,2,1,0,1,2,0,2][n%9],
       });
@@ -28,53 +28,72 @@ function makeBranches(){
   return branches;
 }
 
+export function trunkHeight(progress){
+  const growth=Math.min(1,progress/.76);
+  return .866*growth+.11*rise(progress/.12)*(1-growth);
+}
+
 const branches=makeBranches();
 export function createFir(){
   const layer=document.createElement('canvas');
   const ctx=layer.getContext('2d');
-  const depthOrder=branches.map(b=>({b,depth:0,x:0,y:0}));
-  let narrow=0,round=0,ribbon=0;
-  let initial=[0,0,0];
+  const tips=branches.map(b=>({b}));
+  let narrow=0,round=0;
+  let initial=[0,0];
   let wash=washes[0];
-  function reshape(){initial=[narrow,round,ribbon];}
-  function paint(out,{scale,cx,top,angle,shape,shift,progress,visibility,palette,retint}){
+  function reshape(){initial=[narrow,round];}
+  function paint(out,{scale,cx,top,angle,shape,shift,progress,visibility,palette,retint,time=0}){
     narrow=initial[0]*(1-shift)+(shape===1?shift:0);
     round=initial[1]*(1-shift)+(shape===2?shift:0);
-    ribbon=initial[2]*(1-shift)+(shape===3?shift:0);
-    const opacity=(1-ribbon)*visibility;
+    const opacity=visibility;
     if(!scale||!artwork.fir.length||opacity<.005)return 0;
     const span=Math.min(1250,Math.ceil(scale*out.getTransform().a));
     if(layer.width!==span)layer.width=layer.height=span;
     ctx.clearRect(0,0,span,span);
-    for(const part of depthOrder){
+    const h=trunkHeight(progress);
+    const growth=h/.866;
+    const breeze=Math.sin(time*1.35)+.36*Math.sin(time*2.8);
+    for(const part of tips){
       const {b}=part;
+      const opened=progress===1?1:rise((progress-b.bud)/.245);
+      part.opened=opened;
+      if(!opened)continue;
       const y=b.base+b.drop,f=(y-.08)/.81;
-      const a=angle+b.angle;
+      const a=angle+b.angle+.4*(1-opened);
       const radius=(b.width+.009+round*.016)*(1-narrow*(.49-.24*f*f)
         +round*((1+2.18*(1-f)**2)*(1-.35*Math.max(0,(f-.7)/.3)**2)-1));
-      part.depth=Math.sin(a)*radius;
-      part.x=Math.cos(a)*radius*(1+part.depth*.37);
-      part.y=b.drop+part.depth*(.17-y*.075)+round*.026*Math.sin(Math.PI*f);
+      const facing=Math.sin(a),depth=facing*radius;
+      const wind=breeze+.65*Math.sin(time*1.9+b.base*6+b.angle);
+      part.front=rise(.5+facing*1.9);
+      part.x=radius*(Math.cos(a)*(1+depth*.37)+.018*wind);
+      part.y=b.drop+depth*(.17-y*.075)+round*.026*Math.sin(Math.PI*f)+.004*wind;
+      part.thickness=(.063+.039*b.tier/9+.014*round)*(1-.16*narrow)*(.89+depth*.5);
+      part.opacity=Math.min(1,opened*2)*(.62+.18*facing);
     }
-    depthOrder.sort((p,q)=>(p.depth-q.depth)*1.1+(q.b.tier-p.b.tier)*.085);
-    for(const {b,depth,x,y} of depthOrder){
-      const opened=progress===1?1:rise((progress-b.bud)/.245);
+    // Keep the tiers in a stable order. A branch crosses the side of the tree
+    // by fading between the far and near layers, never popping over a neighbour.
+    ctx.save();
+    for(let near=0;near<=1;near++)for(const {b,opened,front,x,y,thickness,opacity} of tips){
       if(!opened)continue;
-      const width=Math.abs(x)*opened;
-      const height=y*opened;
-      const length=Math.hypot(width,height);
-      const thickness=(.061+.047*b.tier/9+.016*round)*(1-.16*narrow)*(.86+depth*.5)*opened;
-      const direction=x<0?-1:1;
-      // Account for the 6 degree droop already in the watercolour.
-      const tilt=Math.atan2(height,width)-Math.atan(.30*thickness/length);
-      const c=Math.cos(tilt),s=Math.sin(tilt);
-      const joint=b.base+(1-opened)*(.096+.003*b.tier);
-      ctx.save();
-      ctx.setTransform(direction*c*span,s*span,-direction*s*span,c*span,span*.5,span*joint);
-      ctx.globalAlpha=Math.min(1,opened*2)*(.87+Math.min(.13,depth*.7));
-      ctx.drawImage(artwork.fir[b.frost],-.027*length,-.42*thickness,length*1.065,thickness);
-      ctx.restore();
+      const alpha=opacity*(near?front:1-front);
+      if(!alpha)continue;
+      const joint=Math.max(.945-h,b.base+(1-opened)*.062);
+      const length=Math.hypot(x,y);
+      const unit=span*opened;
+      // The snow sits on the upper face. Blend both sides as the tip turns
+      // towards the viewer, keeping the stem anchored to the same joint.
+      const right=rise(.5+x/(thickness*1.28));
+      for(let side=-1;side<=1;side+=2){
+        const weight=side>0?right:1-right;
+        if(!weight)continue;
+        const across=unit*side*thickness/length;
+        const dx=-y*across,dy=x*across;
+        ctx.setTransform(unit*x-.3*dx,unit*y-.3*dy,dx,dy,span*.5,span*joint);
+        ctx.globalAlpha=alpha*weight;
+        ctx.drawImage(artwork.fir[b.frost],-.027,-.42,1.065,1);
+      }
     }
+    ctx.restore();
     // Cool shade on the needles; the cream of the paper still shows through.
     ctx.globalCompositeOperation='source-atop';
     const tint=washes[palette];
@@ -88,9 +107,7 @@ export function createFir(){
     ctx.fillRect(0,0,span,span);
     if(artwork.trunk){
       ctx.globalCompositeOperation='destination-over';
-      const growth=rise(progress/.81);
-      const h=.86*growth;
-      ctx.globalAlpha=rise(progress/.16);
+      ctx.globalAlpha=rise(progress/.085)*.86;
       // The drift at the foot keeps its own proportions as the trunk rises.
       const trunk=artwork.trunk;
       const mound=.039*growth;

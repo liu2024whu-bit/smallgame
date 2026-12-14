@@ -34,7 +34,9 @@ export function bindTree(button,tree,actions){
   button.onpointermove=e=>{
     if(press?.id===e.pointerId)track(e);
     if(!press&&e.pointerType==='mouse'){
-      button.classList.toggle('over-sky',!tree.contains(e.clientX,e.clientY,false));
+      const inside=tree.contains(e.clientX,e.clientY,false);
+      button.classList.toggle('over-sky',!inside);
+      if(inside)tree.brush(e.clientX,e.clientY);
     }
   };
   button.onpointerup=e=>{

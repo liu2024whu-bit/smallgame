@@ -126,7 +126,7 @@ export function createSky(canvas,{manual=false}={}){
     for(const shell of shells)shell.age+=dt;
     shells=shells.filter(shell=>shell.age<2.65);
     if(mode===3 && time>=next){
-      const u=serial%2===0 ? .32+.19*random() : .76+.13*random();
+      const u=height>width ? (serial%2===0 ? .09 : .91) : (serial%2===0 ? .51+.06*random() : .82+.10*random());
       shells.push(flare(u*width,(.15+.21*random())*height,glow[serial++%glow.length]));
       next=time+1.6+random()*.55;
     }

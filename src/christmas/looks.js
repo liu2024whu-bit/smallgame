@@ -15,7 +15,7 @@ export const LOOKS = [
 export const INKS=['#ffe3a4','#c3eaff','#ffd2d9','#ead5ff','#ffcea3','#ffe1a2','#ffdfa4','#bcf8ef'];
 
 export const OPTIONS = {
-  shape:['树形','雪松','塔松','圆杉','缎带'],
+  shape:['树形','雪松','塔松','圆杉','缎带','星尘'],
   palette:['灯色','松绿','冰蓝','玫瑰','藤紫','绯红','香槟','彩虹','薄荷'],
   ornament:['挂饰','金球','雪花','绸结','铃铛','留空'],
   topper:['树顶','星星','弯月','冰晶','爱心'],

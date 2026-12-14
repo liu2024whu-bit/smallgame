@@ -191,7 +191,10 @@ export function createAtelier({tree,sky,note,refresh}){
     document.body.classList.toggle('editing',edit);
     document.body.classList.toggle('watching',watch);
     $('atelier').hidden=!edit||watch;
-    document.querySelector('.story').hidden=edit;
+    const story=document.querySelector('.story');
+    story.hidden=edit;
+    if(edit)document.querySelector('.stage').append($('chooser'));
+    else story.insertBefore($('chooser'),$('encore'));
     $('resume').hidden=!watch;
     document.querySelector('.winter-nav').hidden=watch;
     refresh();

@@ -1,0 +1,105 @@
+import { rise } from './growth.js';
+
+const {sin,cos,PI,abs,max,min}=Math;
+const TAU=PI*2;
+const fract=n=>n-Math.floor(n);
+
+// Project a loose coil just outside the crown. Split it at the trunk so
+// the far side is painted into the sky and the near side crosses the needles.
+export function orbit(u,angle,narrow,round,point={}){
+  const a=TAU*(2.35*u-.18)+angle+.19*sin(TAU*u);
+  const radius=(.467-.429*u)*(1-.29*narrow+.36*round*u);
+  const z=sin(a)*radius;
+  point.x=cos(a)*radius*(1+.29*z);
+  point.y=.889-.839*u+z*.154;
+  point.z=z;
+  return point;
+}
+
+export function createDust(stamp,compact){
+  const count=compact?400:710;
+  // Phase and direction belong to the grain, not to a frame. The same grain
+  // stays on its curve while the tree turns or the recording changes speed.
+  const grains=Array.from({length:count},(_,i)=>{
+    const f=fract(i*.61803399),theta=i*13.617;
+    return {f,dx:cos(theta)*f,dy:sin(theta)*f,phase:fract(i*.29383),speed:.65+.45*f};
+  });
+  const drift=[];
+  const path=grains.map(()=>({}));
+  let narrow=0,round=0;
+  let fromNarrow=0,fromRound=0;
+  function reshape(){fromNarrow=narrow;fromRound=round;}
+  function prepare({cx,top,scale,angle,shape,time,progress,fade,turn,shift,elapsed}){
+    narrow=fromNarrow*(1-shift)+Number(shape===1)*shift;
+    round=fromRound*(1-shift)+Number(shape===2)*shift;
+    const climb=rise(progress/.91);
+    const head=climb+elapsed*.139;
+    const spin=.54*angle+.17*sin(time*.64);
+    const intensity=fade*rise(progress/.095);
+    for(let i=0;i<count;i++){
+      const {f,dx,dy,phase,speed}=grains[i],p=path[i];
+      const u=fract(i/count+time*.016*speed);
+      if(!intensity||u>climb){p.alpha=0;continue;}
+      const tail=fract(head-u);
+      const hot=(1-rise(tail/.19))*rise(tail/.024);
+      const twinkle=.5+.5*cos(phase*TAU+time*(1.6+speed));
+      const scatter=(.014+.065*f*f)*(.66+.34*cos(5*u+time+phase*TAU))+.033*turn;
+      const {x,y,z}=orbit(u,spin,narrow,round,p);
+      p.x=cx+scale*(x+dx*scatter+sin(21*u+time)*.011);
+      p.y=top+scale*(y+dy*scatter+.012*sin(12*u+time*.85));
+      p.back=z<0;
+      p.size=max(2.4,scale*(.0041+.0105*twinkle**3+.004*hot)*(1+.45*z));
+      p.alpha=intensity*rise((climb-u)*18+.07)*rise(u*19)*(.25+.69*twinkle**2+.24*hot)*(1-.45*f);
+      p.glow=hot>.15||twinkle>.992;
+    }
+  }
+  function draw(back,light,ice){
+    for(let i=0;i<count;i++){
+      const p=path[i];
+      if(!p.alpha||p.back!==back)continue;
+      const brush=i%6?light:ice;
+      stamp(brush,p.x,p.y,p.size,p.alpha);
+      if(p.glow)stamp(brush,p.x,p.y,p.size*4.7,p.alpha*.067);
+    }
+  }
+  function sweep(x,y,dx,time,scale){
+    const n=min(16,Math.ceil(abs(dx)/4));
+    for(let i=0;i<n&&drift.length<180;i++){
+      const {f,dx:rx,dy}=grains[(drift.length*17+i*19)%count];
+      drift.push({x:x-dx*i/n,y:y+dy*scale*.019,born:time,
+        vx:dx*.64+rx*.088*scale,vy:(dy-.4)*scale*.09,size:scale*(.006+.021*f)});
+    }
+  }
+  function release(time,scale,light,flake,fade){
+    for(const p of drift){
+      const age=time-p.born;
+      if(age>=1)continue;
+      const x=p.x+p.vx*(1-(1-age)**3);
+      const y=p.y+age*p.vy+age*age*scale*.125;
+      stamp(p.vy<0?light:flake,x,y,p.size*(1-.58*age),fade*(1-age)**1.4);
+    }
+    while(drift.length&&time-drift[0].born>=1)drift.shift();
+  }
+  // A low current of powder carries the window light across the snow.
+  function breeze(x0,y0,x1,y1,scale,time,fade,light,ice){
+    const distance=x1-x0;
+    if(!fade||distance<scale*.29)return;
+    const n=compact?90:188;
+    for(let i=0;i<n;i++){
+      const {speed,phase,dx,dy,f}=grains[i];
+      const u=fract(phase+time*(.046+.034*speed));
+      const lift=sin(PI*u);
+      const wave=sin(u*7.8+time*.66+dx*.54);
+      const x=x0+distance*u;
+      const y=y0+(y1-y0)*u+scale*(dy*.067-lift*(.11+.052*wave+.036*f));
+      const pulse=.5+.5*cos(phase*74+time*(1+f));
+      const strength=fade*rise(u*9)*rise((1-u)*6)*(.18+.61*pulse**3);
+      const size=max(2.5,scale*(.003+.011*pulse**4));
+      const tint=i%4?light:ice;
+      stamp(tint,x,y,size,strength);
+      if(pulse>.92)stamp(tint,x,y,size*4,strength*.124);
+    }
+  }
+  function reset(){drift.length=0;}
+  return {prepare,draw,sweep,release,reshape,breeze,reset};
+}

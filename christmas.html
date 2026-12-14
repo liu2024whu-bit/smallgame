@@ -65,7 +65,7 @@
       <p class="edition" lang="en">Merry Christmas</p>
       <h1><img src="assets/illustrations/snow-lettering.webp" width="2172" height="724" alt="雪夜来信"></h1>
       <div id="arrival">
-        <p class="verse">风一吹，树梢就响了。<br>你也听见了？</p>
+        <p class="verse">风吹过，铃铛轻轻响。<br>有封信，藏在这棵树里。</p>
         <button id="unfold" class="gilt">拨开星光</button>
       </div>
       <div id="melody" hidden>
@@ -78,10 +78,15 @@
         </div>
       </div>
       <div id="finish" hidden>
-        <p class="verse">叮。<br>一封信从树梢飘了下来。</p>
+        <p class="verse">最后一声铃响，<br>信从树梢飘了下来。</p>
         <button id="read" class="gilt">拆开来信</button>
       </div>
       <button id="dress" aria-controls="atelier">布置雪夜</button>
+      <div id="chooser" role="group" aria-label="整套搭配">
+        <button id="previous" aria-label="上一套搭配">‹</button>
+        <button id="look" aria-live="polite">点灯中…</button>
+        <button id="next" aria-label="下一套搭配">›</button>
+      </div>
       <div class="choices" id="encore" hidden><button id="replay">再听一遍</button><button id="again">再玩一次</button></div>
     </div>
     <section id="atelier" aria-label="布置雪夜" hidden>
@@ -100,11 +105,6 @@
     </section>
     <div class="stage">
       <button id="tree" aria-label="圣诞树，轻点拨开星光，左右拖动或用方向键旋转"></button>
-      <div id="chooser" role="group" aria-label="整套搭配">
-        <button id="previous" aria-label="上一套搭配">‹</button>
-        <button id="look" aria-live="polite">点灯中…</button>
-        <button id="next" aria-label="下一套搭配">›</button>
-      </div>
       <div id="photos" role="group" aria-label="四张可以翻看的照片" hidden></div>
     </div>
   </main>
