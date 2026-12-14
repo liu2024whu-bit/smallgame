@@ -4,11 +4,31 @@ const {sin,cos,PI,abs,max,min}=Math;
 const TAU=PI*2;
 const fract=n=>n-Math.floor(n);
 
+// Neighbouring sprigs share a stem. Their tips turn up at slightly
+// different heights, leaving some sky between the branches.
+export function lightBough(tier,branch,reach,seed){
+  const level=tier/9;
+  const bunches=5+tier;
+  const stem=TAU*Math.floor(branch/2)/bunches+tier*2.4;
+  const fork=branch%2;
+  const curl=cos(stem*2+tier);
+  const drift=sin(seed*2+stem)**5;
+  const width=(.044+.0348*tier)*(.96+.09*curl-.10*fork);
+  const rake=reach*(.67+.19*cos(stem*3+tier));
+  const spread=reach*(.003+.016*level)*drift;
+  const angle=stem+rake+reach*(fork*.135+.069*drift);
+  const radius=width*reach+spread;
+  const drop=reach*(1.8-.58*reach-.40*reach**4);
+  const y=.083+.071*tier+(.08+.082*level)*drop+spread+
+    (.008+.018*level)*reach*(sin(stem*3+tier*1.63)-fork*.78);
+  return {x:cos(angle)*radius,y,z:sin(angle)*radius};
+}
+
 // Project a loose coil just outside the crown. Split it at the trunk so
 // the far side is painted into the sky and the near side crosses the needles.
 export function orbit(u,angle,narrow,round,point={}){
   const a=TAU*(2.35*u-.18)+angle+.19*sin(TAU*u);
-  const radius=(.467-.429*u)*(1-.29*narrow+.36*round*u);
+  const radius=(.467-.429*u-.03*rise((u-.76)/.24))*(1-.29*narrow+.36*round*u);
   const z=sin(a)*radius;
   point.x=cos(a)*radius*(1+.29*z);
   point.y=.889-.839*u+z*.154;
@@ -45,11 +65,12 @@ export function createDust(stamp,compact){
       const twinkle=.5+.5*cos(phase*TAU+time*(1.6+speed));
       const scatter=(.014+.065*f*f)*(.66+.34*cos(5*u+time+phase*TAU))+.033*turn;
       const {x,y,z}=orbit(u,spin,narrow,round,p);
-      p.x=cx+scale*(x+dx*scatter+sin(21*u+time)*.011);
-      p.y=top+scale*(y+dy*scatter+.012*sin(12*u+time*.85));
+      const taper=rise((1-u)*7);
+      p.x=cx+scale*(x+taper*(dx*scatter+sin(21*u+time)*.011));
+      p.y=top+scale*(y+taper*(dy*scatter+.012*sin(12*u+time*.85)));
       p.back=z<0;
       p.size=max(2.4,scale*(.0041+.0105*twinkle**3+.004*hot)*(1+.45*z));
-      p.alpha=intensity*rise((climb-u)*18+.07)*rise(u*19)*(.25+.69*twinkle**2+.24*hot)*(1-.45*f);
+      p.alpha=intensity*(.045+.955*taper)*rise((climb-u)*18+.07)*rise(u*19)*(.25+.69*twinkle**2+.24*hot)*(1-.45*f);
       p.glow=hot>.15||twinkle>.992;
     }
   }

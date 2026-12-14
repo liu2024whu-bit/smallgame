@@ -1,6 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {createDust,orbit} from '../src/christmas/stardust.js';
+import {constellation} from '../src/christmas/crown.js';
+import {createDust,orbit,lightBough} from '../src/christmas/stardust.js';
 import {restoreLook,isPreset,nextLook} from '../src/christmas/looks.js';
 
 test('The ribbon orbits the trunk and tapers toward the star at any viewing angle',()=>{
@@ -10,7 +11,7 @@ test('The ribbon orbits the trunk and tapers toward the star at any viewing angl
       const foot=orbit(0,angle,narrow,round);
       const tip=orbit(1,angle,narrow,round);
       assert.ok(foot.y>.81&&foot.y<.97);
-      assert.ok(tip.y<.065&&Math.abs(tip.x)<.06);
+      assert.ok(tip.y<.065&&Math.hypot(tip.x,tip.z)<.012);
       const reverse=orbit(0,angle+Math.PI,narrow,round);
       assert.ok(Math.abs(reverse.z+foot.z)<1e-12);
     }
@@ -45,4 +46,38 @@ test('Depth passes are stable while paused and leave no trail on the photographs
   dust.reset();
   dust.release(4.2,370,1,2,1);
   assert.equal(strokes.length,0);
+});
+
+
+test('Light boughs fork from one stem and turn upwards before the next tier',()=>{
+  for(let tier=0;tier<10;tier++){
+    for(let branch=0;branch<10+tier*2;branch+=2){
+      const stem=lightBough(tier,branch,0,0);
+      assert.deepEqual(stem,lightBough(tier,branch+1,0,1));
+      for(const seed of [0,1,3,5]){
+        const tip=lightBough(tier,branch,1,seed);
+        const bend=lightBough(tier,branch,.85,seed);
+        assert.ok(stem.y<tip.y&&tip.y<bend.y&&bend.y<.94);
+        assert.ok(Math.hypot(tip.x,tip.z)<.43);
+      }
+    }
+  }
+});
+
+test('Topper lights preserve holes, ignore transparent margins and match across shapes',()=>{
+  const shape={width:16,height:16,data:new Uint8ClampedArray(16*16*4)};
+  assert.deepEqual(constellation(shape),[]);
+  for(let y=1;y<15;y++)for(let x=1;x<15;x++){
+    if(x<5||x>10||y<5||y>10)shape.data[(x+y*16)*4+3]=255;
+  }
+  const ring=constellation(shape);
+  assert.ok(ring.length>0);
+  assert.deepEqual(constellation(shape),ring);
+  for(const [i,{x,y,bearing}] of ring.entries()){
+    const r=Math.max(Math.abs(x),Math.abs(y));
+    assert.ok(r>=3/16&&r<7/16);
+    if(i)assert.ok(bearing>=ring[i-1].bearing);
+  }
+  shape.data.fill(255);
+  assert.equal(constellation(shape).length,ring.length);
 });
