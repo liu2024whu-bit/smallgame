@@ -1,5 +1,6 @@
 const [C, D, E, F, G] = [0, 2, 4, 5, 7];
 const bells = [C, E, G, C + 12];
+export const CAROL_BEAT = .285;
 
 // The last eight bars of Jingle Bells, with a soft bass on the first beat.
 const carol = [
@@ -90,7 +91,7 @@ export function createChimes(output) {
 
   function celebrate() {
     play(chime => {
-      const beat = .285;
+      const beat = CAROL_BEAT;
       carol.forEach(([bass, ...melody], bar) => {
         const at = bar * 4 * beat;
         chime(bass - 12, at, .38);

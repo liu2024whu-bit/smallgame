@@ -3,13 +3,36 @@ import { itemSprite } from '../dom.js';
 import { ITEMS } from '../../data/items.js';
 import { roomToolTarget, toolFor } from '../../data/tool-uses.js';
 
+// Leave diagonal reaches towards the painting available for using a tool.
+export function swipesInventory(strip, pointerType, dx, dy) {
+  return pointerType === 'touch' && strip?.scrollWidth > strip?.clientWidth && Math.abs(dx) > Math.abs(dy) * 1.5;
+}
+
+export function inventoryWheelDistance(strip, event) {
+  if (event.ctrlKey || event.shiftKey || event.deltaX || !event.deltaY || strip.scrollWidth <= strip.clientWidth) return 0;
+  const unit = event.deltaMode === 2 ? strip.clientWidth : event.deltaMode === 1 ? 16 : 1;
+  return event.deltaY * unit;
+}
+
+function browseItems(event) {
+  const strip = event.target.closest('.inventory-items');
+  if (!strip) return;
+  const distance = inventoryWheelDistance(strip, event);
+  if (!distance) return;
+  const before = strip.scrollLeft;
+  strip.scrollLeft += distance;
+  if (strip.scrollLeft !== before) event.preventDefault();
+}
+
 export function bindInventoryUse(root,{getState,owns,use}) {
   let target;
   const clear=()=>{target?.classList.remove('tool-drop-ready','tool-drop-wrong');target=null;};
   const destination=(element,item)=>element?.dataset.toolTarget||roomToolTarget(getState(),element?.dataset.id,item);
   function locate(event,item){
     clear();const candidates=[];
-    let under=event&&document.elementFromPoint(event.clientX,event.clientY)?.closest('[data-tool-target],.hotspot');
+    const hit = document.elementFromPoint(event.clientX,event.clientY);
+    if (hit?.closest('[data-inventory-drag]')) return;
+    let under=hit?.closest('[data-tool-target],.hotspot');
     // Explicit transparent mounting sockets may overlap at a small scale.
     // Search that declared group only; solid covers still block the drop.
     if(under?.hasAttribute('data-tool-overlap'))for(const element of document.elementsFromPoint(event.clientX,event.clientY)){
@@ -35,19 +58,38 @@ export function bindInventoryUse(root,{getState,owns,use}) {
     const place=destination(target,item);if(target)target.classList.add(toolFor(place)===item?'tool-drop-ready':'tool-drop-wrong');
     return place;
   }
-  return pointerSession(root,{
+  const unbind = pointerSession(root,{
     pick(event){const source=event.target.closest('[data-inventory-drag]'),id=source?.dataset.inventoryDrag;if(!id||!owns(id))return null;const box=(source.querySelector('.item-art')??source).getBoundingClientRect();const onArt=event.clientX>=box.left&&event.clientX<=box.right&&event.clientY>=box.top&&event.clientY<=box.bottom;return {source,id,box,grab:onArt?[(event.clientX-box.left)/box.width,(event.clientY-box.top)/box.height]:[.5,.5]};},
-    start(gesture){
+    start(gesture,event){
+      // Lock the direction once so a tool lifted off the strip can move sideways freely.
+      const strip = gesture.source.closest('.inventory-items');
+      if (swipesInventory(strip, event.pointerType, event.clientX - gesture.x, event.clientY - gesture.y)) {
+        gesture.strip = strip;
+        gesture.scrollFrom = strip.scrollLeft;
+        return;
+      }
       gesture.ghost=dragGhost(itemSprite(ITEMS[gesture.id].sprite),'inventory-ghost');root.dataset.dragItem=gesture.id;
       const scale=90/Math.max(gesture.box.width,gesture.box.height);gesture.size=[gesture.box.width*scale,gesture.box.height*scale];
       gesture.ghost.style.width=gesture.size[0]+'px';gesture.ghost.style.height=gesture.size[1]+'px';
       const art=gesture.ghost.firstElementChild;art.style.width='100%';art.style.height='100%';art.style.maxHeight='none';
     },
     move(gesture,event){
+      if (gesture.strip) {
+        gesture.strip.scrollLeft = gesture.scrollFrom + gesture.x - event.clientX;
+        return;
+      }
       gesture.ghost.style.left=`${event.clientX-gesture.grab[0]*gesture.size[0]}px`;gesture.ghost.style.top=`${event.clientY-gesture.grab[1]*gesture.size[1]}px`;
       locate(event,gesture.id);
     },
-    end(gesture,event,cancelled){if(cancelled)return;const place=locate(event,gesture.id);if(!place||toolFor(place)!==gesture.id)gesture.returnToSource=true;if(place){const b=gesture.ghost.getBoundingClientRect();use(gesture.id,place,{left:b.left,top:b.top,width:b.width,height:b.height,grab:[...gesture.grab]});}},
+    end(gesture,event,cancelled){
+      if (cancelled || gesture.strip) return;
+      const place=locate(event,gesture.id);
+      if(!place||toolFor(place)!==gesture.id)gesture.returnToSource=true;
+      if(place){const b=gesture.ghost.getBoundingClientRect();use(gesture.id,place,{left:b.left,top:b.top,width:b.width,height:b.height,grab:[...gesture.grab]});}
+    },
     clear(){clear();delete root.dataset.dragItem;},
   });
+  const hud = root.querySelector('#hud');
+  hud.addEventListener('wheel', browseItems, {passive:false});
+  return () => { hud.removeEventListener('wheel', browseItems); unbind(); };
 }

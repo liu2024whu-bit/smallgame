@@ -27,3 +27,12 @@ export function ringBell(order,id) {
   if (!CARDS.some(card=>card.id===id)) return order;
   return order.includes(id)?order.filter(key=>key!==id):[...order,id];
 }
+
+export function moveBell(order,from,to){
+  const occupied=index=>Number.isInteger(index)&&index>=0&&index<order.length;
+  if(from===to||!occupied(from)||!occupied(to))return order;
+  const next=order.slice();
+  const [bell]=next.splice(from,1);
+  next.splice(to,0,bell);
+  return next;
+}

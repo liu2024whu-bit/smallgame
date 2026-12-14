@@ -1,6 +1,7 @@
 import { makeOrnament, makeTopper } from './ornaments.js';
 import { brushFont } from './lettering.js';
 import { INKS } from './looks.js';
+import { budAt, CROWN_AT, crownAt, GROW_SECONDS, rise, touchesTree, unfurl as bloom } from './growth.js';
 
 const TAU = Math.PI * 2;
 const clamp = n => Math.max(0, Math.min(1, n));
@@ -102,6 +103,7 @@ function treeModel(small){
     const [hx,hy]=heartPoint(light);
     const p={
       a,radius,base,ink,size,light,strand,
+      bud:0,screenX:0,screenY:Infinity,
       seed,ex:Math.cos(seed)*orbit,ey:.5+Math.sin(seed)*orbit*.78,hx,hy,
       band:Math.floor(clamp((base-.06)*1.05)*7.99),
     };
@@ -121,7 +123,7 @@ function treeModel(small){
         const frost=random()<.13;
         const y=base+f*(.12+.008*tier)-f*f*f*.025+drift*.074*(1.1-.65*f)-(frost?.017:0);
         add(a+(random()-.5)*TAU*1.28/n,length*f,y,
-          frost?2:random()<.54?0:1, .004+random()*.009);
+          frost?2:random()<.54?0:1, .004+random()*.009).bud=budAt(tier,f,random());
       }
     }
   }
@@ -132,6 +134,7 @@ function treeModel(small){
     const r=.027+.339*f+random()*.011;
     const y=.103+.79*f+(.012+.021*f)*Math.sin(a*4.0)+(random()-.5)*.012;
     const p=add(a,r,y,random()<.75?3:4,.006+random()*.009,true);
+    p.bud=.205+.55*(1-f);
     // Place a pendant at each low point; skip the tip and the snow line.
     if(f>.09&&f<.96&&Math.cos(a*4)<=0&&Math.cos(a*4-TAU*19.2/count)>0){
       p.hook={size:.035+.026*y};
@@ -140,7 +143,7 @@ function treeModel(small){
   }
   for(let i=0;i<(small?78:135);i++){
     const f=Math.sqrt(random()),a=random()*TAU;
-    add(a,.021+.33*f,.08+.807*f,i%4===0?5:i%3===0?4:3,.014+random()*.023);
+    add(a,.021+.33*f,.08+.807*f,i%4===0?5:i%3===0?4:3,.014+random()*.023).bud=.106+.53*(1-f)+random()*.04;
   }
   return {points,pendants};
 }
@@ -189,6 +192,7 @@ function sampleLetters(words,count){
 
 export function createTree(canvas,stage,{moving,manual=false}){
   let paused=false,letters=null,writing=0,arrival=null;
+  let progress=1,rewinding=false,dustStart=0;
   const ctx=canvas.getContext('2d');
   const compact=!manual&&matchMedia('(max-width: 900px), (pointer:coarse)').matches;
   const {points,pendants}=treeModel(compact),flake=glow('#d7f3ff');
@@ -232,7 +236,25 @@ export function createTree(canvas,stage,{moving,manual=false}){
     ctx.globalAlpha=clamp(opacity);
     ctx.drawImage(sprite,x-size/2,y-size/2,size,size);
   }
+  function completeGrowth(){
+    if(progress<1)dustStart=time;
+    progress=1;
+    rewinding=false;
+    arrival=null;
+  }
+  function grow(replay=false){
+    if(open||!moving||paused)return;
+    burst=-10;
+    velocity=0;
+    spread=0;
+    unfurl=retint=morph=1;
+    arrival=null;
+    rewinding=replay;
+    progress=replay?1:0;
+    request();
+  }
   function dress(next){
+    completeGrowth();
     const updated={...style,...next};
     const changed=updated.palette!==style.palette;
     if(changed){
@@ -266,16 +288,16 @@ export function createTree(canvas,stage,{moving,manual=false}){
   // Follow the last stroke into the crown. On a narrow screen go round
   // the outside of the invitation, leaving its text and actions clear.
   function flyingStar(){
-    if(!arrival)return 0;
-    const {x,y,born}=arrival;
-    const t=time-born;
-    if(t>1.62){arrival=null;return 0;}
+    if(!arrival)return;
+    const {x,y}=arrival;
+    const t=(progress-CROWN_AT)*GROW_SECONDS+1.16;
+    if(t<0||t>1.46)return;
     const portrait=height>=width;
     const bend=portrait ? (width*.95-(x+cx)/2) : scale*.06;
     const lift=portrait ? 0 : -scale*.116;
     const end=top+scale*.055;
     for(let i=0;i<31;i++){
-      const u=(t-i*.009)/1.05;
+      const u=(t-i*.009)/1.16;
       if(u<0||u>1)continue;
       const along=u*u*(3-2*u),arc=Math.sin(Math.PI*u);
       const dust=i/31;
@@ -284,12 +306,13 @@ export function createTree(canvas,stage,{moving,manual=false}){
       stamp(sparkle,x+(cx-x)*along+ox,y+(end-y)*along+oy,
         i?scale*(.018-.01*dust):scale*.076,(1-dust)*clamp(u*14));
     }
-    return Math.sin(Math.PI*clamp((t-.87)/.72));
   }
   function draw(){
     ctx.clearRect(0,0,width,height);
     const cos=Math.cos(angle),sin=Math.sin(angle);
-    const mix=spread*spread*(3-2*spread);
+    const mix=rise(spread);
+    const growing=progress<1;
+    const root=rise(progress/.25);
     const pulse=time-burst;
     // Bloom once on the downbeat, then settle back into a rotating tree.
     const beat=moving&&!open?clamp(Math.min((pulse-.3)/1.12,(4.6-pulse)/1.26)):0;
@@ -304,39 +327,63 @@ export function createTree(canvas,stage,{moving,manual=false}){
     }
     ctx.save();
     ctx.translate(cx,top+scale*.925);
-    ctx.scale(1,.098);
+    ctx.scale(.3+.7*root,.098);
     stamp(shadow,0,0,scale*1.08,.44*(1-mix)*(1-heart));
     ctx.restore();
     ctx.globalCompositeOperation='lighter';
     ctx.save();
     ctx.translate(cx,top+scale*.93);
     ctx.scale(1,.14);
-    stamp(sparkle,0,0,scale*1.03,.24*(1-mix));
+    stamp(sparkle,0,0,scale*(.24+.79*root),(.24+.45*(1-root))*(1-mix));
     stamp(rose,0,0,scale*1.45,.45*heart);
     ctx.restore();
     const density=compact ? 1.32 : 1.08;
-    const intro=moving ? 1+time*4 : 3;
+    if(growing&&root<1)stamp(sparkle,cx,top+scale*.925,scale*.12,1-root);
     const factor=scale*density;
     const shift=morph*morph*(3-2*morph);
     for(let i=0;i<points.length;i++){
       const p=points[i];
       if(spread===1 && i%6) continue;
-      const u=morph===1?p.x:p.startX+(p.x-p.startX)*shift;
-      const v=morph===1?p.y:p.startY+(p.y-p.startY)*shift;
-      const w=morph===1?p.z:p.startZ+(p.z-p.startZ)*shift;
+      let u=morph===1?p.x:p.startX+(p.x-p.startX)*shift;
+      let v=morph===1?p.y:p.startY+(p.y-p.startY)*shift;
+      let w=morph===1?p.z:p.startZ+(p.z-p.startZ)*shift;
+      const bud=growing?bloom(p,progress):1;
+      if(!bud){
+        if(p.hook)p.hook.fade=0;
+        p.screenY=Infinity;
+        continue;
+      }
+      if(bud<1){
+        // Open each bough around the trunk. The light strand winds onto
+        // the tips in order instead of stretching across the centre.
+        const fold=1-bud;
+        const turn=fold*(p.strand?.1:.72),radius=1-fold*(p.strand?.07:.86);
+        const a=Math.cos(turn)*radius,b=Math.sin(turn)*radius;
+        const nextX=u*a-w*b;
+        w=w*a+u*b;
+        u=nextX;
+        v+=fold*Math.min(.925-v,p.strand?.035:.17);
+      }
       const depth=u*sin+w*cos;
       const perspective=1+depth*.37;
       const x=(u*cos-w*sin)*perspective;
       const y=v+depth*(.17-v*.075);
       const twinkle=Math.sin(p.seed*36+time*(1.4+p.seed*.32));
       const opacity=(p.light ? .69 : .51)+depth*.74+twinkle*.18;
-      const fade=(i%6 ? 1-mix : 1-mix*.42)*clamp(intro-2*p.y+mix);
+      const fade=(i%6 ? 1-mix : 1-mix*.42)*bud;
       const size=Math.max(2.8,p.size*factor*perspective*(1+.17*twinkle))*(1+mix*.23);
       const drift=spread*twinkle*.012;
       const px=cx+scale*(x+(p.ex-x)*mix+(p.hx*throb-x)*heart+drift);
       const py=top+scale*(y+(p.ey-y)*mix+(p.hy-y)*heart+drift);
+      p.screenX=px;
+      p.screenY=py;
       if(p.hook){
         p.hook.x=px;p.hook.y=py;p.hook.depth=depth;p.hook.fade=fade;
+        p.hook.open=growing?rise((progress-p.bud-.032)/.092):1;
+      }
+      if(growing&&!rewinding&&p.strand&&bud<1){
+        const flash=4*bud*(1-bud);
+        stamp(sparkle,px,py,size*2.35,flash*.48);
       }
       if(writing>0&&letters){
         const k=i*3;
@@ -367,16 +414,16 @@ export function createTree(canvas,stage,{moving,manual=false}){
     if(pendant&&mix<1&&heart<1&&trim){
       ctx.globalCompositeOperation='source-over';
       for(const hook of pendants){
-        if(hook.depth<-.035)continue;
-        const size=scale*hook.size*(1+hook.depth*.37)*unfurl;
+        if(!hook.fade||hook.depth<-.035)continue;
+        const size=scale*hook.size*(1+hook.depth*.37)*unfurl*hook.open;
         const opacity=clamp((hook.depth+.035)*10)*(1-mix)*(1-heart)*hook.fade*unfurl;
         stamp(pendant,hook.x,hook.y+size*.5,size,opacity*trim);
       }
       ctx.globalCompositeOperation='lighter';
     }
     // A loose helix of gold dust rises around the folded tree.
-    if(!open && moving && trim){
-      const t=(time*.128)%1;
+    if(!open && moving && trim&&!growing){
+      const t=((time-dustStart)*.128)%1;
       for(let i=0;i<98;i++){
         const u=t-i*.0015;
         if(u<0)break;
@@ -384,7 +431,7 @@ export function createTree(canvas,stage,{moving,manual=false}){
         const jitter=scale*(i*.0001);
         stamp(sparkle,cx+Math.cos(a)*radius+jitter*Math.sin(17*i),
           top+scale*(.94-.9*u)+Math.sin(a)*radius*.1+jitter*Math.cos(43*i),
-          scale*(i ? .012 : .046),clamp(1.4-i/72)*clamp((1-u)*16)*(1-heart)*(1-mix)*trim);
+          scale*(i ? .012 : .046),clamp(1.4-i/72)*clamp((1-u)*16)*clamp(u*25)*(1-heart)*(1-mix)*trim);
       }
     }
     for(const dot of trail){
@@ -399,9 +446,13 @@ export function createTree(canvas,stage,{moving,manual=false}){
         stamp(sparkle,cx+r*Math.cos(p.seed),top+scale*(.034+.7*f*f)+r*Math.sin(p.seed),scale*(.008+.008*(i%5)),1-f);
       }
     }
-    const glint=flyingStar();
+    const crown=crownAt(progress);
+    if(growing&&!rewinding){
+      flyingStar();
+      stamp(sparkle,cx,top+scale*.055,scale*.34,crown.pulse*.65);
+    }
     ctx.globalCompositeOperation='source-over';
-    stamp(crest,cx,top+scale*.055,scale*(lit ? .25 : .216)*(1+.028*Math.sin(time*2)+.15*glint),(1-mix)*(1-heart)*(1-writing));
+    stamp(crest,cx,top+scale*.055,scale*(lit?.25:.216)*(.42+.58*crown.lit+.028*Math.sin(time*2)+.15*crown.pulse),crown.lit*(1-mix)*(1-heart)*(1-writing));
     ctx.globalAlpha=1;
   }
   function request(){
@@ -412,6 +463,13 @@ export function createTree(canvas,stage,{moving,manual=false}){
     const dt=Math.min(.05,(now-(last||now))/1000);
     if(moving && last && now-last<15 && !drag){request();return;}
     last=now;
+    if(rewinding){
+      progress=clamp(progress-dt/.4);
+      if(!progress)rewinding=false;
+    }else if(progress<1){
+      progress=clamp(progress+dt/GROW_SECONDS);
+      if(progress===1){arrival=null;dustStart=time;}
+    }
     advance(dt);
     if(moving)request();
   }
@@ -448,7 +506,9 @@ export function createTree(canvas,stage,{moving,manual=false}){
       time=1;
     },
     inscription(words){letters=sampleLetters(words,points.length);},
-    paint(dt,amount=0,pulse=-10){
+    paint(dt,amount=0,pulse=-10,formed=1){
+      if(formed<1)dustStart=time;
+      progress=formed;
       writing=amount;
       burst=pulse<0?-10:time+dt-pulse;
       advance(dt);
@@ -464,34 +524,57 @@ export function createTree(canvas,stage,{moving,manual=false}){
   });
   resize();
   return {
-    style:dress,
-    welcome(x,y){if(moving&&!open)arrival={x,y,born:time+.73};},
+    style:dress,grow,
+    welcome(x,y){if(progress<CROWN_AT-.4)arrival={x,y};},
+    finishTransitions(){
+      completeGrowth();
+      unfurl=morph=retint=1;
+      spread=Number(open);
+      burst=-10;
+      trail.length=0;
+      draw();
+    },
+    contains(x,y,touch){
+      const pad=Math.max(scale*.026,touch?20:11);
+      if(Math.hypot(x-cx,y-top-scale*.055)<scale*.043+pad)return true;
+      // The centre remains usable even on the first frame.
+      if(Math.abs(x-cx)<pad+scale*.05&&y>top&&y<top+scale*.94)return true;
+      return touchesTree(points,x,y,pad);
+    },
     get angle(){return angle;},
     pause(value){
       paused=value;
-      if(paused)arrival=null;
+      if(paused)completeGrowth();
       cancelAnimationFrame(frame);
       last=frame=0;
       if(!value)request();
     },
-    set({opened,complete,animate}){
-      arrival=null;
+    set({opened,complete,animate,editing}){
+      if(opened||!animate||editing)completeGrowth();
+      if(!last)spread=Number(opened);
       if(!complete||!animate)burst=-10;
-      if(!animate)trail.length=0;
+      if(!animate){trail.length=0;velocity=0;}
       moving=animate;open=opened;lit=complete;
       if(open){drag=null;velocity=0;}
       place();
     },
-    celebrate(){if(moving)burst=time+(spread ? .6 : -.3);},
-    turn(amount){angle+=amount;request();},
-    grab(x){arrival=null;drag={x,time:performance.now()};velocity=0;},
+    celebrate(){completeGrowth();if(moving)burst=time+(spread ? .6 : -.3);},
+    turn(amount){completeGrowth();velocity=0;angle+=amount;request();},
+    grab(x){drag={x,time:performance.now()};velocity=0;},
     slide(x,y){
       if(!drag)return;
+      completeGrowth();
       if(moving&&trail.length<95)trail.push({x,y,born:time,size:11+Math.random()*16});
-      const now=performance.now(),delta=(x-drag.x)*5/scale;
-      velocity=Math.max(-4,Math.min(4,1000*delta/Math.max(10,now-drag.time)));
+      // Positive rotation moves the nearest branches to the left.
+      const now=performance.now(),delta=(drag.x-x)*5/scale;
+      const dt=Math.max(8,now-drag.time);
+      const rate=Math.max(-4,Math.min(4,1000*delta/dt));
+      velocity+=(rate-velocity)*(1-Math.exp(-dt/38));
       angle+=delta;drag={x,time:now};request();
     },
-    release(){if(!style.speed||!moving||(drag&&performance.now()-drag.time>85))velocity=0;drag=null;},
+    release(cancelled=false){
+      if(cancelled||!style.speed||!moving||(drag&&performance.now()-drag.time>85))velocity=0;
+      drag=null;
+    },
   };
 }

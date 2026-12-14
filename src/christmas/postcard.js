@@ -186,11 +186,12 @@ export function createPostcard(dialog,pauseScene){
     const onProgress=f=>{message.textContent='录制中，切换页面会中断。 '+Math.round(f*100)+'%';};
     try {
       art.inscription(lampText());
-      started=performance.now();
-      if(!frame)tick(started);
+      art.paint(0,0);
+      last=started=performance.now();
+      if(!frame)frame=requestAnimationFrame(tick);
       if(preview){
         if($('with-chimes').checked&&bells.setEnabled(true))bells.celebrate();
-        message.textContent='星光一会儿就会聚成字。';
+        message.textContent='从第一盏小灯，到最后那句祝福。';
         await new Promise(resolve=>{
           const timeout=setTimeout(resolve,MOVIE_MS);
           signal.addEventListener('abort',()=>{clearTimeout(timeout);resolve();},{once:true});

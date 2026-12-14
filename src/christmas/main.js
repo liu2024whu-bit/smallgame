@@ -4,6 +4,8 @@ import { createAtelier } from './atelier.js';
 import { createSky } from './sky.js';
 import { createTree } from './tree.js';
 import { createChimes } from './sound.js';
+import { bindBellOrder } from './bell-order.js';
+import { bindTree } from './tree-input.js';
 
 const $=id=>document.getElementById(id);
 const key='smallgame:public:christmas:v1';
@@ -11,7 +13,8 @@ let saved;
 try { saved=JSON.parse(localStorage.getItem(key)); } catch { /* Private browsing can disable storage. */ }
 const state=restoreWinter(saved);
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
-let moving=!reduced.matches;
+let motionPreference=typeof saved?.motion==='boolean'?saved.motion:null;
+let moving=motionPreference??!reduced.matches;
 const tree=createTree($('lights'),document.querySelector('.stage'),{moving});
 const audio=createChimes();
 const sky=createSky($('sky'));
@@ -39,7 +42,7 @@ const names=order=>order.map(id=>CARDS.find(card=>card.id===id).name);
 const focus=id=>$(id).focus({preventScroll:true});
 
 function save(){
-  try {localStorage.setItem(key,JSON.stringify(state));} catch {
+  try {localStorage.setItem(key,JSON.stringify({...state,motion:motionPreference}));} catch {
     $('notice').textContent='这次的铃声只能留到网页关上为止。';
   }
 }
@@ -58,7 +61,7 @@ function settings(){
   atelier.render(state.opened,moving);
   $('tree').ariaLabel=atelier.editing?'左右拖动或用方向键旋转，轻点放烟花':
     inTune(state.order)?'读圣诞来信，左右拖动或用方向键转动圣诞树':'轻点拨开星光，左右拖动或用方向键转动圣诞树';
-  tree.set({opened:state.opened,complete:inTune(state.order),animate:moving});
+  tree.set({opened:state.opened,complete:inTune(state.order),animate:moving,editing:atelier.editing});
 }
 function showScene(){
   const complete=inTune(state.order);
@@ -86,8 +89,9 @@ function showOrder(){
   }
   $('clear').disabled=!order.length;
   const busy=order.length===CARDS.length&&!inTune(state.order);
-  $('feedback').textContent=busy?'咦，和照片背面写的对不上。':
-    order.length?'排好的铃铛，碰一下就能取下。':
+  $('feedback').textContent=busy?'还差一点，拖一拖能换顺序。':
+    order.length>1?'左右拖能换位置，轻点就能取下。':
+    order.length?'轻轻一碰，就能取下这枚铃。':
     state.flipped.length?'相片下沿，藏着一枚枚小铃铛。':'照片背面，好像还写了几行字。';
   $('notice').textContent=(order.length?order.join('、')+'。':'')+$('feedback').textContent;
 }
@@ -97,17 +101,22 @@ function flip(card){
   photo.ariaLabel=card.name+(back?'，'+card.line+' 翻回正面':'，翻看背面');
 }
 function select(id){
-  const adding=!state.order.includes(id);
-  state.order=ringBell(state.order,id);
-  if(adding)cue('note',CARDS.findIndex(card=>card.id===id));
-  if(inTune(state.order)){
+  const order=ringBell(state.order,id);
+  arrange(order,order.indexOf(id));
+}
+function arrange(order,note){
+  state.order=order;
+  if(inTune(order)){
     state.opened=false;
     showScene();
     $('notice').textContent='四声铃响，树上落下来一封信。';
     focus('read');
     tree.celebrate();
     cue('celebrate');
-  }else showOrder();
+  }else{
+    if(note>=0)cue('note',CARDS.findIndex(card=>card.id===order[note]));
+    showOrder();
+  }
   save();
 }
 
@@ -131,6 +140,14 @@ for(const [i,card] of CARDS.entries()){
   };
   $('score').append(slot);
 }
+bindBellOrder($('score'),{
+  read:()=>state.order,
+  commit(order,to){
+    arrange(order,to);
+    if(state.opened)$('score').children[to].focus({preventScroll:true});
+  },
+});
+
 function spread(open){
   state.opened=open;
   if(open){showOrder();cue('scatter');}
@@ -147,8 +164,16 @@ $('sound').onclick=()=>{
   if(state.sound)cue('note',1);else audio.setEnabled(false);
   settings();save();
 };
-$('motion').onclick=()=>{moving=!moving;settings();};
-reduced.addEventListener('change',e=>{moving=!e.matches;settings();});
+$('motion').onclick=()=>{
+  moving=!moving;
+  motionPreference=moving===reduced.matches?moving:null;
+  settings();save();
+};
+reduced.addEventListener('change',e=>{
+  moving=!e.matches;
+  motionPreference=null;
+  settings();save();
+});
 $('unfold').onclick=()=>spread(true);
 $('gather').onclick=()=>spread(false);
 $('clear').onclick=()=>{state.order=[];showOrder();save();focus('photo-'+CARDS[0].id);};
@@ -162,48 +187,19 @@ document.addEventListener('keydown',e=>{
   if(e.key==='Escape' && state.opened && !letter.open && !post.open)spread(false);
 });
 
-const crown=$('tree');
-let drag=null, ignoreClick=false, lastChime=-1000;
-crown.onpointerdown=e=>{
-  if(drag || e.button!==0)return;
-  ignoreClick=false;
-  drag={id:e.pointerId,x:e.clientX,y:e.clientY,moved:false};
-  crown.setPointerCapture(e.pointerId);
-  tree.grab(e.clientX);
-};
-crown.onpointermove=e=>{
-  if(e.pointerId!==drag?.id)return;
-  if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>6)drag.moved=true;
-  if(!drag.moved)return;
-  tree.slide(e.clientX,e.clientY);
-  if(!atelier.editing&&!inTune(state.order)&&Math.abs(e.clientX-drag.x)>28&&performance.now()-lastChime>900){
-    lastChime=performance.now();
-    cue('note',e.clientX>drag.x?2:1);
-  }
-};
-crown.onlostpointercapture=e=>{
-  if(e.pointerId!==drag?.id)return;
-  ignoreClick=drag.moved;
-  drag=null;
-  tree.release();
-};
-crown.onpointercancel=()=>{drag=null;tree.release();};
-crown.onclick=e=>{
-  if(!e.detail||(!ignoreClick&&!drag?.moved)){
-    if(atelier.editing){
-      const rect=crown.getBoundingClientRect();
-      sky.burst(e.detail?e.clientX:rect.x+rect.width*.82,e.detail?e.clientY:rect.y+rect.height*.27);
-      cue('note',3);
-    }else if(inTune(state.order))read();else spread(true);
-  }
-  drag=null;ignoreClick=false;
-};
-crown.onkeydown=e=>{
-  if(e.key==='ArrowRight'||e.key==='ArrowLeft'){
-    e.preventDefault();tree.turn(e.key==='ArrowRight' ? .35 : -.35);
-  }
-};
+bindTree($('tree'),tree,{
+  open(){
+    if(inTune(state.order))read();
+    else spread(true);
+  },
+  get editing(){return atelier.editing;},
+  burst:atelier.firework,
+  chime(direction){
+    if(!atelier.editing&&!inTune(state.order))cue('note',direction>0?2:1);
+  },
+});
 showOrder();showScene();
+tree.grow();
 
 const title=document.querySelector('h1 img');
 title.decode().then(()=>{

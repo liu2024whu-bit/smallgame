@@ -1,4 +1,5 @@
 import { createTree } from './tree.js';
+import { CAROL_BEAT } from './sound.js';
 import { createSky } from './sky.js';
 import { INKS, SCENES } from './looks.js';
 import { brushFont, prepareInk } from './lettering.js';
@@ -170,23 +171,27 @@ export async function cardArt(canvas,look,angle){
     paper.fillStyle=fade;
     paper.fillRect(0,h-height-1,w,height*.26);
   }
+  // Six beats to light the tree, then fourteen for the pictures or heart.
+  const grown=6*CAROL_BEAT, greeting=20*CAROL_BEAT;
   function paint(delta,elapsed=-1){
     time+=delta;
     if(elapsed<0)letteringProgress=clamp(letteringProgress+delta*(lightsOnly?1:-1)/1.12,1);
-    const words=elapsed<0?ease(letteringProgress):ease((elapsed-5.22)/1.34)*ease((9.52-elapsed)/1.25);
-    const pulse=!photos.length&&elapsed<5?elapsed:-1;
-    tree.paint(delta,words,pulse);
+    const formed=elapsed<0?1:clamp(elapsed/grown,1);
+    const words=elapsed<0?ease(letteringProgress):ease((elapsed-greeting)/1.14)*ease((9.52-elapsed)/1.14);
+    const pulse=!photos.length&&elapsed>=grown&&elapsed<greeting
+      ?(elapsed-grown)*4.6/(greeting-grown):-1;
+    tree.paint(delta,words,pulse,formed);
     if(look.sky)night.paint(delta);
     ctx.drawImage(back,0,0);
     if(look.sky)ctx.drawImage(sky,0,0);
     ctx.drawImage(lights,0,0);
-    const duration=4.8/Math.max(1,photos.length);
-    const phase=(elapsed-.36)/duration;
+    const duration=(greeting-grown)/Math.max(1,photos.length);
+    const phase=(elapsed-grown)/duration;
     const index=elapsed<0?spot:Math.floor(phase);
     const zoom=index<0||index>=photos.length?0:elapsed<0?1:ease((phase-index)*3.9)*ease((1-phase+index)*3.9);
     photos.forEach((photo,i)=>{
       if(i===index&&zoom)return;
-      ctx.globalAlpha=(1-ease(words*2))*(1-zoom);
+      ctx.globalAlpha=ease((formed-.77+i*.12)/.23)*(1-ease(words*2))*(1-zoom);
       if(ctx.globalAlpha)framePhoto(ctx,photo,rim,hooks[i],.042*Math.sin(time*1.65+i*2));
       ctx.globalAlpha=1;
     });

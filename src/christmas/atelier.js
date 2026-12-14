@@ -6,32 +6,30 @@ const groups=[['shape','palette','ornament','topper'],['scene','sky','snow','spe
 const gems=['#55e8aa','#80c9ff','#ff88ad','#b88dfb','#fa5145','#ffcc76','conic-gradient(#ff8590,#ffdf7c,#71eeb7,#70caff,#bc89ff,#ff8590)','#6ffff0'];
 const help='轻碰夜空，烟花就开了。';
 
-function scenery(scene){
+async function scenery(scene,active){
   const holder=$('landscape');
   const url=SCENES[scene];
   holder.dataset.scene=scene;
-  if(holder.lastElementChild.getAttribute('src')===url)return;
-  const image=new Image();
-  image.alt='';
-  image.onload=()=>{
-    if(holder.dataset.scene!==String(scene))return;
-    const last=holder.lastElementChild;
+  const last=holder.lastElementChild;
+  let image=last;
+  if(last.getAttribute('src')!==url||(last.complete&&!last.naturalWidth)){
+    image=new Image();
+    image.alt='';
+    image.src=url;
+  }
+  await image.decode();
+  if(!active())return null;
+  if(image!==last){
     holder.replaceChildren(last,image);
     if(document.body.classList.contains('still')||!image.animate)last.remove();
     else image.animate([{opacity:0},{opacity:1}],{duration:480,easing:'ease-out'}).onfinish=()=>last.remove();
-  };
-  image.onerror=()=>{$('detail').textContent='远处的风景还没来，稍后再试试看。';};
-  image.src=url;
+  }
+  return image;
 }
 
 // Keep the actual view, including the current angle, snow and lights, but
 // leave all controls and the contrast veil behind the text out of the print.
-function snapshot(scene){
-  const picture=$('landscape').lastElementChild;
-  if(picture.getAttribute('src')!==SCENES[scene]||!picture.naturalWidth){
-    $('detail').textContent='风景还在路上，稍等一下。';
-    return;
-  }
+function snapshot(picture){
   const output=document.createElement('canvas');
   const ratio=Math.min(2.5,Math.max(devicePixelRatio,1920/Math.max(innerWidth,innerHeight)),3840/Math.max(innerWidth,innerHeight));
   output.width=Math.round(innerWidth*ratio);
@@ -51,14 +49,7 @@ function snapshot(scene){
     ctx.fillRect(0,rect.top-1,innerWidth,rect.height*.22+1);
   }
   for(const id of ['sky','lights'])ctx.drawImage($(id),0,0,innerWidth,innerHeight);
-  output.toBlob(blob=>{
-    if(!blob){$('detail').textContent='没有存好，稍后再试一次吧。';return;}
-    const link=document.createElement('a');
-    link.download='雪夜来信.png';
-    link.href=URL.createObjectURL(blob);
-    link.click();
-    setTimeout(()=>URL.revokeObjectURL(link.href),60000);
-  });
+  return new Promise(resolve=>output.toBlob(resolve));
 }
 
 export function createAtelier({tree,sky,note,refresh}){
@@ -68,6 +59,66 @@ export function createAtelier({tree,sky,note,refresh}){
   if(isPreset(custom))custom=null;
   let original=look,previousCustom=custom,editing=false,watching=false;
   let group=0,animating=true;
+  const snap=$('snap'),label=snap.textContent;
+  let backdrop,saveId=0,restoreLabel;
+  function background(scene){
+    if(backdrop?.scene===scene)return backdrop.ready;
+    // Check the request identity as the player can cycle back to the same
+    // scenery before its first download finishes.
+    const request=backdrop={scene};
+    request.ready=scenery(scene,()=>backdrop===request).catch(()=>{
+      if(backdrop===request){
+        backdrop=null;
+        $('detail').textContent='风景还没来，稍后再试试看。';
+      }
+      return null;
+    });
+    return request.ready;
+  }
+  function resetSave(){
+    saveId++;
+    clearTimeout(restoreLabel);
+    snap.textContent=label;
+    snap.removeAttribute('aria-busy');
+    snap.disabled=false;
+  }
+  async function savePicture(){
+    resetSave();
+    const id=saveId;
+    snap.textContent='正在保存';
+    snap.setAttribute('aria-busy','true');
+    snap.disabled=true;
+    try {
+      const picture=await background(look.scene);
+      if(id!==saveId)return;
+      if(!picture)throw Error();
+      tree.finishTransitions();
+      const blob=await snapshot(picture);
+      if(id!==saveId)return;
+      if(!blob)throw Error();
+      const link=document.createElement('a');
+      link.download='雪夜来信.png';
+      link.href=URL.createObjectURL(blob);
+      link.click();
+      setTimeout(()=>URL.revokeObjectURL(link.href),60000);
+      snap.textContent='正在下载';
+      refreshMotion();
+      restoreLabel=setTimeout(resetSave,1600);
+    } catch {
+      if(id!==saveId)return;
+      snap.textContent='再试一次';
+      $('detail').textContent='雪景没能存好，稍后再试试看。';
+    } finally {
+      if(id===saveId){
+        snap.removeAttribute('aria-busy');
+        snap.disabled=false;
+      }
+    }
+  }
+  function firework(x,y){
+    sky.burst(x,y);
+    note(3);
+  }
   function refreshMotion(){
     for(const button of $('options').querySelectorAll('[data-part=speed]'))button.disabled=!animating;
     $('detail').textContent=animating||!group?help:'动效关着，树也歇一会儿。';
@@ -77,7 +128,8 @@ export function createAtelier({tree,sky,note,refresh}){
     look=restoreLook(next);
     document.body.style.setProperty('--script-ink',INKS[look.palette]);
     tree.style(look);
-    scenery(look.scene);
+    resetSave();
+    background(look.scene);
     const preset=isPreset(look);
     if(!preset)custom=previousCustom&&Object.keys(look).every(k=>look[k]===previousCustom[k])?previousCustom:look;
     $('look').textContent=preset?LOOKS[look.palette].name:'我的雪夜';
@@ -128,6 +180,7 @@ export function createAtelier({tree,sky,note,refresh}){
   }
 
   function changeMode(edit,watch=false){
+    resetSave();
     if(!editing&&edit){
       original=look;previousCustom=custom;
       $('revert').disabled=true;
@@ -150,21 +203,21 @@ export function createAtelier({tree,sky,note,refresh}){
   $('branches').onclick=()=>controls(0);
   $('weather').onclick=()=>controls(1);
   $('dress').onclick=$('resume').onclick=()=>changeMode(true);
-  $('watch').onclick=()=>changeMode(true,true);
+  $('watch').onclick=()=>{changeMode(true,true);tree.grow(true);};
   $('done').onclick=()=>changeMode(false);
   $('revert').onclick=()=>{custom=previousCustom;apply(original);};
-  $('snap').onclick=()=>snapshot(look.scene);
+  snap.onclick=savePicture;
   document.addEventListener('keydown',event=>{
     if(editing&&event.key==='Escape'&&!document.querySelector('dialog[open]'))changeMode(watching);
   });
   document.querySelector('main').addEventListener('click',e=>{
     if(document.body.classList.contains('open')||e.target.closest('button, #atelier, .story'))return;
-    sky.burst(e.clientX,e.clientY);
-    note(3);
+    firework(e.clientX,e.clientY);
   });
   controls(0);
   apply(look,true);
   return {
+    firework,
     get look(){return {...look};},
     get editing(){return editing;},
     render(open,moving){

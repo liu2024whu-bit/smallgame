@@ -122,10 +122,19 @@ function render(state,previous=null) {
   }
   const hudKey = JSON.stringify([inventory(state), state.selected, state.scene, state.solved.length,state.usedTools, state.settings.sound, store.writable()]);
   if (hudKey !== hudSignature) {
-    const owned = new Set([...document.querySelectorAll('.inventory-slot')].map(element => element.dataset.id));
-    document.querySelector('#hud').innerHTML = renderHud(state, store.writable(),storage?.summary?.()); hudSignature = hudKey;
-    hydrateSceneMaterials(document.querySelector('#hud'));
-    document.querySelectorAll('.inventory-slot').forEach(element => { if (!owned.has(element.dataset.id)) element.classList.add('new-item'); });
+    const hud = document.querySelector('#hud');
+    const owned = new Set([...hud.querySelectorAll('.inventory-slot')].map(element => element.dataset.id));
+    const scrollLeft = hud.querySelector('.inventory-items')?.scrollLeft ?? 0;
+    const focused = hud.querySelector('.inventory-slot:focus')?.dataset.id;
+    hud.innerHTML = renderHud(state, store.writable(),storage?.summary?.()); hudSignature = hudKey;
+    hydrateSceneMaterials(hud);
+    hud.querySelectorAll('.inventory-slot').forEach(element => {
+      if (!owned.has(element.dataset.id)) element.classList.add('new-item');
+      if (focused === element.dataset.id) element.focus({preventScroll:true});
+    });
+    // Pickups append to the strip. Changing rooms or inspecting an item keeps our place.
+    const strip = hud.querySelector('.inventory-items');
+    strip.scrollLeft = state.selected && !owned.has(state.selected) ? strip.scrollWidth : scrollLeft;
   }
   const shell=document.querySelector('.game-shell');shell.hidden=ui.home;shell.inert=ui.home;
   applyGameDisplay(shell,state.settings,state.scene);

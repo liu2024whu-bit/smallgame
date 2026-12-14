@@ -44,7 +44,7 @@ h1 img {display:block;width:100%;height:auto;aspect-ratio:3;filter:drop-shadow(0
     content:'';position:absolute;inset:0;
     mask:url('../assets/illustrations/snow-lettering.webp') center/contain no-repeat;
     background:linear-gradient(105deg,transparent 37%,#ffc56190 47%,#fffdeb 50%,#ffbf47a3 53%,transparent 63%) 100% / 300% 100%;
-    animation:gild 1.35s ease-in-out both;
+    animation:gild 1.6s .18s ease-in-out both;
   }
   @keyframes gild {from {background-position:100%}to {background-position:0%}}
 }
@@ -61,6 +61,7 @@ body:not(.open) .verse {letter-spacing:.09em;margin-top:1em}
 .choices {display:flex;align-items:center;margin-left:-10px;gap:15px;color:var(--gold);font-size:16px;margin-top:8px;}
 .stage {display:grid;position:relative;place-items:center;height:79dvh;min-height:248px;user-select:none;-webkit-user-select:none}
 #tree {position:absolute;inset:0;margin:auto;width:min(100%,74dvh);height:100%;cursor:grab;touch-action:none;-webkit-tap-highlight-color:transparent;}
+#tree.over-sky {cursor:default}
 #tree:active {cursor:grabbing}
 #arrival,#finish {display:contents}
 #dress {margin-left:10px;min-height:48px;padding:0 22px;border-radius:32px;letter-spacing:.06em;font-size:17px;border:1px solid #ffebb991;background:#0a223e70;color:var(--gold)}
@@ -118,6 +119,9 @@ body.open main::before {background:linear-gradient(90deg,#031b35cc,transparent 5
 .print:has(.ring[aria-pressed=true]) {background:#fff1c7;box-shadow:0 0 24px #ffce795e}
 #score {display:flex;gap:6px;width:min(28vw,315px)}
 #score button {flex:1 1 0;min-width:0;padding:0;border-bottom:1px solid #ffd8869c;font-size:clamp(14px,1.3vw,19px);color:var(--gold)}
+#score button:enabled {touch-action:pan-y;cursor:grab;user-select:none;-webkit-user-select:none}
+#score[data-reordering] button:enabled {translate:var(--bell-x,0px) 0;transition:translate .16s ease-out}
+#score[data-reordering] button[data-held]:enabled {z-index:1;cursor:grabbing;translate:var(--bell-x,0px) -3px;transition:none;color:#fff7dc;text-shadow:0 0 12px #ffe19399,0 1px 4px #011324}
 #score button:disabled {opacity:.76;font:15px Georgia,serif;color:var(--ice)}
 #feedback {min-height:1.7em}
 #letter {
