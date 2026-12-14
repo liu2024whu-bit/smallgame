@@ -1,3 +1,4 @@
+import { ready } from './ornaments.js';
 import { createTree } from './tree.js';
 import { CAROL_BEAT } from './sound.js';
 import { createSky } from './sky.js';
@@ -52,7 +53,7 @@ function wrap(ctx,message,width){
 
 function lettering(ctx,{recipient,wish,signature},vertical,look){
   const accent=INKS[look.palette];
-  // Leave space for the antlers and the lit rooftops by the lake.
+  // Keep the greeting clear of the tallest birches and the snowman.
   const framed=look.scene!==0&&!vertical;
   const x=vertical?540:framed?697:605,y=vertical?210:153;
   const width=vertical?890:framed?500:715;
@@ -60,7 +61,7 @@ function lettering(ctx,{recipient,wish,signature},vertical,look){
   ctx.save();
   // Keep snow and passing lights behind the ink, not on the strokes.
   const wash=ctx.createRadialGradient(x,y+125,20,x,y+125,vertical?630:520);
-  wash.addColorStop(0,'#03162fc2');wash.addColorStop(.58,'#02183066');wash.addColorStop(1,'#011a3000');
+  wash.addColorStop(0,'#112b4770');wash.addColorStop(.58,'#112b473b');wash.addColorStop(1,'#112b4700');
   ctx.fillStyle=wash;ctx.fillRect(0,0,ctx.canvas.width,ctx.canvas.height);
   ctx.textAlign='center';
   ctx.shadowColor='#04132c';ctx.shadowBlur=12;
@@ -137,7 +138,7 @@ function framePhoto(ctx,{photo,x,y,side},rim,hook,angle){
 // Only the tree, sky and pendants change each frame.
 export async function cardArt(canvas,look,angle){
   const [landscape,frame]=await Promise.all([
-    image(SCENES[look.scene]),image('assets/illustrations/christmas-locket.webp'),prepareInk(),
+    image(SCENES[look.scene]),image('assets/illustrations/christmas-locket.webp'),prepareInk(),ready,
   ]);
   const rim=mountOnNight(frame);
   const layers=Array.from({length:4},()=>document.createElement('canvas'));
@@ -153,8 +154,8 @@ export async function cardArt(canvas,look,angle){
     vertical=portrait;
     const w=vertical?1080:1920,h=vertical?1920:1080;
     for(const layer of [canvas,...layers]){layer.width=w;layer.height=h;}
-    const span=vertical?1070:886;
-    const cx=w*(vertical?.553:.71),top=h*(vertical?.942:.87)-.93*span;
+    const span=vertical?1008:925;
+    const cx=w*(vertical?.60:.71),top=h*(vertical?.969:.931)-.925*span;
     center={left:cx,top:top+.085*span,size:.76*span};
     tree.layout({left:cx-span/2,top,width:span,height:span},look,angle);
     night.layout(look.sky);
@@ -163,11 +164,11 @@ export async function cardArt(canvas,look,angle){
       left:cx+dx*narrow*span,top:top+dy*span,size:span*(vertical?.247:.23),
     }));
     const width=w*(vertical?1.17:1),height=width*landscape.naturalHeight/landscape.naturalWidth;
-    paper.fillStyle='#06162c';
+    paper.fillStyle='#1c3658';
     paper.fillRect(0,0,w,h);
     paper.drawImage(landscape,0,h-height,width,height);
     const fade=paper.createLinearGradient(0,h-height,0,h-height*.75);
-    fade.addColorStop(0,'#06162c');fade.addColorStop(1,'#06162c00');
+    fade.addColorStop(0,'#1c3658');fade.addColorStop(1,'#1c365800');
     paper.fillStyle=fade;
     paper.fillRect(0,h-height-1,w,height*.26);
   }

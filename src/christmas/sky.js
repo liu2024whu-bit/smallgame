@@ -26,7 +26,7 @@ function curtain(ctx,brush,t,layer){
     const hem=400*(.235+.17*u+.09*layer+wave);
     const length=400*(.38+.07*sin(fold*1.5)+.06*sin(33*u+t*.24));
     const threads=.68+.17*sin(99*u+t*.26)+.1*sin(345*u)+.05*sin(857*u);
-    ctx.globalAlpha=threads*(.61+.24*cos(fold*1.4))*(1-.34*layer);
+    ctx.globalAlpha=threads*(.44+.17*cos(fold*1.4))*(1-.34*layer);
     ctx.drawImage(brush,i,hem-.84*length,1,length);
   }
 }
@@ -51,7 +51,7 @@ export function createSky(canvas,{manual=false}={}){
     [.84,'#91ffccae'],[.89,'#6cf7d555'],[1,'#50fbde00']],true);
   const silk=swatch([[0,'#8660ff00'],[.59,'#546de66a'],[.81,'#aa9dfa99'],
     [.9,'#e0beff49'],[1,'#daa3ed00']],true);
-  const glow=['#ffbf63','#fa8cad','#87e7ff','#d8a1ff'].map(color=>
+  const glow=['#f1bf74','#e8999d','#97c5db','#c0a4d7'].map(color=>
     swatch([[0,'#ffffff'],[.13,'#fffbdd'],[.24,color+'db'],[.46,color+'44'],[1,color+'00']]));
   let width,height,span,mode=0,moving=false,frame=0,last=0,time=0;
   let shells=[],next=0,serial=0;

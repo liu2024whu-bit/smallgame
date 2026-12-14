@@ -96,7 +96,7 @@ export function createPostcard(dialog,pauseScene){
     });
     $('add-photo').disabled=photos.length===3;
     canvas.classList.toggle('adjust',photos.length>0);
-    $('privacy').textContent=photos.length?'点树上的照片放大，拖动取景。点小图取下。草稿只留在本页。':'最多三张。照片和文字只留在这页，刷新后就会清空。';
+    $('privacy').textContent=photos.length?'点树上的照片放大，拖动取景。点小图取下。草稿只留在本页。':'最多三张。草稿只在本页，刷新就会清空。';
   }
   $('photo-files').onchange=async event=>{
     const files=Array.from(event.target.files);
@@ -168,7 +168,7 @@ export function createPostcard(dialog,pauseScene){
   };
   function tick(now){
     frame=0;
-    if(!art||(!autoplay&&!job))return;
+    if(!art || (job ? !started : !autoplay))return;
     if(!last||now-last>=32){
       art.paint(last?Math.min(.12,(now-last)/1000):0,job?Math.max(0,now-started)/1000:-1);
       last=now;
@@ -183,13 +183,17 @@ export function createPostcard(dialog,pauseScene){
     job=new AbortController();
     const {signal}=job;
     $('cancel-film').textContent=preview?'结束试看':'取消录制';
-    const onProgress=f=>{message.textContent='录制中，切换页面会中断。 '+Math.round(f*100)+'%';};
-    try {
-      art.inscription(lampText());
+    const onProgress=f=>{message.textContent='正在做短片，离开这页会中断。 '+Math.round(f*100)+'%';};
+    const start=()=>{
       art.paint(0,0);
       last=started=performance.now();
       if(!frame)frame=requestAnimationFrame(tick);
+    };
+    try {
+      art.inscription(lampText());
+      started=0;
       if(preview){
+        start();
         if($('with-chimes').checked&&bells.setEnabled(true))bells.celebrate();
         message.textContent='从第一盏小灯，到最后那句祝福。';
         await new Promise(resolve=>{
@@ -200,14 +204,19 @@ export function createPostcard(dialog,pauseScene){
         return;
       }
       onProgress(0);
-      const result=await recordMovie({canvas,onProgress,signal,sound:$('with-chimes').checked});
+      const result=await recordMovie({canvas,onProgress,signal,start,draw:art.paint,sound:$('with-chimes').checked});
       if(active===session)download(result.blob,result.extension);
     } catch(error){
       if(active!==session)return;
       message.textContent=error.name==='AbortError'?'录制停了，贺卡还在。':
         error.name==='Error'?error.message:'短片没录好，试试关掉铃声，或存成图片。';
     } finally {
-      if(active===session){bells.stop();job=null;lock(false);art.inscription(lampText(),lit);}
+      if(active===session){
+        bells.stop();job=null;lock(false);
+        art.inscription(lampText(),lit);
+        last=0;
+        if(autoplay&&!frame)frame=requestAnimationFrame(tick);
+      }
     }
   }
   document.addEventListener('visibilitychange',()=>{if(document.hidden)job?.abort();});
@@ -218,6 +227,7 @@ export function createPostcard(dialog,pauseScene){
     session=null;drag=null;
     job?.abort();job=null;
     cancelAnimationFrame(frame);
+    frame=0;
     clearFile();
     art?.dispose();art=null;
     canvas.width=canvas.height=1;

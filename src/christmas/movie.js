@@ -72,7 +72,19 @@ function capture({ stream, mimeType, chimes, signal, onProgress }) {
 
 // Record only our own pixels and the music box. No screen, microphone or
 // camera permissions are needed, and muting omits the audio track entirely.
-export async function recordMovie({ canvas, onProgress = () => {}, signal, sound = false }) {
+export async function recordMovie(options) {
+  const { canvas, onProgress = () => {}, signal, sound = false, start } = options;
+  if (globalThis.VideoEncoder && globalThis.VideoFrame &&
+    (!sound || (globalThis.AudioEncoder && globalThis.AudioData && globalThis.OfflineAudioContext))) {
+    try {
+      const { renderFrames } = await import('./frames.js');
+      const file = await renderFrames(options, MOVIE_MS);
+      if (file) return file;
+    } catch (error) {
+      if (signal?.aborted) throw error;
+      // Codec support can change while exporting. Retry with the live recorder.
+    }
+  }
   if (signal?.aborted || document.hidden) throw cancelled();
   if (!supportsMovie()) throw new Error('这个浏览器暂时只能存图片。');
   const stream = canvas.captureStream(24);
@@ -92,6 +104,7 @@ export async function recordMovie({ canvas, onProgress = () => {}, signal, sound
     for (const mimeType of formats(sound)) {
       if (signal?.aborted || document.hidden) throw cancelled();
       try {
+        start();
         return await capture({ stream, mimeType, chimes, signal, onProgress });
       } catch (error) {
         if (error.name === 'AbortError' || error.name === 'TimeoutError') throw error;

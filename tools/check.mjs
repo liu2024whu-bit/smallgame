@@ -13,7 +13,7 @@ for(const file of await walk(join(root,'src'))){
  if(checked.status)throw Error(checked.stderr);
  for(const [,path]of code.matchAll(/(?:from\s+|import\s*\(?\s*)['"](\.[^'"]+)['"]/g))await access(resolve(dirname(file),path));
 }
-for(const path of [...Object.values({...ASSETS,...SCENE_ART}),...winterScenes,'assets/illustrations/christmas-locket.webp','assets/illustrations/snow-lettering.webp']){const bytes=await readFile(join(root,path));if(bytes.toString('ascii',0,4)!=='RIFF'||bytes.toString('ascii',8,12)!=='WEBP'||bytes.readUInt32LE(4)+8!==bytes.length)throw Error('Invalid illustration');}
+for(const path of [...Object.values({...ASSETS,...SCENE_ART}),...winterScenes,'assets/illustrations/winter-trimmings.webp','assets/illustrations/fir-boughs.webp','assets/illustrations/fir-trunk.webp','assets/illustrations/christmas-locket.webp','assets/illustrations/snow-lettering.webp']){const bytes=await readFile(join(root,path));if(bytes.toString('ascii',0,4)!=='RIFF'||bytes.toString('ascii',8,12)!=='WEBP'||bytes.readUInt32LE(4)+8!==bytes.length)throw Error('Invalid illustration');}
 for(const p of PUZZLES)if(!RULES[p.id].valid(RULES[p.id].create()))throw Error('Invalid rule: '+p.id);
 for(const page of ['index.html','christmas.html','guide.html']){
  const html=await readFile(join(root,page),'utf8');

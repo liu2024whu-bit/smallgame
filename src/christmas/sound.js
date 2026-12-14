@@ -52,7 +52,7 @@ export function createChimes(output) {
         tine = null;
       }
       tine ??= makeTine(context);
-      if (context.state !== 'running') context.resume().catch(stop);
+      if (!context.startRendering && context.state !== 'running') context.resume().catch(stop);
       enabled = true;
     } catch {
       stop();

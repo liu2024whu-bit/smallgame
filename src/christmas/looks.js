@@ -24,7 +24,7 @@ export const OPTIONS = {
   snow:['落雪','雪停','细雪','大雪'],
   speed:['旋转','静止','慢转','轻快'],
 };
-export const SCENES=['night','deer','lake'].map(id=>'assets/scenes/christmas-'+id+'.webp');
+export const SCENES=['cottage','birch','shore'].map(id=>'assets/scenes/christmas-'+id+'.webp');
 
 export function restoreLook(data){
   const look={};

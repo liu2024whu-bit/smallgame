@@ -22,15 +22,16 @@
   .welcome-links .icon { width:17px; height:17px; }
   .winter-entry {
     display:inline-flex; align-items:center; gap:13px; min-height:48px; margin-top:21px;
-    color:#fef7e7; text-decoration:none; font-size:17px; letter-spacing:.09em;
-    padding:4px 15px 4px 22px; border-radius:5px;
-    background:linear-gradient(90deg,#0a273ab0,#0a273a52),url('../assets/scenes/christmas-night.webp') center 52% / cover;
-    box-shadow:0 3px 8px #15344319; transition:filter .2s;
+    color:#536850; text-decoration:none; font-size:17px; letter-spacing:.09em;
+    padding:4px 12px; border-radius:3px 8px 4px 7px;
+    border:1px solid #b9bea8; background:#fffdf3d9;
+    box-shadow:0 2px 3px #5347220d; transition:background .2s,translate .2s;
   }
-  .winter-entry:hover { filter:brightness(1.18) }
+  .winter-entry::before {content:'';width:27px;aspect-ratio:1;margin-right:-6px;background:url('../assets/illustrations/winter-trimmings.webp') 100% 100% /400% 200% no-repeat}
+  .winter-entry:hover { background:#fbf7e7;translate:0 -1px }
   .winter-entry .icon { width:18px; height:18px; }
-  .winter-entry span { color:#ffdf9d; font-size:13px; }
-  .winter-entry img {display:block;width:clamp(87px,8vw,108px);height:auto;aspect-ratio:3}
+  .winter-entry span { color:#815b3f; font-size:14px; }
+  .winter-entry img {filter:brightness(.42) sepia(.25) hue-rotate(64deg);display:block;width:clamp(87px,8vw,108px);height:auto;aspect-ratio:3}
   .invitation { padding:0 0 8px; }
   .invitation h1 { font-size:clamp(24px,2.1vw,35px); line-height:1.6; color:#52695a; margin:0 0 30px; letter-spacing:.04em; }
   .invitation-copy { color:#5c6a56; font-size:clamp(16px,1.38vw,21px); line-height:2.2; margin:0 0 33px; text-wrap:pretty; }

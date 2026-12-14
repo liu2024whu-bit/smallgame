@@ -3,7 +3,7 @@ import { INKS, LOOKS, OPTIONS, SCENES, isPreset, nextLook, restoreLook } from '.
 const $=id=>document.getElementById(id);
 const key='smallgame:public:christmas:look:v1';
 const groups=[['shape','palette','ornament','topper'],['scene','sky','snow','speed']];
-const gems=['#55e8aa','#80c9ff','#ff88ad','#b88dfb','#fa5145','#ffcc76','conic-gradient(#ff8590,#ffdf7c,#71eeb7,#70caff,#bc89ff,#ff8590)','#6ffff0'];
+const gems=['#719373','#7b9ec1','#d99298','#a395c3','#b95a47','#dfb365','linear-gradient(120deg,#d77365,#e9c668,#95bc95,#87aec6,#ae90ae)','#7bc7ba'];
 const help='轻碰夜空，烟花就开了。';
 
 async function scenery(scene,active){
@@ -44,7 +44,7 @@ function snapshot(picture){
   if(rect.top+rect.height*.22>0){
     const fade=ctx.createLinearGradient(0,rect.top,0,rect.top+rect.height*.22);
     fade.addColorStop(0,ctx.fillStyle);
-    fade.addColorStop(1,'rgba(6,22,44,0)');
+    fade.addColorStop(1,'rgba(28,54,88,0)');
     ctx.fillStyle=fade;
     ctx.fillRect(0,rect.top-1,innerWidth,rect.height*.22+1);
   }
@@ -89,7 +89,7 @@ export function createAtelier({tree,sky,note,refresh}){
     snap.setAttribute('aria-busy','true');
     snap.disabled=true;
     try {
-      const picture=await background(look.scene);
+      const [picture]=await Promise.all([background(look.scene),tree.ready]);
       if(id!==saveId)return;
       if(!picture)throw Error();
       tree.finishTransitions();

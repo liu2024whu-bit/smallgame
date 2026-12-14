@@ -7,7 +7,9 @@
   <title>雪夜来信 · 第20圈以前</title>
   <meta name="description" content="在雪夜里装扮一棵会跳舞的圣诞树，翻翻旧照片，写一张会下雪的贺卡。">
   <link rel="icon" href="assets/mark.svg" type="image/svg+xml">
-  <link rel="preload" href="assets/scenes/christmas-night.webp" as="image">
+  <link rel="preload" href="assets/scenes/christmas-cottage.webp" as="image">
+  <link rel="preload" href="assets/illustrations/fir-boughs.webp" as="image">
+  <link rel="preload" href="assets/illustrations/winter-trimmings.webp" as="image">
   <link rel="preload" href="assets/illustrations/snow-lettering.webp" as="image">
   <link rel="preload" href="assets/fonts/great-vibes-winter.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="styles/base.css">
@@ -48,7 +50,7 @@
   </script>
 </head>
 <body>
-  <div id="landscape" aria-hidden="true"><img src="assets/scenes/christmas-night.webp" alt=""></div>
+  <div id="landscape" aria-hidden="true"><img src="assets/scenes/christmas-cottage.webp" alt=""></div>
   <canvas id="sky" aria-hidden="true"></canvas>
   <canvas id="lights" aria-hidden="true"></canvas>
   <nav class="winter-nav" aria-label="小屋和声音">
@@ -63,11 +65,11 @@
       <p class="edition" lang="en">Merry Christmas</p>
       <h1><img src="assets/illustrations/snow-lettering.webp" width="2172" height="724" alt="雪夜来信"></h1>
       <div id="arrival">
-        <p class="verse">风吹过树梢，叮铃一声。<br>原来星星也会响。</p>
+        <p class="verse">风一吹，树梢就响了。<br>你也听见了？</p>
         <button id="unfold" class="gilt">拨开星光</button>
       </div>
       <div id="melody" hidden>
-        <p class="verse">四张老照片，四枚小铃铛。<br>最先响起的是哪一枚呢？</p>
+        <p class="verse">四张照片，四枚小铃铛。<br>哪一枚先响呢？</p>
         <div id="score" role="group" aria-label="响铃顺序，左右拖动或用方向键换位置，轻点取下"></div>
         <p class="aside" id="feedback"></p>
         <div class="choices">
@@ -76,7 +78,7 @@
         </div>
       </div>
       <div id="finish" hidden>
-        <p class="verse">最后一声铃响了。<br>一封信从树梢飘了下来。</p>
+        <p class="verse">叮。<br>一封信从树梢飘了下来。</p>
         <button id="read" class="gilt">拆开来信</button>
       </div>
       <button id="dress" aria-controls="atelier">布置雪夜</button>
@@ -144,7 +146,7 @@
           <input hidden multiple type="file" id="photo-files" accept="image/png,image/jpeg,image/webp">
           <div id="lockets"></div>
         </div>
-        <p id="privacy">最多三张。照片和文字只留在这页，刷新后就会清空。</p>
+        <p id="privacy">最多三张。草稿只在本页，刷新就会清空。</p>
         <div class="card-line">
           <label id="spark-words">树灯拼成<input id="spark-text" maxlength="4" placeholder="平安喜乐" autocomplete="off"></label>
           <button id="spark-toggle" aria-pressed="false">点亮</button>
