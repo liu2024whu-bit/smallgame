@@ -33,6 +33,8 @@ function inputsOwned(state,id,progress) {
   return !inputs||inputs.every((item,index)=>!toolMounts(id,progress)[index]||inventory(state).includes(item));
 }
 
+const remember=(history,progress)=>[...history,structuredClone(progress)].slice(-48);
+
 function restoreProgress(state,id,progress){
   // Undo belongs to this puzzle. A fitting moved to another room stays there.
   for(const [index]of (PUZZLE_TOOL_INPUTS[id]??[]).entries()){
@@ -97,7 +99,10 @@ export function normalizeState(raw) {
   }
   const settings = raw.settings ?? {};
   const completed = new Set(state.solved);
-  state.solved = PUZZLES.filter(puzzle => completed.has(puzzle.id)).map(puzzle => puzzle.id);
+  // Use the player's discovery order for the journal, after validating every claim.
+  const claimed=Array.isArray(raw.solved)?raw.solved:[];
+  const ordered=new Set(claimed.filter(id=>completed.has(id)));
+  state.solved = [...state.solved.filter(id=>!ordered.has(id)),...ordered];
   for(const [id,inputs] of Object.entries(PUZZLE_TOOL_INPUTS)) {
     if(inputsOwned(state,id,state.progress[id]))continue;
     state.progress[id]={...state.progress[id],...(Object.hasOwn(state.progress[id],'opened')?{opened:false}:{}),...(id==='birthdayLock'?{lid:false,revealed:false}:{}),...(id==='flowers'?{pin:-1}:{fitted:state.progress[id].fitted.map((value,index)=>value&&inventory(state).includes(inputs[index]))})};
@@ -159,7 +164,12 @@ export function reduce(state, action) {
     if (action.type === 'undo' && !previous.length) return state;
     const progress=action.type==='reset'?RULES[id].create():restoreProgress(state,id,previous.at(-1));
     if(!RULES[id].valid(progress)||!inputsOwned(state,id,progress))return state;
-    return { ...state, progress: { ...state.progress, [id]: progress }, history: { ...state.history, [id]: action.type === 'reset' ? [] : previous.slice(0, -1) } };
+    if(action.type==='reset'&&JSON.stringify(progress)===JSON.stringify(state.progress[id]))return state;
+    if((PUZZLE_TOOL_INPUTS[id]??[]).some((_,index)=>toolMounts(id,progress)[index]&&toolElsewhere(state,id,index)))return state;
+    const history=action.type==='reset'?remember(previous,state.progress[id]):previous.slice(0,-1);
+    const next={...state,progress:{...state.progress,[id]:progress},history:{...state.history,[id]:history}};
+    if(id==='birthdayLock'&&state.progress.ribbons.back&&!boxCanTurn(next))next.progress.ribbons={...state.progress.ribbons,back:false};
+    return next;
   }
   if (action.type !== 'move') return state;
   if(id==='birthdayLock'&&['fit','lid'].includes(action.move?.type)&&state.progress.ribbons.back)return state;
@@ -172,7 +182,7 @@ export function reduce(state, action) {
   return {
     ...state,
     progress: { ...state.progress, [id]: next },
-    history: completedBefore?state.history:{ ...state.history, [id]: [...(state.history[id] ?? []), structuredClone(previous)].slice(-48) },
+    history: completedBefore?state.history:{ ...state.history, [id]: remember(state.history[id]??[],previous) },
     solved: completed&&!completedBefore ? [...state.solved, id] : state.solved,
     selected: completed ? null : state.selected,
   };

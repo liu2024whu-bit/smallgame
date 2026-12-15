@@ -21,7 +21,8 @@ export const boundedPoint=(p,x0,x1,y0,y1)=>Array.isArray(p)&&p.length===2&&Numbe
 export const clampPoint=(p,x0,x1,y0,y1)=>[Math.max(x0,Math.min(x1,p[0])),Math.max(y0,Math.min(y1,p[1]))].map(v=>Math.round(v*10)/10);
 export const decoderStage=p=>Number(p.opened)+':'+Number(p.lid);
 export function decoderCamera(p,view={}){
- const requested=view.decoderStage===decoderStage(p)?view.decoderView:'work';
+ const initial=p.opened||p.fitted.some(Boolean)||p.attempts||p.values.some(Boolean)?'work':'whole';
+ const requested=view.decoderStage===decoderStage(p)?view.decoderView:initial;
  if(p.lid)return requested==='garden'?'garden':'open';
  return ['whole','paper','lock'].includes(requested)?requested:'work';
 }

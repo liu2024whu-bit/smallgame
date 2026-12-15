@@ -25,10 +25,31 @@ export const ROOM_TOOL_TARGETS = Object.freeze({
   'party:p-ribbons':Object.fromEntries(BIRTHDAY_INPUTS.map((item,index)=>[item,`birthday-fit:${index}`])),
 });
 export function roomToolTarget(state,spot,item) {
+  // Picking up the card selects it immediately. Until the ribbon comes off,
+  // the same spot must still open the ribbon puzzle, not the locked decoder.
+  if(spot==='p-ribbons'&&(!state.solved.includes('ribbons')||state.progress.birthdayLock.lid))return;
+  if(spot==='ring-lamp'&&state.usedTools.includes('birthday-door'))return;
+  if(spot==='p-paper'&&state.progress.paper.opened)return;
   const mapping=ROOM_TOOL_TARGETS[`${state.scene}:${spot}`];
   const target=typeof mapping==='string'?mapping:mapping?.[item]??(item===undefined&&Object.keys(mapping??{}).length===1?Object.values(mapping)[0]:null);
   return typeof target==='string'?target:target&&!state.solved.includes(target.until)?target.target:undefined;
 }
+// Only a deliberate drag mounts a tool on these distant objects. A plain
+// tap still lets the player inspect the mechanism with an item selected.
+const ROOM_FITTINGS=Object.freeze({
+  'desk:p-calibration':'calibration','desk:p-calibration-lamp':'calibration',
+  'desk:p-books':'books','desk:p-belt':'belt','desk:p-paper':'paperBack',
+  'desk:p-paper-proof':'paperBack','atelier:word-drawer':'stitch',
+});
+
+export function roomFitting(state,spot,item){
+  const id=ROOM_FITTINGS[`${state.scene}:${spot}`];
+  if(!id||state.solved.includes(id))return;
+  const index=PUZZLE_TOOL_INPUTS[id].indexOf(item);
+  if(index<0||toolMounted(state,id,index))return;
+  return {id,target:PUZZLE_DIRECT_TARGETS[id][index]};
+}
+
 export function toolFor(target) {
   if(/^birthday-wick:[0-1]$/.test(target))return 'matches';
   if(/^stitch-fit:[0-1]$/.test(target))return PUZZLE_TOOL_INPUTS.stitch[Number(target.split(':')[1])];

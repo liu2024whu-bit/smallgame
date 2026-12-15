@@ -27,7 +27,10 @@ export function browserSaveTransport(storage,{now=Date.now,makeID=()=>crypto.ran
   return v;
  }
  function snapshot(record){const state=valid(record?.data),backup=valid(record?.backup);return {value:record?.data??null,backup:record?.backup??null,version:record?.version??'empty-version',savedAt:record?.savedAt??null,recovered:!state&&!!backup,unreadable:!!record?.data&&!state};}
- function list(v){return {active:v.active,limit:MAX_SAVE_SLOTS,slots:v.entries.map(entry=>{const r=read(entry.id),s=snapshot(r),state=valid(s.value)??valid(s.backup);return {...entry,savedAt:s.savedAt,readable:!!state,recovered:s.recovered,summary:state?summarizeSave(state):null};})};}
+ function list(v){return {active:v.active,limit:MAX_SAVE_SLOTS,slots:v.entries.map(entry=>{
+  const r=read(entry.id),state=valid(r?.data),saved=state??valid(r?.backup);
+  return {...entry,version:r?.version,savedAt:r?.savedAt??null,readable:!!saved,recovered:!state&&!!saved,summary:saved?summarizeSave(saved):null};
+ })};}
  function request(url,options={}){
   const v=index(),match=/\/([a-zA-Z0-9-]{8,80})\/progress$/.exec(String(url)),payload=options.body?JSON.parse(options.body):null;
   if(match){
@@ -46,13 +49,19 @@ export function browserSaveTransport(storage,{now=Date.now,makeID=()=>crypto.ran
   if(payload.action==='create'){
    const state=payload.data?parseSave(payload.data):createState(),fork=payload.fork;
    const copy=fork&&v.entries.find(e=>!e.deletedAt&&e.fork?.slot===fork.slot&&e.fork.client===fork.client&&valid(read(e.id)?.data)&&stringify(valid(read(e.id).data))===stringify(state));
-   if(copy){copy.openedAt=now();v.active=copy.id;}else add(v,saveName(payload.name),state,{fork});
+   if(copy){copy.openedAt=now();v.active=copy.id;}
+   else if(v.entries.filter(e=>!e.deletedAt).length>=MAX_SAVE_SLOTS)return response({},422);
+   else add(v,saveName(payload.name),state,{fork});
   }
   else if(!entry)return response({},409);
-  else if(payload.action==='select'&&!entry.deletedAt){entry.openedAt=now();v.active=entry.id;}
+  else if(payload.action==='select'&&!entry.deletedAt){
+   const record=read(entry.id);
+   if(!valid(record?.data)&&!valid(record?.backup))return response({},409);
+   entry.openedAt=now();v.active=entry.id;
+  }
   else if(payload.action==='rename'&&!entry.deletedAt){const name=saveName(payload.name,entry.name);if(v.entries.some(e=>!e.deletedAt&&e.id!==entry.id&&e.name.toLowerCase()===name.toLowerCase()))return response({},400);entry.name=name;}
   else if(payload.action==='delete'&&payload.keep!==entry.id&&(v.active!==entry.id||v.entries.some(e=>e.id===payload.keep&&!e.deletedAt))){entry.deletedAt=now();if(v.active===entry.id)v.active=payload.keep;}
-  else if(payload.action==='restore'){if(v.entries.filter(e=>!e.deletedAt).length>=MAX_SAVE_SLOTS)return response({},400);delete entry.deletedAt;entry.name=uniqueSaveName(entry.name,v.entries.filter(e=>!e.deletedAt&&e.id!==entry.id).map(e=>e.name));}
+  else if(payload.action==='restore'){if(v.entries.filter(e=>!e.deletedAt).length>=MAX_SAVE_SLOTS)return response({},422);delete entry.deletedAt;entry.name=uniqueSaveName(entry.name,v.entries.filter(e=>!e.deletedAt&&e.id!==entry.id).map(e=>e.name));}
   else return response({},400);
   storage.setItem(INDEX,JSON.stringify(v));return response(list(v));
  }

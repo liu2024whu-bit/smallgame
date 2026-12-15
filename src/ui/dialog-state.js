@@ -1,7 +1,7 @@
 export function selectorFor(target, root) {
   if (!target || !root.contains(target)) return null;
   if(target.hasAttribute('data-music-seek'))return '[data-music-seek]';
-  for (const key of ['focus', 'setting', 'action']) {
+  for (const key of ['focus', 'setting', 'action', 'pmove']) {
     if (target.dataset[key] === undefined) continue;
     const keys = key === 'action' ? [key, ...['side', 'id', 'index', 'tab'].filter(name => target.dataset[name] !== undefined)] : [key];
     return keys.map(name => `[data-${name}="${CSS.escape(target.dataset[name])}"]`).join('');

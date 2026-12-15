@@ -17,8 +17,13 @@
   .shift-controls .puzzle-control:active:not(:disabled) { box-shadow:inset 0 1px 2px #867b5826; background:#e8e6d5; }
   .workbench-footer { display: flex; justify-content: space-between; gap: 12px; margin-top: 18px; }
   .workbench-footer > div { display: flex; gap: 8px; }
-  .hint-notes { border-left: 2px solid #a5b493; padding: 5px 16px; background: #edf1e440; margin-top: 22px; font-size: 15px; }
-  .hint-notes p { margin: 10px 0; line-height:1.9; }
+  .hint-notes { border-top: 1px dotted #a5b493; padding: 0 3px; margin-top: 14px; font-size: 14px; color:#53634c; }
+  .hint-notes p { margin:10px 0 6px; line-height:1.75; text-align:left; }
+  .hint-notes>div { display:flex; justify-content:center; align-items:center; gap:6px; }
+  .hint-notes button { display:grid; place-items:center; min-width:40px; min-height:40px; padding:0 3px; color:#53634c; background:#eceddf; border-radius:5px; }
+  .hint-notes button:enabled:hover { background:#e3e8d6; }
+  .hint-notes .icon { width:17px; height:17px; }
+  .hint-notes small { white-space:nowrap; min-width:34px; text-align:center; }
   .completion-note { --finish-tint:#f0f0e3; position:relative; text-align: center; padding:20px 16px 10px; margin:22px auto 0; max-width:650px; background:linear-gradient(90deg,transparent,var(--finish-tint) 20%,var(--finish-tint) 80%,transparent); border-top:1px solid #d6d7c569; }
   .finish-caption { display:flex; gap:15px; align-items:center; justify-content:center; margin:0 auto 12px; }.finish-caption>.motif { width:35px; rotate:-9deg; opacity:.82; }
   .completion-note h3 { font-size:20px; color:#61735c; }
@@ -38,7 +43,7 @@
     .steady-aside>.workbench-footer {flex-direction:column;align-items:center;gap:20px;margin:0;}
     .steady-aside>.completion-note {margin:0;padding:20px 5px;border:0;background:none;}
     .steady-workbench .workbench-footer>div {flex-direction:column;gap:12px;}
-    .steady-workbench .hint-notes {grid-column:1/-1;}
+    .steady-aside:has(.hint-notes)>.workbench-footer {gap:10px;}
     .completed-workbench { display:grid;grid-template-columns:minmax(0,1fr) 150px;gap:24px;align-items:center; }
     .completed-workbench>.completion-note { margin:0;padding:20px 5px;border-top:0;background:none; }
     .completed-workbench .finish-caption { flex-direction:column;gap:12px; }

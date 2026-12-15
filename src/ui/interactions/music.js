@@ -2,6 +2,13 @@ import { pointerSession } from './pointer.js';
 import {MUSIC_CRANK,musicNoteAt,musicPoint,musicPinStyle} from '../../data/melody-apparatus.js';
 import {setMusicCrank} from '../../services/music-crank.js';
 
+// A press beyond the midpoint belongs to the adjacent notch. Let a finger
+// start slightly off centre without shifting the next note by a whole step.
+export function pinOffset(index,note,x,y){
+  const [px,py]=musicPoint(index,note);
+  return Math.abs(x-px)<38&&Math.round(musicNoteAt(index,y))===note?y-py:0;
+}
+
 export function bindMusic(root,progress,{move,solved,play=()=>{},stopPlayback=()=>{},feedback=()=>{}}) {
   const field=root.querySelector('.music-apparatus'),tracks=[...root.querySelectorAll('[data-music-track]')],crank=field?.querySelector('.music-crank-paint');
   if(!field)return ()=>{};
@@ -10,6 +17,12 @@ export function bindMusic(root,progress,{move,solved,play=()=>{},stopPlayback=()
   const update=(index,note)=>{field.querySelector(`[data-music-pin="${index}"]`).style.cssText=musicPinStyle(index,note);tracks[index]?.setAttribute('aria-valuenow',Math.round(note));tracks[index]?.setAttribute('aria-valuetext',`从下往上第${Math.round(note)+1}格`);};
   const angle=event=>{const [x,y]=point(event);return Math.atan2(y-MUSIC_CRANK.pivot[1],(x-MUSIC_CRANK.pivot[0])*.4)*180/Math.PI;};
   const inside=event=>{const b=field.parentElement.getBoundingClientRect();return event&&event.clientX>=b.left-8&&event.clientX<=b.right+8&&event.clientY>=b.top-8&&event.clientY<=b.bottom+8;};
+  function wind(g,event){
+    const a=angle(event);
+    g.wind+=((a-g.last+540)%360)-180;
+    g.last=a;
+    setMusicCrank(crank,g.wind);
+  }
   let releasing=false;
   root.addEventListener('click',event=>{
     if(Date.now()<Number(root.dataset.suppressUntil??0))return;
@@ -31,17 +44,17 @@ export function bindMusic(root,progress,{move,solved,play=()=>{},stopPlayback=()
       releasing=false;
       const handle=event.target.closest('[data-music-play]');if(handle){stopPlayback();return {source:handle,kind:'crank',last:angle(event),wind:0};}
       const source=event.target.closest('[data-music-track]');if(!source||solved)return null;
-      const index=Number(source.dataset.musicTrack),[x,y]=point(event),[px,py]=musicPoint(index,progress.notes[index]);
-      return {source,index,kind:'pin',offset:Math.abs(x-px)<38&&Math.abs(y-py)<40?y-py:0,tick:progress.notes[index]};
+      const index=Number(source.dataset.musicTrack),[x,y]=point(event),tick=progress.notes[index];
+      return {source,index,kind:'pin',offset:pinOffset(index,tick,x,y),tick};
     },
     move(g,event){
-      if(g.kind==='crank'){const a=angle(event);g.wind+=((a-g.last+540)%360)-180;g.last=a;setMusicCrank(crank,g.wind);return;}
+      if(g.kind==='crank'){wind(g,event);return;}
       g.note=musicNoteAt(g.index,point(event)[1]-g.offset);update(g.index,g.note);
       const tick=Math.round(g.note);if(g.tick!==tick){g.tick=tick;feedback('detent',.25);}
     },
     end(g,event,cancelled){
       if(cancelled||!inside(event))return;
-      if(g.kind==='crank'){if(Math.abs(g.wind)>=45)play();return;}
+      if(g.kind==='crank'){wind(g,event);if(Math.abs(g.wind)>=45)play();return;}
       const note=Math.round(musicNoteAt(g.index,point(event)[1]-g.offset));
       releasing=true;
       if(!move({type:'set-note',index:g.index,note})){

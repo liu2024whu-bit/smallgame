@@ -43,18 +43,26 @@ export function renderFilm(p,{state,view={}}){
   const b=filmRoomBounds(),c=FILM_SOURCE,hit=`left:${(b.x-b.width/2-c.left)/c.width*100}%;top:${(b.y-b.height/2-c.top)/c.height*100}%;width:${b.width/c.width*100}%;height:${b.height/c.height*100}%`;
   return `<div class="film-closed" data-button-taps><div class="film-source-viewport">${painting}<button class="film-cover" style="${hit}" data-film-unfold aria-label="打开书架下层的片匣"></button></div><p class="film-cover-caption">${p.opened?'片袋，还在里面。':'一只合着的片匣。'}</p></div>`;
  }
- const mode=p.fitted[0]&&Object.hasOwn(FILM_CAMERAS,view.filmView)?view.filmView:'whole',[x,y,w,h]=p.opened&&mode==='tail'?FILM_REWARD_CAMERA:FILM_CAMERAS[mode];
+ const mode=(p.fitted[0]||p.opened&&view.filmView==='tail')&&Object.hasOwn(FILM_CAMERAS,view.filmView)?view.filmView:'whole',[x,y,w,h]=p.opened&&mode==='tail'?FILM_REWARD_CAMERA:FILM_CAMERAS[mode];
  const playback=view.filmPlayback,id=playback?.id??-1,phase=playback?.phase??0,figure=filmPose(id,p.reverse[id],phase),mounted=p.fitted[0];
  const status=filmReply(p,state.collected.includes('filmStrip'));
+ const detail=mode==='clips'||p.opened&&mode==='tail';
+ const backToStrip=mode==='movie'&&view.filmFromClips&&!p.opened;
+ const nav=[];
+ if(mode!=='whole')nav.push(viewControl(backToStrip?'回到胶片':'回到整匣',`data-film-view="${backToStrip?'clips':'whole'}"`,'zoom-out'));
+ if(mounted&&mode==='whole'){
+  nav.push(viewControl('细看画面','data-film-view="movie"','zoom-in'));
+  if(!p.opened)nav.push(viewControl('胶片和纸叶','data-film-view="clips"','book'));
+ }
  return `<div class="film-workbench" data-button-taps data-film-mode="${mode}" data-film-state="${escape(JSON.stringify(p))}"><div class="film-viewport" style="--film-aspect:${w/h};--film-left:${-x/w*100}%;--film-top:${-y/h*100}%;--film-width:${SIZE/w*100}%;--film-height:${SIZE/h*100}%"><div class="film-case">
  <img class="film-body" src="${ASSETS.filmCase}" alt="展开的片匣，底下有三格胶片、四片纸叶和一只片袋" draggable="false">
  <div class="film-movie" style="${place(W.movie)}"><img class="film-cinema" src="${ASSETS.cinema}" alt="石桥上的小黑与伙伴" draggable="false"><div class="film-stage-papers">${figure.angles.map((angle,i)=>filmPaper(i,angle,`left:${i*23+9}%`)).join('')}</div><span class="film-petal" style="top:${7+figure.time*68}%;rotate:${-30+figure.time*90}deg">${motif('petal')}</span>${mode==='whole'&&mounted?'<button class="film-zoom" data-film-view="movie" aria-label="靠近片场"></button>':''}</div>
  <div class="film-clips" style="${place(W.clips)}" ${['movie','tail'].includes(mode)?'inert data-copy-hidden':''}>${mounted?p.order.map(clipId=>clip(clipId,p,!p.opened,clipId===id)).join(''):`<button class="film-empty-slot" data-action="use-direct" data-id="filmStrip" data-tool-target="film-load" aria-label="把胶片放进片匣" ${!state.collected.includes('filmStrip')?'disabled':''}>${atlas('filmParts',2,{label:''})}</button>`}</div>
- <div ${['movie','clips'].includes(mode)?'inert':''}>${leaves(p)}</div><div ${['movie','clips'].includes(mode)?'inert':''}>${pocket(p,state)}</div></div></div>
- ${p.opened&&['whole','tail'].includes(mode)?'<p class="film-found-note">雏菊在玫瑰后面。</p>':''}
+ <div ${['movie','tail'].includes(mode)?'inert':''}>${leaves(p)}</div><div ${mode==='movie'?'inert':''}>${pocket(p,state)}</div></div></div>
+ ${p.opened&&mode!=='movie'?'<p class="film-found-note">雏菊在玫瑰后面。</p>':''}
  ${mode==='movie'&&mounted?`<div class="film-selected-holder">${filmDetail(id<0?p.order[0]:id,p)}</div>`:''}
- <nav class="film-navigation" aria-label="片匣取景">${mounted?viewControl(mode==='whole'?'细看画面':'回到整匣',`data-film-view="${mode==='whole'?'movie':'whole'}"`,mode==='whole'?'zoom-in':'zoom-out'):''}</nav>
- <div class="film-transport" ${mounted?'':'hidden'}><button class="quiet-button" data-film-play aria-pressed="false" ${!mounted?'disabled':''}>${icon('play')}放一遍</button><input class="film-seek" type="range" min="0" max="1" step=".001" value="${reelPosition(p.order,id,phase)}" data-film-seek aria-label="整卷胶片，拖动可逐格看" ${!mounted?'disabled':''}><button class="text-button" data-film-start ${!mounted?'disabled':''}>从头放</button></div><output class="film-reply" role="status">${status}</output><span class="sr-only">开场时四片纸叶都朝正面。胶片上的铜夹标着起头的一端，可以换到另一端；胶片可以拖动换位。匣子下方的纸叶能翻面，片袋的搭扣可以试开。观察与放映不会替你改动纸叶。</span></div>`;
+ <nav class="film-navigation" aria-label="片匣取景">${nav.join('')}</nav>
+ <div class="film-transport" ${mounted&&!detail?'':'hidden'}><button class="quiet-button" data-film-play aria-pressed="false" ${!mounted?'disabled':''}>${icon('play')}放一遍</button><input class="film-seek" type="range" min="0" max="1" step=".001" value="${reelPosition(p.order,id,phase)}" data-film-seek aria-label="整卷胶片，拖动可逐格看" ${!mounted?'disabled':''}><button class="text-button" data-film-start ${!mounted?'disabled':''}>从头放</button></div><output class="film-reply" role="status">${status}</output><span class="sr-only">开场时四片纸叶都朝正面。胶片上的铜夹标着起头的一端，可以换到另一端；胶片可以拖动换位。匣子下方的纸叶能翻面，片袋的搭扣可以试开。观察与放映不会替你改动纸叶。</span></div>`;
 }
 export function filmInspection(p,context){
  if(context.view?.filmOpen!==false)return null;

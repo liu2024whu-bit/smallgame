@@ -29,6 +29,7 @@ export function bindFilm(root,progress,{view={},move,changeView,feedback=()=>{}}
    if(id===previousId)return;
    mark(id);
    const held=field.querySelector('[data-film-sample]');
+   if(held)held.style.visibility=id<0?'hidden':'';
    if(held&&id>=0&&Number(held.dataset.filmSample)!==id){const focused=held.contains(document.activeElement);held.outerHTML=filmDetail(id,progress);if(focused)field.querySelector('.film-selected-clip button')?.focus({preventScroll:true});}
    if(id>=0)feedback('detent');
    previousId=id;
@@ -53,14 +54,18 @@ export function bindFilm(root,progress,{view={},move,changeView,feedback=()=>{}}
   if(Date.now()<Number(root.dataset.suppressUntil??0)&&event.detail!==0)return;
   const b=event.target.closest('button');if(!b)return;
   if(b.hasAttribute('data-film-inspect')){
-   stop();player.play([Number(b.dataset.filmInspect)]);feedback('turn');
+   const id=Number(b.dataset.filmInspect);
+   stop();
+   if(field.dataset.filmMode==='clips')changeView({filmView:'movie',filmFromClips:true,filmPreview:id});
+   else player.play([id]);
+   feedback('turn');
   }
   if(b.hasAttribute('data-film-play')){const s=player.snapshot();if(s.playing)stop();else if(s.frames.length)player.play(s.frames,{resume:!s.finished});else player.play([-1,...progress.order]);}
   if(b.hasAttribute('data-film-start'))player.play([-1,...progress.order]);
   if(b.hasAttribute('data-film-reverse'))move({type:'reverse',index:Number(b.dataset.filmReverse)});
   if(b.hasAttribute('data-film-face'))move({type:'flip',index:Number(b.dataset.filmFace)});
   if(b.hasAttribute('data-film-submit'))move({type:'submit'});
-  if(b.hasAttribute('data-film-view')){change({filmView:b.dataset.filmView});feedback('turn');}
+  if(b.hasAttribute('data-film-view')){change({filmView:b.dataset.filmView,filmFromClips:false});feedback('turn');}
   if(b.hasAttribute('data-film-fold')){change({filmOpen:false});feedback('turn');}
  });
  on(root,'input',event=>{if(event.target===seek)player.seekReel(progress.order,Number(seek.value));});
@@ -73,6 +78,11 @@ export function bindFilm(root,progress,{view={},move,changeView,feedback=()=>{}}
  });
  on(window,'blur',stop);on(document,'visibilitychange',()=>{if(document.hidden)stop();});
  const media=matchMedia('(prefers-reduced-motion: reduce)');on(media,'change',()=>{const s=player.snapshot();player.seek(s.phase);});
- player.pause();
+ // Consume a close-up request only once, even if a later move redraws this view.
+ if(Number.isInteger(view.filmPreview)){
+  const id=view.filmPreview;
+  delete view.filmPreview;
+  player.play([id]);
+ }else player.pause();
  return ()=>{player.dispose();controllers.delete(root);abort.abort();};
 }

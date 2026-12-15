@@ -1,7 +1,8 @@
 import { pointerSession, dragGhost } from './pointer.js';
 import { itemSprite } from '../dom.js';
 import { ITEMS } from '../../data/items.js';
-import { roomToolTarget, toolFor } from '../../data/tool-uses.js';
+import { access } from '../../core/state.js';
+import { roomFitting, roomToolTarget, toolFor } from '../../data/tool-uses.js';
 
 // Leave diagonal reaches towards the painting available for using a tool.
 export function swipesInventory(strip, pointerType, dx, dy) {
@@ -24,10 +25,22 @@ function browseItems(event) {
   if (strip.scrollLeft !== before) event.preventDefault();
 }
 
+export function roomDropTarget(state,spot,item) {
+  const place=roomToolTarget(state,spot,item);
+  if(place)return place;
+  const fitting=roomFitting(state,spot,item);
+  return fitting&&access(state,fitting.id).ready?fitting.target:undefined;
+}
+
+function dropEnabled(el){
+  return (!el.disabled||el.hasAttribute('data-drop-only'))&&!el.closest('[inert],[hidden],[data-inventory-drag]');
+}
+
 export function bindInventoryUse(root,{getState,owns,use}) {
   let target;
   const clear=()=>{target?.classList.remove('tool-drop-ready','tool-drop-wrong');target=null;};
-  const destination=(element,item)=>element?.dataset.toolTarget||roomToolTarget(getState(),element?.dataset.id,item);
+  const destination=(element,item)=>element?.classList.contains('hotspot')
+    ?roomDropTarget(getState(),element.dataset.id,item):element?.dataset.toolTarget;
   function locate(event,item){
     clear();const candidates=[];
     const hit = document.elementFromPoint(event.clientX,event.clientY);
@@ -39,11 +52,12 @@ export function bindInventoryUse(root,{getState,owns,use}) {
       const socket=element.closest('[data-tool-overlap][data-tool-target]');if(socket&&!candidates.includes(socket))candidates.push(socket);
     }
     while(under){candidates.push(under);under=under.parentElement?.closest('[data-tool-target],.hotspot');}
-    target=candidates.find(el=>toolFor(destination(el,item))===item)??candidates[0];
+    const active=candidates.filter(dropEnabled);
+    target=active.find(el=>toolFor(destination(el,item))===item)??active[0];
     if(toolFor(destination(target,item))!==item){
       const scope=root.querySelector('dialog[open]')??root,near=[];
-      for(const el of scope.querySelectorAll('[data-tool-target]')){
-        if(el.disabled||el.closest('[inert],[hidden],[data-inventory-drag]')||toolFor(destination(el,item))!==item)continue;
+      for(const el of scope.querySelectorAll('[data-tool-target],.hotspot')){
+        if(!dropEnabled(el)||toolFor(destination(el,item))!==item)continue;
         const box=el.getBoundingClientRect();if(!box.width||!box.height||getComputedStyle(el).visibility==='hidden')continue;
         let left=Math.max(0,box.left),right=Math.min(innerWidth,box.right),top=Math.max(0,box.top),bottom=Math.min(innerHeight,box.bottom);
         for(let parent=el.parentElement;parent&&parent!==scope.parentElement;parent=parent.parentElement){const s=getComputedStyle(parent),b=parent.getBoundingClientRect();if(['hidden','clip','auto','scroll'].includes(s.overflowX)){left=Math.max(left,b.left);right=Math.min(right,b.right);}if(['hidden','clip','auto','scroll'].includes(s.overflowY)){top=Math.max(top,b.top);bottom=Math.min(bottom,b.bottom);}}
@@ -51,7 +65,10 @@ export function bindInventoryUse(root,{getState,owns,use}) {
         const distance=Math.hypot(Math.max(left-event.clientX,0,event.clientX-right),Math.max(top-event.clientY,0,event.clientY-bottom));
         // A narrow edge allowance helps a real drag land, without reaching
         // through an opaque cover or seeking a target elsewhere on screen.
-        if(distance>0&&distance<=12)near.push({el,distance});
+        if(distance<=0||distance>12)continue;
+        const x=Math.max(left+1,Math.min(right-1,event.clientX));
+        const y=Math.max(top+1,Math.min(bottom-1,event.clientY));
+        if(el.contains(document.elementFromPoint(x,y)))near.push({el,distance});
       }
       near.sort((a,b)=>a.distance-b.distance);if(near.length&&(near.length===1||near[1].distance-near[0].distance>2))target=near[0].el;
     }
@@ -85,7 +102,11 @@ export function bindInventoryUse(root,{getState,owns,use}) {
       if (cancelled || gesture.strip) return;
       const place=locate(event,gesture.id);
       if(!place||toolFor(place)!==gesture.id)gesture.returnToSource=true;
-      if(place){const b=gesture.ghost.getBoundingClientRect();use(gesture.id,place,{left:b.left,top:b.top,width:b.width,height:b.height,grab:[...gesture.grab]});}
+      if(place){
+        // A fast release may arrive a frame ahead of the last painted ghost.
+        const [width,height]=gesture.size,[gx,gy]=gesture.grab;
+        use(gesture.id,place,{left:event.clientX-gx*width,top:event.clientY-gy*height,width,height,grab:[gx,gy]});
+      }
     },
     clear(){clear();delete root.dataset.dragItem;},
   });

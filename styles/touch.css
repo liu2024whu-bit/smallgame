@@ -60,16 +60,79 @@
     .steady-tools .workbench-tools{flex-direction:column;align-items:stretch;}
     .steady-tools .workbench-tools>button{padding:5px 6px;}
     .steady-tools .item-art{width:28px;}
-    .steady-aside .workbench-footer,.steady-aside .workbench-footer>div{flex-direction:column;gap:8px;}
-    .steady-aside .workbench-footer{margin-top:10px;}
-    .steady-workbench .hint-notes{grid-column:1/-1;}
-    .touch-code-entry label{flex-wrap:wrap;gap:6px;}
-    .touch-code-entry label>span{width:100%;}
-    .touch-code-entry input{width:100%;flex:1 1 100%;font-size:16px;}
-    .touch-code-entry button{width:100%;}
+    .steady-workbench .steady-aside .workbench-footer {flex-direction:column;margin-top:3px;gap:5px;}
+    .steady-aside .hint-notes {font-size:13px;margin-top:8px;padding:0;}
+    .steady-aside .hint-notes>div {gap:2px;}
+    .steady-aside .hint-notes button {font-size:13px;white-space:nowrap;}
+    .steady-aside .hint-notes p {line-height:1.55;}
+    .steady-workbench .steady-aside .completion-note {display:block;min-height:0;margin:0;padding:4px 0;background:none;border:0;}
+    .steady-workbench .steady-aside .finish-caption {flex-direction:column;gap:4px;margin:0 auto 6px;}
+    .steady-workbench .steady-aside .finish-caption>.motif {width:26px;}
+    .steady-workbench .steady-aside .finish-caption h3 {font-size:15px;line-height:1.55;text-wrap:balance;}
+    .steady-aside .completion-afterword {font-size:13px;margin:0 auto 6px;line-height:1.5;}
+    .steady-aside .finish-return {min-height:44px;gap:5px;}
+    .steady-aside .workbench-footer .quiet-button{padding-block:5px;}
+    .steady-workbench .dialog-header {padding-block:3px;}
+    .steady-workbench .dialog-body {padding-block:9px;}
+    .steady-workbench.puzzle-calendar .calendar-viewport {min-width:0;width:min(100%,max(224px,calc((100dvh - 148px)*var(--calendar-aspect))));}
+    .puzzle-calendar .calendar-status:empty {display:none;}
+    .puzzle-calendar .calendar-navigation {margin-block:5px 0;}
+    .steady-aside>.touch-code-entry {margin:0 auto 6px;}
+    .steady-aside>.touch-code-entry p:empty {display:none;}
+    .steady-aside>.touch-code-entry:has(~.hint-notes) {display:none;}
     /* Height-based desktop reserves otherwise reduce a phone's board to
        a few pixels. Keep the original ratio and allow the dialog to scroll. */
-    .steady-workbench :is(.piano-viewport,.calendar-viewport,.balance-viewport,.belt-viewport,.choc-viewport,.cocoa-viewport,.gap-viewport,.drawer-viewport,.drawer-room-view,.film-viewport,.flip-viewport,.garden-viewport,.light-viewport,.word-viewport,.screen-viewport,.ribbons-viewport,.sweets-viewport,.decoder-viewport,.postal-cabinet,.postal-paper-desk,.cloud-stage){min-width:min(100%,440px);}
+    .steady-workbench :is(.piano-viewport,.drawer-room-view,.light-viewport,.screen-viewport,.postal-paper-desk,.cloud-stage){min-width:min(100%,440px);}
+    /* Use each painting's camera ratio. A shared minimum width used to
+       push the bottom of tall props, including their latches, off screen. */
+    .steady-workbench {--paint-height:max(212px,100dvh - 166px);}
+    .steady-workbench .garden-viewport {--paint-aspect:var(--garden-aspect);}
+    .steady-workbench .ribbons-viewport {--paint-aspect:var(--ribbons-aspect);}
+    .steady-workbench .decoder-viewport {--paint-aspect:var(--decoder-aspect);}
+    .steady-workbench .flip-viewport {--paint-aspect:var(--flip-aspect);}
+    .steady-workbench .balance-viewport {--paint-aspect:var(--balance-aspect);}
+    .steady-workbench .belt-viewport {--paint-aspect:var(--belt-view-aspect);}
+    .steady-workbench .word-viewport {--paint-aspect:var(--word-aspect);}
+    .steady-workbench .gap-viewport {--paint-aspect:var(--gap-aspect);}
+    .steady-workbench .drawer-viewport {--paint-aspect:calc(220/150);}
+    .steady-workbench .postal-cabinet {--paint-aspect:var(--postal-aspect);}
+    .steady-workbench .choc-viewport {--paint-aspect:var(--choc-aspect);}
+    .steady-workbench .sweets-viewport {--paint-aspect:var(--sweets-aspect);}
+    .steady-workbench .cocoa-viewport {--paint-aspect:1.5;}
+    .steady-workbench .back-workbench {--paint-aspect:var(--back-aspect);}
+    .steady-workbench .steady-object :is(.garden-viewport,.ribbons-viewport,.decoder-viewport,.flip-viewport,.balance-viewport,.belt-viewport,.word-viewport,.gap-viewport,.drawer-viewport,.postal-cabinet,.choc-viewport,.sweets-viewport,.cocoa-viewport,.back-workbench) {width:min(100%,max(204px,calc(var(--paint-height)*var(--paint-aspect))));}
+    .steady-workbench .steady-object nav {gap:6px;margin-top:5px;padding-top:0;}
+    .steady-workbench .steady-object nav .object-view-control {padding-inline:7px;}
+    .steady-workbench .steady-object :is(output,p):empty {display:none;}
+    .steady-workbench .steady-tools .tools-caption {display:none;}
+    .steady-workbench .steady-tools .workbench-tools {border:0;margin:0;padding:0;}
+    .steady-workbench .steady-tools .workbench-tools button {padding:4px 5px;gap:4px;font-size:13px;}
+    .steady-workbench .steady-tools .workbench-tools .item-art {width:min(48px,calc(28px * var(--ratio,1)));max-height:28px;}
+    .steady-workbench .steady-tools .workbench-tools small {font-size:11px;}
+    .steady-workbench .steady-aside .finish-return {font-size:14px;line-height:1.35;padding:3px 0;}
+    .steady-workbench .finish-return .icon {flex:none;}
+    .steady-workbench .steady-aside {align-self:center;}
+    .steady-workbench .steady-tools {align-self:start;}
+    .steady-workbench .steady-layout {row-gap:4px;grid-template-rows:auto 1fr;}
+    .steady-workbench .steady-aside .workbench-footer>div {flex-direction:row;gap:4px;justify-content:stretch;}
+    .steady-workbench .steady-aside .workbench-footer>div button {min-width:0;flex:1;white-space:nowrap;padding-inline:1px;font-size:13px;}
+    .steady-workbench .steady-aside .workbench-footer>div .icon {display:none;}
+    .steady-workbench.puzzle-belt .steady-tools .workbench-tools {display:grid;grid-template-columns:1fr 1fr;gap:4px;}
+    .steady-workbench.puzzle-belt .steady-tools .workbench-tools button {flex-direction:column;font-size:12px;gap:0;padding:4px 0;}
+    .steady-workbench.puzzle-belt .steady-tools .workbench-tools small {font-size:10px;}
+    .steady-workbench .steady-aside .touch-code-entry label {flex-wrap:nowrap;gap:4px;}
+    .steady-workbench .steady-aside .touch-code-entry label>span {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden;}
+    .steady-workbench .steady-aside .touch-code-entry input {letter-spacing:.04em;padding:3px;flex:1 1 auto;min-width:0;text-align:center;}
+    .steady-workbench .steady-aside .touch-code-entry button {width:auto;padding-inline:6px;font-size:13px;}
+    .steady-workbench .steady-tools:has(.workbench-tools>button:nth-child(3)) .workbench-tools {gap:3px;}
+    .steady-workbench .steady-aside .touch-code-entry {margin-bottom:5px;}
+    .steady-workbench .steady-object .decoder-workbench .decoder-viewport {width:min(100%,max(190px,calc(var(--paint-height)*var(--decoder-aspect))));}
+    .steady-workbench .decoder-workbench:has(.decoder-paper-options) .decoder-viewport {--paint-height:max(183px,100dvh - 209px);}
+    .steady-workbench .decoder-paper-options {gap:5px;margin-top:3px;}
+    .steady-workbench .decoder-paper-options button {padding-inline:7px;font-size:13px;}
+    .steady-workbench .decoder-paper-options button:nth-child(3) {margin-left:4px;}
+    .steady-workbench .back-workbench .back-navigation {gap:6px;}
+    .steady-workbench .steady-object .ribbons-viewport {min-width:0;width:min(100%,max(190px,calc(var(--paint-height)*var(--ribbons-aspect))));}
     .piano-touch-views{gap:6px;}.piano-touch-views button{padding:6px 11px;}
     .piano-viewport{min-width:min(100%,540px)!important;}
   }

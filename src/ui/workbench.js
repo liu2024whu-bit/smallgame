@@ -37,7 +37,7 @@ export function puzzlePanel(id, context) {
   if (!availability.ready && !(definition.inspectWithoutTools&&!availability.waiting.length&&sceneOpen(state,definition.scene))) return lockedObject(definition,context,availability,WAITING[id]??'还少点东西。');
   const inspection=PUZZLE_INSPECTIONS[id]?.(state.progress[id],context);
   if(inspection)return inspection;
-  const hintCount = state.hints[id] ?? 0;
+  const hintPage=completed?0:Math.min(view.hintPage??0,state.hints[id]??0);
   const owned=inventory(state);
   const availableTools=[...new Set([...definition.tools,...(PUZZLE_TOOL_INPUTS[id]??[])])].filter(tool=>!(completed&&id==='calibration')&&!(id==='birthdayLock'&&state.progress.birthdayLock.lid)&&owned.includes(tool)&&(id!=='stitch'||!state.progress.stitch.path.length));
   const tools=availableTools.length ? `<section class="tools-fold tools-dock" aria-label="手边"><span class="tools-caption">手边</span><div class="workbench-tools" aria-label="手边的物件">${availableTools.map(tool => {
@@ -48,20 +48,28 @@ export function puzzlePanel(id, context) {
   }).join('')}</div></section>` : '';
   const look=CLOSE_LOOK.has(id) ? `<button class="text-button workbench-look" data-action="workbench-look" aria-pressed="${!!view.closeLook}" aria-controls="puzzle-viewport">${icon(view.closeLook?'zoom-out':'zoom-in')}<span>${view.closeLook?'放远些':'凑近看'}</span></button>` : '';
   const field=`<div class="puzzle-viewport ${CLOSE_LOOK.has(id)&&view.closeLook?'close-look':''}" id="puzzle-viewport"><div class="puzzle-field ${completed?'solved-field':''}" role="group" aria-label="${escape(definition.instruction)}">${PUZZLE_VIEWS[id](state.progress[id], context)}</div></div>`;
-  const hints=hintCount&&!completed ? `<aside class="hint-notes" id="hint-notes" aria-label="一点提醒">${definition.hints.slice(0,hintCount).map(hint=>`<p>${escape(hint)}</p>`).join('')}</aside>` : '';
+  const hints=hintPage?hintNote(definition.hints,hintPage):'';
   const object=`<div class="workbench-top">${tools}${look}</div>${field}`;
-  const steady=STEADY_WORKBENCH.has(id),actions=completed?completion(id,state):footer(state,id,hintCount);
-  const html=steady?`<div class="steady-layout ${completed?'completed-workbench':''}"><div class="steady-tools workbench-top">${tools}${look}</div><div class="steady-object">${field}</div><aside class="steady-aside">${actions}</aside></div>${hints}`:completed?`<div class="completed-workbench"><div class="completed-object">${object}</div>${actions}</div>`:`${object}${actions}${hints}`;
+  const steady=STEADY_WORKBENCH.has(id),actions=completed?completion(id,state,context.returnLabel):footer(state,id,hintPage);
+  const html=steady?`<div class="steady-layout ${completed?'completed-workbench':''}"><div class="steady-tools workbench-top">${tools}${look}</div><div class="steady-object">${field}</div><aside class="steady-aside">${actions}${hints}</aside></div>`:completed?`<div class="completed-workbench"><div class="completed-object">${object}</div>${actions}</div>`:`${object}${actions}${hints}`;
   return { title:definition.title, className:`workbench-dialog puzzle-${id} ${steady?'steady-workbench':''} ${completed?'puzzle-complete':''}`, html };
 }
 
-function footer(state,id,hintCount) {
-  return `<div class="workbench-footer"><div><button class="quiet-button" data-action="undo" ${state.history[id]?.length?'':'disabled'}>${icon('undo')}退一步</button><button class="quiet-button" data-action="reset-puzzle">${icon('reset')}重来</button></div><button class="quiet-button hint-button" data-action="hint" aria-controls="hint-notes" aria-expanded="${hintCount>0}" ${hintCount>=3?'disabled':''}>${icon('hint')}${hintCount>=3?'提示已展开':hintCount?'再提示一点':'一点提醒'}</button></div>`;
+function hintNote(hints,page){
+  const last=page===hints.length;
+  return `<aside class="hint-notes" id="hint-notes" aria-label="一点提醒"><p>${escape(hints[page-1])}</p>
+    <div><button data-action="hint-prev" aria-label="上一条提醒" ${page===1?'disabled':''}>${icon('left')}</button>
+    <small>${page} / ${hints.length}</small>
+    <button data-action="hint-next" aria-label="${page===hints.length-1?'查看最后一条提醒，可能含解法':'下一条提醒'}" ${last?'disabled':''}>${!last&&page===hints.length-1?'最后一条':icon('right')}</button></div></aside>`;
 }
 
-function completion(id,state) {
+function footer(state,id,hintPage) {
+  return `<div class="workbench-footer"><div><button class="quiet-button" data-action="undo" aria-keyshortcuts="Control+Z Meta+Z" ${state.history[id]?.length?'':'disabled'}>${icon('undo')}退一步</button><button class="quiet-button" data-action="reset-puzzle" title="重来后也能退一步">${icon('reset')}重来</button></div><button class="quiet-button hint-button" data-action="hint" ${hintPage?'aria-controls="hint-notes"':''} aria-expanded="${hintPage>0}">${icon('hint')}${hintPage?'收起提醒':'一点提醒'}</button></div>`;
+}
+
+function completion(id,state,returnLabel='返回') {
   const definition = PUZZLE_BY_ID[id];
   const pending=definition.rewardsInScene?[]:pendingRewards(state,id);
   const [line, mark] = FINISH_REACTIONS[id];
-  return `<section class="completion-note finish-${definition.scene}" aria-live="polite"><div class="finish-caption">${motif(mark)}<h3>${escape(line)}</h3></div>${CHAPTER_NOTES[id]?`<p class="completion-afterword">${escape(CHAPTER_NOTES[id])}</p>`:''}${pending.length ? `<div class="reward-items">${pending.map(item => `<button data-action="collect-item" data-id="${item}" aria-label="拿起${escape(ITEMS[item].name)}">${itemSprite(ITEMS[item].sprite)}<span>${escape(ITEMS[item].name)}</span></button>`).join('')}</div>` : ''}<button class="text-button finish-return" data-action="close">返回${icon('right')}</button></section>`;
+  return `<section class="completion-note finish-${definition.scene}" aria-live="polite"><div class="finish-caption">${motif(mark)}<h3>${escape(line)}</h3></div>${CHAPTER_NOTES[id]?`<p class="completion-afterword">${escape(CHAPTER_NOTES[id])}</p>`:''}${pending.length ? `<div class="reward-items">${pending.map(item => `<button data-action="collect-item" data-id="${item}" aria-label="拿起${escape(ITEMS[item].name)}">${itemSprite(ITEMS[item].sprite)}<span>${escape(ITEMS[item].name)}</span></button>`).join('')}</div>` : ''}<button class="text-button finish-return" data-action="close">${escape(returnLabel)}${icon(returnLabel==='返回'?'right':'undo')}</button></section>`;
 }

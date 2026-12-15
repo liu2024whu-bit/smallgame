@@ -21,15 +21,15 @@ export function createNotices({host,root,dialog,openPanel}){
   host.querySelector('.notice-dismiss')?.addEventListener('click',clear);
   delay();announce(text);
  }
- function arrival(before,after){
+ function arrival(before,after,opening=''){
   const {gifts,clues,evidence,collections,records}=journalUpdates(before,after);
   const gift=gifts[0],record=records[0],notes=[...clues,...evidence,...collections].map(n=>n.title),names=[...gifts.map(g=>g.name),...notes];
   if(!names.length&&!record)return false;
-  const text=names.length===1?`${names[0]}，记在手账里了。`:names.length?`手账添了${names.map(n=>`「${n}」`).join('、')}。`:'';
+  const text=opening+(names.length===1?`${names[0]}，记在手账里了。`:names.length?`手账添了${names.map(n=>`「${n}」`).join('、')}。`:'');
   if(record){
    const right=RECORD_DISPLAY[record.id]?.x>50;
    show(`${text}${records.map(r=>`小记「${r.title}」完成了。`).join('')}`,{gift,panel:{type:'journal',tab:'activities',view:{record:record.id,recordSide:right?'right':'left',recordExtra:!!record.extra}},label:'看看小记'});
-  }else if(clues.length||evidence.length)show(text,{gift,panel:{type:'journal',tab:'clues'},label:'看看线索'});
+  }else if(clues.length||evidence.length)show(text,{gift,panel:{type:'journal',tab:'clues',view:{clue:clues[0]?.id}},label:'看看线索'});
   else if(collections.length)show(text,{gift,panel:{type:'journal',tab:'collections'}});
   else show(text,{gift,panel:{type:'keepsake',id:gift.id}});
   return true;
@@ -38,5 +38,6 @@ export function createNotices({host,root,dialog,openPanel}){
  host.addEventListener('pointerleave',()=>{if(!host.contains(host.ownerDocument.activeElement))delay();});
  host.addEventListener('focusin',()=>clearTimeout(timer));
  host.addEventListener('focusout',()=>queueMicrotask(()=>{if(!host.contains(host.ownerDocument.activeElement)&&!host.matches(':hover'))delay();}));
- return {show,sync,clear,arrival};
+ const clearTransient=()=>{if(!host.classList.contains('journal-notice'))clear();};
+ return {show,sync,clear,arrival,clearTransient};
 }

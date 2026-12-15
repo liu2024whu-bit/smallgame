@@ -1,7 +1,10 @@
+import {pendingVisits,visitLinks} from './return-visits.js';
+import {FINISH_REACTIONS} from '../data/feedback.js';
+import {SCENE_BY_ID} from '../data/scenes.js';
 import { CLUES, FLOWERS } from '../data/clues.js';
 import { MEMORIES, READING, INTERESTS } from '../data/memories.js';
 import { COLLECTIONS, ASSETS } from '../data/assets.js';
-import { PUZZLES } from '../data/puzzles.js';
+import { PUZZLES,PUZZLE_BY_ID } from '../data/puzzles.js';
 import { ITEMS } from '../data/items.js';
 import { discoveredCollections, keepsakes } from '../core/state.js';
 import { escape, character, itemSprite, motif, icon } from './dom.js';
@@ -14,11 +17,27 @@ import {SCENE_DETAILS} from '../data/scene-details.js';
 import {sceneSource} from './scene-source.js';
 import {jianghuExhibit} from './jianghu.js';
 
+function cluePage(state,clues){
+  const evidence=Object.entries(EVIDENCE_TITLES).filter(([id])=>state.activities.includes(`evidence:${id}`));
+  const notes=clues.map(id=>{
+    const [title,body]=CLUES[id];
+    const location=SCENE_BY_ID[PUZZLE_BY_ID[id].scene].title;
+    return `<article class="journal-entry clue-entry"><header><span aria-hidden="true">${motif(FINISH_REACTIONS[id][1])}</span><h3>${escape(title)}</h3><small>${escape(location)}</small></header><p>${escape(body)}</p></article>`;
+  });
+  const papers=evidence.map(([id,title])=>`<button class="text-button" data-action="evidence" data-id="${id}">${escape(title)}</button>`);
+  return visitLinks(pendingVisits(state))+
+    `<div class="found-evidence">${papers.join('')}</div>`+
+    (notes.length?`<div class="clue-pages">${notes.join('')}</div>`:papers.length?'':'<p class="empty-note">先留一页空白，等第一条线索。</p>');
+}
+
 export function journalPanel(state, tab = 'clues', view = {}) {
   const tabs = [['clues', '线索','feather'], ['memories', '以前','moon'], ['collections', '收藏','star'], ['activities', '小记','book']];
   const entries = state.solved.filter(id => CLUES[id]);
+  const clues=entries.slice().reverse();
+  const recent=clues.indexOf(view.clue);
+  if(recent>0)clues.unshift(...clues.splice(recent,1));
   const body = {
-    clues: () => `<div class="found-evidence">${Object.entries(EVIDENCE_TITLES).filter(([id]) => state.activities.includes(`evidence:${id}`)).map(([id,title]) => `<button class="text-button" data-action="evidence" data-id="${id}">${title}</button>`).join('')}</div>${entries.length ? entries.map(id => `<article class="journal-entry"><h3>${escape(CLUES[id][0])}</h3><p>${escape(CLUES[id][1])}</p></article>`).join('') : '<p class="empty-note">还没记下什么。</p>'}<div class="progress-garden">${PUZZLES.filter(p => p.optional).map(p => `<span class="${state.solved.includes(p.id) ? 'bloomed' : ''}" title="${escape(p.title)}">${motif(state.solved.includes(p.id) ? 'daisy' : 'leaf')}</span>`).join('')}<small>柜里的小玩意</small></div>`,
+    clues: () => cluePage(state,clues)+`<div class="progress-garden">${PUZZLES.filter(p => p.optional).map(p => `<span class="${state.solved.includes(p.id) ? 'bloomed' : ''}" title="${escape(p.title)}">${motif(state.solved.includes(p.id) ? 'daisy' : 'leaf')}</span>`).join('')}<small>柜里的小玩意</small></div>`,
     memories: () => entries.filter(id => MEMORIES[id]).map(id => `<article class="journal-entry"><h3>${escape(MEMORIES[id].title)}</h3><p>${escape(MEMORIES[id].text)}</p></article>`).join('') || '<p class="empty-note">还没写到这里。</p>',
     collections: () => collectionIndex(state),
     activities: () => achievementsPage(state, view),

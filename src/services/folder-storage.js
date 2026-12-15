@@ -1,4 +1,4 @@
-import {SAVE_KEY,BACKUP_KEY,MAX_SAVE_BYTES,parseSave,loadSave} from '../core/storage.js';
+import {SAVE_KEY,BACKUP_KEY,MAX_SAVE_BYTES,parseSave} from '../core/storage.js';
 
 const META_KEY='smallgame:folder-pending',RECOVERY_KEY='smallgame:folder-recovery';
 const readable=text=>{try{parseSave(text);return true;}catch{return false;}};
@@ -99,7 +99,7 @@ export async function createFolderStorage({endpoint,mirror,fetcher=globalThis.fe
   },
   removeItem(key){memory.delete(key);mirrorSet(key,null);if(key===BACKUP_KEY&&memory.has(SAVE_KEY)){pending??={data:memory.get(SAVE_KEY),fresh:true};pending.fresh=true;persist();schedule();}},
   writable:()=>!['error','conflict'].includes(phase),
-  summary:()=>({mode:'folder',phase,savedAt,recovery:!!recovery,client}),
+  summary:()=>({mode:'folder',phase,savedAt,recovery:!!recovery,client,version}),
   subscribe(listener){listeners.add(listener);return ()=>listeners.delete(listener);},
   async flush({unload=false}={}){
    if(unload){
@@ -116,7 +116,21 @@ export async function createFolderStorage({endpoint,mirror,fetcher=globalThis.fe
    return drain();
   },
   async reload(){
-   if(running)await running;const snapshot=await readFolder();if(!readable(snapshot.value)&&!readable(snapshot.backup))throw Error('No readable folder progress');archive(currentPending()?.data??memory.get(SAVE_KEY));pending=null;inFlight=null;adopt(snapshot);phase='saved';persist();notify();return loadSave({getItem:key=>memory.get(key)??null}).state;
+   if(running)await running;
+   const snapshot=await readFolder();
+   const value=readable(snapshot.value)?snapshot.value:snapshot.backup;
+   if(!readable(value))throw Error('No readable folder progress');
+   archive(currentPending()?.data??memory.get(SAVE_KEY));
+   pending=null;inFlight=null;adopt(snapshot);
+   // A missing primary must not turn a good backup into a fresh game.
+   if(value!==snapshot.value){
+    memory.set(SAVE_KEY,value);
+    mirrorSet(SAVE_KEY,value);
+    pending={data:value,fresh:false};
+    schedule();
+   }
+   phase=pending?'saving':'saved';persist();notify();
+   return parseSave(value);
   },
   async keepCurrent(){
    if(running)await running;const snapshot=await readFolder();version=snapshot.version;pending??={data:memory.get(SAVE_KEY),fresh:false};phase='ready';return drain();

@@ -54,6 +54,13 @@ export async function createSaveShelf({endpoint=null,mirror,session,fetcher=glob
   summary:()=>({...snapshot,active,mode:desktop?'folder':'browser'}),
   async refresh(){await request();return this.summary();},
   async select(id){await flush();return choose(id);},
+  // A different tab may have saved after the cards were drawn. Check the
+  // selection receipt before reusing this tab's in-memory puzzle state.
+  canResumeHere(id){
+   if(id!==active)return false;
+   const slot=snapshot.slots.find(s=>s.id===id);
+   return desktop||slot?.version===storage.summary().version;
+  },
   async create(name,state,{separate=false}={}){if(!separate)await flush();await request({action:'create',name,data:JSON.stringify(serializable(state)),...(separate?{fork:{slot:active,client:storage.summary().client}}:{})});return choose(snapshot.active);},
   async rename(id,name){await request({action:'rename',id,name});},
   async remove(id){if(id===active)throw Error('This bookmark is open');await request({action:'delete',id,keep:active});},

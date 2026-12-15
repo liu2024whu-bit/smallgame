@@ -8,7 +8,9 @@ export function prepareBirthdayMove(root,move,progress,view,arrival){
  if(move.type!=='fit'||progress.lid)return;
  // The lock close-up crops the paper out. Return to the work surface and
  // use its normal placement, not the pointer coordinates over the drums.
- if(root.querySelector('[data-decoder-camera="lock"]')){
+ const camera=root.querySelector('[data-decoder-model]')?.dataset.decoderCamera;
+ if(camera==='whole'||camera==='lock'){
+  view.decoderStage=decoderStage(progress);
   view.decoderView='work';
   return;
  }
@@ -18,10 +20,10 @@ export function prepareBirthdayMove(root,move,progress,view,arrival){
  if(move.index===2){const {width:w,height:h,aperture:a}=DECODER_MIRROR;move.position=decoderMirrorPoint([point[0]+(.5-g[0])*w,point[1]+(a[1]+a[3]/2-g[1])*h]);}
  if(move.index===1)move.offset=decoderPaperOffset([point[0]-DECODER_PRINT[0]-g[0]*DECODER_PRINT[2],point[1]-DECODER_PRINT[1]-g[1]*DECODER_PRINT[3]]);
 }
-export function bindBirthdayLock(root,p,{move,changeView,feedback=()=>{}}){
+export function bindBirthdayLock(root,p,{move,changeView,feedback=()=>{},view={}}){
  const model=root.querySelector('[data-decoder-model]'),world=model?.closest('.decoder-world');if(!world)return ()=>{};
  const controller=new AbortController(),{signal}=controller,viewport=world.parentElement;
- const stopEntry=p.opened||model.dataset.decoderBack==='true'?()=>{}:bindTouchEntry(root,{kind:'number',length:4,submit:values=>{values.forEach((value,index)=>move({type:'set',index,value:Number(value)}));move({type:'submit'});}});
+ const stopEntry=p.opened||!['work','lock'].includes(model.dataset.decoderCamera)?()=>{}:bindTouchEntry(root,{kind:'number',length:4,move,view});
  const busy=()=>model.dataset.decoderBusy==='true';
  // Only an actual fitting socket should yield the click to inventory handling.
  const fitting=el=>model.hasAttribute('data-decoder-armed')&&el.hasAttribute('data-tool-target');

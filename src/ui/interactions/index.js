@@ -56,8 +56,8 @@ export function bindInteractions(root, { id, progress, solved, move, activity, c
   if(id==='chocolate')cleanup.push(bindChocolate(root,progress,{move,view,changeView,solved}));
   if(id==='sweets')cleanup.push(bindSweets(root,progress,{move,changeView,solved}));
   if(id==='ribbons')cleanup.push(bindRibbons(root,progress,{move,changeView,view,solved,feedback}));
-  if(id==='birthdayLock')cleanup.push(bindBirthdayLock(root,progress,{move,changeView,feedback}));
-  if(id==='calendar')cleanup.push(bindCalendar(root,progress,{move,changeView,feedback}));
+  if(id==='birthdayLock')cleanup.push(bindBirthdayLock(root,progress,{move,changeView,feedback,view}));
+  if(id==='calendar')cleanup.push(bindCalendar(root,progress,{move,changeView,feedback,view}));
   if(id==='maze')cleanup.push(bindMaze(root,progress,{move,changeView,feedback}));
   if(id==='balance')cleanup.push(bindBalance(root,progress,{move,view,changeView,feedback}));
   if(id==='drawers')cleanup.push(bindDrawers(root,progress,{move,view,changeView,feedback,solved}));
@@ -66,7 +66,7 @@ export function bindInteractions(root, { id, progress, solved, move, activity, c
   if (id && !solved) {
     if(id==='album')cleanup.push(bindAlbum(root,move));
     cleanup.push(id === 'packing' ? bindPacking(root, progress, move) : bindReorder(root, id, move));
-    if(!['birthdayLock','calendar'].includes(id))cleanup.push(bindLocks(root, progress, move, feedback));
+    if(!['birthdayLock','calendar'].includes(id))cleanup.push(bindLocks(root, progress, move, feedback,view));
     cleanup.push(bindDials(root, progress, move));
     if(id==='cocoa')cleanup.push(bindPouring(root,progress,move));
     if(id==='paper')cleanup.push(bindPress(root,progress,move));

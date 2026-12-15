@@ -54,5 +54,5 @@ export function renderPanel(panel, context) {
 }
 
 function howToPanel() {
-  return { title: '怎么玩', className: 'inspect-dialog', html: `<div class="short-note"><p>点一点屋里的物件，就能凑近看。左右箭头可以转身。捡到的东西都在手边，能拖到机关上，也能点选。</p><p>线索会记进手账。同一件东西，有时能用上好几回。装在别处的，可以先取回。</p><p>没想通时，有「一点提醒」。想换个思路，还能「退一步」。声音、动画和存档都在设置里。</p><details class="keyboard-note" data-fold="keyboard"><summary>用键盘玩</summary><p>Tab 选中物件，Enter 打开。在房间里，左右方向键可以转身。</p></details><button class="primary-button" data-action="close">大概懂了${icon('right')}</button></div>` };
+  return { title: '怎么玩', className: 'inspect-dialog', html: `<div class="short-note"><p>点一下屋里的物件，就能凑近看。想换个地方，左右箭头可以转身，房间名下还藏着整间小屋。</p><p>手边的东西可以拖过去，也可以点着用。有东西落在抽屉里了？手账的「线索」页记得它在哪儿。</p><p>「一点提醒」可以一条条翻。刚按了「重来」又有了主意？「退一步」还来得及。声音、动画和进度都在设置里。</p><details class="keyboard-note" data-fold="keyboard"><summary>用键盘玩</summary><p>Tab 选中物件，Enter 打开。左右方向键可以转身。机关旁的「退一步」也可以用 Ctrl + Z，Mac 上用 ⌘ + Z。</p></details><button class="primary-button" data-action="close">大概懂了${icon('right')}</button></div>` };
 }

@@ -13,7 +13,10 @@ export function bindSaveTransfer(input,{store,loaded,imported=null,filename=()=>
     try{
       if(file.size>MAX_SAVE_BYTES)throw new Error('Save too large');
       const saved=parseSave(await file.text());if(imported)await imported(saved);else{store.replace(saved);loaded(saved);}toast('进度已读取。');
-    }catch{toast('这份文件没读出来，原来的进度还在。');}
+    }catch(error){
+      if(error.status===422)toast('进度已经放满了，腾个空位就能导入这份备份。');
+      else toast('这份文件没读出来，原来的进度还在。');
+    }
   });
   async function save(forceDownload=false){
     if(busy)return;busy=true;failed=false;refresh();

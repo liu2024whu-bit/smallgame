@@ -23,28 +23,59 @@ export function bindBelt(root,p,{move,feedback=()=>{}}){
   const next=belt.move(g.state,{type:'node',index});
   if(next!==g.state){g.nodes.push(index);g.state=next;feedback('detent');}
  }
+ function trace(g,e){
+  const pointer={x:e.clientX,y:e.clientY};
+  if(pointer.x===g.last.x&&pointer.y===g.last.y)return;
+  for(const index of sweptTargets(g.last,pointer,g.wheels,1))visit(g,index);
+  g.last=pointer;
+ }
  const tracing=pointerSession(root,{
   pick(e){const source=e.target.closest('[data-belt-node],[data-belt-end]');if(!source||source.disabled)return null;freezeBeltCamera(field);return {source,index:source.hasAttribute('data-belt-end')?0:Number(source.dataset.beltNode),state:p,nodes:[]};},
-  start(g){g.last={x:g.x,y:g.y};visit(g,g.index);},
+  start(g){
+   g.wheels=buttons.map(button=>button.getBoundingClientRect());
+   // On narrow screens the hanging end can overlap the lower guide.
+   const axle=g.wheels[0];
+   g.last=g.source.hasAttribute('data-belt-end')
+    ?{x:axle.left+axle.width/2,y:axle.top+axle.height/2}
+    :{x:g.x,y:g.y};
+   visit(g,g.index);
+  },
   move(g,e){
-   const pointer={x:e.clientX,y:e.clientY};for(const index of sweptTargets(g.last,pointer,buttons.map(b=>b.getBoundingClientRect()),1))visit(g,index);
-   g.last=pointer;const at=local(e);paintBeltCord(field,g.state,at);
+   for(const sample of e.getCoalescedEvents?.()??[])trace(g,sample);
+   trace(g,e);
+   paintBeltCord(field,g.state,local(e));
    buttons.forEach(button=>button.classList.toggle('belt-threaded',g.state.route.includes(Number(button.dataset.beltNode))));
   },
-  end(g,e,cancelled){if(!cancelled&&inside(e)&&g.nodes.length)move({type:'trace',nodes:g.nodes});},
+  end(g,e,cancelled){
+   if(cancelled||!inside(e))return;
+   trace(g,e);
+   if(g.nodes.length)move({type:'trace',nodes:g.nodes});
+  },
   clear(){if(field.isConnected){paintBeltCord(field,p);releaseBeltCamera(field);}buttons.forEach(b=>b.classList.remove('belt-threaded'));},
  });
  const adjusting=pointerSession(root,{
   pick(e){const source=e.target.closest('[data-belt-ratio]');if(!source||source.disabled)return null;freezeBeltCamera(field);return {source};},
   move(g,e){const [x]=local(e);g.value=beltNotchAt(x);const art=field.querySelector('[data-belt-selector-art]');art.style.left=(BELT_RATIO_POINTS[g.value]-35)/15.36+'%';if(g.notch!==g.value){g.notch=g.value;feedback('detent');}g.source.setAttribute('aria-valuenow',g.value+1);},
-  end(g,e,cancelled){if(!cancelled&&inside(e)&&g.value!==undefined)move({type:'set-ratio',value:g.value});},
+  end(g,e,cancelled){if(!cancelled&&inside(e))move({type:'set-ratio',value:beltNotchAt(local(e)[0])});},
   clear(){if(!field.isConnected)return;field.querySelector('[data-belt-ratio]').setAttribute('aria-valuenow',p.ratio+1);const before=captureBelt(field),art=field.querySelector('[data-belt-selector-art]');art.style.left=(BELT_RATIO_POINTS[p.ratio]-35)/15.36+'%';settleBelt(field,before,{cancel:true});releaseBeltCamera(field);},
  });
+ function wind(g,e){
+  const a=Math.atan2(e.clientY-g.cy,e.clientX-g.cx);
+  g.turn+=Math.atan2(Math.sin(a-g.last),Math.cos(a-g.last));
+  g.last=a;
+  return Math.max(0,Math.min(360,g.turn*180/Math.PI));
+ }
  const cranking=pointerSession(root,{
   pick(e){const source=e.target.closest('[data-belt-crank]');if(!source||source.disabled)return null;freezeBeltCamera(field);const b=field.getBoundingClientRect(),cx=b.left+BELT_WHEELS[0].x/1536*b.width,cy=b.top+BELT_WHEELS[0].y/1024*b.height;return {source,cx,cy,last:Math.atan2(e.clientY-cy,e.clientX-cx),turn:0};},
   start(g){g.before=captureBelt(field);field.querySelectorAll('[data-belt-wheel],[data-belt-crank-art],[data-belt-film],[data-belt-gauge]').forEach(el=>el.getAnimations().forEach(a=>a.cancel()));},
-  move(g,e){const a=Math.atan2(e.clientY-g.cy,e.clientX-g.cx);g.turn+=Math.atan2(Math.sin(a-g.last),Math.cos(a-g.last));g.last=a;g.degrees=Math.max(0,Math.min(360,g.turn*180/Math.PI));previewBeltCrank(field,p,g.degrees,g.before);const notch=Math.floor(g.degrees/90);if(g.notch!==notch){g.notch=notch;feedback('turn');}},
-  end(g,e,cancelled){if(!cancelled&&inside(e)&&g.degrees>=300)move({type:'crank'});},
+  move(g,e){
+   for(const sample of e.getCoalescedEvents?.()??[])wind(g,sample);
+   const degrees=wind(g,e);
+   previewBeltCrank(field,p,degrees,g.before);
+   const notch=Math.floor(degrees/90);
+   if(g.notch!==notch){g.notch=notch;feedback('turn');}
+  },
+  end(g,e,cancelled){if(!cancelled&&inside(e)&&wind(g,e)>=300)move({type:'crank'});},
   clear(){if(!field.isConnected)return;const before=captureBelt(field);previewBeltCrank(field,p,0);settleBelt(field,before,{cancel:true});releaseBeltCamera(field);},
  });
  root.addEventListener('click',e=>{

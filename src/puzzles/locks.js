@@ -1,13 +1,24 @@
 import { bounded, indexIn, mod, same } from './common.js';
 import { POSTAL_CODE, LETTER_CODE } from '../data/ciphers.js';
 
+// A complete device-keyboard entry turns the same wheels as individual
+// keystrokes but produces one undo step, one save and one repaint.
+export function submitCode(state,action,count,move){
+  const values=action.values;
+  if(!bounded(values,state.values.length,count))return state;
+  const type=count===26?'key':'set';
+  const filled=values.reduce((p,value,index)=>move(p,{type,index,value}),state);
+  return move(filled,{type:'submit'});
+}
+
 function lock(code, count, seed) {
   const size = code.length;
   return {
     create: () => ({ values: Array(size).fill(seed), cursor: 0, attempts: 0, opened: false }),
     valid: state => bounded(state?.values, size, count + (seed === count ? 1 : 0)) && indexIn(state.cursor, size) && Number.isInteger(state.attempts) && state.attempts >= 0 && state.attempts < 100 && typeof state.opened === 'boolean' && (!state.opened || same(state.values, code)),
-    move(state, action) {
+    move:function move(state,action) {
       if (state.opened) return state;
+      if (action.type==='enter-code')return submitCode(state,action,count,move);
       if(['key','erase'].includes(action.type)&&action.index!==undefined&&!indexIn(action.index,size))return state;
       if (action.type === 'submit') return { ...state, attempts: (state.attempts + 1) % 100, opened: same(state.values, code) };
       if (action.type === 'cursor' && indexIn(action.index, size)) return { ...state, cursor: action.index };

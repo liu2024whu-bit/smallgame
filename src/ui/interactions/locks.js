@@ -2,15 +2,13 @@ import { pointerSession } from './pointer.js';
 import {mod} from '../../puzzles/common.js';
 import {bindTouchEntry} from './touch-entry.js';
 
-export function bindLocks(root, progress, move, feedback=()=>{}) {
+export function bindLocks(root, progress, move, feedback=()=>{},view={}) {
   const apparatus = root.querySelector('[data-password-lock]');
   if (!apparatus) return () => {};
   const kind = apparatus.dataset.passwordLock;
   const drums = [...root.querySelectorAll('[data-lock-digit]')];
   if(kind==='number'&&!drums.length)return ()=>{};
-  const stopEntry=progress.opened?()=>{}:bindTouchEntry(root,{kind,length:progress.values.length,submit:values=>{
-    values.forEach((value,index)=>move(kind==='letter'?{type:'key',index,value:value.charCodeAt(0)-65}:{type:'set',index,value:Number(value)}));move({type:'submit'});
-  }});
+  const stopEntry=progress.opened?()=>{}:bindTouchEntry(root,{kind,length:progress.values.length,move,view});
   const paint=(button,value)=>{
     const strip=button.querySelector('[data-number-strip]');
     const current=mod(Math.round(value),10);

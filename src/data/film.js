@@ -4,8 +4,8 @@ export const FILM_MOTIFS=Object.freeze(['rose','cloud','daisy','star']);
 export const FILM_NAMES=Object.freeze(['玫瑰','云','雏菊','星星']);
 export const FILM_WINDOWS=Object.freeze({movie:[245,112,765,592],clips:[198,800,855,105],leaves:[220,900,810,120],latch:[565,1080,125,80],pocket:[130,1033,995,176]});
 export const FILM_PAPER=Object.freeze({centers:[277,508,748,976],base:1000,height:98});
-export const FILM_CAMERAS=Object.freeze({whole:[0,0,1254,1254],movie:[215,92,825,632],clips:[145,720,970,325],tail:[120,890,1010,364]});
-export const FILM_REWARD_CAMERA=Object.freeze([390,1005,480,249]);
+export const FILM_CAMERAS=Object.freeze({whole:[0,0,1254,1254],movie:[215,92,825,632],clips:[120,740,1014,500],tail:[120,890,1010,364]});
+export const FILM_REWARD_CAMERA=Object.freeze([172,892,910,332]);
 export const FILM_SOURCE=Object.freeze({left:79.5,top:67.7,width:9.4,height:7.2});
 // The newly painted left-side camera puts both low feet on the same box top.
 const width=7.6,height=width*(1672/941)/(1536/1024);

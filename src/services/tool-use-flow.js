@@ -1,16 +1,16 @@
 import {inventory,access} from '../core/state.js';
 import {sceneOpen} from '../core/exploration.js';
 import {toolFor,puzzleToolUse,toolElsewhere,TOOL_RETURN_NAMES,PUZZLE_TOOL_INPUTS} from '../data/tool-uses.js';
-import {PUZZLE_BY_ID} from '../data/puzzles.js';
 import {ITEMS} from '../data/items.js';
 import {fitHandle} from './tool-motion.js';
 import {itemSprite} from '../ui/dom.js';
 
-export function createToolLocator({getState,panel,goScene,openPuzzle,toast}){
+export function createToolLocator({getState,panel,visitPuzzle,toast}){
  return button=>{
   const current=panel()?.type==='puzzle'?panel().id:null,item=button.dataset.tool,source=button.dataset.id;
   if(!current||toolElsewhere(getState(),current,(PUZZLE_TOOL_INPUTS[current]??[]).indexOf(item))!==source)return;
-  goScene(PUZZLE_BY_ID[source].scene);openPuzzle(source);toast(`${ITEMS[item].name}还在${TOOL_RETURN_NAMES[source]}上。`);
+  visitPuzzle(source);
+  toast(`${ITEMS[item].name}还在${TOOL_RETURN_NAMES[source]}上。`);
  };
 }
 
@@ -47,11 +47,17 @@ export function createToolUseFlow({store,panel,toast,audio,openPuzzle,openCollec
   }
   const effect=puzzleToolUse(target);if(!effect)return false;
   const {id,move}=effect;
+  const inPlace=panel()?.type==='puzzle'&&panel().id===id;
+  if(!inPlace){
+   closeAllPanels();
+   openPuzzle(id);
+   // A room drop lands on a miniature, in a different coordinate space.
+   arrival=null;
+  }
+  if(!access(state,id).ready)return false;
+  if(id==='birthdayLock'&&state.progress.ribbons.back){toast('搭扣在另一面。');return false;}
   const elsewhere=move.type==='fit'&&toolElsewhere(state,id,move.index);
-  if(elsewhere){toast(`它还在${TOOL_RETURN_NAMES[elsewhere]}上。`);return false;}
-  if(id==='birthdayLock'&&state.progress.ribbons.back){openPuzzle(id);toast('搭扣在另一面。');return false;}
-  if(!access(state,id).ready){openPuzzle(id);return false;}
-  if(panel()?.type!=='puzzle'||panel().id!==id){closeAllPanels();openPuzzle(id);}
+  if(elsewhere){toast(`${ITEMS[item].name}还在${TOOL_RETURN_NAMES[elsewhere]}上。`);return false;}
   if(id==='film'&&move.type==='fit')panel().view={...panel().view,filmOpen:true,filmView:'whole'};
   if(state.selected)store.dispatch({type:'select',id:null});
   return performMove(move,arrival);

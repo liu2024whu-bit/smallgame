@@ -1,3 +1,6 @@
+import {PUZZLE_BY_ID} from './data/puzzles.js';
+import {pendingRewards} from './data/rewards.js';
+import {rewardView} from './ui/return-visits.js';
 import {hydrateSceneMaterials} from './services/scene-materials.js';
 import { createCompanions } from './services/companions.js';
 import {playMoveFeedback} from './services/move-feedback.js';
@@ -74,11 +77,18 @@ const companions=createCompanions({panel:()=>ui.panel,activity,audio,toast});
 const useTool=createToolUseFlow({store,panel:()=>ui.panel,toast,audio,openPuzzle,openCollection,closeAllPanels,goScene,renderDialog,performMove,lightCandle:index=>lightBirthdayCandle({store,panel:()=>ui.panel,render:renderDialog,audio},index)});
 const musicActions=bindMusicControls(document.querySelector('#music-file'),{player:audio.music,store,setting,openPanel,closePanel,toast});
 
-function context() { return { state: store.get(), view: ui.panel?.view ?? {}, sourcePicture:(exclude=[],scene=store.get().scene)=>renderScenePicture({...store.get(),scene},{exclude}),skyPair: ui.skyPair, flower: store.get().settings.flower, petAwake: Boolean(ui.panel?.view?.petAwake), writable: store.writable(),autoSave:storage?.summary?.(),saves:saves?.summary(),saveTransfer:transfers.summary(),music:audio.music.snapshot() }; }
+function context() {
+  // A short trip for a missing tool keeps the saved room and the underlying puzzle intact.
+  const current=store.get();
+  const state=ui.panel?.visitScene?{...current,scene:ui.panel.visitScene}:current;
+  const parent=ui.stack.at(-1);
+  const returnLabel=parent?.type==='journal'?'回到手账':parent?.type==='puzzle'&&ui.panel?.visitScene?'回到'+PUZZLE_BY_ID[parent.id].title:'返回';
+  return { state, returnLabel, view: ui.panel?.view ?? {}, sourcePicture:(exclude=[],scene=state.scene)=>renderScenePicture({...state,scene},{exclude}),skyPair: ui.skyPair, flower: store.get().settings.flower, petAwake: Boolean(ui.panel?.view?.petAwake), writable: store.writable(),autoSave:storage?.summary?.(),saves:saves?.summary(),saveTransfer:transfers.summary(),music:audio.music.snapshot() }; }
 function activity(id) { return store.dispatch({ type: 'activity', id }); }
 function performMove(move,arrival=null) {
   if (ui.panel?.type !== 'puzzle') return false;
   const id = ui.panel.id;
+  if(['key','turn','set','erase','submit','enter-code'].includes(move.type))delete ui.panel.view.entryDraft;
   if(id==='melody')musicBox.stop();
   if(id==='film')prepareFilmMove(dialog.element,move);
   const before=store.get(),previous=before.progress[id];
@@ -89,7 +99,7 @@ function performMove(move,arrival=null) {
   const clearStitchFocus=id==='stitch'?prepareStitchMove(dialog.element,move):null;
   const changed = store.dispatch({ type: 'move', id, move });
   if(!changed)clearStitchFocus?.();
-  if(changed)playMoveFeedback(audio,id,move,previous,store.get().progress[id]);
+  if(changed)playMoveFeedback(audio,id,move.type==='enter-code'?{type:'submit'}:move,previous,store.get().progress[id]);
   return changed;
 }
 function renderDialog(preserveFocus = true, restore = null) {
@@ -166,7 +176,9 @@ function closePanel() {
   disposeInteractions();disposeSession();
   musicBox.stop();
   audio.stopRain();
+  const wasVisiting=!!ui.panel?.visitScene;
   ui.panel = ui.stack.pop() ?? null;
+  if(wasVisiting)notices.clearTransient();
   if (ui.panel) renderDialog(false, ui.panel.presentation); else {dialog.hide();notices.sync();if(ui.home)welcome.render(store.get());}
 }
 function toast(text) {
@@ -179,7 +191,24 @@ function look(direction) {
 function closeAllPanels(){ui.stack=[];ui.panel=null;disposeInteractions();disposeSession();musicBox.stop();audio.stopRain();dialog.hide();notices.sync();}
 function showWelcome(phase='title'){closeAllPanels();ui.home=true;welcome.show(phase);render(store.get());}
 function goScene(id){if(!sceneOpen(store.get(),id)){openPanel({type:'passage',id});return;}closeAllPanels();store.dispatch({type:'scene',id});}
-function openPuzzle(id,view={}) { openPanel({ type: 'puzzle', id,view:{...view} }); }
+function openPuzzle(id,view={}) {
+  const neighbours=['chocolate','cocoa'];
+  const switchSide=ui.panel?.type==='puzzle'&&neighbours.includes(id)&&neighbours.includes(ui.panel.id);
+  const pending=pendingRewards(store.get(),id).length;
+  openPanel({type:'puzzle',id,view:{...view,...(pending&&!Object.keys(view).length?rewardView(id):{})}},!switchSide);
+}
+function visitPuzzle(id) {
+  const source=PUZZLE_BY_ID[id];
+  if(!source||!sceneOpen(store.get(),source.scene))return;
+  const view=pendingRewards(store.get(),id).length?rewardView(id):{};
+  const index=ui.stack.findIndex(p=>p.type==='puzzle'&&p.id===id);
+  if(index>=0){
+    const [original]=ui.stack.splice(index);
+    openPanel({...original,view:{...original.view,...view}},false);
+    return;
+  }
+  openPanel({type:'puzzle',id,view,visitScene:source.scene});
+}
 function collectItem(id,source){
   const from=capturePickup(source);
   if(!store.dispatch({type:'pickup',id}))return;
@@ -208,13 +237,30 @@ function hotspot(id) {
 function currentPuzzle(action) {
   if(ui.panel?.type==='puzzle'){
     const id=ui.panel.id;if(id==='film'&&action==='undo')prepareFilmMove(dialog.element,{},store.get().history[id]?.at(-1));
-    ui.panel.view=afterPuzzleAction(ui.panel.view,action,id);store.dispatch({type:action,id});
+    const nextView=afterPuzzleAction(ui.panel.view,action,id);
+    delete nextView.entryDraft;
+    ui.panel.view=nextView;
+    if(!store.dispatch({type:action,id})&&action==='reset')renderDialog();
+  }
+}
+function showHint(page){
+  if(ui.panel?.type!=='puzzle')return;
+  const {id,view}=ui.panel;
+  const hints=PUZZLE_BY_ID[id].hints;
+  if(page<0||page>hints.length||store.get().solved.includes(id))return;
+  view.hintPage=page;
+  if(page>(store.get().hints[id]??0))store.dispatch({type:'hint',id});
+  else renderDialog();
+  const note=dialog.element.querySelector('.hint-notes');
+  if(note){
+    note.scrollIntoView({block:'nearest',behavior:motionAllowed()?'smooth':'instant'});
+    announce(hints[page-1]);
   }
 }
 function setting(key, value) { store.dispatch({ type: 'setting', key, value }); }
 const actions = {
   ...createFolderActions({storage,store,toast}),
-  'tool-location':createToolLocator({getState:store.get,panel:()=>ui.panel,goScene,openPuzzle,toast}),
+  'tool-location':createToolLocator({getState:store.get,panel:()=>ui.panel,visitPuzzle,toast}),
   ...saveFlow.actions,
   ...viewActions({ panel: () => ui.panel, render: renderDialog, activity,foley:audio.foley }),
   ...transfers.actions,...musicActions,
@@ -226,7 +272,8 @@ const actions = {
   'collect-item':button=>collectItem(button.dataset.id,button),
   item: button => { store.dispatch({ type: 'select', id: button.dataset.id }); openPanel({ type: 'item', id: button.dataset.id }); },
   'take-tool':button=>{store.dispatch({type:'select',id:button.dataset.id});closeAllPanels();},
-  'arm-tool':button=>store.dispatch({type:'select',id:button.dataset.id}),
+  'arm-tool':button=>store.dispatch({type:'select',id:store.get().selected===button.dataset.id?null:button.dataset.id}),
+  revisit:button=>{if(pendingRewards(store.get(),button.dataset.id).length)visitPuzzle(button.dataset.id);},
   'use-direct':button=>useTool(button.dataset.id,button.dataset.toolTarget),
   ...birthdayActions({store,panel:()=>ui.panel,render:renderDialog,audio,openPanel,activity}),
   ...companions.actions,
@@ -250,12 +297,9 @@ const actions = {
   rooms:()=>openPanel({type:'rooms'}),puzzle:button=>openPuzzle(button.dataset.id),
   settings: () => openPanel({ type: 'settings' }), 'how-to': () => openPanel({ type: 'how-to' }),
   sound: () => setting('sound', !store.get().settings.sound),
-  undo: () => currentPuzzle('undo'), 'reset-puzzle': () => currentPuzzle('reset'), hint: () => {
-    currentPuzzle('hint');
-    const note=dialog.element.querySelector('.hint-notes p:last-child');
-    note?.scrollIntoView({block:'nearest',behavior:motionAllowed()?'smooth':'instant'});
-    if(note)announce(note.textContent);
-  },
+  undo: () => currentPuzzle('undo'), 'reset-puzzle': () => currentPuzzle('reset'), hint:()=>showHint(ui.panel.view.hintPage?0:1),
+  'hint-next':()=>showHint(ui.panel.view.hintPage+1),
+  'hint-prev':()=>showHint(ui.panel.view.hintPage-1),
   'sky-pair': () => { ui.skyPair = 1 - ui.skyPair; renderDialog(); audio.foley('turn'); },
   fullscreen: async () => { try { if (document.fullscreenElement) await document.exitFullscreen(); else await document.documentElement.requestFullscreen(); } catch { toast('也可以使用浏览器的全屏功能。'); } },
   restart: () => saves?saveFlow.actions['save-new']():openPanel({ type: 'restart' }),
@@ -293,7 +337,14 @@ app.addEventListener('input',event=>{
   dialog.element.querySelector(`[data-level="${key}"]`).textContent=`${Math.round(value*100)}%`;
 });
 document.addEventListener('keydown', event => {
-  if(ui.panel||/INPUT|TEXTAREA|SELECT/.test(event.target.tagName))return;
+  if(event.defaultPrevented||event.target.isContentEditable||/INPUT|TEXTAREA|SELECT/.test(event.target.tagName))return;
+  if(ui.panel){
+    if((event.ctrlKey||event.metaKey)&&!event.shiftKey&&!event.altKey&&event.key.toLowerCase()==='z'&&dialog.element.querySelector('[data-action="undo"]:enabled')){
+      event.preventDefault();
+      if(!dialog.element.querySelector(':active'))currentPuzzle('undo');
+    }
+    return;
+  }
   if(ui.home){if(event.key==='Escape'&&welcome.phase==='intro')showWelcome();return;}
   if(event.key==='Escape'){if(store.get().selected)store.dispatch({type:'select',id:null});else showWelcome();return;}
   if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') { event.preventDefault(); look(event.key === 'ArrowLeft' ? -1 : 1); }
@@ -303,15 +354,19 @@ store.subscribe((state, previous,action) => {
     if(state.progress.piano.opened)ui.panel.view.pianoCamera='whole';
     else if(store.writable()&&updatePianoPhrase(dialog.element,state.progress.piano,action.move.type))return;
   }
+  if(ui.panel?.type==='puzzle'&&action?.type==='move'&&action.id===ui.panel.id&&state.solved.includes(action.id)&&!previous.solved.includes(action.id)){
+    Object.assign(ui.panel.view,{hintPage:0,closeLook:false},action.id==='cloud'?{back:false}:{});
+  }
   render(state,previous);
   const revealed=openScenes(state).filter(scene=>!sceneOpen(previous,scene.id));
-  if(revealed.length)toast(revealed[0].unlocked);
   if (state.solved.length > previous.solved.length) {
     audio.success();
   }
-  if(['move','pickup','activity','discover'].includes(action?.type)){
-    const recorded=notices.arrival(previous,state);
-    if(!recorded&&action.type==='pickup')toast(`${ITEMS[action.id].name}，放在手边了。`);
+
+  const recorded=['move','pickup','activity','discover'].includes(action?.type)&&notices.arrival(previous,state,revealed[0]?.unlocked);
+  if(!recorded){
+    if(revealed.length)toast(revealed[0].unlocked);
+    else if(action?.type==='pickup')toast(`${ITEMS[action.id].name}，放在手边了。`);
   }
 });
 render(store.get());

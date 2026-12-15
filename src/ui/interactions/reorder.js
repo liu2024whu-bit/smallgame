@@ -1,6 +1,19 @@
 import { pointerSession, dragGhost } from './pointer.js';
 const SELECTORS = { paper: '.operation-piece', paperBack: '.back-stamp', film: '.film-frame' };
 
+// In compact views neighbouring margins overlap. Prefer the closest slot,
+// even if the destination lies to the right of the first matching box.
+export function reorderSlot(boxes,x,y){
+  let hit=-1,distance=Infinity;
+  boxes.forEach(({left,right,top,bottom},index)=>{
+    if(x<left-8||x>right+8||y<top-40||y>bottom+40)return;
+    const dx=x-(left+right)/2,dy=y-(top+bottom)/2;
+    const d=dx*dx+dy*dy;
+    if(d<distance){distance=d;hit=index;}
+  });
+  return hit;
+}
+
 export function bindReorder(root, id, move) {
   const selector = SELECTORS[id];
   if (!selector) return () => {};
@@ -26,8 +39,7 @@ export function bindReorder(root, id, move) {
     move(gesture, event) {
       gesture.ghost.style.left = `${event.clientX - gesture.grabX}px`;
       gesture.ghost.style.top = `${event.clientY - gesture.grabY}px`;
-      const hit = gesture.boxes.findIndex(box => event.clientX >= box.left - 8 && event.clientX <= box.right + 8 && event.clientY >= box.top - 40 && event.clientY <= box.bottom + 40);
-      gesture.to = hit < 0 ? null : hit;
+      const hit = reorderSlot(gesture.boxes,event.clientX,event.clientY);
       pieces.forEach((piece, index) => {
         piece.classList.toggle('drop-target', index === hit);
         const shifted = hit >= 0 && index !== gesture.from && (gesture.from < hit ? index > gesture.from && index <= hit : index >= hit && index < gesture.from);
@@ -35,7 +47,12 @@ export function bindReorder(root, id, move) {
         piece.style.translate = `${destination[0]-origin[0]}px ${destination[1]-origin[1]}px`;
       });
     },
-    end(gesture, _, cancelled) { if (!cancelled && gesture.to !== null) move({ type: 'reorder', from: gesture.from, to: gesture.to }); else gesture.returnToSource=true; },
+    end(gesture,event,cancelled) {
+      if(cancelled)return;
+      const to=reorderSlot(gesture.boxes,event.clientX,event.clientY);
+      if(to<0||to===gesture.from){gesture.returnToSource=true;return;}
+      move({type:'reorder',from:gesture.from,to});
+    },
     clear() { pieces.forEach(piece => { piece.classList.remove('drag-source', 'drop-target'); piece.style.removeProperty('translate'); }); },
   });
 }

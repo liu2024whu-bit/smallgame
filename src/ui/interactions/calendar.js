@@ -4,10 +4,10 @@ import {mod} from '../../puzzles/common.js';
 import {motionAllowed} from '../../services/motion.js';
 import {bindTouchEntry} from './touch-entry.js';
 
-export function bindCalendar(root,p,{move,changeView,feedback=()=>{}}){
+export function bindCalendar(root,p,{move,changeView,feedback=()=>{},view={}}){
  const model=root.querySelector('[data-calendar-model]'),world=model?.closest('.calendar-world');if(!world)return ()=>{};
  const controller=new AbortController(),{signal}=controller;
- const stopEntry=p.opened?()=>{}:bindTouchEntry(root,{kind:'number',length:6,submit:values=>{values.forEach((value,index)=>move({type:'set',index,value:Number(value)}));move({type:'submit'});}});
+ const stopEntry=p.opened?()=>{}:bindTouchEntry(root,{kind:'number',length:6,move,view});
  const busy=()=>model.dataset.calendarBusy==='true';
  const held=model.dataset.calendarHeld==='true';
  const paint=(i,n)=>model.querySelector(`[data-calendar-wheel="${i}"] [data-calendar-number]`)?.style.setProperty('--digit',mod(n,10));
