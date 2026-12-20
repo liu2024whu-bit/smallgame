@@ -17,6 +17,8 @@ export function scenePreloadSources(state){
 export function createScenePreloader(){
  const prepared=new Set();
  return state=>{
+  const connection=navigator.connection;
+  if(!navigator.onLine||connection?.saveData||['slow-2g','2g'].includes(connection?.effectiveType))return;
   for(const src of scenePreloadSources(state)){
    if(prepared.has(src))continue;
    prepared.add(src);

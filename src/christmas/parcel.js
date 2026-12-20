@@ -1,6 +1,8 @@
 // Encrypted letters use a separate fragment, never query strings, for the
 // read key. Only the public envelope ID is sent to the temporary mailbox.
 import { letterCode,readLetter } from './letter-code.js';
+import { publish,receiveDelivery,withdraw,PostError } from './delivery.js';
+export { PostError };
 const POST='https://snowfall-post-w7k9.liu2024whu.chatgpt.site';
 const utf8=new TextEncoder();
 const MAGIC=utf8.encode('SWP1');
@@ -9,7 +11,6 @@ const maxEdge=1440;
 const validId=/^[a-z0-9]{6}[a-f0-9]{32}$/;
 const expired='这封信已经到期或被收回了。';
 const network='暂时连不上七日信箱。可以换个网络，或在浏览器里打开。';
-export class PostError extends Error{}
 const check=ok=>{if(!ok)throw new PostError('这封信没收全，试试原来的链接或二维码。');};
 function available(){
   if(!globalThis.crypto?.subtle)throw new PostError('这里打不开加密照片，可以换个浏览器再试。');
@@ -126,7 +127,7 @@ async function request(path,body,signal){
     throw new PostError(network);
   }finally{clearTimeout(timer);signal?.removeEventListener('abort',cancel);}
 }
-export async function sendParcel(card,photos,signal){
+export async function sendParcel(card,photos,signal,service='window'){
   available();
   const images=[];
   for(const photo of photos){
@@ -134,18 +135,21 @@ export async function sendParcel(card,photos,signal){
     images.push(await printPhoto(photo));
   }
   const {body,secret}=await sealParcel(card,images);
+  if(service==='window')return publish(body,secret,signal);
   const {id,cancel,expires}=await request('/post',body,signal);
   check(validId.test(id)&&/^[0-9a-f]{32}$/.test(cancel)&&Number.isSafeInteger(expires));
-  return {hash:'#p'+id+secret,id,cancel,expires};
+  return {hash:'#p'+id+secret,id,cancel,expires,service:'original'};
 }
-export async function receiveParcel(hash){
+export async function receiveParcel(hash,onProgress){
   available();
+  if(hash.startsWith('#w'))return receiveDelivery(hash,openParcel,onProgress);
   const id=hash.slice(2,40);
   check(hash.startsWith('#p')&&hash.length===83&&validId.test(id));
   const {buffer,expires}=await request('/p/'+id);
   return {...await openParcel(buffer,hash.slice(40)),expires};
 }
-export async function recallParcel({id,cancel}){
+export async function recallParcel({id,cancel,service}){
+  if(service==='window')return withdraw({id,cancel});
   check(validId.test(id)&&/^[a-f0-9]{32}$/.test(cancel));
   try{await request('/p/'+id,cancel);}
   catch(error){if(error.message!==expired)throw error;}

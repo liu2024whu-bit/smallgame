@@ -54,3 +54,8 @@
  .maze-room-world { position:absolute; left:0; top:0; width:1254px; height:1254px; transform-origin:0 0; }
  .maze-room-world [data-maze-surface] { clip-path:circle(490px at 627px 600px); }
 }
+
+@layer puzzles {
+ .maze-viewport [data-reload-maze]{position:absolute;left:50%;top:50%;translate:-50% -50%;z-index:6;max-width:90%;white-space:nowrap;box-shadow:0 3px 20px #55341329}
+ .maze-world .maze-model[data-maze-ready=false]>*:not(.maze-painting){visibility:hidden}
+}

@@ -95,3 +95,8 @@
     .scene-caption span { font-size: 13px; }
   }
 }
+
+@layer room {
+ .room-loading{position:absolute;z-index:10;top:50%;left:50%;translate:-50% -50%;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px;width:max-content;max-width:90%;padding:12px 20px;border-radius:6px 12px;background:#fcfaf4f7;color:#515b46;box-shadow:0 5px 28px #5443241c;font:clamp(15px,1.54vw,19px)/1.6 var(--font-note)}
+ .room-stage[aria-busy=true]>.hotspot-layer>*{pointer-events:none}
+}

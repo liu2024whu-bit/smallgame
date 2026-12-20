@@ -77,7 +77,9 @@ body:has(#post[open]) {overflow:hidden}
 #lockets {gap:5px}
 #lockets button {width:44px;padding:0;position:relative}
 #lockets canvas {width:39px;height:39px;object-fit:cover;border:2px solid #fffef7;box-shadow:0 1px 3px #76654447}
-#lockets button::after {content:'×';display:grid;place-items:center;position:absolute;right:0;top:0;border-radius:50%;color:white;background:#536655;font:16px/1 Georgia;width:17px;height:17px}
+#lockets button:hover canvas{border-color:#bf9762}
+#crop-control #unhook{padding-inline:4px;color:#875542;background:transparent}
+#crop-control button{white-space:nowrap}
 #privacy,#post-message,#file-link {font:13px/1.65 var(--font-ui);margin:0;color:var(--pencil);text-wrap:pretty}
 #privacy {text-wrap:balance;margin-bottom:5px}
 #spark-words,#chime-option {display:flex;align-items:center;gap:6px;white-space:nowrap;font-size:16px}
@@ -142,7 +144,7 @@ body:has(#post[open]) {overflow:hidden}
   #post footer .card-line,#file-link {min-height:32px}
   #write {padding-inline:9px}
   #lockets {gap:1px}
-  #lockets button {width:38px}
+  #lockets button {width:40px;min-height:42px}
   #lockets canvas {width:34px;height:34px}
   #add-photo {padding:0 9px}
 }
@@ -333,4 +335,12 @@ body #send:not(:has(#test-code[href])) :is(#share-tools,#test-code){display:none
  #send .mail-art:has(#high-preview:not([hidden])){padding-top:25px}
  #send .mail-art #stamp{width:min(60vw,27dvh)}
  #send #test-code{min-height:38px}
+}
+
+#mail-route{display:flex;align-items:center;justify-content:space-between;gap:8px;color:#455f54;margin-top:5px;font-size:16px}
+#mail-route select{max-width:66%;min-height:40px;padding:4px 10px;color:#405c50;font:inherit;border:0;border-bottom:1px dotted #9d9c7d;background:transparent;cursor:pointer}
+#mail-route option{color:#405c50;background:#fffdf5}
+@media(max-width:365px){
+ #mail-route{font-size:15px}
+ #mail-route select{padding:4px}
 }

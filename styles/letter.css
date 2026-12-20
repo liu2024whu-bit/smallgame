@@ -58,3 +58,24 @@ nav :is(a,button):hover{color:var(--cream)}
 @media(prefers-reduced-motion:no-preference){
  #lightbox img{animation:unfold .28s ease-out}
 }
+
+#early:not([hidden])+#open-letter{display:none}
+#early{width:min(100%,710px);max-height:100%;overflow:auto;text-align:center;align-self:center;padding:18px 0}
+#early h1{font:clamp(25px,4vw,40px)/1.5 var(--font-note);letter-spacing:.08em;overflow-wrap:anywhere}
+#early-photos{display:flex;gap:5%;justify-content:center;align-items:center;margin:clamp(15px,4vh,42px) 3%}
+#early-photos button{width:min(29%,38vh);padding:0;border-radius:50%}
+#early-photos button:only-child{width:min(76%,44vh)}
+#early-photos canvas{width:100%;border-radius:50%;box-shadow:0 0 0 2px #fee4a0a6,0 0 0 6px #e9cc891a,0 9px 25px #0004}
+#early-wish{white-space:pre-line;overflow-wrap:anywhere;line-height:1.9;color:#fff6eb;padding:0 10%;font-size:clamp(18px,2vw,22px)}
+#early-note{font-size:15px;letter-spacing:.05em;color:#d8e2dc}
+#open-letter:disabled #seal{font-size:clamp(17px,2.2vmin,22px);max-width:19em;padding-inline:1em}
+#viewer[open]{z-index:3}
+@media(max-width:404px){
+ nav{gap:2px}
+ nav :is(a,button){padding:0 9px}
+}
+@media(orientation:landscape) and (max-height:530px){#early{padding-inline:11%}}
+@supports not (height:1dvh){
+ #viewer{height:100vh}#lightbox img{width:min(92vw,70vh,1100px)}
+ #lightbox.near img{width:max(142vw,100vh)}
+}

@@ -56,8 +56,12 @@ function paintCode(canvas,url,landscape,look,due){
   const size=960;
   ctx.fillStyle='#fffcf2';
   ctx.fillRect(0,0,size,canvas.height);
-  const cut=Math.min(landscape.naturalHeight,landscape.naturalWidth*360/size);
-  ctx.drawImage(landscape,0,landscape.naturalHeight-cut,landscape.naturalWidth,cut,0,0,size,360);
+  if(landscape.naturalWidth){
+    const cut=Math.min(landscape.naturalHeight,landscape.naturalWidth*360/size);
+    ctx.drawImage(landscape,0,landscape.naturalHeight-cut,landscape.naturalWidth,cut,0,0,size,360);
+  }else{
+    ctx.fillStyle='#25435c';ctx.fillRect(0,0,size,360);
+  }
   const wash=ctx.createLinearGradient(0,0,0,364);
   for(const [stop,c] of [[0,'#132645bb'],[.44,'#152c5499'],[.75,'#102e540a'],[1,'#fffcf2']])wash.addColorStop(stop,c);
   ctx.fillStyle=wash;
@@ -91,7 +95,7 @@ export function createMail(send,save){
   const $=id=>send.querySelector('#'+id);
   const stamp=$('stamp'),status=$('mail-status'),preview=$('test-code'),mark=$('postmark');
   const policy=$('photo-policy'),manual=$('link-fallback'),native=$('share-native');
-  const seal=$('seal-photos'),recall=$('take-back');
+  const seal=$('seal-photos'),recall=$('take-back'),route=$('mailbox');
   const base=new URL('letter.html',location.href).href;
   const canvas=document.createElement('canvas');
   const wechat=/MicroMessenger/i.test(navigator.userAgent);
@@ -107,6 +111,8 @@ export function createMail(send,save){
     recall.hidden=seal.hidden=true;
     manual.value='';manual.hidden=true;
     preview.removeAttribute('href');
+    $('mail-route').hidden=true;
+    $('share-tools').hidden=preview.hidden=true;
     stamp.removeAttribute('src');stamp.hidden=true;
     $('high-preview').hidden=true;
     $('high-preview').replaceChildren();
@@ -114,6 +120,7 @@ export function createMail(send,save){
     status.textContent='';
     for(const b of $('share-tools').children)b.disabled=true;
   }
+  route.onchange=()=>show?.(2);
   $('mail-close').onclick=()=>send.close();
   $('save-letter').onclick=()=>{send.close();save();};
   send.onclose=()=>{
@@ -158,6 +165,7 @@ export function createMail(send,save){
     const scene=new Image();
     scene.src=SCENES[card.look.scene];
     let parcel;
+    route.value='window';
     $('photo-choice').hidden=!photos.length;
     modes.forEach(name=>$(name).disabled=false);
     $('send-intro').hidden=!!photos.length;
@@ -169,7 +177,9 @@ export function createMail(send,save){
       if(mode===1)policy.textContent='小图随链接和二维码一起发出，不经信箱，没有期限，也不能收回。';
       if(mode===2){
         if(parcel?.expires<=Date.now())parcel=null;
-        policy.textContent='只寄相框里的画面。信和照片在本机加密后上传，7 天内，拿到链接或二维码的人都能看。';
+        policy.textContent=route.value==='window'
+          ?'只寄相框里的画面。信和照片在本机加密，密文公开托管在 temp.md。完整链接或二维码可读 7 天，到期后平台另留 7 天恢复期。'
+          :'信和取景图在本机加密，密文存入原信箱。完整链接或二维码可读 7 天。部分网络可能打不开这个信箱。';
         if(!parcel&&!generate){
           const strip=$('high-preview');
           strip.replaceChildren();
@@ -183,6 +193,7 @@ export function createMail(send,save){
           }
           strip.hidden=false;
           mark.textContent='照片还没寄出';
+          $('mail-route').hidden=false;
           seal.hidden=false;
           seal.onclick=()=>show(2,true);
           return;
@@ -191,19 +202,19 @@ export function createMail(send,save){
           mark.textContent='正在封好信和照片…';
           job=new AbortController();
           try{
-            const sent=await sendParcel(card,photos,job.signal);
+            const sent=await sendParcel(card,photos,job.signal,route.value);
             if(id!==ticket){recallParcel(sent).catch(()=>{});return;}
             parcel=sent;
           }catch(error){
             if(id!==ticket)return;
             show(2);
-            status.textContent=error instanceof PostError?error.message:'照片没寄出，可以再试一次或存离线来信。';
+            status.textContent=(error instanceof PostError?error.message:'照片没寄出。')+' 可以换个信箱再试，或存离线来信。';
             return;
           }finally{if(id===ticket)job=null;}
         }
       }
       try{
-        const [url]=await Promise.all([mode===2?base+parcel.hash:address(card,mode===1?photos:[]),scene.decode()]);
+        const [url]=await Promise.all([mode===2?base+parcel.hash:address(card,mode===1?photos:[]),scene.decode().catch(()=>{})]);
         if(id!==ticket)return;
         const due=mode===2?dateLabel(parcel.expires):'';
         // Keep a generous quiet zone on both the screen preview and the print.
@@ -214,10 +225,11 @@ export function createMail(send,save){
         stamp.src=canvas.toDataURL('image/png');
         stamp.hidden=false;mark.hidden=true;
         preview.href=link=url;
+        $('share-tools').hidden=preview.hidden=false;
         for(const b of $('share-tools').children)b.disabled=false;
         status.textContent=mode===1?'这张码比较密，发原图或直接发链接更稳。':idle;
         if(mode===2){
-          policy.textContent='已带上 '+photos.length+' 张取景图。扫码或点链接都能看，有效至 '+due+'。';
+          policy.textContent='信里有 '+photos.length+' 张照片。'+(parcel.service==='window'?'直连信箱':'原信箱')+' · '+due+' 前可以拆信。';
           recall.hidden=false;
           status.textContent='拿到链接的人也能转发。关掉这个窗口前，还可以收回。';
           recall.onclick=async()=>{

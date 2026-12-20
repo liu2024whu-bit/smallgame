@@ -307,6 +307,10 @@ export async function cardArt(canvas,look,angle){
       paint(0);
     },
     get enlarged(){return spot!==-1;},
+    focusPhoto(index){
+      if(!photos[index])return;
+      select(index);paint(0);
+    },
     done(){select(-1);paint(0);},
     zoom(amount){
       const target=photos[spot];

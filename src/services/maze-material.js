@@ -7,7 +7,20 @@ import {motionAllowed} from './motion/shared.js';
 const models=new WeakMap(),images=new Map();
 // Reuse the cut wood layers across the close-up and the room. Canvas history is per surface.
 let sharedPainting;
-function load(name){if(!images.has(name))images.set(name,new Promise((resolve,reject)=>{const im=new Image();im.onload=()=>resolve(im);im.onerror=reject;im.src=new URL(ASSETS[name],new URL('../../',import.meta.url)).href;}));return images.get(name);}
+function load(name){
+ if(images.has(name))return images.get(name);
+ const request=new Promise((resolve,reject)=>{
+  const image=new Image();
+  const timer=setTimeout(()=>reject(Error('Image not ready')),12000);
+  image.onload=()=>{clearTimeout(timer);resolve(image);};
+  image.onerror=()=>{clearTimeout(timer);reject(Error('Image not ready'));};
+  image.src=new URL(ASSETS[name],new URL('../../',import.meta.url)).href;
+ });
+ images.set(name,request);
+ // A broken or timed-out image must not poison future visits.
+ request.catch(()=>{if(images.get(name)===request)images.delete(name);});
+ return request;
+}
 export const mazeBallPoint=p=>p.next===null?mazePoint(p.path.at(-1)):mazeEdgePoint(p.path.at(-1),p.next,p.amount);
 export const mazeLidAngle=p=>p.path.at(-1)===MAZE_END?78:mazeStars(p.path).length===2?22:0;
 export const mazeMaterial=model=>models.get(model);
@@ -59,6 +72,25 @@ export function hydrateMazeMaterial(root){
    },
   };
   models.set(model,controller);draw();
-  Promise.all([load('mazeBoard'),load('mazeParts'),load('mazeMarkers')]).then(([wood,parts,markers])=>{if(!model.isConnected)return;painting=sharedPainting??=createMazePainting({wood,parts,markers});draw();}).catch(()=>{if(model.isConnected)model.dataset.mazeReady='false';});
+  const retry=model.closest('.maze-viewport')?.querySelector('[data-reload-maze]');
+  async function prepare(again=true){
+   if(!model.isConnected)return;
+   if(retry)retry.hidden=true;
+   model.inert=true;
+   try{
+    const [wood,parts,markers]=await Promise.all(['mazeBoard','mazeParts','mazeMarkers','mazeLatchParts'].map(load));
+    if(!model.isConnected)return;
+    painting=sharedPainting??=createMazePainting({wood,parts,markers});
+    draw();model.inert=false;
+   }catch{
+    if(!model.isConnected)return;
+    if(again&&navigator.onLine){setTimeout(()=>prepare(false),420);return;}
+    if(retry){
+     retry.hidden=false;
+     retry.onclick=()=>prepare();
+    }
+   }
+  }
+  prepare();
  }
 }

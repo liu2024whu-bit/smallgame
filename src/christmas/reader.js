@@ -24,6 +24,7 @@ function gallery(photos,resume){
   function show(index){
     current=(index+photos.length)%photos.length;
     stage.classList.remove('near');
+    stage.scrollTop=stage.scrollLeft=0;
     const img=photos[current].photo;
     img.alt='信里的第 '+(current+1)+' 张照片';
     img.draggable=false;
@@ -33,7 +34,10 @@ function gallery(photos,resume){
   $('earlier').hidden=$('later').hidden=!multiple;
   $('earlier').onclick=()=>show(current-1);
   $('later').onclick=()=>show(current+1);
-  $('back-to-letter').onclick=()=>dialog.close();
+  $('back-to-letter').onclick=()=>{
+    if(typeof dialog.close==='function')dialog.close();
+    else{dialog.removeAttribute('open');resume();}
+  };
   dialog.onclose=resume;
   dialog.onkeydown=e=>{
     if(e.key==='ArrowLeft')show(current-1);
@@ -56,18 +60,26 @@ function gallery(photos,resume){
     if(multiple&&!stage.classList.contains('near')&&Math.abs(dx)>35&&Math.abs(dx)>Math.abs(dy)){
       show(current-Math.sign(dx));return;
     }
-    if(Math.hypot(dx,dy)<7&&stage.classList.toggle('near')){
-      stage.scrollLeft=(stage.scrollWidth-stage.clientWidth)/2;
-      stage.scrollTop=(stage.scrollHeight-stage.clientHeight)/2;
+    if(Math.hypot(dx,dy)<7){
+      const box=stage.firstElementChild.getBoundingClientRect();
+      const x=(e.clientX-box.left)/box.width,y=(e.clientY-box.top)/box.height;
+      if(stage.classList.toggle('near')){
+        // Centre the spot that was touched, including on a wide phone.
+        stage.scrollLeft=stage.scrollWidth*x-stage.clientWidth/2;
+        stage.scrollTop=stage.scrollHeight*y-stage.clientHeight/2;
+      }else stage.scrollLeft=stage.scrollTop=0;
     }
   };
-  const view=index=>{stop();show(index);dialog.showModal();};
+  const view=index=>{
+    stop();show(index);
+    if(typeof dialog.showModal==='function')dialog.showModal();
+    else dialog.setAttribute('open','');
+  };
   $('album').hidden=false;
   $('album').onclick=()=>view(current);
   return view;
 }
-function display({look,fields,lamp,drawing,sign,moving,bells:sound,high},art,photos){
-  const view=high?gallery(photos,resume):null;
+function display({fields,lamp,drawing,sign,moving,bells:sound},art,photos,view){
   const lights=drawing||lightSign(sign)||lamp||'平安喜乐';
   const animated=()=>moving&&!quiet.matches;
   const greeting=fields.recipient?'给 '+fields.recipient:HEADINGS[fields.heading][0];
@@ -124,6 +136,9 @@ function display({look,fields,lamp,drawing,sign,moving,bells:sound,high},art,pho
     caption();
   };
   orient();caption();label();
+  $('early').hidden=true;
+  $('early-photos').replaceChildren();
+  $('retry').hidden=true;
   envelope.disabled=false;
   $('listen').hidden=false;
   portrait.addEventListener?.('change',orient);
@@ -131,6 +146,7 @@ function display({look,fields,lamp,drawing,sign,moving,bells:sound,high},art,pho
   document.addEventListener('visibilitychange',resume);
   addEventListener('pagehide',stop);
   addEventListener('pageshow',resume);
+  return resume;
 }
 
 async function unpackPhotos({prints,album,high}){
@@ -146,28 +162,92 @@ async function unpackPhotos({prints,album,high}){
   }));
 }
 
+function earlyLetter(card,photos){
+  const strip=$('early-photos');
+  let resume;
+  const view=gallery(photos,()=>resume?.());
+  $('early-heading').textContent=card.fields.recipient?'给 '+card.fields.recipient:HEADINGS[card.fields.heading][0];
+  for(const [i,{photo}] of photos.entries()){
+    const peek=document.createElement('button');
+    const miniature=document.createElement('canvas');
+    miniature.width=miniature.height=400;
+    miniature.getContext('2d').drawImage(photo,0,0,400,400);
+    peek.setAttribute('aria-label','看第 '+(i+1)+' 张照片');
+    peek.append(miniature);
+    peek.onclick=()=>view(i);
+    strip.append(peek);
+  }
+  $('early').hidden=false;
+  $('early-note').textContent='照片先到了，轻点就能看。';
+  return {view,ready(fn){resume=fn;}};
+}
+function retry(message){
+  const button=$('retry');
+  button.hidden=false;
+  button.onclick=()=>location.reload();
+  if(!navigator.onLine){
+    seal.textContent='网络断开了，连上后会再试一次。';
+    addEventListener('online',()=>location.reload(),{once:true});
+  }else seal.textContent=message;
+}
+function guardExpiry(expires){
+  let timer;
+  const remaining=expires-Date.now();
+  if(remaining<=0)throw new PostError('这封信已经到期了。');
+  function arm(){
+    clearTimeout(timer);
+    const left=expires-Date.now();
+    if(left<=0){stop();location.reload();return;}
+    timer=setTimeout(arm,Math.min(left+300,7*86400000));
+  }
+  addEventListener('pageshow',e=>{if(e.persisted)location.reload();});
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)arm();});
+  arm();
+}
 async function deliver(){
-  let card;
+  let card,early,lightTimer;
+  const hash=location.hash.split(/[?&]/,1)[0];
   try{
-    const hash=location.hash.split(/[?&]/,1)[0];
-    if(hash.startsWith('#p')){
+    if(/^#(?:w|p)/.test(hash)){
       seal.textContent='正在拆开装照片的信封…';
-      card=await receiveParcel(hash);
+      card=await receiveParcel(hash,text=>{seal.textContent=text;});
+      guardExpiry(card.expires);
     }else card=readLetter(hash);
     document.body.style.setProperty('--winter','url("'+SCENES[card.look.scene]+'")');
-    const [art,photos]=await Promise.all([cardArt(canvas,card.look,card.angle),unpackPhotos(card)]);
-    display(card,art,photos);
-    if(card.high){
-      const left=card.expires-Date.now();
-      // Never resume a cached photo page after leaving it. Recheck the
-      // mailbox on return from browser history and at the end of its life.
-      addEventListener('pageshow',e=>{if(e.persisted)location.reload();});
-      if(left>0)setTimeout(()=>location.reload(),Math.min(left+500,7*86400000+500));
+    const paint=cardArt(canvas,card.look,card.angle).catch(()=>null);
+    let settled=false;
+    paint.then(()=>{settled=true;});
+    const photos=await unpackPhotos(card);
+    // Avoid a flash of the separate preview when everything is in cache.
+    if(card.high&&!settled)await Promise.race([paint,new Promise(done=>setTimeout(done,170))]);
+    if(card.high&&(!settled||!(await paint))){
+      early=earlyLetter(card,photos);
+      lightTimer=setTimeout(()=>{
+        $('early-note').textContent='照片和祝福都到了。雪景还要等一会儿。';
+        $('early-wish').textContent=[card.fields.wish,card.fields.signature].filter(Boolean).join('\n');
+      },3400);
     }
+    const art=await paint;
+    clearTimeout(lightTimer);
+    if(!art)throw Error('Scene unavailable');
+    let resume;
+    const viewer=early?.view||(card.high?gallery(photos,()=>resume?.()):null);
+    resume=display(card,art,photos,viewer);
+    early?.ready(resume);
   }catch(error){
-    seal.textContent=error instanceof PostError?error.message:card?'雪景还没载好，稍后再试试。':'这封信没收全，试试再扫一次，或打开完整链接。';
-    $('retry').hidden=seal.textContent.includes('到期')||!card&&!(error instanceof PostError);
-    $('retry').onclick=()=>location.reload();
+    clearTimeout(lightTimer);
+    if(early){
+      seal.textContent='雪景还没载好。';
+      $('early-note').textContent='轻点小相框，就能看到大图。';
+      $('early-wish').textContent=[card.fields.wish,card.fields.signature].filter(Boolean).join('\n');
+      $('retry').textContent='再看雪景';
+      $('retry').hidden=false;
+      $('retry').onclick=()=>location.reload();
+    }else{
+      const text=error instanceof PostError?error.message:card?'雪景还没载好，稍后再试试。':'这封信没收全，试试再扫一次，或打开完整链接。';
+      if(text.includes('到期')||!card&&!(error instanceof PostError))seal.textContent=text;
+      else retry(text);
+    }
     $('reply').hidden=false;
   }
 }

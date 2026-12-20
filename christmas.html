@@ -12,10 +12,10 @@
   <link rel="preload" href="assets/illustrations/winter-trimmings.webp" as="image">
   <link rel="preload" href="assets/illustrations/snow-lettering.webp" as="image">
   <link rel="preload" href="assets/fonts/great-vibes-winter.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="styles/base.css?v=317">
-  <link rel="stylesheet" href="styles/christmas.css?v=317">
-  <link rel="stylesheet" href="styles/card.css?v=317">
-  <script type="module" id="winter-game" src="src/packed/winter.js?v=317"></script>
+  <link rel="stylesheet" href="styles/base.css?v=318">
+  <link rel="stylesheet" href="styles/christmas.css?v=318">
+  <link rel="stylesheet" href="styles/card.css?v=318">
+  <script type="module" id="winter-game" src="src/packed/winter.js?v=318"></script>
   <script>
     // The page can paint before the module graph arrives. Honour the last
     // deliberate press once, including on a slow first visit from the room.
@@ -159,6 +159,7 @@
         <div id="crop-control" hidden>
           <label for="crop-zoom">取景</label>
           <input type="range" id="crop-zoom" min="100" max="240" step="2" value="100">
+          <button id="unhook">取下</button>
           <button id="crop-done">挂好</button>
         </div>
         <p id="privacy">最多三张。草稿只在本页，刷新就会清空。</p>
@@ -216,6 +217,13 @@
           <button id="no-prints" aria-pressed="true">不带照片</button>
           <button id="with-prints" aria-pressed="false">随信小图</button>
           <button id="high-prints" aria-pressed="false">高清 · 7 天</button>
+        </div>
+        <div id="mail-route">
+          <label for="mailbox">高清信箱</label>
+          <select id="mailbox">
+            <option value="window">直连 · temp.md</option>
+            <option value="original">原信箱 · Sites</option>
+          </select>
         </div>
         <p id="photo-policy"></p>
         <button id="seal-photos" hidden>加密并生成高清来信</button>

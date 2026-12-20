@@ -130,6 +130,10 @@ export function createPostcard(dialog,pauseScene){
   function showCrop(index){
     const target=album?null:photos[index];
     $('crop-control').hidden=!target;
+    $('unhook').onclick=target?()=>{
+      if(photos[index]!==target)return;
+      photos.splice(index,1);thumbnails();write();
+    }:null;
     if(target)$('crop-zoom').value=Math.round(100*Math.min(target.photo.width,target.photo.height)/target.side);
     [...$('lockets').children].forEach((node,i)=>node.classList.toggle('active',index===i));
   }
@@ -148,13 +152,17 @@ export function createPostcard(dialog,pauseScene){
   function thumbnails(){
     $('lockets').replaceChildren();
     photos.forEach((_,i)=>{
-      const remove=document.createElement('button');
-      remove.ariaLabel=remove.title='取下第'+(i+1)+'张照片';
+      const choose=document.createElement('button');
+      choose.ariaLabel=choose.title='调整第'+(i+1)+'张照片';
       const thumb=document.createElement('canvas');
       thumb.width=thumb.height=96;
-      remove.append(thumb);
-      remove.onclick=()=>{photos.splice(i,1);thumbnails();write();};
-      $('lockets').append(remove);
+      choose.append(thumb);
+      choose.onclick=()=>{
+        if(lit)illuminate(false);
+        art.focusPhoto(i);
+        $('crop-control').scrollIntoView({block:'nearest'});
+      };
+      $('lockets').append(choose);
       updateCrop(i);
     });
     $('add-photo').disabled=photos.length===3;
@@ -162,7 +170,7 @@ export function createPostcard(dialog,pauseScene){
     canvas.classList.toggle('adjust',mounts().length>0);
     $('miniatures').options[0].textContent=photos.length?'我的照片':'不挂';
     $('sample-note').textContent=album?'点画片可以凑近看，分享时也会一起寄出。':'选一幅灯画，就能看见拆信时的样子。';
-    $('privacy').textContent=album?'画片可在「封面与灯画」里换下。':photos.length?'点照片放大，拖动取景。点小图取下。':'最多三张，刷新后草稿会清空。';
+    $('privacy').textContent=album?'画片可在「封面与灯画」里换下。':photos.length?'点小相框，可以调取景，也可以取下照片。':'最多三张，刷新后草稿会清空。';
   }
   $('photo-files').onchange=async event=>{
     const files=Array.from(event.target.files);

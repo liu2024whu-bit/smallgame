@@ -1,5 +1,6 @@
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
+import { parseDelivery,sealedPage } from '../src/christmas/delivery.js';
 import { imageSize,openParcel,sealParcel } from '../src/christmas/parcel.js';
 import assert from 'node:assert/strict';
 import { letterCode, readLetter } from '../src/christmas/letter-code.js';
@@ -113,4 +114,32 @@ test('envelopes reject absent or excess photos, mixed albums and incomplete JPEG
   await assert.rejects(sealParcel({...card,album:2},[square]));
   await assert.rejects(sealParcel(card,[square.slice(0,26)]));
   assert.throws(()=>imageSize(new Uint8Array(750000)));
+});
+
+test('messaging links preserve the last key character, the host boundary and the seven day cutoff',()=>{
+  const now=1700000000000,expires=now+7*86400000,slug='snowy-letter-3';
+  const key='a'.repeat(42)+'_';
+  const hash='#w'+(expires/1000).toString(36).padStart(7,'0')+'.'+slug+'.'+key+'w';
+  assert.deepEqual(parseDelivery(hash,now),{slug,expires,key});
+  assert.ok(parseDelivery(hash,expires-1));
+  assert.throws(()=>parseDelivery(hash,expires));
+  for(const bad of ['-bad','bad-','x.y','bad/','@bad','x'.repeat(64),'']){
+    assert.throws(()=>parseDelivery(hash.replace(slug,bad),now));
+  }
+  assert.throws(()=>parseDelivery(hash.slice(0,-1),now));
+});
+
+test('a direct letter page hands only the encrypted packet to the game origin',async()=>{
+  const {body,secret}=await sealParcel(card,[square,square]);
+  const html=await (await sealedPage(body)).text();
+  const packet=doc=>Buffer.from(doc.match(/id="packet">([^<]*)<\/script>/)[1],'base64');
+  assert.ok(html.includes('"https://liu2024whu-bit.github.io"'));
+  assert.ok(!html.includes(secret)&&!html.includes(fields.recipient)&&!html.includes(fields.wish));
+  const bytes=Uint8Array.from(packet(html));
+  const opened=await openParcel(bytes.buffer,secret);
+  assert.deepEqual(opened.fields,fields);
+  assert.deepEqual(opened.prints,[square,square]);
+  const large=Buffer.alloc(50003,37);
+  assert.deepEqual(packet(await (await sealedPage(new Blob([large]))).text()),large);
+  await assert.rejects(sealedPage(new Blob([new Uint8Array(2300001)])));
 });

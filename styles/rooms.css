@@ -96,6 +96,11 @@
   }
 }
 
+@layer room {
+ .room-loading{position:absolute;z-index:10;top:50%;left:50%;translate:-50% -50%;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px;width:max-content;max-width:90%;padding:12px 20px;border-radius:6px 12px;background:#fcfaf4f7;color:#515b46;box-shadow:0 5px 28px #5443241c;font:clamp(15px,1.54vw,19px)/1.6 var(--font-note)}
+ .room-stage[aria-busy=true]>.hotspot-layer>*{pointer-events:none}
+}
+
 @layer notebook {
   .settings-dialog { max-width:780px !important; }
   .settings-controls { display:grid; grid-template-columns:112px minmax(0,1fr); gap:0 28px; padding:7px 3px 0; }
@@ -537,6 +542,11 @@
  .maze-room-coordinate { position:absolute; left:0; top:0; width:1672px; height:941px; transform:scale(calc(100cqw / 1672px)); transform-origin:0 0; }
  .maze-room-world { position:absolute; left:0; top:0; width:1254px; height:1254px; transform-origin:0 0; }
  .maze-room-world [data-maze-surface] { clip-path:circle(490px at 627px 600px); }
+}
+
+@layer puzzles {
+ .maze-viewport [data-reload-maze]{position:absolute;left:50%;top:50%;translate:-50% -50%;z-index:6;max-width:90%;white-space:nowrap;box-shadow:0 3px 20px #55341329}
+ .maze-world .maze-model[data-maze-ready=false]>*:not(.maze-painting){visibility:hidden}
 }
 
 @layer puzzles {

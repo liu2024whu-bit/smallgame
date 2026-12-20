@@ -39,7 +39,7 @@ export function createRoomCamera(root,getState,turn){
   button.addEventListener('click',()=>{close=!close;pan=[0,0];fit();});
   pointerSession(root,{
     pick(event){
-      if(!event.target.closest('.game-frame'))return null;
+      if(!event.target.closest('.game-frame')||event.target.closest('.room-loading'))return null;
       if(!close){
         return turn&&event.pointerType==='touch'&&!event.target.closest('[data-inventory-drag]')
           ?{swipe:true,scene:getState().scene}:null;
