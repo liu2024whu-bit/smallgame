@@ -48,7 +48,7 @@ function sample(sprite){
 }
 
 // The garland and the crown use the same ink, even on the exported card.
-export function createCrown(ctx,stamp){
+export function createCrown(stamp){
   let previous=empty,lights=empty,changed=-1;
   const fraction=time=>changed<0?1:rise((time-changed)/.56);
   function select(sprite,time,animate){
@@ -66,7 +66,7 @@ export function createCrown(ctx,stamp){
     changed=previous===lights?-1:time;
   }
   function settle(){changed=-1;previous=lights;}
-  function draw({cx,top,scale,angle,sway,time,glint,sparkle,fade,pulse,lit,formed}){
+  function draw(ctx,{cx,top,scale,angle,sway,time,glint,sparkle,fade,pulse,lit,formed}){
     if(!fade)return;
     const shift=fraction(time);
     const arc=shift*(1-shift);

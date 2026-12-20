@@ -1,3 +1,6 @@
+import { printOptions,encodePrint } from './print.js';
+import { foldLetter } from './night-letter.js';
+import { SCENES } from './looks.js';
 import { keepNextTap } from './touch.js';
 import { createPen } from './hand-light.js';
 import { createChimes } from './sound.js';
@@ -15,6 +18,7 @@ const wishes=[
 export function createPostcard(dialog,pauseScene){
   const $=id=>dialog.querySelector('#'+id);
   const canvas=$('card-preview'),message=$('post-message'),link=$('file-link');
+  const quality=printOptions($('card-quality'));
   const movie=supportsMovie();
   const bells=createChimes();
   const photos=[];
@@ -24,10 +28,15 @@ export function createPostcard(dialog,pauseScene){
   $('wish').value=wishes[0];
   $('film-card').hidden=!movie;
   function status(){
-    message.textContent=movie?'短片约 10 秒。':'这个浏览器可以保存图片。';
+    message.textContent='轻点来信，树灯就会写出你的祝福。';
+    $('card-quality').title=(vertical?'竖版 ':'横版 ')+dimensions()+' 像素';
+    $('save-card').title='保存 PNG · '+dimensions();
+    $('film-card').title='约 10 秒 · 1080p';
   }
   function lock(busy,filming=false){
     $('card-fields').disabled=busy;
+    $('card-quality').disabled=$('save-letter').disabled=busy;
+    $('save-letter').parentElement.hidden=filming;
     $('play-card').disabled=$('save-card').disabled=$('film-card').disabled=busy;
     $('play-card').hidden=filming;
     $('save-card').hidden=filming;
@@ -49,7 +58,7 @@ export function createPostcard(dialog,pauseScene){
     link.href=URL.createObjectURL(blob);
     link.download='雪夜来信.'+ext;
     link.hidden=false;
-    message.textContent=ext==='png'?'贺卡做好了。':'短片已录好 · '+ext.toUpperCase();
+    message.textContent=ext==='png'?'贺卡已存好 · '+dimensions():ext==='html'?'来信存好了，用浏览器打开就能拆信。':'短片已录好 · '+ext.toUpperCase();
     link.click();
   }
   function fields(){
@@ -184,16 +193,45 @@ export function createPostcard(dialog,pauseScene){
   };
   for(const id of ['wish','recipient','signature'])$(id).oninput=write;
   field.oninput=()=>{selectDrawing(null);write();};
-  $('save-card').onclick=()=>{
-    const active=session;
+  function dimensions(){
+    const edge=quality(),short=edge*9/16;
+    return vertical?short+' × '+edge:edge+' × '+short;
+  }
+  $('card-quality').addEventListener('change',()=>{clearFile();status();});
+  $('with-chimes').onchange=()=>{clearFile();status();};
+  $('save-card').onclick=()=>print(false);
+  $('save-letter').onclick=()=>print(true);
+  async function print(letter){
+    const active=session,edge=quality(),copy=fields(),bells=$('with-chimes').checked;
+    clearFile();
     lock(true);
-    art.collapse();
-    canvas.toBlob(blob=>{
-      if(active!==session)return;
-      try {download(blob,'png');}catch(error){message.textContent=error.message;}
-      lock(false);
-    },'image/png');
-  };
+    cancelAnimationFrame(frame);
+    frame=0;
+    message.textContent=letter?'正在把祝福藏进灯里…':'正在冲印 '+dimensions()+' 的贺卡…';
+    try {
+      art.collapse();
+      if(letter){
+        const settings={...art.letterLights(lampText()),vertical,bells,moving:autoplay};
+        const first=await encodePrint(art.print(edge,{...copy,wish:'',signature:''},false),'image/jpeg');
+        if(active!==session)return;
+        const inside=await encodePrint(art.print(edge,copy,true),'image/jpeg');
+        if(active!==session)return;
+        const file=await foldLetter(first,inside,settings);
+        if(active===session)download(file,'html');
+      }else{
+        const image=await encodePrint(art.print(edge,copy));
+        if(active===session)download(image,'png');
+      }
+    }catch{
+      if(active===session)message.textContent=edge===1920?'没能存好，草稿还在。':'没存下来，试试换小一档画质。';
+    }finally{
+      if(active===session){
+        lock(false);
+        last=0;
+        if(autoplay&&!frame)frame=requestAnimationFrame(tick);
+      }
+    }
+  }
   function tick(now){
     frame=0;
     if(!art || (job ? !started : !autoplay))return;
@@ -268,6 +306,8 @@ export function createPostcard(dialog,pauseScene){
       canvas.hidden=true;
       lock(true);
       message.textContent='正在铺开雪景…';
+      const paper=new URL(SCENES[look.scene],document.baseURI);
+      canvas.parentElement.style.setProperty('--land','url("'+paper.href+'")');
       dialog.showModal();
       pauseScene(true);
       try {

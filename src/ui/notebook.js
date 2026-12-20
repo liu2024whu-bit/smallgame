@@ -17,6 +17,13 @@ import {SCENE_DETAILS} from '../data/scene-details.js';
 import {sceneSource} from './scene-source.js';
 import {jianghuExhibit} from './jianghu.js';
 
+function openingSpread(memory=false) {
+  const [art,title,copy] = memory
+    ? ['envelope','从前的事','有些小事，翻到那一页，\n一下子就想起来了。']
+    : ['book','小屋手账','找到的线索会留在这里。\n用得上的那一页，\n还能夹到手边。'];
+  return `<div class="opening-spread"><div><span aria-hidden="true">${motif(art)}</span><h3>${title}</h3></div><p>${copy}</p></div>`;
+}
+
 function cluePage(state,clues){
   const evidence=Object.entries(EVIDENCE_TITLES).filter(([id])=>state.activities.includes(`evidence:${id}`));
   const notes=clues.map(id=>{
@@ -28,20 +35,22 @@ function cluePage(state,clues){
       <button class="pin-note" data-action="pin-clue" data-id="${id}" aria-pressed="${pinned}" aria-label="${escape(title)}，${label}" title="同一时间可以夹一张，解谜时也能看">${icon('feather')}${label}</button></article>`;
   });
   const papers=evidence.map(([id,title])=>`<button class="text-button" data-action="evidence" data-id="${id}">${escape(title)}</button>`);
-  return visitLinks(pendingVisits(state))+
+  const visits = visitLinks(pendingVisits(state));
+  if (!visits && !notes.length && !papers.length) return openingSpread();
+  return visits+
     `<div class="found-evidence">${papers.join('')}</div>`+
-    (notes.length?`<div class="clue-pages">${notes.join('')}</div>`:papers.length?'':'<p class="empty-note">先留一页空白，等第一条线索。</p>');
+    (notes.length?`<div class="clue-pages">${notes.join('')}</div>`:'');
 }
 
 export function journalPanel(state, tab = 'clues', view = {}) {
-  const tabs = [['clues', '线索','feather'], ['memories', '以前','moon'], ['collections', '收藏','star'], ['activities', '小记','book']];
+  const tabs = [['clues', '线索','feather'], ['memories', '从前','moon'], ['collections', '收藏','star'], ['activities', '小记','book']];
   const entries = state.solved.filter(id => CLUES[id]);
   const clues=entries.slice().reverse();
   const recent=clues.indexOf(view.clue);
   if(recent>0)clues.unshift(...clues.splice(recent,1));
   const body = {
-    clues: () => cluePage(state,clues)+`<div class="progress-garden">${PUZZLES.filter(p => p.optional).map(p => `<span class="${state.solved.includes(p.id) ? 'bloomed' : ''}" title="${escape(p.title)}">${motif(state.solved.includes(p.id) ? 'daisy' : 'leaf')}</span>`).join('')}<small>柜里的小玩意</small></div>`,
-    memories: () => entries.filter(id => MEMORIES[id]).map(id => `<article class="journal-entry"><h3>${escape(MEMORIES[id].title)}</h3><p>${escape(MEMORIES[id].text)}</p></article>`).join('') || '<p class="empty-note">还没写到这里。</p>',
+    clues: () => cluePage(state,clues)+`<div class="progress-garden">${PUZZLES.filter(p => p.optional).map(p => `<span class="${state.solved.includes(p.id) ? 'bloomed' : ''}" title="${escape(p.title)}">${motif(FINISH_REACTIONS[p.id]?.[1] ?? 'leaf')}</span>`).join('')}<small>柜里的小玩意</small></div>`,
+    memories: () => entries.filter(id => MEMORIES[id]).map(id => `<article class="journal-entry"><h3>${escape(MEMORIES[id].title)}</h3><p>${escape(MEMORIES[id].text)}</p></article>`).join('') || openingSpread(true),
     collections: () => collectionIndex(state),
     activities: () => achievementsPage(state, view),
   };

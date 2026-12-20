@@ -28,7 +28,7 @@ const WAITING = {
 };
 
 const CLOSE_LOOK = new Set(['paper','cloud','calibration']);
-const STEADY_WORKBENCH = new Set(['paper','cloud','calibration','postbox','books','belt','film','flowers','paperBack','cloudGap','wordlock','album','stitch','chocolate','cocoa','sweets','ribbons','birthdayLock','calendar','maze','balance','drawers','flips','melody','piano']);
+const STEADY_WORKBENCH = new Set(['paper','cloud','calibration','postbox','books','screen','belt','film','flowers','paperBack','cloudGap','wordlock','album','stitch','chocolate','cocoa','sweets','ribbons','birthdayLock','calendar','maze','balance','drawers','flips','melody','piano']);
 
 function pinnedPaper(state){
   const id=state.pinnedClue;

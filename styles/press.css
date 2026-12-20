@@ -16,7 +16,7 @@
  .press-plate[aria-disabled="true"] { cursor:var(--cursor-idle,default); }
  .press-plate:not(.reorder-ghost) { position:relative; }
  .reorder-ghost.press-plate { position:fixed; display:block; margin:0; padding:0; border:0; background:transparent; border-radius:0; }
- .press-lid { position:absolute; left:7%; top:32%; width:75%; z-index:4; }
+ .press-lid { container-type:inline-size; position:absolute; left:7%; top:32%; width:75%; z-index:4; }
  .press-lid-art { display:block; width:100%; }.press-open .press-lid { translate:0 -101%; }
  .press-target-label { position:absolute; left:10%; top:31%; font-size:clamp(9px,1.1vw,14px); letter-spacing:.2em; color:#8b8067; }
  .press-target { position:absolute; left:14%; top:45%; width:72%; height:27%; }
@@ -59,12 +59,12 @@
  .world-press .press-ink-row { gap:3%; }.world-press .plate-paths { stroke-width:1.8; }
  .world-press .press-lever { z-index:6; }
  .world-press .press-proof {rotate:-6deg;transform:perspective(500px) rotateX(50deg);}
- @media(min-width:761px){
+ @media(min-width:761px), (min-width:540px) and (orientation:landscape){
   #explore-dialog.puzzle-paper { margin-top:24px;margin-bottom:auto;scrollbar-gutter:stable; }
   .puzzle-paper .puzzle-field { padding:0;background:transparent; }
   .press-workbench { width:min(100%,max(580px,calc((100dvh - 250px)*1.5)));aspect-ratio:3/2;padding:0 2%;grid-template-columns:minmax(140px,25%) minmax(0,1fr); }
   .press-desk { display:block; }
-  .press-target-label { font-size:11px;color:#667052; }
+  .press-target-label { font-size:min(11px,4cqw);top:20%;left:14%;color:#667052;line-height:1; }
   .press-workbench .press-test { transform:perspective(900px) rotateX(24deg);filter:drop-shadow(0 2px 2px #65574332); }
   .press-workbench .press-proof { transform:perspective(900px) rotateX(24deg); }
  }
@@ -72,7 +72,7 @@
   .press-reading {width:min(100%,840px);grid-template-columns:repeat(2,minmax(0,1fr));margin:12px auto;}
   .press-reading>.text-button {grid-column:1/-1;justify-self:center;}
  }
- @media(max-width:760px){
+ @media(max-width:539px), (max-width:760px) and (orientation:portrait){
   .press-workbench { grid-template-columns:1fr; gap:0; }
   .press-machine { grid-column:1; grid-row:1; }
   .press-samples { grid-column:1; grid-row:2; width:min(100%,330px); margin:auto; gap:12px; }

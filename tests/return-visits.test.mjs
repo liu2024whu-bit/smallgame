@@ -10,6 +10,7 @@ import {roomCameraBounds,roomSwipe} from '../src/services/room-camera.js';
 import {pendingVisits,visitLinks} from '../src/ui/return-visits.js';
 import {journalPanel} from '../src/ui/notebook.js';
 import {puzzlePanel} from '../src/ui/workbench.js';
+import {renderScreen} from '../src/ui/puzzles/screen.js';
 import {WITNESSES,solvedProgress} from './solutions.mjs';
 
 const start=()=>reduce(createState(),{type:'start'});
@@ -117,4 +118,32 @@ test('zoom adds detail to a fitted phone painting and never reveals an edge',()=
     assert.equal(p.x,(p.width-w)/2);
     assert.equal(p.y,(p.height-h)/2);
   }
+});
+
+test('a journal notice opens the requested clue first without reordering the save',()=>{
+  let state=pickup(pickup(start(),'thread'),'bookmark');
+  assert.match(journalPanel(state).html,/opening-spread/);
+  state=solve(pickup(solve(state,'cloud'),'crank'),'paper');
+  const normal=journalPanel(state).html;
+  const fromNotice=journalPanel(state,'clues',{clue:'cloud'}).html;
+  const pins=html=>Array.from(html.matchAll(/data-action="pin-clue" data-id="(.*?)"/g),m=>m[1]);
+  assert.doesNotMatch(normal,/opening-spread/);
+  assert.deepEqual(pins(normal),['paper','cloud']);
+  assert.deepEqual(pins(fromNotice),['cloud','paper']);
+  assert.deepEqual(pins(journalPanel(state).html),pins(normal));
+});
+
+test('the screen has a single working surface and direct access to the lock from each picture',()=>{
+  const state=start();
+  const show=view=>renderScreen(state.progress.screen,{state,view});
+  const whole=show({});
+  assert.equal((whole.match(/data-screen-case/g)||[]).length,1);
+  assert.equal((whole.match(/class="screen-portrait-look"/g)||[]).length,3);
+  assert.equal((whole.match(/data-screen-leaf="/g)||[]).length,9);
+  for(const screenGroup of [0,1,2]){
+    const near=show({screenView:'paper',screenGroup});
+    assert.ok(near.includes('data-action="screen-view" data-id="lock"'));
+    assert.ok(near.includes('data-action="screen-view" data-id="whole"'));
+  }
+  assert.match(show({screenView:'lock'}),/data-password-lock="number"/);
 });

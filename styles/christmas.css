@@ -87,8 +87,25 @@ body:not(.open) .verse {letter-spacing:.09em;margin-top:1em}
   #previous:hover {transform:translateX(-3px)}
   #next:hover {transform:translateX(3px)}
 }
-#atelier {position:relative;z-index:1;padding:15px clamp(16px,1.6vw,28px);background:linear-gradient(110deg,#fdfbf3,#f4f0e5);text-shadow:none;box-shadow:0 8px 21px #10213524,inset 0 0 0 4px #fbf9f1,inset 0 0 0 5px #dcdcc9;border:1px solid #a5a891;border-radius:4px 10px 5px 9px;color:var(--ink);font-size:clamp(15px,1.16vw,18px)}
+#atelier {position:relative;z-index:1;padding:15px clamp(16px,1.6vw,28px);background:linear-gradient(110deg,#fffbefb3,#fffbf1af),var(--paper-grain),var(--paper);text-shadow:none;box-shadow:0 8px 21px #10213524,inset 0 0 0 4px #fbf9f1,inset 0 0 0 5px #dcdcc9;border:1px solid #a5a891;border-radius:4px 10px 5px 9px;color:var(--ink);font-size:clamp(15px,1.16vw,18px)}
 #atelier button {padding:0 6px;white-space:nowrap;min-width:0}
+[data-print-size] {font-variant-numeric:tabular-nums;color-scheme:light;color:#385845;cursor:pointer;min-height:40px;font:14px var(--font-note);padding:0 3px;border-radius:6px;border:1px solid #b2b39696;background:#fffcf2;max-width:100%;}
+[data-print-size]:focus-visible{outline:2px solid #56705c;}
+.scene-print {display:flex;align-items:center;min-width:0;gap:3px}
+#atelier #snap {color:#3e604f;background:#e5ebdb;padding:0 9px;border-radius:6px;min-height:40px}
+#atelier .scene-print select{min-width:0;max-width:111px}
+#atelier #snap[aria-busy]{pointer-events:none;}
+@media(max-width:1400px),(max-height:620px) {
+  #atelier .tools #done {padding-inline:9px;}
+  #atelier .tools #done::before {margin-right:4px}
+  #atelier .tools #watch {padding-inline:3px}
+  #atelier .scene-print select {max-width:105px;font-size:13px;}
+  #atelier .tools #snap {padding-inline:6px;min-width:44px;}
+}
+@media(max-width:360px),(orientation:landscape) and (max-width:960px){
+  #atelier .tools #done::before{display:none}
+  #atelier .tools #done {padding-inline:6px;}
+}
 .tabs,.tools,.row,.row>div {display:flex;align-items:center}
 #atelier button:enabled:hover {color:#2c5b43}
 .tabs {gap:1.1em;border-bottom:1px solid var(--line);margin-bottom:10px}

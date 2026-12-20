@@ -43,7 +43,7 @@ export function renderBooks(progress,{state,view={}}){
  const c=LIBRARY_CAMERA,p=LIBRARY_PLACEMENT,aspect=c.width*1672/(c.height*941);
  const position=`--library-left:${(p.left-c.left)/c.width*100}%;--library-top:${(p.top-c.top)/c.height*100}%;--library-width:${p.width/c.width*100}%;--library-aspect:${aspect}`;
  const reading=mode==='shelf'?'':`<div class="library-reading-actions"><button class="library-return text-button" ${viewAction('shelf')} data-focus="${mode==='book'?'library-book-'+book:'library-note'}" aria-label="回书架">${mode==='book'?'合上':'收好'}</button>${mode==='slip'&&progress.fitted[0]?`<button class="text-button" data-pmove='{"type":"unfit","index":0}' data-return-fitting data-focus="library-unfit" aria-label="从夹座取回借阅签">取下</button>`:''}</div>`;
- return `<div class="library-workbench library-view-${mode}" data-library-view="${mode}" style="${position}"><img class="library-environment" src="${ASSETS.libraryNook}" alt="" draggable="false">${content}</div>${reading}${mode==='shelf'&&view.askedSlip&&!owned.includes('borrowSlip')?'<p class="library-reply" role="status">那张签，还在邮匣里。</p>':''}`;
+ return `<div class="library-workbench library-view-${mode}" data-library-view="${mode}" style="${position}"><div class="library-shelf-scene"><img class="library-environment" src="${ASSETS.libraryNook}" alt="" draggable="false">${content}</div></div>${reading}${mode==='shelf'&&view.askedSlip&&!owned.includes('borrowSlip')?'<p class="library-reply" role="status">那张签，还在邮匣里。</p>':''}`;
 }
 export function libraryInspection(progress,context){
  const {view={}}=context;if(!['book','slip'].includes(view.library))return null;

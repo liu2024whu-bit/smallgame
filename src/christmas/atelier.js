@@ -1,3 +1,4 @@
+import { printOptions,printScene,encodePrint } from './print.js';
 import { INKS, LOOKS, OPTIONS, SCENES, isPreset, nextLook, restoreAtelier, restoreLook } from './looks.js';
 
 const $=id=>document.getElementById(id);
@@ -29,27 +30,21 @@ async function scenery(scene,active){
 
 // Keep the actual view, including the current angle, snow and lights, but
 // leave all controls and the contrast veil behind the text out of the print.
-function snapshot(picture){
-  const output=document.createElement('canvas');
-  const ratio=Math.min(2.5,Math.max(devicePixelRatio,1920/Math.max(innerWidth,innerHeight)),3840/Math.max(innerWidth,innerHeight));
-  output.width=Math.round(innerWidth*ratio);
-  output.height=Math.round(innerHeight*ratio);
-  const ctx=output.getContext('2d');
-  ctx.scale(ratio,ratio);
-  ctx.imageSmoothingQuality='high';
-  const rect=picture.getBoundingClientRect();
-  ctx.fillStyle=getComputedStyle($('landscape')).backgroundColor;
-  ctx.fillRect(0,0,innerWidth,innerHeight);
-  ctx.drawImage(picture,rect.left,rect.top,rect.width,rect.height);
-  if(rect.top+rect.height*.22>0){
-    const fade=ctx.createLinearGradient(0,rect.top,0,rect.top+rect.height*.22);
-    fade.addColorStop(0,ctx.fillStyle);
-    fade.addColorStop(1,'rgba(28,54,88,0)');
-    ctx.fillStyle=fade;
-    ctx.fillRect(0,rect.top-1,innerWidth,rect.height*.22+1);
-  }
-  for(const id of ['sky','lights'])ctx.drawImage($(id),0,0,innerWidth,innerHeight);
-  return new Promise(resolve=>output.toBlob(resolve));
+function snapshot(picture,edge,sky,tree){
+  const frame=printScene(innerWidth,innerHeight,edge,ctx=>{
+    const rect=picture.getBoundingClientRect();
+    ctx.fillStyle=getComputedStyle($('landscape')).backgroundColor;
+    ctx.fillRect(0,0,innerWidth,innerHeight);
+    ctx.drawImage(picture,rect.left,rect.top,rect.width,rect.height);
+    if(rect.top+rect.height*.22>0){
+      const fade=ctx.createLinearGradient(0,rect.top,0,rect.top+rect.height*.22);
+      fade.addColorStop(0,ctx.fillStyle);
+      fade.addColorStop(1,'rgba(28,54,88,0)');
+      ctx.fillStyle=fade;
+      ctx.fillRect(0,rect.top-1,innerWidth,rect.height*.22+1);
+    }
+  },[sky.print,tree.print]);
+  return encodePrint(frame);
 }
 
 export function createAtelier({tree,sky,note,refresh}){
@@ -59,6 +54,7 @@ export function createAtelier({tree,sky,note,refresh}){
   let original=look,previousCustom=custom,editing=false,watching=false;
   let group=0,animating=true;
   const snap=$('snap'),label=snap.textContent;
+  const quality=printOptions($('scene-quality'));
   let backdrop,saveId=0,restoreLabel;
   function background(scene){
     if(backdrop?.scene===scene)return backdrop.ready;
@@ -84,7 +80,7 @@ export function createAtelier({tree,sky,note,refresh}){
   async function savePicture(){
     resetSave();
     const id=saveId;
-    snap.textContent='正在保存';
+    snap.textContent='冲印中';
     snap.setAttribute('aria-busy','true');
     snap.disabled=true;
     try {
@@ -92,7 +88,7 @@ export function createAtelier({tree,sky,note,refresh}){
       if(id!==saveId)return;
       if(!picture)throw Error();
       tree.finishTransitions();
-      const blob=await snapshot(picture);
+      const blob=await snapshot(picture,quality(),sky,tree);
       if(id!==saveId)return;
       if(!blob)throw Error();
       const link=document.createElement('a');
@@ -100,13 +96,13 @@ export function createAtelier({tree,sky,note,refresh}){
       link.href=URL.createObjectURL(blob);
       link.click();
       setTimeout(()=>URL.revokeObjectURL(link.href),60000);
-      snap.textContent='正在下载';
+      snap.textContent='下载中';
       refreshMotion();
       restoreLabel=setTimeout(resetSave,1600);
     } catch {
       if(id!==saveId)return;
-      snap.textContent='再试一次';
-      $('detail').textContent='雪景没能存好，稍后再试试看。';
+      snap.textContent='重试';
+      $('detail').textContent='没存下来，试试换小一档画质。';
     } finally {
       if(id===saveId){
         snap.removeAttribute('aria-busy');

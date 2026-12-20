@@ -1,4 +1,4 @@
-import {character,icon,escape,announce} from '../ui/dom.js';
+import {character,icon,escape,announce,motif,itemSprite} from '../ui/dom.js';
 import {journalUpdates} from '../core/journal-updates.js';
 import {RECORD_DISPLAY} from '../data/record-display.js';
 
@@ -13,9 +13,9 @@ export function createNotices({host,root,dialog,openPanel}){
   if(host.parentElement!==parent){if(header)header.insertBefore(host,header.lastElementChild);else parent.append(host);}
  };
  const clear=()=>{clearTimeout(timer);host.hidden=true;host.replaceChildren();};
- function show(text,{gift=null,panel=null,label='翻开看看'}={}){
+ function show(text,{gift=null,item=null,panel=null,label='翻开看看'}={}){
   clear();host.classList.toggle('journal-notice',!!panel);sync();
-  host.innerHTML=`${gift?`<span class="notice-object" aria-hidden="true">${character(gift.asset,gift.index,gift.columns,gift.rows,'')}</span>`:''}<span class="notice-message">${escape(text)}</span>${panel?`<button type="button" class="notice-open">${escape(label)}${icon('book')}</button><button type="button" class="notice-dismiss" aria-label="收起提示">${icon('close')}</button>`:''}`;
+  host.innerHTML=`${gift?`<span class="notice-object" aria-hidden="true">${character(gift.asset,gift.index,gift.columns,gift.rows,'')}</span>`:`<span class="notice-sprig" aria-hidden="true">${item?itemSprite(item.sprite):motif(panel?'book':'leaf')}</span>`}<span class="notice-message">${escape(text)}</span>${panel?`<button type="button" class="notice-open">${escape(label)}${icon('book')}</button><button type="button" class="notice-dismiss" aria-label="收起提示">${icon('close')}</button>`:''}`;
   host.hidden=false;
   host.querySelector('.notice-open')?.addEventListener('click',()=>{clear();openPanel(panel);});
   host.querySelector('.notice-dismiss')?.addEventListener('click',clear);
@@ -25,7 +25,9 @@ export function createNotices({host,root,dialog,openPanel}){
   const {gifts,clues,evidence,collections,records}=journalUpdates(before,after);
   const gift=gifts[0],record=records[0],notes=[...clues,...evidence,...collections].map(n=>n.title),names=[...gifts.map(g=>g.name),...notes];
   if(!names.length&&!record)return false;
-  const text=opening+(names.length===1?`${names[0]}，记在手账里了。`:names.length?`手账添了${names.map(n=>`「${n}」`).join('、')}。`:'');
+  const topic=clues[0]?.title??evidence[0]?.title??collections[0]?.title??gift?.name;
+  const added=names.length===1?`「${topic}」收进手账了。`:names.length>1?`手账添了 ${names.length} 笔，最新一页是「${topic}」。`:'';
+  const text=opening+added;
   if(record){
    const right=RECORD_DISPLAY[record.id]?.x>50;
    show(`${text}${records.map(r=>`小记「${r.title}」完成了。`).join('')}`,{gift,panel:{type:'journal',tab:'activities',view:{record:record.id,recordSide:right?'right':'left',recordExtra:!!record.extra}},label:'看看小记'});

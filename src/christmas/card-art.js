@@ -1,3 +1,4 @@
+import { printScene } from './print.js';
 import { ready } from './ornaments.js';
 import { createTree } from './tree.js';
 import { CAROL_BEAT } from './sound.js';
@@ -24,7 +25,7 @@ export async function readPhoto(file){
   const url=URL.createObjectURL(file);
   try {
     const img=await image(url);
-    const factor=Math.min(1,720/Math.min(img.naturalWidth,img.naturalHeight),2800/Math.max(img.naturalWidth,img.naturalHeight));
+    const factor=Math.min(1,1060/Math.min(img.naturalWidth,img.naturalHeight),3400/Math.max(img.naturalWidth,img.naturalHeight));
     const photo=document.createElement('canvas');
     photo.width=Math.max(1,Math.round(img.naturalWidth*factor));
     photo.height=Math.max(1,Math.round(img.naturalHeight*factor));
@@ -64,7 +65,7 @@ function lettering(ctx,{recipient,wish,signature},vertical,look){
   wash.addColorStop(0,'#112b4770');wash.addColorStop(.58,'#112b473b');wash.addColorStop(1,'#112b4700');
   ctx.fillStyle=wash;ctx.fillRect(0,0,ctx.canvas.width,ctx.canvas.height);
   ctx.textAlign='center';
-  ctx.shadowColor='#04132c';ctx.shadowBlur=12;
+  ctx.shadowColor='#04132c';ctx.shadowBlur=12*ctx.getTransform().a;
   ctx.fillStyle=accent;
   ctx.font=(vertical?78:66)+'px WinterScript,Georgia,serif';
   ctx.save();
@@ -134,7 +135,7 @@ function framePhoto(ctx,{photo,x,y,side},rim,hook,angle){
   ctx.restore();
 }
 
-// Both the still and the recording come from this canvas at export resolution.
+// The preview and recording share a 1080p canvas. Stills repaint at print size.
 // Only the tree, sky and pendants change each frame.
 export async function cardArt(canvas,look,angle){
   const [landscape,frame]=await Promise.all([
@@ -163,6 +164,9 @@ export async function cardArt(canvas,look,angle){
     hooks=[[-.05,.232],[.138,.432],[-.138,.613]].map(([dx,dy])=>({
       left:cx+dx*narrow*span,top:top+dy*span,size:span*(vertical?.247:.23),
     }));
+    landscapeOn(paper,w,h);
+  }
+  function landscapeOn(paper,w,h){
     const width=w*(vertical?1.17:1),height=width*landscape.naturalHeight/landscape.naturalWidth;
     paper.fillStyle='#1c3658';
     paper.fillRect(0,0,w,h);
@@ -211,13 +215,28 @@ export async function cardArt(canvas,look,angle){
     }
     ctx.drawImage(text,0,0);
   }
+  function prepareLights(words){
+    if(inscription!==words){tree.inscription(words);inscription=words;}
+  }
   return {
     layout,paint,
+    letterLights(words){
+      prepareLights(words);
+      return {treeX:center.left/canvas.width,treeY:center.top/canvas.height,trails:tree.trails()};
+    },
+    print(edge,fields,glowing=lightsOnly){
+      const {width:w,height:h}=canvas;
+      const lights=ctx=>tree.print(ctx,Number(glowing));
+      return printScene(w,h,edge,p=>landscapeOn(p,w,h),look.sky?[night.print,lights]:[lights],p=>{
+        if(!glowing)photos.forEach((photo,i)=>framePhoto(p,photo,rim,hooks[i],.042*Math.sin(time*1.65+i*2)));
+        lettering(p,fields,vertical,look);
+      });
+    },
     inscription(words,show=false,animate=false){
       spot=-1;
       lightsOnly=show;
       if(!animate)letteringProgress=Number(show);
-      if(inscription!==words){tree.inscription(words);inscription=words;}
+      prepareLights(words);
       paint(0);
     },
     collapse(){

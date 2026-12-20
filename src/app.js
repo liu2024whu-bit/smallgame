@@ -389,7 +389,10 @@ store.subscribe((state, previous,action) => {
   const recorded=['move','pickup','activity','discover'].includes(action?.type)&&notices.arrival(previous,state,revealed[0]?.unlocked);
   if(!recorded){
     if(revealed.length)toast(revealed[0].unlocked);
-    else if(action?.type==='pickup')toast(`${ITEMS[action.id].name}，放在手边了。`);
+    else if(action?.type==='pickup'){
+      const item=ITEMS[action.id];
+      notices.show(`${item.name}收好了。`,{item});
+    }
   }
 });
 render(store.get());

@@ -7,28 +7,30 @@ body:has(#post[open]) {overflow:hidden}
   --pine:#426151;--pencil:#646b5f;--chestnut:#80562e;
   color-scheme:light;width:min(1450px,95vw);max-width:none;height:min(880px,91dvh);max-height:none;
   margin:auto;padding:0;border:1px solid #aea78e;border-radius:4px 10px 5px 9px;
-  background:var(--paper);color:var(--ink);box-shadow:0 16px 60px #0e1a234d;
-  overflow:hidden;grid-template-columns:minmax(0,1fr) clamp(348px,27vw,404px);
+  background:linear-gradient(#fffdf6ac,#fff8eabb),var(--paper-grain),var(--paper);color:var(--ink);box-shadow:0 17px 75px #07162a99;
+  overflow:hidden;grid-template-columns:minmax(0,1fr) clamp(370px,28vw,420px);
 }
-#post[open] {display:grid;animation:unfurl .28s ease-out;--tilt:0deg}
-#post::backdrop {background:#1726299c}
+#post[open] {display:grid;animation:letter-opens .32s cubic-bezier(.18,.74,.26,1)}
+@keyframes letter-opens{from{opacity:0;translate:0 8px}to{opacity:1;translate:0 0}}
+#post::backdrop {background:#0a1c329c;backdrop-filter:blur(5px)}
 #post :focus-visible {outline-color:var(--green);outline-offset:1px}
 #post button:focus:not(:focus-visible) {outline:none}
 .card-view {
-  position:relative;isolation:isolate;overflow:hidden;background:#edd5b7;
+  position:relative;isolation:isolate;overflow:hidden;background:#1b3047;
   display:grid;place-items:center;min-height:0;min-width:0;padding:clamp(14px,2.25vw,36px);
   grid-template:minmax(0,1fr) / minmax(0,1fr)
 }
-/* Keep the wall above the crop. The border stays outside the canvas so the
+/* The border stays outside the canvas so the
    displayed print and the pointer coordinates use exactly the same area. */
 .card-view::before {
-  content:'';position:absolute;inset:-40% 0 -26%;z-index:-1;
-  background:url('../assets/illustrations/press-desk.webp') center/cover no-repeat;
+  content:'';position:absolute;inset:-6px;z-index:-1;
+  background:radial-gradient(ellipse,#35485e44 20%,#122137ac 88%),var(--land,url('../assets/scenes/christmas-shore.webp')) center/cover no-repeat;
+  filter:blur(5px) saturate(.62);
 }
 #card-preview {
   --rim:clamp(5px,.6vw,10px);
   max-height:100%;max-width:100%;width:auto;height:auto;
-  box-shadow:0 0 0 var(--rim) #fffdf3,0 6px 9px var(--rim) #76563739,0 1px 2px var(--rim) #76563752;
+  box-shadow:0 0 0 var(--rim) #fffdf3,0 0 0 calc(var(--rim) + 1px) #bca174,0 14px 38px var(--rim) #0c172966,0 2px 3px var(--rim) #12213966;
 }
 #card-preview.adjust {touch-action:none;cursor:grab}
 #card-preview.adjust:active {cursor:grabbing}
@@ -40,20 +42,20 @@ body:has(#post[open]) {overflow:hidden}
 .card-panel header,.card-line,.card-actions,.card-format,#lockets,.names {display:flex;align-items:center;justify-content:space-between}
 .card-panel header {
   flex:none;padding:clamp(6px,2dvh,24px) 0 8px;
-  border-bottom:1px solid var(--line);background:var(--paper);
+  border-bottom:1px solid #bba87966;
 }
+#post-title::before {content:'';display:inline-block;width:1.27em;aspect-ratio:1;margin-right:.45em;vertical-align:middle;rotate:-9deg;background:url('../assets/illustrations/motifs.webp') 66.667% 100% /400% 300% no-repeat}
 #post-title {font:clamp(26px,2vw,32px)/1.3 var(--font-note);letter-spacing:.09em;color:var(--pine)}
-#card-close {color:var(--pencil);font:25px Georgia,serif;width:44px;margin-right:-10px;border-radius:50%}
+#card-close {color:var(--pencil);font:25px Georgia,serif;width:44px;margin-right:-6px;border-radius:50%;border:1px solid #94845840;background:#fffdf56b}
 #card-close:hover {background:#eeeddf}
 #card-fields {
   min-width:0;min-height:0;display:grid;gap:6px;grid-auto-rows:max-content;
   padding:12px 3px;margin:auto -3px;border:0;overflow-y:auto;overscroll-behavior:contain;
   scrollbar-width:thin;scrollbar-color:#bdbea8 transparent;
 }
-.card-format {gap:4px}
-.card-format button {position:relative;color:var(--pencil);padding-inline:9px}
-.card-format button[aria-pressed=true] {color:var(--pine)}
-.card-format button[aria-pressed=true]::after {content:'';position:absolute;inset:auto 9px 5px;border-bottom:2px solid #919d80}
+.card-format {gap:4px;background:#b9ad8a21;border-radius:7px;padding:2px}
+.card-format button {position:relative;color:var(--pencil);padding-inline:14px;min-height:40px}
+.card-format button[aria-pressed=true] {color:#fff8e8;background:#486552;box-shadow:inset 0 0 0 3px #486552,inset 0 0 0 4px #ddce997c;border-radius:6px}
 #suggest,#card-reset,#spark-toggle {font-size:15px;padding:0 3px;color:var(--chestnut)}
 #post :is(#suggest,#card-reset,#spark-toggle,#play-card,.card-format button[aria-pressed=false]):hover:not(:disabled) {color:#334f42;text-decoration:underline;text-underline-offset:4px}
 .names {gap:16px;margin-top:10px}
@@ -84,13 +86,18 @@ body:has(#post[open]) {overflow:hidden}
 #spark-toggle {white-space:nowrap;min-width:42px}
 #spark-toggle[aria-pressed=true] {color:var(--pine)}
 #post #with-chimes {width:17px;height:17px;margin:0;accent-color:var(--green);cursor:pointer}
-.card-actions {gap:10px;padding-top:14px}
+.letter-tools,.letter-tools label {display:flex;align-items:center;gap:6px;}
+.letter-tools {padding-top:10px;justify-content:space-between;font:15px var(--font-note);color:var(--pencil)}
+#save-letter {display:flex;gap:6px;min-height:42px;padding-inline:10px;white-space:nowrap;color:#ffefc8;background:linear-gradient(125deg,#345468,#1d394b);box-shadow:inset 0 0 0 3px #284757,inset 0 0 0 4px #e4cea780,0 2px 4px #14344a21;border-radius:7px;}
+#save-letter::before {content:'';width:24px;aspect-ratio:1;background:url('../assets/illustrations/motifs.webp') 66.667% 100% /400% 300% no-repeat;}
+#save-letter:hover {color:white;box-shadow:0 2px 7px #1f385646,inset 0 0 0 3px #284757,inset 0 0 0 4px #fff7dd;}
+.card-actions {gap:10px;padding-top:9px}
 .card-actions button {flex:1;min-width:0;font:17px var(--font-note);min-height:46px;white-space:nowrap;padding-inline:4px}
 #play-card {flex:.68;color:var(--pine)}
 #save-card.gilt {letter-spacing:.05em}
 #save-card.gilt::before {margin-right:6px}
 #film-card {padding-inline:5px}
-#post footer {flex:none;margin:0;background:var(--paper);padding-bottom:8px;border-top:1px solid var(--line)}
+#post footer {flex:none;margin:0;padding-bottom:8px;border-top:1px solid #baab826e}
 #post footer .card-line {min-height:41px}
 #file-link {padding-right:0;min-height:38px;color:var(--pine);white-space:nowrap;text-decoration:underline;text-underline-offset:4px}
 @media (max-width:1000px),(max-height:680px) {
@@ -101,7 +108,9 @@ body:has(#post[open]) {overflow:hidden}
   #card-fields {gap:3px;padding-block:3px 8px}
   .names {margin-top:4px}
   #chime-option {min-height:36px}
-  .card-actions {gap:4px;padding-top:8px}
+  .letter-tools{gap:2px;font-size:14px;padding-top:4px}
+  #save-letter {padding-inline:7px;gap:4px}
+  .card-actions {gap:4px;padding-top:5px}
   .card-actions button {font-size:16px}
   #save-card.gilt::before {display:none}
   #spark-words,#chime-option {gap:4px;font-size:15px}
@@ -131,6 +140,7 @@ body:has(#post[open]) {overflow:hidden}
   #post:has(#horizontal[aria-pressed=true]) .card-view {padding-top:56px}
   #post input:not([type=checkbox]),#wish {font-size:16px;padding:7px 3px}
   #ornaments {margin:3px 0 0}
+  #post .names input,#post #wish{padding-block:5px}
   .card-actions button {min-height:42px}
 }
 @media (orientation:landscape) and (max-height:530px) and (min-width:541px) {
@@ -143,6 +153,14 @@ body:has(#post[open]) {overflow:hidden}
   #post input:not([type=checkbox]),#wish {padding:4px 2px;font-size:16px}
   #ornaments {margin:1px 0}
   #privacy {margin:0;line-height:1.46}
+  #card-fields>.card-line, #post #chime-option {min-height:36px;}
+  #post #wish {line-height:1.36;margin-bottom:0;}
+  #post #ornaments{margin-block:0;}
+  #post #card-fields{gap:1px;}
+  #post .card-format{padding:0;}
+  #post .names input{line-height:1.45;}
+  #post .letter-tools{padding-top:2px;}
+  #post [data-print-size]{min-height:38px;}
   #post footer .card-actions {padding-top:6px}
   #post footer .card-line {min-height:28px}
 }
@@ -159,7 +177,8 @@ body:has(#post[open]) {overflow:hidden}
   margin:auto;border:1px solid #e9d3a558;padding:0 14px;max-width:none;max-height:none;
   color:#fff1ce;background:#142636;border-radius:9px;box-shadow:0 16px 68px #0c172996;
 }
-#ink-pad::backdrop {background:#0f2030ad}
+#ink-pad[open] {animation:letter-opens .25s ease-out;}
+#ink-pad::backdrop {background:#0f2030b3;backdrop-filter:blur(5px)}
 #ink-pad header,#ink-pad footer {display:flex;gap:6px;align-items:center;min-height:56px}
 #ink-pad h2 {font:normal 22px var(--font-note);margin:0 auto 0 5px;letter-spacing:.08em}
 #ink-pad button {min-width:44px;padding:0 9px;min-height:44px;color:inherit;font:17px var(--font-note)}
@@ -169,7 +188,9 @@ body:has(#post[open]) {overflow:hidden}
 .ink-paper {position:relative;isolation:isolate;background:#172636;overflow:hidden;border-radius:4px}
 .ink-paper::before {content:'';position:absolute;inset:0;z-index:-1;background:url('../assets/scenes/christmas-shore.webp') 55% 0/cover;opacity:.44}
 .ink-paper canvas {display:block;width:var(--side);height:var(--side);touch-action:none;cursor:crosshair}
-#ink-hint {position:absolute;top:41%;left:0;right:0;text-align:center;color:#fff5dece;font:18px var(--font-note);pointer-events:none}
+#ink-hint::before {content:'';display:block;margin:0 auto 10px;width:clamp(30px,6vmin,54px);aspect-ratio:1;background:url('../assets/illustrations/winter-trimmings.webp') 0 0 /400% 200% no-repeat;filter:drop-shadow(0 0 12px #ffd080aa);animation:warm-light 3s ease-in-out infinite alternate}
+@keyframes warm-light{from{opacity:.65}to{opacity:1}}
+#ink-hint {position:absolute;top:34%;left:0;right:0;text-align:center;color:#fff5dece;font:18px var(--font-note);pointer-events:none}
 @media(orientation:landscape) and (max-height:468px){
  #ink-pad {--side:min(87dvh,60vw);padding:10px}
  #ink-pad[open]{display:grid;grid-template-columns:var(--side) auto;grid-template-rows:auto 1fr;column-gap:12px}

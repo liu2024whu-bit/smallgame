@@ -35,6 +35,7 @@
  .borrowing-ticket{position:relative;display:block;width:100%;height:100%;}
  .printed-prop{position:relative;display:inline-block;aspect-ratio:230/330;container-type:inline-size;}
  .printed-paper{position:absolute;inset:0;width:100%;height:100%;display:block;}
+ .tools-dock .printed-prop .prop-inscription,.inventory-slot .printed-prop .prop-inscription,.notice-sprig .printed-prop .prop-inscription,.missing-tools .printed-prop .prop-inscription,.visit-items .printed-prop .prop-inscription{display:none;}
  .prop-inscription{position:absolute;left:10%;right:10%;top:24%;font-size:12cqw;text-align:center;color:#6e745c;}
  .prop-inscription small{display:block;margin-top:70%;font-size:.65em;white-space:nowrap;}
  .postal-card-print,.postal-front{position:relative;display:block;width:100%;height:100%;container-type:inline-size;}

@@ -1,9 +1,22 @@
 import {hydrateSceneMaterials} from '../services/scene-materials.js';
-import { escape, icon } from './dom.js';
+import { escape, icon, motif } from './dom.js';
 import { captureMotion, playMotion, motionAllowed } from '../services/motion.js';
 import { captureDialogState, restoreDialogState, selectorFor } from './dialog-state.js';
 import {createSourceViews} from '../services/source-views.js';
 import {autoSaveStatus} from './auto-save.js';
+
+import {FINISH_REACTIONS} from '../data/feedback.js';
+
+const covers = {
+  'music-dialog':'moon', 'navigation-dialog':'cloud', 'notebook-dialog':'book',
+  'pet-dialog':'paw', 'flower-dialog':'daisy', 'collection-dialog':'rose',
+  'settings-dialog':'lavender', 'inspect-dialog':'envelope',
+};
+
+function titleArt(classes) {
+  const id = classes.find(c=>c.startsWith('puzzle-'))?.slice(7);
+  return motif(FINISH_REACTIONS[id]?.[1] ?? covers[classes[0]] ?? 'leaf');
+}
 
 export function createDialog(element, onClose) {
   const sourceViews=createSourceViews();
@@ -28,7 +41,7 @@ export function createDialog(element, onClose) {
       }
       element.className = panel.className;
       const journal=showJournal?`<button class="icon-button" data-action="journal" aria-label="查看手账">${icon('book')}</button>`:'';
-      element.innerHTML = `<header class="dialog-header"><h2 id="dialog-title" tabindex="-1" data-focus="dialog-heading">${escape(panel.title)}</h2><div>${save?autoSaveStatus(save.writable,save.info,'dialog-save-status'):''}${journal}<button class="icon-button close-dialog" data-action="close" aria-label="返回">${icon('close')}</button></div></header><div class="dialog-body">${panel.html}</div>`;
+      element.innerHTML = `<header class="dialog-header"><h2 id="dialog-title" tabindex="-1" data-focus="dialog-heading"><span aria-hidden="true">${titleArt([...element.classList])}</span>${escape(panel.title)}</h2><div>${save?autoSaveStatus(save.writable,save.info,'dialog-save-status'):''}${journal}<button class="icon-button close-dialog" data-action="close" aria-label="返回">${icon('close')}</button></div></header><div class="dialog-body">${panel.html}</div>`;
       element.querySelectorAll('.solved-field [data-pmove]:not([data-return-fitting]),.solved-field [data-music-track]').forEach(button => { button.disabled = true; });
       if (!element.open) element.showModal();
       if (!reading?.focus) element.querySelector('#dialog-title')?.focus({ preventScroll: true });
@@ -36,7 +49,7 @@ export function createDialog(element, onClose) {
       sourceViews.refresh(element);
       hydrateSceneMaterials(element);
       playMotion(element, movement);
-      if (!preserveFocus && motionAllowed()) element.querySelector('.dialog-body').animate([{ opacity: .45, translate: '0 3px' }, { opacity: 1, translate: '0 0' }], { duration: 180, easing: 'ease-out' });
+      if (!preserveFocus && motionAllowed()) element.querySelector('.dialog-body').animate([{ opacity: .25 }, { opacity: 1 }], { duration: 205, easing: 'cubic-bezier(.16,.7,.36,1)' });
     },
     hide() {
       sourceViews.clear();

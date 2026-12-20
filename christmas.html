@@ -12,10 +12,10 @@
   <link rel="preload" href="assets/illustrations/winter-trimmings.webp" as="image">
   <link rel="preload" href="assets/illustrations/snow-lettering.webp" as="image">
   <link rel="preload" href="assets/fonts/great-vibes-winter.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="styles/base.css">
-  <link rel="stylesheet" href="styles/christmas.css?v=314">
-  <link rel="stylesheet" href="styles/card.css?v=314">
-  <script type="module" id="winter-game" src="src/packed/winter.js?v=314"></script>
+  <link rel="stylesheet" href="styles/base.css?v=315">
+  <link rel="stylesheet" href="styles/christmas.css?v=315">
+  <link rel="stylesheet" href="styles/card.css?v=315">
+  <script type="module" id="winter-game" src="src/packed/winter.js?v=315"></script>
   <script>
     // The page can paint before the module graph arrives. Honour the last
     // deliberate press once, including on a slow first visit from the room.
@@ -101,7 +101,8 @@
       <div class="tools">
         <button id="done" class="gilt">布置好了</button>
         <button id="watch">赏景</button>
-        <button id="snap">存为图片</button>
+        <div class="scene-print"><select id="scene-quality" data-print-size aria-label="雪景图片长边像素"><option value="1920">1920 px</option><option value="2560" selected>2560 px</option><option value="3840">3840 · 4K</option></select>
+          <button id="snap">存图</button></div>
       </div>
       <p id="detail" role="status">碰一碰夜空，还会开出烟花。</p>
     </section>
@@ -153,13 +154,17 @@
           <label id="spark-words">树灯拼成<input id="spark-text" maxlength="4" placeholder="平安喜乐" autocomplete="off"></label>
           <button id="spark-pen" aria-haspopup="dialog" aria-controls="ink-pad">手绘</button>
           <button id="spark-toggle" aria-pressed="false">点亮</button>
-          <label id="chime-option"><input id="with-chimes" type="checkbox">配铃声</label>
+          <label id="chime-option"><input id="with-chimes" type="checkbox">铃声</label>
         </div>
       </fieldset>
       <footer>
+        <div class="letter-tools">
+          <label>长边<select id="card-quality" data-print-size aria-label="图片与互动来信长边像素"><option value="1920">1920 px</option><option value="2560" selected>2560 px</option><option value="3840">3840 · 4K</option></select></label>
+          <button id="save-letter" aria-describedby="post-message">存互动来信</button>
+        </div>
         <div class="card-actions">
           <button id="save-card" class="gilt">存图片</button>
-          <button id="play-card">试看</button>
+          <button id="play-card" aria-label="试看短片">试看</button>
           <button id="film-card">录短片</button>
           <button id="cancel-film" hidden>取消录制</button>
         </div>

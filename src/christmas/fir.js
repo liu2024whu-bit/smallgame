@@ -48,12 +48,12 @@ export function createFir(){
   let initial=[0,0];
   let wash=washes[0];
   function reshape(){initial=[narrow,round];}
-  function paint(out,{scale,cx,top,angle,shape,shift,progress,visibility,palette,retint,time=0}){
+  function paint(out,{printing=false,scale,cx,top,angle,shape,shift,progress,visibility,palette,retint,time=0}){
     narrow=initial[0]*(1-shift)+(shape===1?shift:0);
     round=initial[1]*(1-shift)+(shape===2?shift:0);
     const opacity=visibility;
     if(!scale||!artwork.fir.length||opacity<.005)return 0;
-    const span=Math.min(1250,Math.ceil(scale*out.getTransform().a));
+    const span=Math.min(printing?2560:1250,Math.ceil(scale*out.getTransform().a));
     if(layer.width!==span)layer.width=layer.height=span;
     ctx.clearRect(0,0,span,span);
     const h=trunkHeight(progress);

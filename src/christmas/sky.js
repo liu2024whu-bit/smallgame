@@ -42,7 +42,7 @@ function flare(x,y,color,age=0){
 
 export function createSky(canvas,{manual=false}={}){
   let paused=false;
-  const ctx=canvas.getContext('2d');
+  let ctx=canvas.getContext('2d');
   const fabric=document.createElement('canvas');
   fabric.width=704;fabric.height=300;
   const loom=fabric.getContext('2d');
@@ -157,7 +157,13 @@ export function createSky(canvas,{manual=false}={}){
     ctx.setTransform(dpr,0,0,dpr,0,0);
     draw();
   }
+  function print(layer){
+    const preview=ctx;
+    try {ctx=layer;draw();}
+    finally {ctx=preview;}
+  }
   if(manual)return {
+    print,
     layout(value){
       width=canvas.width;height=canvas.height;
       span=Math.min(width,height)*.19;
@@ -172,7 +178,7 @@ export function createSky(canvas,{manual=false}={}){
     else queue();
   });
   resize();
-  return {set,burst,pause(value){
+  return {set,burst,print,pause(value){
     paused=value;
     cancelAnimationFrame(frame);
     last=frame=0;

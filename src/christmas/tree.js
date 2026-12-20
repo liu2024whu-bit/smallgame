@@ -213,7 +213,7 @@ export function createTree(canvas,stage,{moving,manual=false}){
   let paused=false,handmade=false,letters=null,writing=0,arrival=null;
   let progress=1,rewinding=false,dustStart=0;
   let paper=artwork.fir.length?1:0;
-  const ctx=canvas.getContext('2d');
+  let ctx=canvas.getContext('2d');
   const compact=!manual&&matchMedia('(max-width: 900px), (pointer:coarse)').matches;
   const {points,pendants}=treeModel(compact),flake=glow('#d7f3ff');
   const style={shape:0,palette:0,ornament:0,topper:0,snow:1,speed:1,scene:0};
@@ -237,7 +237,7 @@ export function createTree(canvas,stage,{moving,manual=false}){
   const distant=makeStarfield(stamp,compact);
   let time=0,last=0,burst=-10,frame=0,song=-10;
   const dust=createDust(stamp,compact);
-  const crownLight=createCrown(ctx,stamp);
+  const crownLight=createCrown(stamp);
   let sway=0,brushX=0,brushY=0,brushed=-1;
   function resize(){
     arrival=null;
@@ -407,7 +407,7 @@ export function createTree(canvas,stage,{moving,manual=false}){
     const stars=starBlend*clear;
     const wave=1-((time-dustStart)*.139%1);
     crownLight.select(crest,time,moving&&!manual&&progress===1);
-    const foliage=fir.paint(ctx,{scale,cx,top,angle,shape:style.shape,shift,progress,
+    const foliage=fir.paint(ctx,{printing:ctx.canvas!==canvas,scale,cx,top,angle,shape:style.shape,shift,progress,
       visibility:pines,palette:style.palette,retint,time});
     if(growing&&progress<.8){
       const tip=.94-trunkHeight(progress);
@@ -564,7 +564,7 @@ export function createTree(canvas,stage,{moving,manual=false}){
     }
     const crown=crownAt(progress);
     if(growing&&!rewinding)flyingStar();
-    crownLight.draw({cx,top,scale,angle,sway,time,glint,sparkle,lit,
+    crownLight.draw(ctx,{cx,top,scale,angle,sway,time,glint,sparkle,lit,
       fade:crown.lit*(1-mix)*(1-heart)*(1-writing),pulse:crown.pulse+accent,
       formed:rise((progress-CROWN_AT+.072)/.185)});
     snow(1,snowCount,windowX,windowY);
@@ -608,8 +608,29 @@ export function createTree(canvas,stage,{moving,manual=false}){
     draw();
   }
 
-  // Cards use this same painter on a fixed canvas, with one shared animation clock.
+  function print(layer,amount=writing){
+    const preview=ctx,stored=writing;
+    try {ctx=layer;writing=amount;draw();}
+    finally {ctx=preview;writing=stored;}
+  }
+
+  // Sample a few lights on the lit tree, paired with their destinations.
+  // The folded card needs no fonts, original paths or rendering engine.
+  function trails(){
+    if(!letters)return [];
+    const shots=[];
+    const u=x=>Math.round(1000*x/width),v=y=>Math.round(1000*y/height);
+    for(let i=0;i<points.length;i+=31){
+      const p=points[i];
+      if(!Number.isFinite(p.screenY))continue;
+      shots.push([u(p.screenX),v(p.screenY),
+        u(wordX+wordScale*letters[i*3]),v(wordY+wordScale*letters[i*3+1]),
+        Math.round(letters[i*3+2]*1000)]);
+    }
+    return shots;
+  }
   if(manual)return {
+    print,trails,
     layout(rect,look,startAngle){
       width=canvas.width;height=canvas.height;
       position(rect);
@@ -646,7 +667,7 @@ export function createTree(canvas,stage,{moving,manual=false}){
   });
   resize();
   return {
-    style:dress,grow,ready,
+    style:dress,grow,ready,print,
     welcome(x,y){if(progress<CROWN_AT-.4)arrival={x,y};},
     finishTransitions(){
       completeGrowth();

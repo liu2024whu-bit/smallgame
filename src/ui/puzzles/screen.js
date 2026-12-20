@@ -40,12 +40,17 @@ export function renderScreen(progress,{state,view:choice={}}){
  const group=[0,1,2].includes(choice.screenGroup)?choice.screenGroup:0;
  let mode=['whole','paper','lock','pocket'].includes(choice.screenView)?choice.screenView:progress.opened?'pocket':'whole';
  if(progress.opened&&mode==='lock')mode='pocket';if(!progress.opened&&mode==='pocket')mode='lock';
- const camera=mode==='paper'?screenPaperCamera(group):SCREEN_CAMERAS[mode],near=mode==='whole'?screenPaperCamera(group):camera,owned=inventory(state);
+ const camera=mode==='paper'?screenPaperCamera(group):SCREEN_CAMERAS[mode],owned=inventory(state);
  const inkWords=SCREEN_PEOPLE.map((name,index)=>progress.flips.slice(index*3,index*3+3).every((face,i)=>face===SCREEN_PRINT_FACES[index*3+i])?`${name}一侧，纸画围成${SCREEN_FRONT_DIGITS[index]}，空处露出另一层纸。`:`${name}一侧，笔画还分着。`).join('');
  const through=SCREEN_CODE.map((digit,group)=>readable(progress,group)?`${SCREEN_PEOPLE[group]}一侧的空处，墨迹是${digit}。`:'').join('');
- return `<div class="screen-workbench screen-mode-${mode}" data-screen-view="${mode}" data-screen-focus="${group}" style="${cameraStyle(camera,'wide')}${cameraStyle(near,'near')}">
-  ${mode==='whole'?`<nav class="screen-overview" aria-label="整幅纸屏"><div class="screen-overview-paint" aria-hidden="true" inert>${screenCase(progress,{owned,miniature:true})}</div>${SCREEN_NAMES.map((_,index)=>`<button class="screen-overview-look" style="left:${index*100/3}%;" ${view('paper',index)} aria-label="靠近${SCREEN_PEOPLE[index]}一侧"></button>`).join('')}</nav>`:''}
-  <div class="screen-viewport"><div class="screen-world"><img class="screen-environment" src="${ASSETS.screenNook}" alt="" draggable="false">${screenCase(progress,{owned,mode,group})}</div>${mode!=='whole'?`<span class="screen-return-view">${viewControl('纸屏',view('whole',group),'zoom-out')}</span>`:''}${mode==='paper'?`<span class="screen-adjacent-view prev">${viewControl('靠近'+SCREEN_PEOPLE[(group+2)%3]+'一侧',view('paper',(group+2)%3),'left')}</span><span class="screen-adjacent-view next">${viewControl('靠近'+SCREEN_PEOPLE[(group+1)%3]+'一侧',view('paper',(group+1)%3),'right')}</span>`:''}</div>
+ return `<div class="screen-workbench screen-mode-${mode}" data-screen-view="${mode}" data-screen-focus="${group}" style="${cameraStyle(camera,'wide')}">
+  <div class="screen-viewport"><div class="screen-world"><img class="screen-environment" src="${ASSETS.screenNook}" alt="" draggable="false">${screenCase(progress,{owned,mode,group})}</div></div>
+  <nav class="screen-views" aria-label="纸屏取景">
+    ${mode==='paper'?viewControl('前一幅',view('paper',(group+2)%3),'left'):''}
+    ${mode!=='whole'?viewControl('整幅纸屏',view('whole',group),'zoom-out'):''}
+    ${mode==='whole'||mode==='paper'?viewControl(progress.opened?'匣里':'字轮',view(progress.opened?'pocket':'lock',group),progress.opened?'zoom-in':'lock'):''}
+    ${mode==='paper'?viewControl('后一幅',view('paper',(group+1)%3),'right'):''}
+  </nav>
   <output class="sr-only" role="status">${inkWords}${through}${progress.opened?'匣里露出画页和槽轮。':progress.attempts?'锁扣轻轻弹回。':''}</output>
  </div>`;
 }
