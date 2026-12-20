@@ -4,6 +4,7 @@
  .piano-world{position:absolute;width:1536px;height:1024px;transform-origin:0 0;}
  .piano-case-paint{position:absolute;inset:0;width:1536px;max-width:none;height:1024px;pointer-events:none;}
  .piano-fragment{position:absolute;top:249px;height:182px;padding:0;touch-action:none;color:#55513f;filter:drop-shadow(1px 3px 2px #4d42222b);}
+ .piano-fragment.piano-land{translate:0 -5%;filter:brightness(1.05) drop-shadow(1px 8px 5px #49371347);}
  .piano-fragment:disabled{opacity:1;cursor:default;}
  .piano-card-turner,.piano-card-front,.piano-card-back{position:absolute;inset:0;display:block;transform-style:preserve-3d;}
  .piano-card-front,.piano-card-back{backface-visibility:hidden;}

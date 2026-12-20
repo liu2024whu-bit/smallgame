@@ -1,4 +1,5 @@
 import {pointerSession,dragGhost} from './pointer.js';
+import {reorderSlot} from './reorder.js';
 import {bindPianoSong} from '../../services/piano-playback.js';
 import {PIANO_KEY_CODES,PIANO_SIZE,PIANO_FRAGMENT_WIDTH} from '../../data/piano.js';
 
@@ -99,14 +100,28 @@ export function bindPiano(root,{move,solved,play=()=>{},feedback=()=>{},changeVi
  const stop=pointerSession(root,{
   pick(e){const source=e.target.closest('[data-piano-fragment]');return source&&!source.disabled?{source,from:Number(source.dataset.pianoSlot)}:null;},
   start(g){
-   g.scale=g.source.getBoundingClientRect().width/PIANO_FRAGMENT_WIDTH;
+   const rect=g.source.getBoundingClientRect();
+   g.grab=[g.x-rect.left,g.y-rect.top];
+   g.cards=[...model.querySelectorAll('button[data-piano-fragment]')];
+   g.boxes=g.cards.map(card=>card.getBoundingClientRect());
+   g.scale=rect.width/PIANO_FRAGMENT_WIDTH;
    g.ghost=dragGhost(g.source,'piano-leaf-ghost');
    g.ghost.style.width=PIANO_FRAGMENT_WIDTH+'px';
    g.source.classList.add('piano-leaf-held');
   },
-  move(g,e){Object.assign(g.ghost.style,{left:e.clientX+'px',top:e.clientY+'px',transform:`translate(-50%,-50%) scale(${g.scale})`});},
-  end(g,e,cancelled){if(cancelled||!e)return;const target=document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-piano-fragment]');if(target)move({type:'reorder',from:g.from,to:Number(target.dataset.pianoSlot)});else g.returnToSource=true;},
-  clear(){root.querySelectorAll('.piano-leaf-held').forEach(el=>el.classList.remove('piano-leaf-held'));},
+  sampleRelease:true,
+  move(g,e){
+   Object.assign(g.ghost.style,{left:e.clientX-g.grab[0]+'px',top:e.clientY-g.grab[1]+'px',transformOrigin:'0 0',transform:'scale('+g.scale+')'});
+   const i=reorderSlot(g.boxes,e.clientX,e.clientY);
+   g.to=i<0?null:Number(g.cards[i].dataset.pianoSlot);
+   g.cards.forEach((card,n)=>card.classList.toggle('piano-land',n===i&&g.to!==g.from));
+  },
+  end(g,e,cancelled){
+   if(cancelled)return;
+   if(g.to==null||g.to===g.from){g.returnToSource=true;return;}
+   move({type:'reorder',from:g.from,to:g.to});
+  },
+  clear(g){g.source.classList.remove('piano-leaf-held');g.cards?.forEach(card=>card.classList.remove('piano-land'));},
  });
  const cancelTouches=bindKeyTouches(model,press,options);
  root.addEventListener('click',e=>{

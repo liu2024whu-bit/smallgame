@@ -16,9 +16,11 @@ export const SCREEN_POCKET=Object.freeze([886,768,575,152]);
 export const SCREEN_PARTS=Object.freeze({width:1536,height:1024,frames:[[38,42,208,714],[371,42,208,714],[651,140,846,288],[738,514,235,95],[46,874,898,14],[1037,650,160,277]]});
 export const SCREEN_INK_ASSETS=Object.freeze(['screenWater','screenWind','screenSerpent']);
 export const SCREEN_FRONT_DIGITS=Object.freeze([9,0,8]);
-export const SCREEN_CARRIER_GRIPS=[0,1,2].map(i=>[220+440*i,670,72,46]);
+// The loose paper tabs travel along the lower lip. Leave room to catch
+// them even when the image has been pushed all the way behind the screen.
+export const SCREEN_CARRIER_GRIPS=[0,1,2].map(i=>[220+440*i,714,78,48]);
 export function screenMaskPoint(index,face,u,v){
  const part=index%3,piece=face===SCREEN_PRINT_FACES[index]?part:(part+1)%3;
  return [(Math.floor(index/3)*3+piece+u)/9,.5+(v-.5)*SCREEN_PAPER[3]/(SCREEN_PAPER[2]/3)];
 }
-export const screenGripClip=(y,height)=>Math.max(0,Math.min(100,(SCREEN_PAPER[1]+SCREEN_PAPER[3]-y)/height*100));
+export const screenTabTravel=y=>y/8;

@@ -18,7 +18,9 @@ function stop(){
 }
 // The close-up shows exactly the circular crop the sender chose. It also
 // gives a keyboard and touch alternative to targeting the little ornaments.
-function gallery(photos,resume){
+function gallery(photos,resume,caption){
+  const title=$('photo-heading');
+  if(title)title.textContent=caption;
   const dialog=$('viewer'),stage=$('lightbox'),multiple=photos.length>1;
   let current=0,from;
   function show(index){
@@ -155,8 +157,9 @@ async function unpackPhotos({prints,album,high}){
     const photo=new Image();
     const url=URL.createObjectURL(new Blob([bytes],{type:high?'image/jpeg':'image/webp'}));
     try{
+      const loaded=typeof photo.decode==='function'?null:new Promise((resolve,reject)=>{photo.onload=resolve;photo.onerror=reject;});
       photo.src=url;
-      await photo.decode();
+      await (loaded||photo.decode());
       return {photo,side:photo.naturalWidth,x:0,y:0};
     }finally{URL.revokeObjectURL(url);}
   }));
@@ -165,8 +168,9 @@ async function unpackPhotos({prints,album,high}){
 function earlyLetter(card,photos){
   const strip=$('early-photos');
   let resume;
-  const view=gallery(photos,()=>resume?.());
-  $('early-heading').textContent=card.fields.recipient?'给 '+card.fields.recipient:HEADINGS[card.fields.heading][0];
+  const caption=card.fields.recipient?'给 '+card.fields.recipient:HEADINGS[card.fields.heading][0];
+  const view=gallery(photos,()=>resume?.(),caption);
+  $('early-heading').textContent=caption;
   for(const [i,{photo}] of photos.entries()){
     const peek=document.createElement('button');
     const miniature=document.createElement('canvas');
@@ -179,6 +183,7 @@ function earlyLetter(card,photos){
   }
   $('early').hidden=false;
   $('early-note').textContent='照片先到了，轻点就能看。';
+  $('early-wish').textContent=[card.fields.wish,card.fields.signature].filter(Boolean).join('\n');
   return {view,ready(fn){resume=fn;}};
 }
 function retry(message){
@@ -215,7 +220,7 @@ const recover=$('restore-letter');
 recover.onsubmit=event=>{
   event.preventDefault();
   const input=$('letter-link'),part=letterPart(input.value.trim());
-  if(!/^#[23wpd][A-Za-z0-9._-]{34,2016}$/.test(part)){
+  if(!/^#[23wpdm][A-Za-z0-9._-]{34,2016}$/.test(part)){
     seal.textContent='还少了一截，链接里要有 # 和后面那串字。';
     input.select();
     return;
@@ -225,41 +230,31 @@ recover.onsubmit=event=>{
   location.reload();
 };
 async function deliver(){
-  let card,early,lightTimer;
+  let card,early;
   const hash=letterPart(location.hash);
   try{
-    if(/^#(?:w|p|d)/.test(hash)){
+    if(/^#(?:w|p|d|m)/.test(hash)){
       seal.textContent='正在拆开装照片的信封…';
       card=await receiveParcel(hash,text=>{seal.textContent=text;});
       guardExpiry(card.expires);
     }else card=readLetter(hash);
-    document.body.style.setProperty('--winter','url("'+SCENES[card.look.scene]+'")');
-    const paint=cardArt(canvas,card.look,card.angle).catch(()=>null);
-    let settled=false;
-    paint.then(()=>{settled=true;});
     const photos=await unpackPhotos(card);
-    // Avoid a flash of the separate preview when everything is in cache.
-    if(card.high&&!settled)await Promise.race([paint,new Promise(done=>setTimeout(done,170))]);
-    if(card.high&&(!settled||!(await paint))){
+    // Show the decrypted JPEG before starting any optional artwork downloads.
+    // The viewer stays on the chosen photo when the tree finishes loading.
+    if(card.high){
       early=earlyLetter(card,photos);
-      lightTimer=setTimeout(()=>{
-        $('early-note').textContent='照片和祝福都到了。雪景还要等一会儿。';
-        $('early-wish').textContent=[card.fields.wish,card.fields.signature].filter(Boolean).join('\n');
-      },3400);
+      early.view(0);
     }
-    const art=await paint;
-    clearTimeout(lightTimer);
-    if(!art)throw Error('Scene unavailable');
+    document.body.style.setProperty('--winter','url("'+SCENES[card.look.scene]+'")');
+    const art=await cardArt(canvas,card.look,card.angle);
+    const viewer=early?.view;
     let resume;
-    const viewer=early?.view||(card.high?gallery(photos,()=>resume?.()):null);
     resume=display(card,art,photos,viewer);
     early?.ready(resume);
   }catch(error){
-    clearTimeout(lightTimer);
     if(early){
       seal.textContent='雪景还没载好。';
       $('early-note').textContent='轻点小相框，就能看到大图。';
-      $('early-wish').textContent=[card.fields.wish,card.fields.signature].filter(Boolean).join('\n');
       $('retry').textContent='再看雪景';
       $('retry').hidden=false;
       $('retry').onclick=()=>location.reload();

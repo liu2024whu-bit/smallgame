@@ -1,3 +1,11 @@
+/* Keep this page independent of the game's styles and large typefaces. */
+:root{--font-note:KaiTi,STKaiti,FangSong,'Noto Serif SC',serif;--cream:#fff4d4}
+*{box-sizing:border-box}
+body,button,input{margin:0;font:inherit}
+body{font:16px/1.55 system-ui,sans-serif}
+button{color:inherit;border:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 @font-face{font-family:WinterBrush;src:url('../assets/fonts/ma-shan-zheng-winter.woff2') format('woff2');font-display:swap}
 @font-face{font-family:WinterScript;src:url('../assets/fonts/great-vibes-winter.woff2') format('woff2');font-display:swap}
 body{background:#0e2038;color:#fff1cc;min-height:100vh;min-height:100dvh;display:grid;place-items:center}
@@ -43,17 +51,21 @@ nav :is(a,button):hover{color:var(--cream)}
 #viewer[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto;align-items:center;justify-items:center;gap:9px}
 #viewer::backdrop{background:#0a182adb;backdrop-filter:blur(9px)}
 #viewer button{min-height:46px;min-width:52px;font:18px var(--font-note);color:inherit;padding-inline:16px;border:1px solid #e9ddbc50;border-radius:30px;background:#fffded08}
-#back-to-letter{justify-self:end}
+#viewer header{display:flex;align-items:center;justify-content:space-between;gap:12px;width:min(94vw,1020px)}
+#photo-heading{font:clamp(18px,4.5vw,27px)/1.4 var(--font-note);letter-spacing:.07em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#back-to-letter{flex:none}
 #lightbox{height:100%;width:100%;display:grid;place-items:center;touch-action:pan-y pinch-zoom;cursor:zoom-in;overflow:auto}
-#lightbox img{width:min(92vw,76dvh,1100px);border-radius:50%;box-shadow:0 0 0 2px #e6c596,0 0 0 7px #82674670,0 14px 52px #0005;user-select:none}
+#lightbox img{width:min(90vw,76vh,1100px);width:min(90vw,76dvh,1100px);border-radius:50%;box-shadow:0 0 0 2px #e6c596,0 0 0 7px #82674670,0 14px 52px #0005;user-select:none}
 #lightbox.near{display:block;cursor:zoom-out;touch-action:auto}
-#lightbox.near img{width:max(142vw,100dvh);max-width:none}
+#lightbox.near img{width:max(142vw,100vh);width:max(142vw,100dvh);max-width:none}
 #viewer footer{display:flex;align-items:center;gap:21px;font:17px var(--font-note)}
 #viewer footer button{font:27px Georgia}
 @media(orientation:landscape) and (max-height:580px){
  #viewer[open]{display:flex;justify-content:center}
- #viewer #back-to-letter{position:absolute;top:15px;right:12px;z-index:1;font-size:15px;padding:0 8px}
- #lightbox img{width:min(92dvh,65vw)}
+ #viewer header{position:absolute;inset:10px 12px auto;width:auto;justify-content:flex-end;z-index:1;pointer-events:none}
+ #photo-heading{display:none}
+ #viewer #back-to-letter{font-size:15px;padding:0 8px;pointer-events:auto}
+ #lightbox img{width:min(87vh,65vw);width:min(87dvh,65vw)}
  #lightbox.near img{width:135vw}
  #viewer footer{display:contents}
  #where{position:absolute;bottom:12px;right:25px}
@@ -75,6 +87,7 @@ nav :is(a,button):hover{color:var(--cream)}
 #early-note{font-size:15px;letter-spacing:.05em;color:#d8e2dc}
 #open-letter:disabled #seal{font-size:clamp(17px,2.2vmin,22px);max-width:19em;padding-inline:1em}
 #viewer[open]{z-index:3}
+#viewer:not([open]){display:none}
 @media(max-width:404px){
  nav{gap:2px}
  nav :is(a,button){padding:0 9px}

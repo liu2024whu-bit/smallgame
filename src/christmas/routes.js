@@ -1,0 +1,68 @@
+// A single fragment carries both public addresses and a single read key.
+// Keep the two existing envelopes readable when only one deposit succeeds.
+import {postDirect,parseDirect,receiveDirect} from './direct.js';
+import {PostError,publish,parseDelivery,receiveDelivery,withdraw} from './delivery.js';
+
+export function joinMail(direct,windowMail){
+  const a=parseDirect(direct.hash),b=parseDelivery(windowMail.hash);
+  if(a.key!==b.key)throw new PostError('两封信没能合在一起。');
+  const expires=Math.min(a.expires,b.expires);
+  const stamp=(expires/1000).toString(36).padStart(7,'0');
+  return {service:'auto',expires,hash:'#m'+stamp+'.'+a.id+'.'+b.slug+'.'+a.key+'m'};
+}
+export function splitMail(hash,now=Date.now()){
+  const [,date,id,slug,key]=/^#m([a-z0-9]{7})\.([a-f0-9-]{11})\.([a-z0-9-]{1,63})\.([A-Za-z0-9_-]{43})m$/.exec(hash)||[];
+  if(!key)throw new PostError('链接好像少了一截，试试原来的二维码。');
+  const direct='#d'+date+'.'+id+'.'+key+'d',backup='#w'+date+'.'+slug+'.'+key+'w';
+  parseDirect(direct,now);
+  parseDelivery(backup,now);
+  return {direct,backup};
+}
+
+export async function postBoth(body,secret,signal){
+  const [first,second]=await Promise.allSettled([postDirect(body,secret,signal),publish(body,secret,signal)]);
+  const primary=first.value,backup=second.value;
+  if(signal.aborted){
+    if(backup)await withdraw(backup).catch(()=>{});
+    throw new DOMException('Aborted','AbortError');
+  }
+  if(primary&&backup)return joinMail(primary,backup);
+  if(primary||backup)return {...(primary||backup),single:true};
+  throw new PostError('两个信箱都没连上，照片还留在这里。');
+}
+
+// Prefer one direct read. Start the alternative after a short head start,
+// or immediately on failure. Only a decoded, authenticated card may win.
+export function firstCard(primary,alternate,delay=1550){
+  const controller=new AbortController();
+  const signal=controller.signal;
+  let started=false,timer,start;
+  const other=new Promise((resolve,reject)=>{
+    start=()=>{
+      if(started||signal.aborted)return;
+      started=true;
+      Promise.resolve().then(()=>alternate(signal)).then(resolve,reject);
+    };
+    timer=setTimeout(start,delay);
+  });
+  const first=Promise.resolve().then(()=>primary(signal)).catch(error=>{start();throw error;});
+  return new Promise((resolve,reject)=>{
+    let failures=0;
+    const failed=()=>{
+      if(++failures===2)reject(new PostError('信还没取到，等网络好些再来看看。'));
+    };
+    first.then(resolve,failed);
+    other.then(resolve,failed);
+  }).finally(()=>{clearTimeout(timer);controller.abort();});
+}
+
+export function receiveBoth(hash,open,onProgress){
+  const {direct,backup}=splitMail(hash);
+  return firstCard(
+    signal=>receiveDirect(direct,open,null,signal),
+    signal=>{
+      onProgress?.('照片还在路上，正从另一边取信…');
+      return receiveDelivery(backup,open,null,signal);
+    }
+  );
+}

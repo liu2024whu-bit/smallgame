@@ -3,7 +3,7 @@ import {captureNumberStrips,playNumberStrips} from './number-strips.js';
 const main=root=>root.querySelector('.screen-viewport [data-screen-case]');
 const pose=root=>{
  const el=main(root),bench=root.querySelector('[data-screen-view]');
- return {mode:bench?.dataset.screenView,group:bench?.dataset.screenFocus,world:root.querySelector('.screen-world')?.getBoundingClientRect(),backing:el?getComputedStyle(el.querySelector('.screen-backing')).transform:null,grips:new Map([...el?.querySelectorAll('.screen-carrier-grip')??[]].map(e=>[e.dataset.screenGroup,{rect:e.getBoundingClientRect(),clip:getComputedStyle(e).clipPath}])),leaves:new Map([...el?.querySelectorAll('[data-screen-leaf]')??[]].map(e=>[e.dataset.screenLeaf,getComputedStyle(e.firstElementChild).transform])),shutter:el?getComputedStyle(el.querySelector('.screen-shutter')).transform:null,digits:captureNumberStrips(el,'.screen-drum-strip'),attempts:Number(el?.dataset.attempts),opened:el?.dataset.screenOpen==='true'};
+ return {mode:bench?.dataset.screenView,group:bench?.dataset.screenFocus,world:root.querySelector('.screen-world')?.getBoundingClientRect(),backing:el?getComputedStyle(el.querySelector('.screen-backing')).transform:null,grips:new Map([...el?.querySelectorAll('.screen-carrier-grip')??[]].map(e=>[e.dataset.screenGroup,e.getBoundingClientRect()])),leaves:new Map([...el?.querySelectorAll('[data-screen-leaf]')??[]].map(e=>[e.dataset.screenLeaf,getComputedStyle(e.firstElementChild).transform])),shutter:el?getComputedStyle(el.querySelector('.screen-shutter')).transform:null,digits:captureNumberStrips(el,'.screen-drum-strip'),attempts:Number(el?.dataset.attempts),opened:el?.dataset.screenOpen==='true'};
 };
 export const screenMotion={
  capture:pose,
@@ -40,11 +40,12 @@ export function settleScreenBacking(paper){
  if(before!==after&&motionAllowed())paper.animate([{transform:before},{transform:after}],{duration:180,easing:ease});
 }
 function settleGrip(grip,before,after,duration){
- const dx=before.rect.left-after.rect.left,dy=before.rect.top-after.rect.top;
- if(dx||dy||before.clip!==after.clip)grip.animate([{translate:`${dx}px ${dy}px`,clipPath:before.clip},{translate:'0 0',clipPath:after.clip}],{duration,easing:ease});
+ const dx=before.left-after.left,dy=before.top-after.top;
+ if(dx||dy)grip.animate([{translate:`${dx}px ${dy}px`},{translate:'0 0'}],{duration,easing:ease});
 }
-export function settleScreenGrip(grip,clip){
+export function settleScreenGrip(grip){
  if(!grip?.isConnected)return;
- const before={rect:grip.getBoundingClientRect(),clip:getComputedStyle(grip).clipPath};grip.style.removeProperty('translate');grip.style.clipPath=clip;
- if(motionAllowed())settleGrip(grip,before,{rect:grip.getBoundingClientRect(),clip},180);
+ const before=grip.getBoundingClientRect();
+ grip.style.removeProperty('translate');
+ if(motionAllowed())settleGrip(grip,before,grip.getBoundingClientRect(),180);
 }

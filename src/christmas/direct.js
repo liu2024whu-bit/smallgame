@@ -68,13 +68,13 @@ async function packet(response){
   return new Blob(chunks).arrayBuffer();
 }
 
-export async function receiveDirect(hash,open,onProgress){
+export async function receiveDirect(hash,open,onProgress,signal){
   const {expires,id,key}=parseDirect(hash);
-  const read=ms=>request('/'+id+'/snow.bin?raw=1',{},packet,ms);
+  const read=ms=>request('/'+id+'/snow.bin?raw=1',{},packet,ms,signal);
   let buffer;
   try{buffer=await read(12000);}
   catch(error){
-    if(error.message!==offline||globalThis.navigator?.onLine===false)throw error;
+    if(signal?.aborted||error.message!==offline||globalThis.navigator?.onLine===false)throw error;
     onProgress?.('信封还在路上，再等一会儿…');
     buffer=await read(24000);
   }

@@ -32,6 +32,7 @@ export function bindBirthdayLock(root,p,{move,changeView,feedback=()=>{},view={}
  const paintWheel=(index,value)=>{const el=model.querySelector(`[data-decoder-wheel="${index}"]`);el?.querySelector('[data-decoder-number]')?.style.setProperty('--digit',mod(value,10));};
  const reset=()=>{if(!model.isConnected)return;paintDecoderPaper(model,p.offset);paintDecoderMirror(model,p.mirror);p.values.forEach((v,i)=>paintWheel(i,v));model.querySelector('[data-decoder-arm]')?.style.setProperty('transform',`rotateY(${p.opened?-112:0}deg)`);};
  const stop=pointerSession(root,{
+  sampleRelease:true,
   pick(e){
    if(busy())return null;
    const source=e.target.closest('[data-decoder-drag],button[data-decoder-wheel],[data-decoder-latch]');if(!source||!model.contains(source)||source.disabled)return null;

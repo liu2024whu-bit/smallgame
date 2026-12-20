@@ -1,10 +1,11 @@
 import {pointerSession} from './pointer.js';
 import {settleScreenBacking,settleScreenGrip} from '../../services/motion/screen.js';
-import {screenGripClip} from '../../data/screen.js';
+import {screenTabTravel} from '../../data/screen.js';
 const clamp=value=>Math.max(-100,Math.min(100,Math.round(value)));
 export function bindScreenBacking(root,progress,move,holeAt){
  const abort=new AbortController();let active;
  const stop=pointerSession(root,{
+  sampleRelease:true,
   pick(event){const source=event.target.closest('[data-screen-carrier]')??holeAt(event);return source&&!source.disabled?{source}:null;},
   start(g){
    active=g;g.paper=root.querySelector('.screen-viewport .screen-backing');g.grips=[...root.querySelectorAll('.screen-viewport [data-screen-carrier]')];
@@ -13,12 +14,24 @@ export function bindScreenBacking(root,progress,move,holeAt){
    g.startX=matrix.m41/g.paper.clientWidth*1320;g.startY=matrix.m42/g.paper.clientHeight*400;g.angle=Math.atan2(matrix.m12,matrix.m11)*180/Math.PI;
    g.paper.style.transform=before;
   },
-  move(g,e){g.nextX=clamp(g.startX+(e.clientX-g.x)*g.scaleX);g.nextY=clamp(g.startY+(e.clientY-g.y)*g.scaleY);g.paper.style.transform=`translate(${g.nextX/1320*100}%,${g.nextY/400*100}%) rotate(${g.angle}deg)`;for(const grip of g.grips){grip.style.translate=`${(g.nextX-progress.backing.x)/g.scaleX}px ${(g.nextY-progress.backing.y)/g.scaleY}px`;grip.style.clipPath=`inset(${screenGripClip(670+g.nextY,46)}% 0 0)`;}},
+  move(g,e){
+   g.nextX=clamp(g.startX+(e.clientX-g.x)*g.scaleX);
+   g.nextY=clamp(g.startY+(e.clientY-g.y)*g.scaleY);
+   g.paper.style.transform=`translate(${g.nextX/1320*100}%,${g.nextY/400*100}%) rotate(${g.angle}deg)`;
+   const dx=(g.nextX-progress.backing.x)/g.scaleX;
+   const dy=screenTabTravel(g.nextY-progress.backing.y)/g.scaleY;
+   for(const grip of g.grips)grip.style.translate=`${dx}px ${dy}px`;
+  },
   end(g,e,cancelled){
    if(cancelled||!Number.isFinite(e?.clientX)||!Number.isFinite(e?.clientY))return;
    const at=document.elementFromPoint(e.clientX,e.clientY);if(at&&root.querySelector('.screen-viewport')?.contains(at))move({type:'slide',x:g.nextX,y:g.nextY});
   },
-  clear(){if(active){settleScreenBacking(active.paper);for(const grip of active.grips)settleScreenGrip(grip,`inset(${screenGripClip(670+progress.backing.y,46)}% 0 0)`);active=null;}}
+  clear(){
+   if(!active)return;
+   settleScreenBacking(active.paper);
+   active.grips.forEach(settleScreenGrip);
+   active=null;
+  }
  });
  root.addEventListener('keydown',event=>{
   if(!event.target.closest('[data-screen-carrier]')||!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Home'].includes(event.key))return;

@@ -32,7 +32,13 @@ export function bindAlbum(root,move){
   },
   move(g,event){
    Object.assign(g.ghost.style,{left:event.clientX-g.grab[0]+'px',top:event.clientY-g.grab[1]+'px'});
-   const [x,y]=localPoint(event.clientX,event.clientY),hit=g.positions.findIndex(([px,py,w,h])=>x>=px-10&&x<=px+w+10&&y>=py-10&&y<=py+h+10);g.to=hit<0?null:hit;
+   const [x,y]=localPoint(event.clientX,event.clientY);
+   let hit=-1,distance=Infinity;
+   g.positions.forEach(([px,py,w,h],i)=>{
+    const dx=x-px-w/2,dy=y-py-h/2,d=dx*dx+dy*dy;
+    if(Math.abs(dx)<=w/2+50&&Math.abs(dy)<=h/2+35&&d<distance){hit=i;distance=d;}
+   });
+   g.to=hit<0?null:hit;
    g.source.style.setProperty('--album-arrival-x',x-g.origin[0]);g.source.style.setProperty('--album-arrival-y',y-g.origin[1]);
    pages.forEach((page,index)=>{const target=index===hit&&hit!==g.from,destination=g.positions[target?g.from:index],origin=g.positions[index];page.classList.toggle('album-swap-preview',target);if(index!==g.from)page.style.translate=`${destination[0]-origin[0]}px ${destination[1]-origin[1]}px`;});
   },

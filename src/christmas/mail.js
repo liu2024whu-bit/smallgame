@@ -174,7 +174,7 @@ export function createMail(send,save,showPicture){
     scene.src=SCENES[card.look.scene];
     send.style.setProperty('--mail-scene',`url("${scene.src}")`);
     let parcel;
-    route.value='window';
+    route.value='auto';
     $('photo-choice').hidden=!photos.length;
     modes.forEach(name=>$(name).disabled=false);
     $('send-intro').hidden=!!photos.length;
@@ -188,9 +188,10 @@ export function createMail(send,save,showPicture){
       if(mode===1)policy.textContent='小图随链接和二维码一起发出，不经信箱，没有期限，也不能收回。';
       if(mode===2){
         if(parcel?.expires<=Date.now())parcel=null;
-        const direct=route.value==='direct';
+        const direct=route.value==='direct'||route.value==='auto';
         policy.textContent={
-          window:'信和取景图在本机加密，密文存入 temp.md。7 天内可读，平台另留 7 天恢复期。微信里收不到照片时，可以改选「手机直取」。',
+          auto:'信和取景图在本机加密后，寄到 transfr.one 和 temp.md。若一边慢了，另一边会接着送。完整链接或二维码可读 7 天，寄出后不能收回。temp.md 另有 7 天恢复期。',
+          window:'信和取景图在本机加密，密文存入 temp.md。7 天内可读，平台另留 7 天恢复期。更在意收信顺畅的话，可以选「微信 · 自动取信」。',
           direct:'信和取景图在本机加密，密文存入 transfr.one。拿到完整链接或二维码的人都能读信，有效期 7 天，寄出后不能收回。',
           original:'信和取景图在本机加密，密文存入原信箱。完整链接或二维码可读 7 天。部分网络可能打不开这个信箱。'
         }[route.value];
@@ -215,17 +216,19 @@ export function createMail(send,save,showPicture){
         }
         if(!parcel){
           mark.textContent='正在封好信和照片…';
+          modes.forEach(name=>$(name).disabled=true);
           job=new AbortController();
           try{
             const sent=await sendParcel(card,photos,job.signal,route.value);
-            if(id!==ticket){if(sent.service!=='direct')recallParcel(sent).catch(()=>{});return;}
+            if(id!==ticket){if(sent.cancel)recallParcel(sent).catch(()=>{});return;}
             parcel=sent;
           }catch(error){
             if(id!==ticket)return;
+            modes.forEach(name=>$(name).disabled=false);
             show(2);
             status.textContent=(error instanceof PostError?error.message:'照片没寄出。')+' 可以换个信箱再试，或存离线来信。';
             return;
-          }finally{if(id===ticket)job=null;}
+          }finally{if(id===ticket){job=null;modes.forEach(name=>$(name).disabled=false);}}
         }
       }
       try{
@@ -244,14 +247,14 @@ export function createMail(send,save,showPicture){
         for(const b of $('share-tools').children)b.disabled=false;
         status.textContent=mode===1?'这张码比较密，发原图或直接发链接更稳。':idle;
         if(mode===2){
-          const name={window:'可收回信箱',direct:'手机直取',original:'原信箱'}[parcel.service];
+          const name={auto:'微信自动取信',window:'可收回信箱',direct:'手机直取',original:'原信箱'}[parcel.service];
           policy.textContent='信里有 '+photos.length+' 张照片。'+name+' · '+due+' 前可以拆信。';
-          if(parcel.service==='direct'){
-            status.textContent='这封信不能收回。微信扫码没看到照片的话，可以把完整链接发给对方。';
+          if(!parcel.cancel){
+            status.textContent=(parcel.single?'这次只寄到了一个信箱。':'')+'扫码或打开链接就能看大图。链接可以转发，寄出后不能收回。';
             return;
           }
           recall.hidden=false;
-          status.textContent='拿到链接的人也能转发。关掉这个窗口前，还可以收回。';
+          status.textContent=(parcel.single?'这次只寄到了一个信箱。':'拿到链接的人也能转发。')+'关掉这个窗口前，还可以收回。';
           recall.onclick=async()=>{
             if(!confirm){
               recall.textContent='确定收回';

@@ -67,7 +67,7 @@ export function bindInteractions(root, { id, progress, solved, move, activity, c
     if(id==='album')cleanup.push(bindAlbum(root,move));
     if(id==='paper')cleanup.push(bindPress(root,progress,move));
     else if(id==='packing')cleanup.push(bindPacking(root,progress,move));
-    else if(id==='paperBack'||id==='film')cleanup.push(bindReorder(root,id,move));
+    else if(id==='film')cleanup.push(bindReorder(root,id,move));
     if(!['birthdayLock','calendar'].includes(id))cleanup.push(bindLocks(root, progress, move, feedback,view));
     cleanup.push(bindDials(root, progress, move));
     if(id==='cocoa')cleanup.push(bindPouring(root,progress,move));

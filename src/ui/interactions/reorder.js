@@ -1,5 +1,5 @@
 import { pointerSession, dragGhost } from './pointer.js';
-const SELECTORS = { paper: '.operation-piece', paperBack: '.back-stamp', film: '.film-frame' };
+const SELECTORS = { paper: '.operation-piece', paperBack: '.back-stamp[role=slider]', film: '.film-frame' };
 
 // In compact views neighbouring margins overlap. Prefer the closest slot,
 // even if the destination lies to the right of the first matching box.

@@ -5,6 +5,7 @@ import {screenApertures} from './screen-apertures.js';
 export function bindScreen(root,progress,{move,changeView}){
  const abort=new AbortController(),signal=abort.signal,holeAt=screenApertures(root,progress);let active;
  const handlers={
+  sampleRelease:true,
   pick(event){const source=event.target.closest('[data-screen-leaf]');return source&&!source.disabled&&!holeAt(event)?{source,index:Number(source.dataset.screenLeaf)}:null;},
   start(g){active=g;g.leaf=g.source.firstElementChild;const current=getComputedStyle(g.leaf).transform,matrix=new DOMMatrixReadOnly(current);g.startAngle=Math.atan2(matrix.m31,matrix.m11)*180/Math.PI;g.leaf.getAnimations().forEach(a=>a.cancel());g.leaf.style.transform=current;g.rest=progress.flips[g.index]*180;g.leaf.dataset.restTransform=`rotateY(${g.rest}deg)`;g.span=Math.max(44,g.source.getBoundingClientRect().width);},
   move(g,e){g.delta=Math.max(-175,Math.min(175,(e.clientX-g.x)/g.span*180));g.angle=g.startAngle+g.delta;g.leaf.style.transform=`rotateY(${g.angle}deg)`;},
@@ -12,11 +13,8 @@ export function bindScreen(root,progress,{move,changeView}){
   clear(){if(active){settleScreenLeaf(active.leaf);active=null;}},
  };
  const stop=pointerSession(root,handlers),stopBacking=bindScreenBacking(root,progress,move,holeAt);
- root.addEventListener('click',event=>{
-  if(!holeAt(event))return;
-  event.preventDefault();event.stopImmediatePropagation();
-  if(Number(root.dataset.suppressUntil??0)<=Date.now())move({type:'turn-backing'});
- },{signal,capture:true});
+ // A tap anywhere on the panel flips the same leaf. Pulling through
+ // the cutout still moves the backing. Its own paper tabs turn it over.
  root.addEventListener('keydown',event=>{
   const button=event.target.closest('[data-screen-leaf]');if(!button||button.disabled)return;
   if(!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;

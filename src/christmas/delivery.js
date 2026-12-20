@@ -78,7 +78,7 @@ export async function publish(body,secret,signal){
   }catch(error){await withdraw(receipt).catch(()=>{});throw error;}
 }
 
-function frameRead(slug,timeout){
+function frameRead(slug,timeout,signal){
   return new Promise((resolve,reject)=>{
     const frame=document.createElement('iframe');
     frame.hidden=true;
@@ -87,9 +87,11 @@ function frameRead(slug,timeout){
     frame.referrerPolicy='no-referrer';
     frame.setAttribute('credentialless','');
     let wait;
+    const stop=()=>end(new PostError(network));
     const timer=setTimeout(()=>end(new PostError('这封信还在路上，稍后可以重新打开。')),timeout);
     function end(error,buffer){
       clearTimeout(timer);clearTimeout(wait);
+      signal?.removeEventListener('abort',stop);
       window.removeEventListener('message',receive);
       frame.remove();
       if(error)reject(error);else resolve(buffer);
@@ -106,6 +108,8 @@ function frameRead(slug,timeout){
         end(null,data.buffer);
       }catch{end(new PostError('没能读全这封信，可以重新打开。'));}
     }
+    if(signal?.aborted){stop();return;}
+    signal?.addEventListener('abort',stop,{once:true});
     window.addEventListener('message',receive);
     frame.onerror=()=>end(new PostError(network));
     // A revoked page returns the host's default page without a packet.
@@ -115,12 +119,12 @@ function frameRead(slug,timeout){
   });
 }
 
-export async function receiveDelivery(hash,open,onProgress){
+export async function receiveDelivery(hash,open,onProgress,signal){
   const {slug,key,expires}=parseDelivery(hash);
   let buffer;
-  try{buffer=await frameRead(slug,22000);}
+  try{buffer=await frameRead(slug,signal?13500:22000,signal);}
   catch(error){
-    if(error instanceof MissingLetter||!navigator.onLine||Date.now()>=expires)throw error;
+    if(signal||error instanceof MissingLetter||!navigator.onLine||Date.now()>=expires)throw error;
     onProgress?.('信还没到，再等一会儿…');
     await new Promise(resolve=>setTimeout(resolve,800));
     buffer=await frameRead(slug,32000);

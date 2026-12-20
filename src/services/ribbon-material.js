@@ -12,7 +12,7 @@ function prepare(){
    // Apertures are registered to the real paper grid, not a visible vector prop.
    const [rx,ry]=APERTURE_RADIUS;
    for(const [column,row] of BIRTHDAY_HOLES.entries()){const [cx,cy]=birthdayCell(row,column);ctx.clearRect((cx-rx)*2,(cy-ry)*2,rx*4,ry*4);}
-   ctx.font='28px Georgia';ctx.textAlign='center';ctx.fillStyle='#86765c';for(let i=0;i<4;i++)ctx.fillText(['I','II','III','IV'][i],birthdayCell(0,i)[0]*2,301);
+   ctx.font='600 31px Georgia';ctx.textAlign='center';ctx.fillStyle='#685337';for(let i=0;i<4;i++)ctx.fillText(['I','II','III','IV'][i],birthdayCell(0,i)[0]*2,305);
    resolve({textures,paper});
   };img.onerror=reject;img.src=ASSETS.ribbonParts;
  });

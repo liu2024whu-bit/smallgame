@@ -62,3 +62,21 @@ await pack('rooms','src/main.js');
 await pack('winter','src/christmas/main.js');
 await pack('letter','src/christmas/reader.js');
 await pack('guide','src/guide.js');
+
+// A shared letter needs only one same-origin request before it can fetch the
+// photo. Retain the editable reader modules and CSS as the sources of truth.
+const letterFile='letter.html';
+const template=await read(letterFile);
+const reader=await read('src/packed/letter.js');
+const letterCSS=(await read('styles/letter.css')).replaceAll('../assets/','assets/');
+if(/<\/script/i.test(reader)||/<\/style/i.test(letterCSS))throw Error('Unsafe inline reader');
+const slots=/<!-- reader:begin -->[\s\S]*?<!-- reader:end -->/;
+if(!slots.test(template))throw Error('Reader markup missing');
+const ready=template.replace(slots,()=>[
+  '<!-- reader:begin -->',
+  '<style>'+letterCSS.trim()+'</style>',
+  '<script type="module">'+reader.trim()+'</script>',
+  '<!-- reader:end -->',
+].join('\n  '));
+if(checking){if(ready!==template)changed(letterFile);}
+else await writeFile(letterFile,ready);

@@ -1,6 +1,7 @@
 // Encrypted letters use a separate fragment, never query strings, for the
 // read key. Only the public envelope ID is sent to the temporary mailbox.
 import { letterCode,readLetter } from './letter-code.js';
+import { postBoth,receiveBoth } from './routes.js';
 import { postDirect,receiveDirect } from './direct.js';
 import { publish,receiveDelivery,withdraw,PostError,PACKET_LIMIT as ceiling } from './delivery.js';
 export { PostError };
@@ -135,6 +136,7 @@ export async function sendParcel(card,photos,signal,service='window'){
     images.push(await printPhoto(photo));
   }
   const {body,secret}=await sealParcel(card,images);
+  if(service==='auto')return postBoth(body,secret,signal);
   if(service==='window')return publish(body,secret,signal);
   if(service==='direct')return postDirect(body,secret,signal);
   check(service==='original');
@@ -144,6 +146,7 @@ export async function sendParcel(card,photos,signal,service='window'){
 }
 export async function receiveParcel(hash,onProgress){
   available();
+  if(hash.startsWith('#m'))return receiveBoth(hash,openParcel,onProgress);
   if(hash.startsWith('#w'))return receiveDelivery(hash,openParcel,onProgress);
   if(hash.startsWith('#d'))return receiveDirect(hash,openParcel,onProgress);
   const id=hash.slice(2,40);
