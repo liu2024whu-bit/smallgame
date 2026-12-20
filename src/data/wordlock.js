@@ -13,7 +13,7 @@ export const KEYBED_QUAD=[[52,52],[1428,52],[1443,328],[42,328]];
 export const WORD_WINDOWS=[[236,160,139,126],[444,160,141,126],[652,160,145,126],[866,160,145,126],[1078,160,145,126]];
 export const WORD_PUNCHES=Object.freeze({centers:[190,285,380,475,570],levels:[42,60,78,96,114],size:[690,136]});
 export const WORD_CABLE=[[190,125,5],[130,545,5],[205,563,5],[265,143,5]];
-export const WORD_VIEWS=Object.freeze({room:[0,0,1672,941],whole:[0,0,1560,941],case:[320,35,900,510],keyboard:[0,510,1550,440],papers:[0,0,1536,941],alphabet:[525,165,470,510],columns:[65,280,400,150],rows:[990,325,450,220]});
+export const WORD_VIEWS=Object.freeze({room:[0,0,1672,941],whole:[0,0,1560,941],case:[320,35,900,510],keyboard:[220,609,745,190],papers:[0,0,1536,941],alphabet:[525,165,470,510],columns:[65,280,400,150],rows:[990,325,450,220]});
 // One desk model, in millimetres, shared by the source painting and close view.
 export const WORD_DESK=Object.freeze({
  keyboard:Object.freeze({width:450,depth:150,front:-10,bedFront:6,bedBack:123,bedWidth:414,bedHeight:15}),

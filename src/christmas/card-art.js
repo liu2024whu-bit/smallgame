@@ -1,6 +1,6 @@
 import { HEADINGS, TINTS, ALBUMS } from './stationery.js';
 import { printScene } from './print.js';
-import { ready } from './ornaments.js';
+import { loadOrnaments } from './ornaments.js';
 import { createTree } from './tree.js';
 import { CAROL_BEAT } from './sound.js';
 import { createSky } from './sky.js';
@@ -47,7 +47,9 @@ export async function readPhoto(file){
     const photo=document.createElement('canvas');
     photo.width=Math.max(1,Math.round(img.naturalWidth*factor));
     photo.height=Math.max(1,Math.round(img.naturalHeight*factor));
-    photo.getContext('2d').drawImage(img,0,0,photo.width,photo.height);
+    const context=photo.getContext('2d');
+    context.imageSmoothingQuality='high';
+    context.drawImage(img,0,0,photo.width,photo.height);
     const side=Math.min(photo.width,photo.height);
     return {photo,side,x:(photo.width-side)/2,y:(photo.height-side)/2};
   } finally { URL.revokeObjectURL(url); }
@@ -161,7 +163,7 @@ function framePhoto(ctx,{photo,x,y,side},rim,hook,angle){
 // Only the tree, sky and pendants change each frame.
 export async function cardArt(canvas,look,angle){
   const [landscape,frame]=await Promise.all([
-    image(SCENES[look.scene]),image('assets/illustrations/christmas-locket.webp'),prepareInk(),ready,
+    image(SCENES[look.scene]),image('assets/illustrations/christmas-locket.webp'),prepareInk(),loadOrnaments(),
   ]);
   const rim=mountOnNight(frame);
   const layers=Array.from({length:4},()=>document.createElement('canvas'));
@@ -285,6 +287,39 @@ export async function cardArt(canvas,look,angle){
         if(!glowing)photos.forEach((photo,i)=>framePhoto(p,photo,rim,hooks[i],.042*Math.sin(time*1.65+i*2)));
         lettering(p,fields,vertical,look);
       });
+    },
+    // A single photo message for chats with no access to the interactive page.
+    // The same locket mask is essential here: the square corners aren't shared.
+    photoLetter(fields,compact=false){
+      const edge=compact?1920:2560;
+      const cover=controls.print(edge,fields,false);
+      const page=document.createElement('canvas');
+      try{
+        const width=edge*9/16,top=Math.round(cover.height*width/cover.width);
+        const row=Math.round(width*1.18),gap=Math.round(width*.096);
+        page.width=width;page.height=top+row*photos.length+gap*2;
+        const p=page.getContext('2d',{alpha:false});
+        p.imageSmoothingQuality='high';
+        const ink=INKS[look.palette];
+        p.save();p.translate(0,top);
+        landscapeOn(p,width,page.height-top);
+        for(const [i,photo] of photos.entries()){
+          p.save();p.translate(0,i*row+gap);
+          const x=width*.5,y=row*.57;
+          const glow=p.createRadialGradient(x,y,row*.39,x,y,row*.68);
+          glow.addColorStop(0,ink+'20');glow.addColorStop(1,ink+'00');
+          p.fillStyle=glow;p.fillRect(0,-row*.13,width,row*1.4);
+          framePhoto(p,photo,rim,{left:x,top:0,size:row*.97},0);
+          p.restore();
+        }
+        p.restore();
+        p.drawImage(cover,0,0,width,top);
+        const veil=p.createLinearGradient(0,top-gap,0,top+gap);
+        veil.addColorStop(0,'#1c365800');veil.addColorStop(.49,'#1c3658');
+        veil.addColorStop(.52,'#1c3658');veil.addColorStop(1,'#1c365800');
+        p.fillStyle=veil;p.fillRect(0,top-gap,width,gap*2);
+        return page;
+      }finally{cover.width=cover.height=1;}
     },
     inscription(words,show=false,animate=false){
       select(-1);

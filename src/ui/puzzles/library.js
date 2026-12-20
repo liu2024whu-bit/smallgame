@@ -1,3 +1,4 @@
+import {viewControl} from '../view-control.js';
 import {ASSETS} from '../../data/assets.js';
 import {BOOKS} from '../../puzzles/books.js';
 import {LIBRARY_MODEL,LIBRARY_PLACEMENT,LIBRARY_CAMERA,LIBRARY_SPINE_FRACTION,LIBRARY_ROOM_REWARDS} from '../../data/library.js';
@@ -42,7 +43,13 @@ export function renderBooks(progress,{state,view={}}){
  const content=mode==='book'?libraryPage(book):mode==='slip'?`<button class="library-reading-slip" data-action="library-slip-flip" aria-label="${view.slipBack?'看看借阅签正面':'翻看借阅签背面'}">${librarySlip(!!view.slipBack)}</button>`:libraryShelf(progress,{owned});
  const c=LIBRARY_CAMERA,p=LIBRARY_PLACEMENT,aspect=c.width*1672/(c.height*941);
  const position=`--library-left:${(p.left-c.left)/c.width*100}%;--library-top:${(p.top-c.top)/c.height*100}%;--library-width:${p.width/c.width*100}%;--library-aspect:${aspect}`;
- const reading=mode==='shelf'?'':`<div class="library-reading-actions"><button class="library-return text-button" ${viewAction('shelf')} data-focus="${mode==='book'?'library-book-'+book:'library-note'}" aria-label="回书架">${mode==='book'?'合上':'收好'}</button>${mode==='slip'&&progress.fitted[0]?`<button class="text-button" data-pmove='{"type":"unfit","index":0}' data-return-fitting data-focus="library-unfit" aria-label="从夹座取回借阅签">取下</button>`:''}</div>`;
+ const browse=step=>{
+  if(mode!=='book')return '';
+  const index=progress.order.indexOf(book);
+  const next=progress.order[(index+step+progress.order.length)%progress.order.length];
+  return viewControl(step===1?'下一本':'上一本',viewAction('book',next)+' data-focus="library-browse-'+step+'"',step===1?'right':'left');
+ };
+ const reading=mode==='shelf'?'':`<div class="library-reading-actions">${browse(-1)}<button class="library-return text-button" ${viewAction('shelf')} data-focus="${mode==='book'?'library-book-'+book:'library-note'}" aria-label="回书架">${mode==='book'?'合上':'收好'}</button>${browse(1)}${mode==='slip'&&progress.fitted[0]?`<button class="text-button" data-pmove='{"type":"unfit","index":0}' data-return-fitting data-focus="library-unfit" aria-label="从夹座取回借阅签">取下</button>`:''}</div>`;
  return `<div class="library-workbench library-view-${mode}" data-library-view="${mode}" style="${position}"><div class="library-shelf-scene"><img class="library-environment" src="${ASSETS.libraryNook}" alt="" draggable="false">${content}</div></div>${reading}${mode==='shelf'&&view.askedSlip&&!owned.includes('borrowSlip')?'<p class="library-reply" role="status">那张签，还在邮匣里。</p>':''}`;
 }
 export function libraryInspection(progress,context){

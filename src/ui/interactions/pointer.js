@@ -27,7 +27,15 @@ export function pointerSession(root, handlers) {
   }
   function complete(current,event,cancelled){
     cancelled ||= current.viewportWidth!==window.innerWidth||current.viewportHeight!==window.innerHeight||document.hidden||!!current.source&&!current.source.isConnected;
-    try{if(current.dragging)handlers.end?.(current,event,cancelled);}finally{clear(current,cancelled);}
+    try{
+      if(!current.dragging)return;
+      // Coalesced touch moves often stop a frame short. Re-sample absolute
+      // positions only, never repeat incremental turns or cancelled gestures.
+      if(!cancelled&&handlers.sampleRelease&&(current.lastX!==event.clientX||current.lastY!==event.clientY)){
+        handlers.move?.(current,event);
+      }
+      handlers.end?.(current,event,cancelled);
+    }finally{clear(current,cancelled);}
   }
   function finish(event, cancelled = false) {
     if(pending){
@@ -64,6 +72,7 @@ export function pointerSession(root, handlers) {
       root.classList.add('is-dragging');
       handlers.start?.(gesture, event);
     }
+    gesture.lastX=event.clientX;gesture.lastY=event.clientY;
     handlers.move?.(gesture, event);
   }, { ...options, passive: false });
   window.addEventListener('pointerup', event => { if (gesture?.pointer === event.pointerId) finish(event); }, options);

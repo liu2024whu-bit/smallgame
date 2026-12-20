@@ -91,7 +91,7 @@ function dateLabel(when){
   return (d.getMonth()+1)+'月'+d.getDate()+'日 '+two(d.getHours())+':'+two(d.getMinutes());
 }
 const modes=['no-prints','with-prints','high-prints'];
-export function createMail(send,save){
+export function createMail(send,save,showPicture){
   const $=id=>send.querySelector('#'+id);
   const stamp=$('stamp'),status=$('mail-status'),preview=$('test-code'),mark=$('postmark');
   const policy=$('photo-policy'),manual=$('link-fallback'),native=$('share-native');
@@ -122,6 +122,14 @@ export function createMail(send,save){
   }
   route.onchange=()=>show?.(2);
   $('mail-close').onclick=()=>send.close();
+  const photoLetter=$('photo-letter');
+  photoLetter.onclick=async()=>{
+    photoLetter.disabled=true;
+    photoLetter.textContent='正在冲印…';
+    try{await showPicture();}
+    catch{status.textContent='长图没印出来，照片还在。也可以存一份离线信。';}
+    finally{photoLetter.disabled=false;photoLetter.textContent='微信长图';}
+  };
   $('save-letter').onclick=()=>{send.close();save();};
   send.onclose=()=>{
     if(send.open)return;
@@ -164,12 +172,15 @@ export function createMail(send,save){
   return (card,photos)=>{
     const scene=new Image();
     scene.src=SCENES[card.look.scene];
+    send.style.setProperty('--mail-scene',`url("${scene.src}")`);
     let parcel;
     route.value='window';
     $('photo-choice').hidden=!photos.length;
     modes.forEach(name=>$(name).disabled=false);
     $('send-intro').hidden=!!photos.length;
     show=async(mode=0,generate=false)=>{
+      photoLetter.hidden=!photos.length||mode===0;
+      $('local-note').textContent=photoLetter.hidden?(photos.length?'离线信会保留照片，只在本机生成。':'离线信存为 HTML 文件，断网也能用浏览器拆开。'):'微信长图把贺卡和照片印在一起，无需上传。离线信可以用浏览器拆开。';
       const id=++ticket;
       clear();
       modes.forEach((name,i)=>$(name).setAttribute('aria-pressed',i===mode));
@@ -177,9 +188,13 @@ export function createMail(send,save){
       if(mode===1)policy.textContent='小图随链接和二维码一起发出，不经信箱，没有期限，也不能收回。';
       if(mode===2){
         if(parcel?.expires<=Date.now())parcel=null;
-        policy.textContent=route.value==='window'
-          ?'只寄相框里的画面。信和照片在本机加密，密文公开托管在 temp.md。完整链接或二维码可读 7 天，到期后平台另留 7 天恢复期。'
-          :'信和取景图在本机加密，密文存入原信箱。完整链接或二维码可读 7 天。部分网络可能打不开这个信箱。';
+        const direct=route.value==='direct';
+        policy.textContent={
+          window:'信和取景图在本机加密，密文存入 temp.md。7 天内可读，平台另留 7 天恢复期。微信里收不到照片时，可以改选「手机直取」。',
+          direct:'信和取景图在本机加密，密文存入 transfr.one。拿到完整链接或二维码的人都能读信，有效期 7 天，寄出后不能收回。',
+          original:'信和取景图在本机加密，密文存入原信箱。完整链接或二维码可读 7 天。部分网络可能打不开这个信箱。'
+        }[route.value];
+        seal.textContent=direct?'加密寄出 · 不可收回':'加密并生成高清来信';
         if(!parcel&&!generate){
           const strip=$('high-preview');
           strip.replaceChildren();
@@ -203,7 +218,7 @@ export function createMail(send,save){
           job=new AbortController();
           try{
             const sent=await sendParcel(card,photos,job.signal,route.value);
-            if(id!==ticket){recallParcel(sent).catch(()=>{});return;}
+            if(id!==ticket){if(sent.service!=='direct')recallParcel(sent).catch(()=>{});return;}
             parcel=sent;
           }catch(error){
             if(id!==ticket)return;
@@ -214,7 +229,7 @@ export function createMail(send,save){
         }
       }
       try{
-        const [url]=await Promise.all([mode===2?base+parcel.hash:address(card,mode===1?photos:[]),scene.decode().catch(()=>{})]);
+        const [url]=await Promise.all([mode===2?base+parcel.hash:address(card,mode===1?photos:[]),Promise.race([scene.decode().catch(()=>{}),new Promise(done=>setTimeout(done,1300))])]);
         if(id!==ticket)return;
         const due=mode===2?dateLabel(parcel.expires):'';
         // Keep a generous quiet zone on both the screen preview and the print.
@@ -229,7 +244,12 @@ export function createMail(send,save){
         for(const b of $('share-tools').children)b.disabled=false;
         status.textContent=mode===1?'这张码比较密，发原图或直接发链接更稳。':idle;
         if(mode===2){
-          policy.textContent='信里有 '+photos.length+' 张照片。'+(parcel.service==='window'?'直连信箱':'原信箱')+' · '+due+' 前可以拆信。';
+          const name={window:'可收回信箱',direct:'手机直取',original:'原信箱'}[parcel.service];
+          policy.textContent='信里有 '+photos.length+' 张照片。'+name+' · '+due+' 前可以拆信。';
+          if(parcel.service==='direct'){
+            status.textContent='这封信不能收回。微信扫码没看到照片的话，可以把完整链接发给对方。';
+            return;
+          }
           recall.hidden=false;
           status.textContent='拿到链接的人也能转发。关掉这个窗口前，还可以收回。';
           recall.onclick=async()=>{

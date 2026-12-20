@@ -30,6 +30,21 @@ export function balanceSuspension(pan,lean=0){
  const a=lean*Math.PI/180,dx=pan===0?-270:270;
  return [BALANCE_PIVOT[0]+dx*Math.cos(a),BALANCE_PIVOT[1]+dx*Math.sin(a)];
 }
+// A pan is one moving surface. Keep the player's choice of pan, even if a
+// weight already occupies the spot under their finger.
+export function balanceDropSlot(points,places,index,[x,y]){
+ if(!points)return -1;
+ const free=n=>!places.includes(n)||places[index]===n;
+ const distance=n=>Math.hypot(points[n][0]-x,points[n][1]-y);
+ for(const middle of [7,10]){
+  const [cx,cy]=points[middle];
+  if(Math.abs(x-cx)>146||y<cy-120||y>cy+78)continue;
+  const slots=[middle-1,middle,middle+1].sort((a,b)=>distance(a)-distance(b));
+  return slots.find(free)??slots[0];
+ }
+ const nearest=[0,1,2,3,4,5].sort((a,b)=>distance(a)-distance(b))[0];
+ return Math.abs(x-points[nearest][0])<=105&&Math.abs(y-points[nearest][1])<=92?nearest:-1;
+}
 export function balanceSlotPoint(slot,lean=0,sway=0){
  if(slot<6)return BALANCE_TABLE[slot];
  const p=balanceSuspension(slot<9?0:1,lean),a=sway*Math.PI/180,x=((slot-6)%3-1)*80;

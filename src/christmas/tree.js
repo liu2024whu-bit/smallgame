@@ -2,7 +2,7 @@ import { TINTS } from './stationery.js';
 import { chimeLights } from './sound.js';
 import { makeStarfield } from './starfield.js';
 import { inkTargets } from './hand-light.js';
-import { artwork, ready } from './ornaments.js';
+import { artwork, loadOrnaments } from './ornaments.js';
 import { createCrown, pendantLights } from './crown.js';
 import { flurry } from './flurries.js';
 import { createDust, lightBough } from './stardust.js';
@@ -244,6 +244,14 @@ export function createTree(canvas,stage,{moving,manual=false}){
   const grain=(mode,x,y,span,opacity,t)=>flurry(ctx,mode,x,y,span,opacity,t);
   const crownLight=createCrown(stamp);
   let sway=0,brushX=0,brushY=0,brushed=-1;
+  let echo=null;
+  function trace(x,y){
+    brushX=x;brushY=y;brushed=time;
+    if(style.rhythm!==4||!scale)return;
+    if(echo&&time-echo.at<.66)return;
+    const u=(x-cx)/scale,v=(y-top)/scale;
+    if(v>=0&&v<.97&&Math.abs(u)<.08+.4*v)echo={u,v,at:time};
+  }
   function resize(){
     arrival=null;
     width=innerWidth;height=innerHeight;
@@ -398,6 +406,10 @@ export function createTree(canvas,stage,{moving,manual=false}){
     const spin=moving?clamp(Math.abs(sway)/2.8):0;
     const touch=clear*(1-rise((time-brushed)/.7));
     const brushRadius=Math.max(scale*.091,32);
+    const ring=style.rhythm===4&&clear>.01;
+    const live=ring&&echo&&time-echo.at<2.28;
+    const waveX=live?cx+scale*echo.u:cx,waveY=top+scale*(live?echo.v:.06);
+    const ripple=(live?time-echo.at:time%3.2)*(live?.59:.44);
     const snowCount=snowfall[style.snow];
     const glint=paints.reflected;
     ctx.globalCompositeOperation='lighter';
@@ -547,11 +559,17 @@ export function createTree(canvas,stage,{moving,manual=false}){
       if(p.bulb&&brightness>.045&&clear){
         // A reflection climbs the spiral and follows the struck note.
         const phase=(time*.116+p.along)%1;
-        const sweep=style.rhythm===3?0:rise(1-Math.abs(phase-.5)*12);
+        let sweep=style.rhythm===3?0:rise(1-Math.abs(phase-.5)*12);
+        if(ring){
+          const offset=ripple-Math.hypot(px-waveX,py-waveY)/scale;
+          const crest=rise(1-Math.abs(offset)*8);
+          const after=rise(1-Math.abs(offset-.19)*11);
+          sweep=(crest+.48*after)*(live?2.45:1.7);
+        }
         let music=0;
         for(const note of notes)music+=note.power*rise(1-Math.abs(v-note.height)*7);
         const lift=sweep*.52+music;
-        const specular=clear*brightness*fade;
+        const specular=clear*brightness*fade*(ring?.76:1);
         if(bulb){
           const pearl=factor*(.011+.007*p.along)*perspective;
           stamp(bulb,px,py,pearl*2.18,specular*.99);
@@ -707,6 +725,7 @@ export function createTree(canvas,stage,{moving,manual=false}){
       advance(dt);
     },
   };
+  const ready=loadOrnaments();
   ready.then(request);
   const observer=new ResizeObserver(place);
   observer.observe(stage);
@@ -751,7 +770,7 @@ export function createTree(canvas,stage,{moving,manual=false}){
       if(!last)spread=Number(opened);
       if(!complete||!animate){burst=-10;song=-10;}
       if(!animate||opened){
-        sway=velocity=0;brushed=-1;
+        sway=velocity=0;brushed=-1;echo=null;
         dust.reset();
       }
       moving=animate;open=opened;lit=complete;
@@ -763,14 +782,14 @@ export function createTree(canvas,stage,{moving,manual=false}){
     turn(amount){completeGrowth();velocity=0;angle+=amount;request();},
     brush(x,y){
       if(!moving||open||drag)return;
-      brushX=x;brushY=y;brushed=time;
+      trace(x,y);
     },
     grab(x){drag={x,time:performance.now()};velocity=0;},
     slide(x,y){
       if(!drag)return;
       completeGrowth();
       if(moving){
-        brushX=x;brushY=y;brushed=time;
+        trace(x,y);
         dust.sweep(x,y,x-drag.x,time,scale);
       }
       // Positive rotation moves the nearest branches to the left.

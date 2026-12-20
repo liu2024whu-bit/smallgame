@@ -12,10 +12,10 @@
   <link rel="preload" href="assets/illustrations/winter-trimmings.webp" as="image">
   <link rel="preload" href="assets/illustrations/snow-lettering.webp" as="image">
   <link rel="preload" href="assets/fonts/great-vibes-winter.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="styles/base.css?v=319">
-  <link rel="stylesheet" href="styles/christmas.css?v=319">
-  <link rel="stylesheet" href="styles/card.css?v=319">
-  <script type="module" id="winter-game" src="src/packed/winter.js?v=319"></script>
+  <link rel="stylesheet" href="styles/base.css?v=320">
+  <link rel="stylesheet" href="styles/christmas.css?v=320">
+  <link rel="stylesheet" href="styles/card.css?v=320">
+  <script type="module" id="winter-game" src="src/packed/winter.js?v=320"></script>
   <script>
     // The page can paint before the module graph arrives. Honour the last
     // deliberate press once, including on a slow first visit from the room.
@@ -221,7 +221,8 @@
         <div id="mail-route">
           <label for="mailbox">高清信箱</label>
           <select id="mailbox">
-            <option value="window">直连 · temp.md</option>
+            <option value="window">可收回 · temp.md</option>
+            <option value="direct">手机直取 · transfr.one</option>
             <option value="original">原信箱 · Sites</option>
           </select>
         </div>
@@ -235,9 +236,17 @@
       </div>
       <input id="link-fallback" aria-label="手动复制链接" readonly hidden>
       <p class="privacy-note" id="mail-status" role="status"></p>
-      <button id="save-letter">存离线来信</button>
-      <p class="privacy-note">照片、笔迹和祝福都在一个 HTML 文件里，断网也能用浏览器拆开。</p>
+      <div class="mail-local">
+        <button id="photo-letter" hidden aria-haspopup="dialog">微信长图</button>
+        <button id="save-letter">存离线来信</button>
+      </div>
+      <p class="privacy-note" id="local-note">离线信存为 HTML 文件，断网也能用浏览器拆开。</p>
     </div>
+  </dialog>
+  <dialog id="photo-sheet" aria-label="微信长图">
+    <header><button id="photo-return">返回</button><span>长按存图，发原图更清楚</span>
+      <a id="photo-download" download="雪夜来信.jpg">存图</a></header>
+    <img alt="贺卡和相框里的高清照片">
   </dialog>
   <p id="notice" class="sr-only" role="status"></p>
   <dialog id="ink-pad" aria-labelledby="ink-title">

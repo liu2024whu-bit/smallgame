@@ -36,6 +36,7 @@ export function bindSweets(root,p,{move,changeView,solved=false}){
  },{signal});
  const local=(x,y)=>{const b=world.getBoundingClientRect(),scale=b.width/1536;return [(x-b.left)/scale,(y-b.top)/scale];};
  const stop=pointerSession(root,{
+  sampleRelease:true,
   pick(event){const source=event.target.closest('[data-sweet-cut]');if(!source||!model.contains(source)||!canMove())return null;return {source,index:Number(source.dataset.sweetCut)};},
   start(g){g.start=local(g.x,g.y);g.origin=p.cuts[g.index];g.preview=[...p.cuts];},
   move(g,event){const pt=local(event.clientX,event.clientY),axis=g.index?0:1,step=SWEETS_GRID[g.index?2:3]/8;g.preview[g.index]=Math.max(1,Math.min(7,g.origin+(pt[axis]-g.start[axis])/step));g.value=Math.round(g.preview[g.index]);paintSweetsCords(model,g.preview);},

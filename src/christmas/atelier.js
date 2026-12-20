@@ -119,6 +119,8 @@ export function createAtelier({tree,sky,note,refresh}){
     for(const button of $('options').querySelectorAll('[data-part=speed]'))button.disabled=!animating;
     const dust=look.trail===3?'星轨藏起来了，光屑会留在指尖。':look.fall===2&&look.snow?'风一吹，花瓣就飘起来了。':'转一转树，指尖也会沾上星屑。';
     $('detail').textContent=!animating&&group?'动效关着，树也歇一会儿。':
+      group===1&&look.sky===4?'银河慢慢流过树梢。点一下夜空，还有一小束烟花。':
+      group===2&&look.rhythm===4?'手指轻轻划过树枝，灯火会一圈圈荡开。':
       group===3?dust:group===2?(look.snow?'风从哪边来，看看飘落的光就知道了。':'雪停了，流萤还可以亮起来。'):help;
   }
   function apply(next,quiet=false){

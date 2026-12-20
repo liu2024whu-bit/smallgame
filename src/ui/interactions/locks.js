@@ -8,7 +8,7 @@ export function bindLocks(root, progress, move, feedback=()=>{},view={}) {
   const kind = apparatus.dataset.passwordLock;
   const drums = [...root.querySelectorAll('[data-lock-digit]')];
   if(kind==='number'&&!drums.length)return ()=>{};
-  const stopEntry=progress.opened?()=>{}:bindTouchEntry(root,{kind,length:progress.values.length,move,view});
+  const stopEntry=progress.opened||root.querySelector('.word-readout')?()=>{}:bindTouchEntry(root,{kind,length:progress.values.length,move,view});
   const paint=(button,value)=>{
     const strip=button.querySelector('[data-number-strip]');
     const current=mod(Math.round(value),10);
@@ -20,7 +20,8 @@ export function bindLocks(root, progress, move, feedback=()=>{},view={}) {
   const abort = new AbortController();
   root.addEventListener('keydown', event => {
     if (event.ctrlKey || event.metaKey || event.altKey || /INPUT|TEXTAREA|SELECT/.test(event.target.tagName)) return;
-    if(!apparatus.contains(event.target))return;
+    const readout=kind==='letter'&&event.target.closest('.word-readout [data-cursor]');
+    if(!apparatus.contains(event.target)&&!readout)return;
     if(kind==='number'&&!event.target.closest('[data-lock-digit]')&&event.target!==apparatus)return;
     const slot = Number(event.target.closest('[data-lock-digit]')?.dataset.lockDigit ?? progress.cursor);
     let action;
@@ -34,7 +35,7 @@ export function bindLocks(root, progress, move, feedback=()=>{},view={}) {
     if(kind==='letter'&&['Home','End'].includes(event.key))action={type:'cursor',index:event.key==='Home'?0:progress.values.length-1};
     if (kind === 'number' && ['ArrowUp','ArrowDown'].includes(event.key)) action = { type:'turn', index:slot, direction:event.key === 'ArrowUp' ? 1 : -1 };
     // Only Enter from the apparatus submits; native Enter still activates toolbar buttons.
-    if (event.key === 'Enter' && (event.target.closest('[data-lock-digit]')||event.target===apparatus)) action = { type:'submit' };
+    if (event.key === 'Enter' && (readout||event.target.closest('[data-lock-digit]')||event.target===apparatus)) action = { type:'submit' };
     if (!action) return;
     event.preventDefault(); event.stopPropagation(); move(action);
     const focusLetter=index=>(root.querySelector(`[data-focus="letter-${index}"]`)??root.querySelector('[data-password-lock="letter"]'))?.focus({preventScroll:true});

@@ -17,8 +17,11 @@ function load(src,cols,rows,size){
 }
 
 export const artwork={trims:[],fir:[],trunk:null};
-export const ready=Promise.all([
+let loading;
+export function loadOrnaments(){
+  return loading??=Promise.all([
   load('assets/illustrations/winter-trimmings.webp',4,2,192),
   load('assets/illustrations/fir-boughs.webp',1,3,256),
   load('assets/illustrations/fir-trunk.webp',1,1,192),
 ]).then(([trims,fir,[trunk]])=>Object.assign(artwork,{trims,fir,trunk}));
+}

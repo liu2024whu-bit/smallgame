@@ -1,7 +1,7 @@
 // A temporary page carries a sealed envelope, never its read key. It runs
 // only inside an isolated frame. The greeting and photos are opened here.
 const api='https://api.temp.md/temps';
-const limit=2300000;
+export const PACKET_LIMIT=2300000;
 const lifetime=7*86400000;
 const slugPattern=/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
 const network='这会儿没连上信箱。';
@@ -25,7 +25,7 @@ export function parseDelivery(hash,now=Date.now()){
 // cannot inspect the parent URL. The one outbound message targets the game.
 const bridge='parent.postMessage({snowpost:document.getElementById("packet").textContent},"https://liu2024whu-bit.github.io")';
 export async function sealedPage(envelope){
-  check(envelope.size<=limit);
+  check(envelope.size<=PACKET_LIMIT);
   const bytes=new Uint8Array(await envelope.arrayBuffer());
   const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(bridge));
   const hash=btoa(String.fromCharCode(...new Uint8Array(digest)));
@@ -99,7 +99,7 @@ function frameRead(slug,timeout){
       const encoded=event.data?.snowpost;
       if(typeof encoded!=='string')return;
       try{
-        check(encoded.length>=72&&encoded.length<=Math.ceil(limit/3)*4);
+        check(encoded.length>=72&&encoded.length<=Math.ceil(PACKET_LIMIT/3)*4);
         const binary=atob(encoded);
         const data=new Uint8Array(binary.length);
         for(let i=0;i<binary.length;i++)data[i]=binary.charCodeAt(i);

@@ -3,7 +3,7 @@ export const CALENDAR_DETAILS={width:1536,height:1024,frames:[[34,65,387,155],[4
 export const CALENDAR_INK_MARKS={width:2172,height:724,frames:[[143,56,564,603],[867,130,504,482],[1621,131,439,491]]};
 export const CALENDAR_WORLD=[1536,1024];
 export const CALENDAR_PAGE=[407,216,722,409];
-export const CALENDAR_CAMERAS={whole:[295,85,975,900],paper:[370,170,880,470],lock:[400,635,760,325],drawer:[355,775,824,180]};
+export const CALENDAR_CAMERAS={whole:[295,85,975,900],paper:[370,170,880,470],lock:[421,634,692,300],drawer:[355,775,824,180]};
 export const CALENDAR_WHEELS=[472,568,664,760,876,972].map(x=>[x,704,90,90*276/617]);
 export const CALENDAR_DRAWER=[355,795,824,824*304/2055];
 export const CALENDAR_FRONT=61;

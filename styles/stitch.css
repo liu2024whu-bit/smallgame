@@ -11,10 +11,10 @@
  .stitch-start-knot{position:absolute;pointer-events:none;}
  .stitch-strip-rear{scale:-1 1;}
  .stitch-cotton{position:absolute;inset:0;display:block;width:1536px;height:1024px;pointer-events:none;}
- .stitch-hole{position:absolute;width:94px;height:94px;min-height:0;min-width:0;translate:-50% -50%;border:0;padding:0;background:none;box-shadow:none;touch-action:none;border-radius:50%;}
+ .stitch-hole{position:absolute;width:146px;height:146px;min-height:0;min-width:0;translate:-50% -50%;border:0;padding:0;background:none;box-shadow:none;touch-action:none;border-radius:50%;}
  .stitch-hole:hover:not(:disabled),.stitch-hole.stitch-drop-ready{background:#fef6d433;box-shadow:0 0 22px 7px #fff4c343;}
  .stitch-hole:focus-visible{outline:4px solid #65734d;outline-offset:-12px;}
- .stitch-needle{position:absolute;display:flex;align-items:flex-end;justify-content:center;width:80px;height:210px;padding:0;border:0;background:none;box-shadow:none;min-height:0;translate:-50% -100%;touch-action:none;cursor:var(--cursor-grab,grab);filter:drop-shadow(3px 4px 2px #4d392445);}
+ .stitch-needle{position:absolute;display:flex;align-items:flex-end;justify-content:center;width:108px;height:210px;padding:0;border:0;background:none;box-shadow:none;min-height:0;translate:-50% -100%;touch-action:none;cursor:var(--cursor-grab,grab);filter:drop-shadow(3px 4px 2px #4d392445);}
  .stitch-needle>.raster-sprite{display:block;width:24px;height:200px;pointer-events:none;}
  .stitch-needle:hover:not(:disabled),.stitch-loop:hover:not(:disabled),.stitch-swatch:hover:not(:disabled),.assembly-snips:hover:not(:disabled){background:none;}
  .stitch-needle:focus-visible,.assembly-snips:focus-visible,.stitch-swatch:focus-visible{outline:4px solid #65734d;outline-offset:6px;}

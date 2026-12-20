@@ -1,12 +1,12 @@
 // Encrypted letters use a separate fragment, never query strings, for the
 // read key. Only the public envelope ID is sent to the temporary mailbox.
 import { letterCode,readLetter } from './letter-code.js';
-import { publish,receiveDelivery,withdraw,PostError } from './delivery.js';
+import { postDirect,receiveDirect } from './direct.js';
+import { publish,receiveDelivery,withdraw,PostError,PACKET_LIMIT as ceiling } from './delivery.js';
 export { PostError };
 const POST='https://snowfall-post-w7k9.liu2024whu.chatgpt.site';
 const utf8=new TextEncoder();
 const MAGIC=utf8.encode('SWP1');
-const ceiling=2300000;
 const maxEdge=1440;
 const validId=/^[a-z0-9]{6}[a-f0-9]{32}$/;
 const expired='这封信已经到期或被收回了。';
@@ -136,6 +136,8 @@ export async function sendParcel(card,photos,signal,service='window'){
   }
   const {body,secret}=await sealParcel(card,images);
   if(service==='window')return publish(body,secret,signal);
+  if(service==='direct')return postDirect(body,secret,signal);
+  check(service==='original');
   const {id,cancel,expires}=await request('/post',body,signal);
   check(validId.test(id)&&/^[0-9a-f]{32}$/.test(cancel)&&Number.isSafeInteger(expires));
   return {hash:'#p'+id+secret,id,cancel,expires,service:'original'};
@@ -143,6 +145,7 @@ export async function sendParcel(card,photos,signal,service='window'){
 export async function receiveParcel(hash,onProgress){
   available();
   if(hash.startsWith('#w'))return receiveDelivery(hash,openParcel,onProgress);
+  if(hash.startsWith('#d'))return receiveDirect(hash,openParcel,onProgress);
   const id=hash.slice(2,40);
   check(hash.startsWith('#p')&&hash.length===83&&validId.test(id));
   const {buffer,expires}=await request('/p/'+id);

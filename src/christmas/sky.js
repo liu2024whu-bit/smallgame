@@ -1,3 +1,5 @@
+import { starRiver } from './galaxy.js';
+
 const TAU=Math.PI*2;
 const {sin,cos,random}=Math;
 
@@ -31,13 +33,13 @@ function curtain(ctx,brush,t,layer){
   }
 }
 
-function flare(x,y,color,age=0){
+function flare(x,y,color,age=0,accent=color){
   const sparks=Array.from({length:68},(_,i)=>{
     const angle=TAU*(i+random()*.5)/68;
     const speed=.85+.19*random()-(i%2?0:random()*.66);
-    return {dx:cos(angle)*speed,dy:sin(angle)*speed,seed:random()};
+    return {dx:cos(angle)*speed,dy:sin(angle)*speed,seed:random(),inner:speed<.79};
   });
-  return {x,y,color,age,sparks};
+  return {x,y,color,accent,age,sparks};
 }
 
 export function createSky(canvas,{manual=false}={}){
@@ -53,6 +55,7 @@ export function createSky(canvas,{manual=false}={}){
     [.9,'#e0beff49'],[1,'#daa3ed00']],true);
   const glow=['#f1bf74','#e8999d','#97c5db','#c0a4d7'].map(color=>
     swatch([[0,'#ffffff'],[.13,'#fffbdd'],[.24,color+'db'],[.46,color+'44'],[1,color+'00']]));
+  const milkyWay=starRiver(swatch,glow);
   let width,height,span,mode=0,moving=false,frame=0,last=0,time=0;
   let shells=[],next=0,serial=0;
 
@@ -60,20 +63,22 @@ export function createSky(canvas,{manual=false}={}){
     ctx.globalAlpha=alpha;
     ctx.drawImage(color,x-size/2,y-size/2,size,size);
   }
-  function fireworks({age,x,y,color,sparks}){
+  function fireworks({age,x,y,color,accent,sparks}){
     const f=age/2.65;
     const reach=span*(1-(1-f)**4);
     const fall=span*f*f*.6;
     const fade=(1-f)**1.4;
     dot(color,x,y,span*1.8,.26*fade);
     dot(color,x,y,span*.7,Math.max(0,1-6*f));
-    for(const {dx,dy,seed} of sparks){
-      const size=6+seed*8;
-      const a=.74+.26*sin(23*seed+age*16);
+    for(const {dx,dy,seed,inner} of sparks){
+      const size=(5+seed*8)*Math.max(.79,span/160);
+      const a=.76+.23*sin(23*seed+age*12);
+      const ember=inner?accent:color;
       for(let i=0;i<7;i++){
-        const r=reach*(1-i*.04);
-        const px=x+r*dx,py=y+r*dy+fall*(1-i*.036);
-        dot(color,px,py,i?size*.57:size,fade*a*(i?(7-i)*.12:1));
+        const past=Math.max(0,f-i*(.007+.006*seed));
+        const r=i?span*(1-(1-past)**4):reach;
+        const px=x+r*dx+span*past*past*.09,py=y+r*dy+(i?span*past*past*.6:fall)*(.79+.42*seed);
+        dot(ember,px,py,i?size*.57:size,fade*a*(i?(7-i)*.104:1));
       }
     }
   }
@@ -106,6 +111,7 @@ export function createSky(canvas,{manual=false}={}){
       ctx.drawImage(fabric,0,0);
       ctx.restore();
     }else if(mode===2)meteors();
+    else if(mode===4)milkyWay(ctx,width,height,time,dot);
     for(const shell of shells)fireworks(shell);
     ctx.globalAlpha=1;
   }
@@ -127,7 +133,7 @@ export function createSky(canvas,{manual=false}={}){
     shells=shells.filter(shell=>shell.age<2.65);
     if(mode===3 && time>=next){
       const u=height>width ? (serial%2===0 ? .09 : .91) : (serial%2===0 ? .51+.06*random() : .82+.10*random());
-      shells.push(flare(u*width,(.15+.21*random())*height,glow[serial++%glow.length]));
+      shells.push(flare(u*width,(.15+.21*random())*height,glow[serial++%glow.length],0,glow[0]));
       next=time+1.6+random()*.55;
     }
     draw();
@@ -144,11 +150,11 @@ export function createSky(canvas,{manual=false}={}){
   }
   function burst(x,y){
     shells=moving?shells.slice(-4):[];
-    shells.push(flare(x,y,glow[serial++%glow.length],moving?.08:.63));
+    shells.push(flare(x,y,glow[serial++%glow.length],moving?.08:.63,glow[2]));
     draw();queue();
   }
   function resize(){
-    const dpr=Math.min(devicePixelRatio||1,1.5);
+    const dpr=Math.min(devicePixelRatio||1,innerWidth<960?2:1.65);
     const w=innerWidth,h=innerHeight;
     for(const shell of shells){shell.x*=w/width;shell.y*=h/height;}
     width=w;height=h;

@@ -26,7 +26,7 @@
  .cocoa-fluid-top{display:block;position:absolute;transform-origin:50% 50%;z-index:2;pointer-events:none;filter:saturate(.68) brightness(.83);}
  .cocoa-fluid-top>.raster-sprite{display:block;width:100%;height:100%;}
  .cocoa-fluid-body[hidden],.cocoa-fluid-top[hidden],.cocoa-falling-stream[hidden]{display:none!important;}
- .cocoa-mark{position:absolute;z-index:4;font:53px/1.2 Georgia,serif;color:#674934;text-shadow:0 1px 3px #fff5e1,0 0 8px #f7f0e2;translate:-50% -50%;pointer-events:none;}
+ .cocoa-mark{position:absolute;z-index:4;font:600 65px/1 Georgia,serif;color:#523622;text-shadow:0 0 4px #fff6df,0 0 10px #fff4dd,0 0 13px #fff5e1;translate:-50% -50%;pointer-events:none;}
  .cocoa-contact-shadow{display:block;position:absolute;translate:-50% -40%;opacity:.45;pointer-events:none;}
  .cocoa-contact-shadow>.raster-sprite{display:block;width:100%;height:100%;}
  .cocoa-mouth-response{display:block;position:absolute;translate:-50% -50%;width:210px;height:55px;opacity:0;z-index:5;pointer-events:none;}

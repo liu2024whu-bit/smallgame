@@ -20,6 +20,7 @@ export function bindLibrary(root,progress,{move,changeView,feedback=()=>{}}){
   if(to>=0&&to<5)move({type:'reorder',from,to});
  },{signal:controller.signal});
  const stop=pointerSession(shelf,{
+  sampleRelease:true,
   pick(event){const source=event.target.closest('[data-library-book]');return source?{source,from:Number(source.dataset.libraryIndex),book:Number(source.dataset.libraryBook)}:null;},
   start(g,event){
    books.forEach(book=>book.getAnimations().forEach(a=>a.finish()));
@@ -58,6 +59,7 @@ export function bindLibrary(root,progress,{move,changeView,feedback=()=>{}}){
  });
  const drawer=shelf.querySelector('.library-drawer');
  const pull=pointerSession(shelf,{
+  sampleRelease:true,
   pick(event){const source=event.target.closest('[data-library-pull]');return source?{source}:null;},
   start(g){drawer.getAnimations({subtree:true}).forEach(a=>a.finish());const scale=shelf.getBoundingClientRect().width/LIBRARY_MODEL.width;g.axis=LIBRARY_DRAWER_TRAVEL.map(n=>n*scale);g.free=progress.fitted[0]&&booksFit(progress.order);g.viewport=[innerWidth,innerHeight];},
   move(g,event){const [dx,dy]=g.axis;g.amount=Math.max(0,Math.min(1,((event.clientX-g.x)*dx+(event.clientY-g.y)*dy)/(dx*dx+dy*dy)));paintLibraryDrawer(drawer,g.amount*(g.free?1:.08));},

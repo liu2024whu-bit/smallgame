@@ -109,6 +109,13 @@
     .view-control{min-height:44px;}
     .tools-dock .workbench-tools{gap:6px;margin-bottom:10px;padding-bottom:8px;}
     .tools-dock .workbench-tools>button{min-height:44px;}
+    @media(orientation:portrait){
+      .puzzle-birthdayLock .tools-dock .workbench-tools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;padding-bottom:5px;margin-bottom:5px;}
+      .puzzle-birthdayLock .tools-dock .workbench-tools>button{display:grid;grid-template-columns:auto auto;gap:1px 4px;padding:4px 0;font-size:13px;line-height:1.25;}
+      .puzzle-birthdayLock .workbench-tools .item-art{grid-row:1/span 2;max-width:38px;max-height:33px;}
+      .puzzle-birthdayLock .workbench-tools small{grid-column:2;}
+      .steady-workbench.puzzle-birthdayLock .decoder-viewport{width:min(100%,max(224px,calc((100dvh - 380px)*var(--decoder-aspect))));}
+    }
   }
   @media (orientation:landscape) and (max-height:600px){
     .steady-layout{display:grid;grid-template-columns:minmax(0,1fr) 142px;gap:10px 18px;align-items:start;}
@@ -136,7 +143,7 @@
     .puzzle-calendar .calendar-status:empty {display:none;}
     .puzzle-calendar .calendar-navigation {margin-block:0;}
     .steady-workbench.puzzle-calendar .dialog-body{padding-block:6px;}
-    @media(min-width:690px){
+    @media(min-width:600px){
       .steady-workbench.puzzle-calendar .calendar-workbench{grid-template-columns:102px minmax(0,1fr);grid-template-rows:1fr;align-items:center;gap:5px;}
       .steady-workbench.puzzle-calendar .calendar-navigation{grid-area:1/1;flex-direction:column;}
       .steady-workbench.puzzle-calendar .calendar-viewport{grid-area:1/2;width:min(100%,calc((100dvh - 99px)*var(--calendar-aspect)));}
@@ -148,7 +155,10 @@
     .steady-aside>.touch-code-entry:has(~.hint-notes) {display:none;}
     /* Height-based desktop reserves otherwise reduce a phone's board to
        a few pixels. Keep the original ratio and allow the dialog to scroll. */
-    .steady-workbench :is(.piano-viewport,.drawer-room-view,.postal-paper-desk,.cloud-stage){min-width:min(100%,440px);}
+    .steady-workbench :is(.piano-viewport,.drawer-room-view,.postal-paper-desk){min-width:min(100%,440px);}
+    .steady-workbench.puzzle-cloud .puzzle-viewport:not(.close-look) .cloud-stage{width:min(100%,calc((100dvh - 105px)*1.5));}
+    .steady-workbench.puzzle-cloud .steady-tools{flex-direction:column;align-items:center;}
+    .steady-workbench.puzzle-cloud .steady-tools .tools-fold{width:100%;}
     .steady-workbench.puzzle-calibration .steady-tools {flex-direction:column;align-items:stretch;gap:2px;}
     .steady-workbench.puzzle-calibration .workbench-look {margin:0;justify-content:center;min-height:39px;}
     .puzzle-calibration .puzzle-viewport:not(.close-look) .light-workbench{width:min(100%,calc((100dvh - 106px)*1536/1150));margin:auto;}
@@ -218,13 +228,26 @@
     .steady-workbench .steady-aside .touch-code-entry button {width:auto;padding-inline:6px;font-size:13px;}
     .steady-workbench .steady-tools:has(.workbench-tools>button:nth-child(3)) .workbench-tools {gap:3px;}
     .steady-workbench .steady-aside .touch-code-entry {margin-bottom:5px;}
-    .steady-workbench .steady-object .decoder-workbench .decoder-viewport {width:min(100%,max(190px,calc(var(--paint-height)*var(--decoder-aspect))));}
     .steady-workbench .decoder-workbench:has(.decoder-paper-options) .decoder-viewport {--paint-height:max(183px,100dvh - 209px);}
     .steady-workbench .decoder-paper-options {gap:5px;margin-top:3px;}
     .steady-workbench .decoder-paper-options button {padding-inline:7px;font-size:13px;}
     .steady-workbench .decoder-paper-options button:nth-child(3) {margin-left:4px;}
     .steady-workbench .back-workbench .back-navigation {gap:6px;}
-    .steady-workbench .steady-object .ribbons-viewport {min-width:0;width:min(100%,max(190px,calc(var(--paint-height)*var(--ribbons-aspect))));}
+    .steady-workbench .steady-object :is(.ribbons-viewport,.decoder-viewport){min-width:0;width:min(100%,calc(var(--paint-height)*var(--paint-aspect)));}
+    .steady-workbench .steady-object :is(.ribbons-workbench,.decoder-workbench):has(.decoder-status:not(:empty),.ribbons-status:not(:empty)){--paint-height:max(160px,100dvh - 196px);}
+    .steady-workbench :is(.ribbons-navigation,.decoder-navigation){margin-bottom:0;}
+    .steady-workbench .balance-workbench{gap:3px;}
+    .steady-workbench .balance-workbench:has(.balance-status:not(:empty)){--paint-height:max(155px,100dvh - 197px);}
+    .steady-workbench .balance-workbench:has(.balance-status:empty){--paint-height:max(162px,100dvh - 151px);}
+    .steady-workbench.puzzle-calendar .calendar-navigation{margin-top:0;}
+    .puzzle-calendar .steady-object [data-calendar-camera=lock]{display:flex;flex-direction:column;align-items:center;}
+    .steady-workbench.puzzle-calendar [data-calendar-camera=lock] .calendar-navigation{flex-direction:row;}
+    .steady-workbench.puzzle-calendar [data-calendar-camera=lock] .calendar-viewport{width:min(100%,calc((100dvh - 153px)*var(--calendar-aspect)));}
+    .steady-workbench.puzzle-calendar [data-calendar-camera=lock]:has(.calendar-status:not(:empty)) .calendar-viewport{width:min(100%,calc((100dvh - 183px)*var(--calendar-aspect)));}
+    @media(min-width:540px){
+      .steady-workbench.puzzle-flips .flip-viewport{--paint-height:calc(100dvh - 104px);}
+      .steady-workbench.puzzle-album .word-viewport{--paint-height:calc(100dvh - 157px);}
+    }
     .piano-touch-views{gap:6px;}.piano-touch-views button{padding:6px 11px;}
   }
 }

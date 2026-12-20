@@ -29,8 +29,8 @@ export function bindFilm(root,progress,{view={},move,changeView,feedback=()=>{}}
    if(id===previousId)return;
    mark(id);
    const held=field.querySelector('[data-film-sample]');
-   if(held)held.style.visibility=id<0?'hidden':'';
-   if(held&&id>=0&&Number(held.dataset.filmSample)!==id){const focused=held.contains(document.activeElement);held.outerHTML=filmDetail(id,progress);if(focused)field.querySelector('.film-selected-clip button')?.focus({preventScroll:true});}
+   if(held)held.parentElement.style.visibility=id<0?'hidden':'';
+   if(held&&id>=0&&Number(held.dataset.filmSample)!==id){const focused=held.parentElement.contains(document.activeElement);held.parentElement.innerHTML=filmDetail(id,progress);if(focused)field.querySelector('.film-selected-clip button')?.focus({preventScroll:true});}
    if(id>=0)feedback('detent');
    previousId=id;
   },
@@ -62,6 +62,11 @@ export function bindFilm(root,progress,{view={},move,changeView,feedback=()=>{}}
   }
   if(b.hasAttribute('data-film-play')){const s=player.snapshot();if(s.playing)stop();else if(s.frames.length)player.play(s.frames,{resume:!s.finished});else player.play([-1,...progress.order]);}
   if(b.hasAttribute('data-film-start'))player.play([-1,...progress.order]);
+  if(b.hasAttribute('data-film-shift')&&!progress.opened){
+   const id=Number(field.querySelector('[data-film-sample]')?.dataset.filmSample);
+   const index=progress.order.indexOf(id);
+   if(index>=0)move({type:'shift',index,direction:Number(b.dataset.filmShift)});
+  }
   if(b.hasAttribute('data-film-reverse'))move({type:'reverse',index:Number(b.dataset.filmReverse)});
   if(b.hasAttribute('data-film-face'))move({type:'flip',index:Number(b.dataset.filmFace)});
   if(b.hasAttribute('data-film-submit'))move({type:'submit'});

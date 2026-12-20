@@ -26,6 +26,7 @@ export function bindWordDesk(root,progress,{move,changeView,activity,feedback=()
   if(button.hasAttribute('data-grip')&&!solved)move({type:'submit'});
  },options);
  const stop=pointerSession(root,{
+  sampleRelease:true,
   pick(e){const source=e.target.closest('[data-grip]');return source&&!source.disabled&&!solved&&model.contains(source)?{source}:null;},
   start(g){finishWordDrawer(world);g.scale=world.getBoundingClientRect().width/1672;g.start=wordGripPoint(0,WORD_INPUT_CAMERA)[1];feedback('return');},
   move(g,e){g.amount=drawerAmountForY(g.start+(e.clientY-g.y)/g.scale,WORD_INPUT_CAMERA);const valid=p.values.every((v,i)=>v===LETTER_CODE[i].charCodeAt(0)-65);paintWordDrawer(world,WORD_INPUT_CAMERA,g.amount*(valid?1:.04));},

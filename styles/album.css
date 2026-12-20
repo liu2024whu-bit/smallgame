@@ -9,10 +9,10 @@
  .album-paper-face{position:absolute;inset:0;display:block;backface-visibility:hidden;}
  .album-paper-verso{transform:rotateY(180deg);}
  .album-paper-art{position:absolute;inset:0;display:block;width:100%;height:100%;}
- .album-inscription{position:absolute;left:0;right:0;top:5%;display:flex;align-items:baseline;justify-content:center;gap:16px;color:#59644f;font:70px/1.1 var(--font-print);}
- .album-inscription>small{font-size:66px;}
+ .album-inscription{position:absolute;left:0;right:0;top:6%;display:flex;align-items:baseline;justify-content:center;gap:10px;color:#3e4b36;text-shadow:0 0 7px #fffaed,0 0 15px #fffaed;font:80px/1.1 var(--font-print);}
+ .album-inscription>small{font-size:73px;}
  .album-place-marks{position:absolute;inset:0;pointer-events:none;}
- .album-place-marks>span{position:absolute;color:#a79773;opacity:.92;font:70px/1 var(--font-print);}
+ .album-place-marks>span{position:absolute;color:#705d3b;opacity:.94;font:78px/1 var(--font-print);}
  .album-swap-preview{filter:drop-shadow(0 6px 4px #4d39242b);}
  .album-layout .drag-source{opacity:.16!important;}
  .album-drag-ghost{display:block;background:none;padding:0;border:0;}

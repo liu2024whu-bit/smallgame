@@ -26,6 +26,7 @@ export function bindRibbons(root,progress,{move,changeView,solved=false,feedback
   if(!solved)pull(Number(el.dataset.ribbonTail));
  },{signal});
  const stop=pointerSession(root,{
+  sampleRelease:true,
   pick(event){const source=event.target.closest('button[data-ribbon-tail]');if(!source||!model.contains(source)||busy()||solved)return null;const index=Number(source.dataset.ribbonTail);return {source,index,direction:ribbonGeometry(p.back,index).direction,free:ribbonFree(p,index)};},
   start(g){g.scale=world.getBoundingClientRect().width/RIBBON_WORLD[0];},
   move(g,event){g.distance=((event.clientX-g.x)*g.direction[0]+(event.clientY-g.y)*g.direction[1])/g.scale;paintRibbonPull(model,p,g.index,Math.max(-5,Math.min(g.free?140:8,g.distance)));},

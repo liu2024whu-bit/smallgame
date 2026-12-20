@@ -204,11 +204,31 @@ function guardExpiry(expires){
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)arm();});
   arm();
 }
+// WeChat may add a sharing suffix or drop the fragment on an intermediate
+// page. Recover only a local letter code, never navigate to a pasted URL.
+function letterPart(input){
+  const start=input.indexOf('#');
+  if(start===-1)return '';
+  return input.slice(start).split(/[?&\s]/,1)[0];
+}
+const recover=$('restore-letter');
+recover.onsubmit=event=>{
+  event.preventDefault();
+  const input=$('letter-link'),part=letterPart(input.value.trim());
+  if(!/^#[23wpd][A-Za-z0-9._-]{34,2016}$/.test(part)){
+    seal.textContent='还少了一截，链接里要有 # 和后面那串字。';
+    input.select();
+    return;
+  }
+  input.value='';
+  history.replaceState(null,'',location.pathname+part);
+  location.reload();
+};
 async function deliver(){
   let card,early,lightTimer;
-  const hash=location.hash.split(/[?&]/,1)[0];
+  const hash=letterPart(location.hash);
   try{
-    if(/^#(?:w|p)/.test(hash)){
+    if(/^#(?:w|p|d)/.test(hash)){
       seal.textContent='正在拆开装照片的信封…';
       card=await receiveParcel(hash,text=>{seal.textContent=text;});
       guardExpiry(card.expires);
@@ -245,7 +265,9 @@ async function deliver(){
       $('retry').onclick=()=>location.reload();
     }else{
       const text=error instanceof PostError?error.message:card?'雪景还没载好，稍后再试试。':'这封信没收全，试试再扫一次，或打开完整链接。';
-      if(text.includes('到期')||!card&&!(error instanceof PostError))seal.textContent=text;
+      recover.hidden=false;
+      if(!hash)seal.textContent='信封到了，信还在链接里。';
+      else if(text.includes('到期')||!card&&!(error instanceof PostError))seal.textContent=text;
       else retry(text);
     }
     $('reply').hidden=false;

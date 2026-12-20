@@ -6,6 +6,17 @@ import {motionAllowed,ease,settleAnimations} from '../../services/motion/shared.
 
 export function bindDrawers(root,p,{move,changeView,feedback=()=>{},solved=false}){
  const abort=new AbortController(),{signal}=abort,model=root.querySelector('.drawer-placement [data-drawer-model]');
+ const paper=root.querySelector('.drawer-sample-read');
+ function lift(on){
+  paper.setAttribute('aria-expanded',on);
+  paper.setAttribute('aria-label',on?'把小样放回柜边':'拿近看看柜侧的小样');
+  model.inert=on;feedback('turn');
+ }
+ root.addEventListener('keydown',event=>{
+  if(event.key==='Escape'&&model?.inert&&paper){
+   event.preventDefault();event.stopPropagation();lift(false);
+  }
+ },{signal,capture:true});
  const busy=()=>model?.dataset.drawerTurning==='true';
  const blocked=index=>{
   feedback('stop');const stops=model.querySelectorAll(`[data-drawer-stop="${index}"][data-stop-clear="false"]`),front=model.querySelector(`[data-drawer-grip="${index}"]`);
@@ -14,6 +25,9 @@ export function bindDrawers(root,p,{move,changeView,feedback=()=>{},solved=false
  const toggle=index=>{if(solved||busy())return false;if(move({type:'drawer',index}))return true;blocked(index);return false;};
  root.addEventListener('click',e=>{
   if(Date.now()<Number(root.dataset.suppressUntil??0))return;
+  if(paper&&(paper.contains(e.target)||model.inert&&e.target.closest('.drawer-viewport'))){
+   e.preventDefault();e.stopPropagation();lift(!model.inert);return;
+  }
   const nav=e.target.closest('[data-drawer-view]');if(nav){changeView({drawerView:nav.dataset.drawerView,back:nav.dataset.drawerView==='back'});feedback('turn');return;}
   const grip=e.target.closest('button[data-drawer-grip]');if(!grip||!model?.contains(grip))return;
   e.preventDefault();e.stopPropagation();toggle(Number(grip.dataset.drawerGrip));
@@ -25,6 +39,7 @@ export function bindDrawers(root,p,{move,changeView,feedback=()=>{},solved=false
   if(motionAllowed())elements.forEach((el,i)=>{const next=el.style.transform;if(before[i]!==getComputedStyle(el).transform)el.animate([{transform:before[i]},{transform:next}],{duration:180,easing:ease});});preview=false;
  };
  const stop=pointerSession(root,{
+  sampleRelease:true,
   pick(e){const source=e.target.closest('button[data-drawer-grip]');return !solved&&!busy()&&source&&model.contains(source)?{source,index:Number(source.dataset.drawerGrip)}:null;},
   start(g){settleAnimations(model);g.scale=model.getBoundingClientRect().width/512;preview=true;committing=false;},
   move(g,e){

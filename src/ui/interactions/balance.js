@@ -1,5 +1,5 @@
 import {balanceMaterial} from '../../services/balance-material.js';
-import {weightRect,BALANCE_CROWDED} from '../../data/balance-apparatus.js';
+import {balanceDropSlot,weightRect,BALANCE_CROWDED} from '../../data/balance-apparatus.js';
 import {balanceWeight} from '../balance-props.js';
 import {pointerSession,dragGhost} from './pointer.js';
 
@@ -27,10 +27,12 @@ export function bindBalance(root,p,{move,view={},changeView,feedback=()=>{}}){
   if(returning)c.arrival(old.index,old.foot);
   c.animate(c.snapshot(),p,{held:-1,duration:260,blocking,focus:'balance-weight-'+old.index});
  }
- function target(foot){
-  const points=material()?.slots();if(!points)return -1;
-  const candidates=points.map((pt,slot)=>({slot,dx:Math.abs(pt[0]-foot[0]),dy:Math.abs(pt[1]-foot[1])})).filter(v=>v.dx<105&&v.dy<62).sort((a,b)=>Math.hypot(a.dx,a.dy)-Math.hypot(b.dx,b.dy));
-  return candidates[0]?.slot??-1;
+ const target=foot=>balanceDropSlot(material()?.slots(),p.places,hand.index,foot);
+ function weightAt(e){
+  const button=e.target.closest('button[data-balance-weight]');
+  if(!button||(!e.detail&&e.type==='click'))return button;
+  const dist=el=>{const r=el.getBoundingClientRect();return Math.hypot(r.x+r.width/2-e.clientX,r.y+r.height/2-e.clientY);};
+  return [...model.querySelectorAll('button[data-balance-weight]')].reduce((a,b)=>dist(a)<=dist(b)?a:b,button);
  }
  function place(slot){
   if(!hand)return;const occupied=p.places.indexOf(slot);
@@ -41,21 +43,32 @@ export function bindBalance(root,p,{move,view={},changeView,feedback=()=>{}}){
   if(!changed){committing=false;clearHand();}return changed;
  }
  const stop=pointerSession(root,{
-  pick(e){const source=e.target.closest('button[data-balance-weight]');return !hand&&!busy()&&source?{source,index:Number(source.dataset.balanceWeight)}:null;},
+  pick(e){const source=weightAt(e);return !hand&&!busy()&&source?{source,index:Number(source.dataset.balanceWeight)}:null;},
   start(g){begin(g.index,{clientX:g.x,clientY:g.y});},
   move(g,e){if(!hand)return;const at=point(e),foot=at.map((v,i)=>v-hand.grab[i]);drawGhost(foot);const slot=target(foot),occupied=p.places.indexOf(slot);
    model.querySelectorAll('[data-balance-slot]').forEach(el=>el.classList.toggle('balance-drop-ready',Number(el.dataset.balanceSlot)===slot&&(occupied<0||occupied===hand.index)));
   },
-  end(g,e,cancelled){if(cancelled||!inside(e))return;place(target(hand?.foot??point(e)));},
+  end(g,e,cancelled){
+   if(cancelled||!hand||!inside(e))return;
+   const foot=point(e).map((v,i)=>v-hand.grab[i]);
+   drawGhost(foot);place(target(foot));
+  },
   clear(){if(!committing)clearHand();},
  });
  root.addEventListener('click',e=>{
   if(busy()||Date.now()<Number(root.dataset.suppressUntil??0))return;
   if(e.target.closest('[data-action]')){clearHand({blocking:false});return;}
   const nav=e.target.closest('[data-balance-view]');if(nav){e.preventDefault();e.stopPropagation();clearHand();changeView({balanceView:nav.dataset.balanceView,balanceCrowded:false});return;}
-  const token=e.target.closest('button[data-balance-weight]'),slot=e.target.closest('[data-balance-slot]');
+  const token=weightAt(e),slot=e.target.closest('[data-balance-slot]');
   if(!hand&&token){e.preventDefault();e.stopPropagation();const i=Number(token.dataset.balanceWeight);if(begin(i,e.detail?e:null)&&!e.detail)model.querySelector(`[data-balance-slot="${p.places[i]}"]`)?.focus();return;}
-  if(hand){e.preventDefault();e.stopPropagation();place(!e.detail&&slot?Number(slot.dataset.balanceSlot):target(hand.foot));}
+  if(hand){
+   e.preventDefault();e.stopPropagation();
+   if(e.detail){
+    if(!inside(e)){clearHand();return;}
+    drawGhost(point(e));
+   }
+   place(!e.detail&&slot?Number(slot.dataset.balanceSlot):target(hand.foot));
+  }
  },{signal});
  root.addEventListener('focusin',e=>{const slot=e.target.closest('[data-balance-slot]');if(hand&&slot)drawGhost(material().slots()[Number(slot.dataset.balanceSlot)]);},{signal});
  window.addEventListener('pointermove',e=>{if(hand&&!root.classList.contains('is-dragging')){const at=point(e);drawGhost(at.map((v,i)=>v-hand.grab[i]));}},{signal});

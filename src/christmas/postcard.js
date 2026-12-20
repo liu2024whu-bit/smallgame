@@ -323,7 +323,23 @@ export function createPostcard(dialog,pauseScene){
   };
   $('save-card').onclick=()=>print(false);
   const send=document.getElementById('send');
-  const mail=createMail(send,()=>print(true));
+  const sheet=document.getElementById('photo-sheet');
+  const picture=sheet.querySelector('img'),downloadPhoto=sheet.querySelector('a');
+  sheet.querySelector('button').onclick=()=>sheet.close();
+  sheet.onclose=()=>{
+    const url=downloadPhoto.href;
+    picture.removeAttribute('src');downloadPhoto.removeAttribute('href');
+    setTimeout(()=>URL.revokeObjectURL(url),15000);
+  };
+  const mail=createMail(send,()=>print(true),async()=>{
+    const active=session;
+    const encode=compact=>encodePrint(art.photoLetter(fields(),compact),'image/jpeg');
+    const blob=await encode(false).catch(()=>encode(true));
+    if(!send.open||!session||active!==session)return;
+    picture.src=downloadPhoto.href=URL.createObjectURL(blob);
+    downloadPhoto.hidden=/MicroMessenger/i.test(navigator.userAgent);
+    sheet.showModal();sheet.scrollTop=0;
+  });
   $('share-letter').onclick=()=>{
     bells.stop();
     art.collapse();

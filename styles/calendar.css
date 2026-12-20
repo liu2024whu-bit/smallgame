@@ -22,7 +22,7 @@
  .calendar-month header>span { font:25px Georgia,serif; letter-spacing:2px; }.calendar-month header>b { font-size:36px; font-weight:400; }.calendar-month header>small { font-size:22px; color:#9d7964; }
  .calendar-week,.calendar-days { display:grid; grid-template-columns:repeat(7,1fr); text-align:center; }
  .calendar-week { height:37px; margin-bottom:12px; font-size:21px; color:#92957d; border-bottom:1px solid #aaa58c70; }
- .calendar-days { font:29px/46px Georgia,serif; row-gap:5px; }
+ .calendar-days { font:32px/46px Georgia,serif; row-gap:5px; }
  .calendar-days>span { position:relative; width:60px; height:46px; justify-self:center; }
  .day-circled { color:#946753; }.day-circled::before { content:''; position:absolute; inset:0 4px; border:2px solid #b78d77b0; border-radius:46% 55% 43% 51%; rotate:-9deg; }
  .calendar-mark { display:inline-block; width:26px; height:30px; vertical-align:middle; }
@@ -39,7 +39,7 @@
  .calendar-wheel>.raster-sprite { position:absolute; left:0; width:100%; }
  .calendar-number-window { position:absolute; left:18%; top:28px; height:28px; width:64%; overflow:hidden; pointer-events:none; }
  [data-calendar-number] { display:block; width:100%; transform:translateY(calc(-1*(10 + var(--digit))*30px - 1px)); }
- [data-calendar-number]>b { display:block; width:100%; height:30px; font:29px/30px Georgia,serif; font-weight:400; text-align:center; }
+ [data-calendar-number]>b { display:block; width:100%; height:30px; font:34px/30px Georgia,serif; font-weight:400; text-align:center; }
  .calendar-recess { position:absolute; z-index:3; }.calendar-recess>.raster-sprite { width:100%; height:100%; display:block; }
  .calendar-drawer-clip { position:absolute; overflow:hidden; z-index:4; }
  .calendar-drawer-body { position:absolute; left:0; top:0; width:100%; }.calendar-drawer-body>.raster-sprite { position:absolute; inset:0; width:100%; height:100%; }

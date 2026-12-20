@@ -8,9 +8,9 @@
   <meta name="robots" content="noindex,nofollow">
   <title>有一封雪夜来信</title>
   <link rel="icon" href="assets/mark.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="styles/base.css?v=319">
-  <link rel="stylesheet" href="styles/letter.css?v=319">
-  <script type="module" src="src/packed/letter.js?v=319"></script>
+  <link rel="stylesheet" href="styles/base.css?v=320">
+  <link rel="stylesheet" href="styles/letter.css?v=320">
+  <script type="module" src="src/packed/letter.js?v=320"></script>
 </head>
 <body>
   <main>
@@ -25,6 +25,11 @@
       <span id="seal" role="status">正在点亮树上的灯…</span>
     </button>
     <p class="sr-only" aria-live="polite" id="letter-words"></p>
+    <form hidden id="restore-letter" autocomplete="off">
+      <label for="letter-link">微信没带上整封信？这里也能拆信。</label>
+      <div><input id="letter-link" type="text" spellcheck="false" autocapitalize="none" placeholder="粘贴完整来信链接" aria-label="完整来信链接" maxlength="4096" required>
+      <button type="submit">拆信</button></div>
+    </form>
     <nav aria-label="信笺">
       <button id="album" hidden>看照片</button>
       <button id="listen" hidden>铃声开</button>

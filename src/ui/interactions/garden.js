@@ -54,6 +54,7 @@ export function bindGarden(root,p,{move,feedback=()=>{}}){
   clear(){highlight(-1);}
  });
  const book=pointerSession(root,{
+  sampleRelease:true,
   pick(e){const source=e.target.closest('[data-book-grab]');if(!source||p.pin<0)return null;const [x,y]=point(e),origin=bookAnchor(p.pin);return {source,origin,grab:[x-origin[0],y-origin[1]],freed:false,index:-1};},
   start(){committing=false;preview=true;world.getAnimations({subtree:true}).forEach(a=>a.cancel());},
   move(g,e){
@@ -75,6 +76,7 @@ export function bindGarden(root,p,{move,feedback=()=>{}}){
   clear(){slots.forEach(el=>el.classList.remove('drop-target'));}
  });
  const drawer=pointerSession(root,{
+  sampleRelease:true,
   pick(e){const source=e.target.closest('[data-drawer-grab]');return source&&!source.disabled?{source,amount:0}:null;},
   start(){preview=true;committing=false;world.getAnimations({subtree:true}).forEach(a=>a.cancel());},
   move(g,e){g.amount=Math.max(0,Math.min(1,(e.clientY-g.y)/scale()/DRAWER.travel));paintDrawer(world,flowersReady(p)?g.amount:Math.min(.045,g.amount*.08));},

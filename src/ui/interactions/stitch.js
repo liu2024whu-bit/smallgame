@@ -30,6 +30,7 @@ export function bindStitch(root,p,{move,view,changeView,feedback}){
   else if(event.target.closest('[data-stitch-camera]')){changeView({stitchCamera:event.target.closest('[data-stitch-camera]').dataset.stitchCamera,stitchSample:false});feedback('turn');}
  },{signal:controller.signal});
  const stop=pointerSession(root,{
+  sampleRelease:true,
   pick(event){const source=event.target.closest('[data-stitch-needle],[data-stitch-pull]');if(!source||!field.contains(source)||source.disabled)return null;if(source.hasAttribute('data-stitch-needle')){const s=getComputedStyle(source),left=s.left,top=s.top;source.getAnimations().forEach(a=>a.cancel());source.style.left=left;source.style.top=top;}return {source,pull:source.hasAttribute('data-stitch-pull')};},
   start(g){settleAnimations(field);g.origin=point({clientX:g.x,clientY:g.y});g.source.classList.add('stitch-dragging');g.grab=g.origin.map((v,i)=>v-parseFloat(i?g.source.style.top:g.source.style.left));},
   move(g,event){
@@ -40,7 +41,7 @@ export function bindStitch(root,p,{move,view,changeView,feedback}){
    }else{
     const tip=[x-g.grab[0],y-g.grab[1]];g.source.style.left=tip[0]+'px';g.source.style.top=tip[1]+'px';paintStitchCotton(field,p,{tail:tip});
     const candidates=[...field.querySelectorAll('.stitch-face:not([inert]) [data-stitch-hole]:not(:disabled)')],inside=x>=0&&x<=1536&&y>=0&&y<=1024;
-    g.target=inside?candidates.find(button=>{const [hx,hy]=stitchPoint(Number(button.dataset.stitchHole),back);return Math.hypot(tip[0]-hx,tip[1]-hy)<=52;})??null:null;candidates.forEach(button=>button.classList.toggle('stitch-drop-ready',button===g.target));
+    g.target=inside?candidates.find(button=>{const [hx,hy]=stitchPoint(Number(button.dataset.stitchHole),back);return Math.hypot(tip[0]-hx,tip[1]-hy)<=74;})??null:null;candidates.forEach(button=>button.classList.toggle('stitch-drop-ready',button===g.target));
    }
   },
   end(g,_,cancelled){if(!cancelled&&(g.pull?g.amount>=.75:g.target))move(g.pull?{type:'tie'}:{type:'hole',index:Number(g.target.dataset.stitchHole)});else g.cancelled=true;},

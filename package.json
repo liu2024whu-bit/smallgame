@@ -1,6 +1,6 @@
 {
   "name": "twentieth-ring-web",
-  "version": "3.19.0",
+  "version": "3.20.0",
   "private": true,
   "type": "module",
   "devDependencies": {"rolldown": "1.4.0"},

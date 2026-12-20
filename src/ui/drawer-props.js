@@ -29,8 +29,14 @@ export function drawerModel(p,{back=false,passive=false,done=false,goal=false}={
  const labels=DRAWER_RECTS.map(([x,y,w,h],i)=>`<span class="drawer-row-letter" style="left:${x-31}px;top:${y+h*.42}px">${letter(i)}</span>`).join('');
  return `<div class="drawer-cabinet ${goal?'drawer-sample-cabinet':''}" data-drawer-model data-drawer-side="${back?'back':'front'}" data-drawer-pose="${escape(JSON.stringify(p))}" style="width:${DRAWER_SIZE[0]}px;height:${DRAWER_SIZE[1]}px" ${passive?'inert aria-hidden="true"':''}>${back?rear(p,{passive,done}):front(p,{passive,done})}${labels}</div>`;
 }
-export function drawerGoal(quad){
- return `<span class="drawer-sample-plane" style="transform:${matrixStyle(quad,45,51)}"><span class="drawer-sample" aria-label="柜侧的小样：A与B合着，C与D拉开"><span class="drawer-sample-paper">${atlas('pressParts',3)}</span><span class="drawer-sample-title">小样</span><span class="drawer-sample-model">${drawerModel({open:DRAWER_TARGET},{passive:true,goal:true})}</span>${DRAWER_RECTS.map(([,y,,h],i)=>`<small class="drawer-sample-state" style="top:${12+(y+h*.42)*.05273}px">${DRAWER_TARGET[i]?'开':'合'}</small>`).join('')}</span></span>`;
+// Size the print in paper coordinates before projecting onto the shelf.
+// A four-pixel caption enlarged by the drawer camera used to blur badly.
+export function drawerGoal(quad,inspect=false){
+ const pose=matrixStyle(quad,450,510);
+ const states=DRAWER_RECTS.map(([,y,,h],i)=>`<small class="drawer-sample-state" style="top:${120+(y+h*.5)*270/512}px">${DRAWER_TARGET[i]?'开':'合'}</small>`).join('');
+ const face=`<span class="drawer-sample" aria-label="柜侧的小样：A与B合着，C与D拉开"><span class="drawer-sample-paper">${atlas('pressParts',3)}</span><span class="drawer-sample-title">小样</span><span class="drawer-sample-model">${drawerModel({open:DRAWER_TARGET},{passive:true,goal:true})}</span>${states}</span>`;
+ const tap=inspect?'<button class="drawer-sample-read" aria-expanded="false" aria-label="拿近看看柜侧的小样"></button>':'';
+ return `<span class="drawer-sample-plane" style="--sample-rest:${pose}">${face}${tap}</span>`;
 }
 export function paintDrawerPose(model,open){
  for(let i=0;i<4;i++){

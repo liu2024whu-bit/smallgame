@@ -23,6 +23,7 @@ export function bindAlbum(root,move){
   if(to===undefined)return;event.preventDefault();event.stopPropagation();if(to!==null)move({type:'swap',from,to});
  },{signal:controller.signal});
  const stop=pointerSession(root,{
+  sampleRelease:true,
   pick(event){const handle=event.target.closest('[data-album-handle]');return handle&&layout.contains(handle)?{source:handle.closest('[data-album-page]'),from:Number(handle.closest('[data-album-page]').dataset.albumSlot)}:null;},
   start(g){
    for(const page of pages)for(const e of [page,page.querySelector('.album-paper-turn')])e.getAnimations().forEach(a=>a.finish());
