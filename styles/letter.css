@@ -48,7 +48,9 @@ nav :is(a,button):hover{color:var(--cream)}
 #viewer{position:fixed;width:100vw;height:100vh;height:100dvh;max-width:none;max-height:none;border:0;margin:0;
  background:radial-gradient(ellipse at 50% 55%,#375367bd,#091729fa 80%);color:#fff4d4;
  padding:max(10px,env(safe-area-inset-top)) 12px max(10px,env(safe-area-inset-bottom))}
-#viewer[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto;align-items:center;justify-items:center;gap:9px}
+#viewer[open]::before{content:'';position:absolute;inset:0;z-index:-1;pointer-events:none;
+  background:url('../assets/illustrations/winter-mist.webp') 50% 28% / max(142vw,110vh) auto no-repeat;opacity:.16}
+#viewer[open]{isolation:isolate;overflow:hidden;display:grid;grid-template-rows:auto minmax(0,1fr) auto;align-items:center;justify-items:center;gap:9px}
 #viewer::backdrop{background:#0a182adb;backdrop-filter:blur(9px)}
 #viewer button{min-height:46px;min-width:52px;font:18px var(--font-note);color:inherit;padding-inline:16px;border:1px solid #e9ddbc50;border-radius:30px;background:#fffded08}
 #viewer header{display:flex;align-items:center;justify-content:space-between;gap:12px;width:min(94vw,1020px)}

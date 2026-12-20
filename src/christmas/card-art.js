@@ -3,6 +3,7 @@ import { printScene } from './print.js';
 import { loadOrnaments } from './ornaments.js';
 import { createTree } from './tree.js';
 import { CAROL_BEAT } from './sound.js';
+import { winterArt } from './sky-paper.js';
 import { createSky } from './sky.js';
 import { INKS, SCENES } from './looks.js';
 import { brushFont, prepareInk } from './lettering.js';
@@ -85,7 +86,9 @@ function lettering(ctx,{recipient,wish,signature,tint=0,heading:style=0,face=0},
   // Keep snow and passing lights behind the ink, not on the strokes.
   const wash=ctx.createRadialGradient(x,y+125,20,x,y+125,vertical?630:520);
   wash.addColorStop(0,'#112b4770');wash.addColorStop(.58,'#112b473b');wash.addColorStop(1,'#112b4700');
-  ctx.fillStyle=wash;ctx.fillRect(0,0,ctx.canvas.width,ctx.canvas.height);
+  // The backing store may be smaller than the logical card on phones.
+  // Fill in design coordinates so the wash doesn't stop halfway across.
+  ctx.fillStyle=wash;ctx.fillRect(0,0,vertical?1080:1920,vertical?1920:1080);
   ctx.textAlign='center';
   ctx.shadowColor='#04132c';ctx.shadowBlur=12*ctx.getTransform().a;
   ctx.fillStyle=accent;
@@ -162,8 +165,8 @@ function framePhoto(ctx,{photo,x,y,side},rim,hook,angle){
 // the light particles and the ink, render at the chosen backing resolution.
 // Only the tree, sky and pendants change each frame.
 export async function cardArt(canvas,look,angle){
-  const [landscape,frame]=await Promise.all([
-    image(SCENES[look.scene]),image('assets/illustrations/christmas-locket.webp'),prepareInk(),loadOrnaments(),
+  const [landscape,frame,skyPaper]=await Promise.all([
+    image(SCENES[look.scene]),image('assets/illustrations/christmas-locket.webp'),winterArt(look.sky),prepareInk(),loadOrnaments(),
   ]);
   const rim=mountOnNight(frame);
   const layers=Array.from({length:4},()=>document.createElement('canvas'));
@@ -202,7 +205,7 @@ export async function cardArt(canvas,look,angle){
     const cx=w*(vertical?.60:.71),top=h*(vertical?.969:.931)-.925*span;
     center={left:cx,top:top+.085*span,size:.76*span};
     tree.layout({left:cx-span/2,top,width:span,height:span},look,angle,w,h);
-    night.layout(look.sky,w,h);
+    night.layout(look.sky,w,h,look.wind,skyPaper);
     const narrow=look.shape===1?.76:1;
     hooks=[[-.05,.232],[.138,.432],[-.138,.613]].map(([dx,dy])=>({
       left:cx+dx*narrow*span,top:top+dy*span,size:span*(vertical?.247:.23),
@@ -234,9 +237,9 @@ export async function cardArt(canvas,look,angle){
     const pulse=!photos.length&&elapsed>=grown&&elapsed<greeting
       ?(elapsed-grown)*4.6/(greeting-grown):-1;
     tree.paint(delta,words,pulse,formed,elapsed);
-    if(look.sky)night.paint(delta);
+    if(look.sky)night.paint(delta,words);
     ctx.drawImage(back,0,0);
-    if(look.sky)ctx.drawImage(sky,0,0);
+    ctx.drawImage(sky,0,0);
     ctx.drawImage(lights,0,0);
     ctx.save();
     ctx.scale(ratio,ratio);
@@ -283,7 +286,7 @@ export async function cardArt(canvas,look,angle){
     print(edge,fields,glowing=lightsOnly){
       const w=canvas.width/ratio,h=canvas.height/ratio;
       const lights=ctx=>tree.print(ctx,Number(glowing));
-      return printScene(w,h,edge,p=>landscapeOn(p,w,h),look.sky?[night.print,lights]:[lights],p=>{
+      return printScene(w,h,edge,p=>landscapeOn(p,w,h),[layer=>night.print(layer,Number(glowing)),lights],p=>{
         if(!glowing)photos.forEach((photo,i)=>framePhoto(p,photo,rim,hooks[i],.042*Math.sin(time*1.65+i*2)));
         lettering(p,fields,vertical,look);
       });

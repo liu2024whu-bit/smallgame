@@ -1,3 +1,4 @@
+import { LANTERN_SKY, winterArt, createLanterns, skyWash } from './sky-paper.js';
 import { starRiver } from './galaxy.js';
 
 const TAU=Math.PI*2;
@@ -56,7 +57,9 @@ export function createSky(canvas,{manual=false}={}){
   const glow=['#f1bf74','#e8999d','#97c5db','#c0a4d7'].map(color=>
     swatch([[0,'#ffffff'],[.13,'#fffbdd'],[.24,color+'db'],[.46,color+'44'],[1,color+'00']]));
   const milkyWay=starRiver(swatch,glow);
-  let width,height,span,mode=0,moving=false,frame=0,last=0,time=0;
+  const lanterns=createLanterns(glow);
+  let width,height,span,mode=-1,moving=false,frame=0,last=0,time=0;
+  let breeze=0,wind=0,started=0,art=[],ready=Promise.resolve();
   let shells=[],next=0,serial=0;
 
   function dot(color,x,y,size,alpha){
@@ -99,10 +102,17 @@ export function createSky(canvas,{manual=false}={}){
       }
     }
   }
-  function draw(){
+  let inscription=0,chorus=-10;
+  function draw(writing=inscription){
     ctx.clearRect(0,0,width,height);
     ctx.globalCompositeOperation='lighter';
-    if(mode===1){
+    skyWash(ctx,art[0],width,height,mode);
+    if(mode===LANTERN_SKY){
+      const t=time-chorus;
+      const bloom=manual?writing:Math.max(0,Math.min(1,(t-.48)/1.04,(5-t)/1.25));
+      lanterns.draw(ctx,art[1],width,height,time-started,dot,wind,moving,manual,bloom);
+    }
+    else if(mode===1){
       loom.clearRect(0,0,fabric.width,fabric.height);
       curtain(loom,silk,time,1);
       curtain(loom,veil,time,0);
@@ -127,8 +137,10 @@ export function createSky(canvas,{manual=false}={}){
     advance(dt);
     queue();
   }
-  function advance(dt){
+  function advance(dt,writing=0){
+    inscription=writing;
     time+=dt;
+    wind+=(breeze-wind)*(1-Math.exp(-dt*2));
     for(const shell of shells)shell.age+=dt;
     shells=shells.filter(shell=>shell.age<2.65);
     if(mode===3 && time>=next){
@@ -138,10 +150,26 @@ export function createSky(canvas,{manual=false}={}){
     }
     draw();
   }
-  function set(value,animate){
-    if(value===mode && animate===moving && (mode||moving||!shells.length))return;
+  function set(value,animate,direction=0,pictures){
+    breeze=[0,-.64,.64][direction]??0;
+    if(!animate||mode!==value)wind=breeze;
+    if(value===mode&&animate===moving&&(mode||moving||!shells.length)){
+      if(!moving)draw();
+      return;
+    }
     cancelAnimationFrame(frame);
     frame=last=0;
+    if(!animate||mode!==value)chorus=-10;
+    if(mode!==value){
+      art=pictures||[];
+      started=time;
+      lanterns.clear();
+      if(!pictures)ready=winterArt(value).then(pictures=>{
+        if(mode!==value)return;
+        art=pictures;
+        draw();
+      });
+    }
     mode=value;moving=animate;
     shells=mode===3 ? [flare(width*.84,height*.26,glow[0],.59),
       flare(width*.41,height*.22,glow[2],.95)] : [];
@@ -149,6 +177,10 @@ export function createSky(canvas,{manual=false}={}){
     draw();queue();
   }
   function burst(x,y){
+    if(mode===LANTERN_SKY){
+      lanterns.release(x/width,y/height,time-started,moving);
+      draw();queue();return;
+    }
     shells=moving?shells.slice(-4):[];
     shells.push(flare(x,y,glow[serial++%glow.length],moving?.08:.63,glow[2]));
     draw();queue();
@@ -163,18 +195,18 @@ export function createSky(canvas,{manual=false}={}){
     ctx.setTransform(dpr,0,0,dpr,0,0);
     draw();
   }
-  function print(layer){
+  function print(layer,writing=inscription){
     const preview=ctx;
-    try {ctx=layer;draw();}
+    try {ctx=layer;draw(writing);}
     finally {ctx=preview;}
   }
   if(manual)return {
     print,
-    layout(value,w=canvas.width,h=canvas.height){
+    layout(value,w=canvas.width,h=canvas.height,direction=0,pictures){
       width=w;height=h;
       span=Math.min(width,height)*.19;
       mode=-1;
-      set(value,true);
+      set(value,true,direction,pictures);
     },
     paint:advance,
   };
@@ -184,7 +216,9 @@ export function createSky(canvas,{manual=false}={}){
     else queue();
   });
   resize();
-  return {set,burst,print,pause(value){
+  return {set,burst,print,get ready(){return ready;},
+    celebrate(){if(moving)chorus=time;},
+    pause(value){
     paused=value;
     cancelAnimationFrame(frame);
     last=frame=0;

@@ -7,7 +7,7 @@
 }
 @layer room {
   .scene-caption .icon { width:14px; height:14px; color:#7e8b70; }.scene-caption:hover { background:#fffdf2e8; }
-  .scene-dots button { position:relative; width:24px; height:26px; }
+  .scene-dots button { position:relative; width:27px; height:27px; }
   .scene-dot-label { position:absolute; bottom:31px; left:50%; translate:-50% 2px; padding:4px 8px; color:#63705b; background:#fffdf0ed; border:1px solid #c9d0b8; border-radius:3px; white-space:nowrap; font-size:12px; opacity:0; pointer-events:none; transition:opacity .2s,translate .2s; }
   .scene-dots button:is(:hover,:focus-visible) .scene-dot-label { opacity:1; translate:-50% 0; }
   .scene-dots button:first-child .scene-dot-label { left:0;translate:0 0; }.scene-dots button:last-child .scene-dot-label { left:auto;right:0;translate:0 0; }

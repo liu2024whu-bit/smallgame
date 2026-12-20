@@ -149,6 +149,39 @@ export function createDust(stamp,compact){
       if(pulse>.92)stamp(tint,x,y,size*4,strength*.124);
     }
   }
+  function reflections(cx,y,scale,angle,time,fade,light,ice){
+    if(fade<.01)return;
+    // The snow stays still. As a bulb passes, it catches the same grains.
+    for(let i=0;i<(compact?37:62);i++){
+      const {f,dx,dy,phase}=grains[i];
+      const a=i*2.39996;
+      const x=cx+scale*(cos(a)*.272+.143*dx);
+      const depth=.024+.012*sin(a)+dy*.028;
+      const intensity=.5+.5*cos(8*(a-angle)+time*.24);
+      const glimmer=(.5+.5*cos(phase*42+time*(.91+f)))**6;
+      const alpha=(.14+.86*glimmer)*(.23+.75*intensity)*fade;
+      const radius=scale*(.006+.008*f+.012*glimmer);
+      stamp(i%4?light:ice,x,y+depth*scale,radius,alpha);
+      if(alpha>.28)stamp(light,x,y+depth*scale,radius*3.5,.095*alpha);
+    }
+  }
+  // Gold and ice peel away from the crown in two waves, leaving the
+  // centre clear while the lights gather into a heart.
+  function shower(cx,y,scale,pulse,light,ice){
+    if(pulse<0||pulse>3.1)return;
+    for(let i=0;i<(compact?100:156);i++){
+      const {f,dx,dy,phase}=grains[i];
+      const t=(pulse-(i%3?.02:.54)-.26*phase)/2.28;
+      if(t<0||t>=1)continue;
+      const u=1-(1-t)**3,wing=i%2?1:-1;
+      const x=cx+wing*scale*(u*(.28+.17*f)+dx*.04*t+.026*sin(8*t)*u);
+      const h=y+scale*((.88+.32*dy)*t*t-(.053+.071*f)*sin(PI*u)+u*(.04+dy*.19));
+      const bright=(.4+.6*(.5+.5*cos(phase*36-t*17))**3)*rise(t*12)*rise((1-t)*2.12);
+      const r=scale*(.005+.021*phase**3)*(1-.4*t);
+      stamp(i%5?light:ice,x,h,r,bright);
+      if(phase>.65)stamp(light,x,h,3.6*r,.16*bright);
+    }
+  }
   function reset(){drift.length=0;}
-  return {prepare,draw,sweep,release,reshape,breeze,reset};
+  return {prepare,draw,sweep,release,reshape,breeze,reflections,shower,reset};
 }

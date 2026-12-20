@@ -31,7 +31,14 @@
   .welcome-title h1 { color:#4e6558; font-size:clamp(38px,5.4vw,84px); line-height:1.4; letter-spacing:.075em; white-space:nowrap; }
   .welcome-subtitle { margin:15px 0 35px; color:#687964; font-size:18px; letter-spacing:.12em; }
   .welcome-start { display:flex; gap:24px; align-items:center; min-height:73px; }
-  .welcome-start>.primary-button { min-width:142px; background:#fffdf4ce; }
+  .welcome-start>.primary-button {
+    min-width:163px;letter-spacing:.15em;color:#fffdf1;background:#496758;
+    box-shadow:0 2px 6px #353d2424,inset 0 0 0 3px #496758,inset 0 0 0 4px #fff6cf80;
+    border-color:#506d58;transition:background .24s,translate .24s;
+  }
+  .welcome-start>.primary-button:is(:hover,:focus-visible) {background:#365b4c;translate:0 -1px}
+  .welcome-start>.primary-button .icon-right {color:#ffedbe}
+  .welcome-start>.primary-button .button-stamp {filter:brightness(1.32)}
   .welcome-bookmark { display:flex; align-items:center; gap:8px; font-size:13px; color:#62725e; line-height:1.8; margin:0; }
   .welcome-bookmark>.icon { width:16px; height:16px; color:#9e926f; }
   .welcome-bookmark small { display:block; font-size:11px; color:#73816d; }
@@ -40,17 +47,34 @@
   .welcome-links button:hover { border-bottom-color:#9ea890; }
   .welcome-links .icon { width:17px; height:17px; }
   .winter-entry {
-    display:inline-flex; align-items:center; gap:13px; min-height:48px; margin-top:21px;
-    color:#536850; text-decoration:none; font-size:17px; letter-spacing:.09em;
-    padding:4px 12px; border-radius:3px 8px 4px 7px;
-    border:1px solid #b9bea8; background:#fffdf3d9;
-    box-shadow:0 2px 3px #5347220d; transition:background .2s,translate .2s;
+    position:relative;isolation:isolate;display:inline-flex;align-items:center;justify-content:flex-end;
+    gap:clamp(7px,1.05vw,15px);width:min(100%,352px);min-height:74px;margin-top:18px;
+    padding:6px 11px 6px min(26%,92px);overflow:hidden;
+    text-decoration:none;letter-spacing:.08em;color:#ffeabb;text-shadow:0 1px 4px #081e36;
+    background:#193754;border-radius:3px 7px 4px 5px;
+    box-shadow:0 0 0 3px #fffdf7,1px 4px 11px #4436263b;
+    transition:box-shadow .3s,translate .28s;
   }
-  .winter-entry::before {content:'';width:27px;aspect-ratio:1;margin-right:-6px;background:url('../assets/illustrations/winter-trimmings.webp') 100% 100% /400% 200% no-repeat}
-  .winter-entry:hover { background:#fbf7e7;translate:0 -1px }
-  .winter-entry .icon { width:18px; height:18px; }
-  .winter-entry span { color:#815b3f; font-size:14px; }
-  .winter-entry img {filter:brightness(.42) sepia(.25) hue-rotate(64deg);display:block;width:clamp(87px,8vw,108px);height:auto;aspect-ratio:3}
+  .winter-entry::before {
+    content:'';position:absolute;inset:0;z-index:-1;
+    background:url('../assets/illustrations/winter-invitation.webp') center 83% / cover no-repeat;
+    transition:transform .8s ease;transform-origin:13% 78%;
+  }
+  .winter-entry::after {
+    content:'';pointer-events:none;position:absolute;inset:0;
+    background:radial-gradient(ellipse 15% 66% at 14% 64%,#ffcb6e61,transparent);
+    mix-blend-mode:screen;opacity:.44;transition:opacity .4s;
+  }
+  .winter-entry:is(:hover,:focus-visible) {color:#fff5ca;box-shadow:0 0 0 3px #fffdf7,1px 6px 15px #44362647;translate:0 -2px}
+  .winter-entry:is(:hover,:focus-visible)::after {opacity:1}
+  .winter-entry:is(:hover,:focus-visible)::before {transform:scale(1.044)}
+  .winter-entry .icon {width:16px;height:16px}
+  .winter-entry span {font-size:14px;white-space:nowrap}
+  .winter-entry img {display:block;min-width:0;width:clamp(88px,9vw,118px);height:auto;aspect-ratio:3}
+  @media(max-width:395px),(max-height:600px) {
+    .winter-entry {min-height:61px;gap:7px;padding-right:8px}
+    .winter-entry span {font-size:13px}
+  }
   .invitation { padding:0 0 8px; }
   .invitation h1 { font-size:clamp(24px,2.1vw,35px); line-height:1.6; color:#52695a; margin:0 0 30px; letter-spacing:.04em; }
   .invitation-copy { color:#5c6a56; font-size:clamp(16px,1.38vw,21px); line-height:2.2; margin:0 0 33px; text-wrap:pretty; }
@@ -89,7 +113,7 @@
   @media (max-height:520px) and (orientation:landscape) {
     .welcome-content { padding-top:24px; padding-bottom:24px; }.welcome-date { margin-bottom:12px; }
     .welcome-dedication { margin-bottom:6px; }.welcome-title h1 { font-size:36px; }.welcome-subtitle { margin:5px 0 16px; font-size:15px; }
-    .welcome-links { margin-top:10px; padding-top:3px; }.winter-entry { margin-top:8px; min-height:44px; }.welcome-start { min-height:54px; }
+    .welcome-links { margin-top:10px; padding-top:3px; }.winter-entry { margin-top:8px; min-height:49px;max-width:300px; }.welcome-start { min-height:54px; }
     .invitation h1 { margin-bottom:15px; font-size:24px; }.invitation-copy { line-height:1.9; margin-bottom:18px; }.invitation-copy p { margin-bottom:15px; }.welcome-back { margin-top:13px; }
   }
   @media (max-width:740px) {

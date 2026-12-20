@@ -1,3 +1,4 @@
+import { LANTERN_SKY } from './sky-paper.js';
 import { printOptions,printScene,encodePrint } from './print.js';
 import { INKS, LOOKS, OPTIONS, SCENES, isPreset, nextLook, restoreAtelier, restoreLook } from './looks.js';
 
@@ -5,7 +6,7 @@ const $=id=>document.getElementById(id);
 const key='smallgame:public:christmas:look:v1';
 const groups=[['shape','palette','ornament','topper'],['scene','sky','snow','speed'],['glow','rhythm','fireflies','wind'],['trail','spark','garland','fall']];
 const tabs=['branches','weather','lightshow','sparkles'];
-const gems=['#719373','#7b9ec1','#d99298','#a395c3','#b95a47','#dfb365','linear-gradient(120deg,#d77365,#e9c668,#95bc95,#87aec6,#ae90ae)','#7bc7ba'];
+const gems=['#719373','#7b9ec1','#d99298','#a395c3','#b95a47','#dfb365','linear-gradient(120deg,#d77365,#e9c668,#95bc95,#87aec6,#ae90ae)','#7bc7ba','#eb9051'];
 const help='轻碰夜空，烟花就开了。';
 
 async function scenery(scene,active){
@@ -52,6 +53,9 @@ export function createAtelier({tree,sky,note,refresh}){
   let data;
   try {data=JSON.parse(localStorage.getItem(key));} catch { /* Keep the scene in memory. */ }
   let {current:look,custom}=restoreAtelier(data);
+  const invitation=location.hash==='#lanterns';
+  if(invitation)look=restoreLook(LOOKS.find(item=>item.sky===LANTERN_SKY));
+  const line=$('first-line'),ordinary=line.textContent;
   let original=look,previousCustom=custom,editing=false,watching=false;
   let group=0,animating=true;
   const snap=$('snap'),label=snap.textContent;
@@ -85,7 +89,7 @@ export function createAtelier({tree,sky,note,refresh}){
     snap.setAttribute('aria-busy','true');
     snap.disabled=true;
     try {
-      const [picture]=await Promise.all([background(look.scene),tree.ready]);
+      const [picture]=await Promise.all([background(look.scene),tree.ready,sky.ready]);
       if(id!==saveId)return;
       if(!picture)throw Error();
       tree.finishTransitions();
@@ -113,12 +117,13 @@ export function createAtelier({tree,sky,note,refresh}){
   }
   function firework(x,y){
     sky.burst(x,y);
-    note(3);
+    note(look.sky===LANTERN_SKY?Math.max(0,Math.min(3,Math.floor((1-y/innerHeight)*4))):3);
   }
   function refreshMotion(){
     for(const button of $('options').querySelectorAll('[data-part=speed]'))button.disabled=!animating;
     const dust=look.trail===3?'星轨藏起来了，光屑会留在指尖。':look.fall===2&&look.snow?'风一吹，花瓣就飘起来了。':'转一转树，指尖也会沾上星屑。';
     $('detail').textContent=!animating&&group?'动效关着，树也歇一会儿。':
+      look.sky===LANTERN_SKY&&(!group||group===1)?'轻点夜空，放一盏自己的灯。':
       group===1&&look.sky===4?'银河慢慢流过树梢。点一下夜空，还有一小束烟花。':
       group===2&&look.rhythm===4?'手指轻轻划过树枝，灯火会一圈圈荡开。':
       group===3?dust:group===2?(look.snow?'风从哪边来，看看飘落的光就知道了。':'雪停了，流萤还可以亮起来。'):help;
@@ -126,6 +131,8 @@ export function createAtelier({tree,sky,note,refresh}){
   function apply(next,quiet=false){
     const before=look;
     look=restoreLook(next);
+    document.body.classList.toggle('sky-lanterns',look.sky===LANTERN_SKY);
+    line.textContent=look.sky===LANTERN_SKY?'轻点夜空，纸灯就亮了。':ordinary;
     document.body.style.setProperty('--script-ink',INKS[look.palette]);
     tree.style(look);
     resetSave();
@@ -139,7 +146,11 @@ export function createAtelier({tree,sky,note,refresh}){
     }
     $('revert').disabled=custom===previousCustom&&Object.keys(look).every(k=>look[k]===original[k]);
     if(quiet)return;
-    if(before.sky!==look.sky)refresh();
+    if(invitation&&location.hash==='#lanterns'){
+      // After the first edit a reload should restore the player's own choice.
+      try{history.replaceState(history.state,'',location.pathname+location.search);}catch{}
+    }
+    if(before.sky!==look.sky||before.wind!==look.wind)refresh();
     note(look.palette%4);
     refreshMotion();
     try {localStorage.setItem(key,JSON.stringify({edition:2,current:look,custom}));}
@@ -234,7 +245,7 @@ export function createAtelier({tree,sky,note,refresh}){
     render(open,moving){
       $('chooser').hidden=open||watching;
       $('dress').hidden=open;
-      sky.set(open?0:look.sky,!open&&moving);
+      sky.set(open?0:look.sky,!open&&moving,look.wind);
       document.body.classList.toggle('still',!moving);
       animating=moving;
       refreshMotion();

@@ -14,18 +14,20 @@ export const LOOKS = [
   {name:'彩糖礼花', palette:6, shape:2, ornament:0, topper:3, scene:2, sky:3, snow:1, speed:1},
   {name:'薄荷极光', palette:7, shape:1, ornament:1, topper:2, scene:1, sky:1, snow:1, speed:1,
     trail:1, spark:1, garland:3, fall:1},
+  {name:'灯火人间', palette:8, shape:0, ornament:3, topper:1, scene:0, sky:5, snow:1, speed:1,
+    rhythm:2, trail:2, spark:3, garland:2},
 ].map(preset=>({...LIGHTING,...preset}));
 
 // Warm highlights remain legible even on the glacial and aurora backgrounds.
-export const INKS=['#ffe3a4','#c3eaff','#ffd2d9','#ead5ff','#ffcea3','#ffe1a2','#ffdfa4','#bcf8ef'];
+export const INKS=['#ffe3a4','#c3eaff','#ffd2d9','#ead5ff','#ffcea3','#ffe1a2','#ffdfa4','#bcf8ef','#ffd29c'];
 
 export const OPTIONS = {
   shape:['树形','雪松','塔松','圆杉','缎带','星尘'],
-  palette:['灯色','松绿','冰蓝','玫瑰','藤紫','绯红','香槟','彩虹','薄荷'],
+  palette:['灯色','松绿','冰蓝','玫瑰','藤紫','绯红','香槟','彩虹','薄荷','杏橙'],
   ornament:['挂饰','金球','雪花','绸结','铃铛','留空','混搭'],
   topper:['树顶','星星','弯月','冰晶','爱心'],
   scene:['远景','小木屋','白桦林','冰湖边'],
-  sky:['夜空','星夜','极光','流星','烟花','银河'],
+  sky:['夜空','星夜','极光','流星','烟花','银河','放灯'],
   snow:['落雪','雪停','细雪','大雪'],
   speed:['旋转','静止','慢转','轻快'],
   glow:['亮度','暖灯','微光','璀璨'],

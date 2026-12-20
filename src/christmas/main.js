@@ -1,5 +1,6 @@
 import { SCENE_ART } from '../data/assets.js';
 import { CARDS, inTune, restoreWinter, ringBell, placeBell } from '../puzzles/christmas.js';
+import { LANTERN_SKY } from './sky-paper.js';
 import { createAtelier } from './atelier.js';
 import { createSky } from './sky.js';
 import { createTree } from './tree.js';
@@ -21,8 +22,54 @@ const sky=createSky($('sky'));
 const atelier=createAtelier({tree,sky,note:index=>cue('note',index),refresh:settings});
 const letter=$('letter');
 const post=$('post');
+// A light envelope leaves the same tree the player was turning. Its
+// destination stays clickable throughout, including while the art decodes.
+let delivery;
+function finishDelivery(){
+  delivery?.remove();
+  delivery=null;
+}
+window.addEventListener('resize',finishDelivery);
+function celebrate(){
+  tree.celebrate();
+  sky.celebrate();
+  cue('celebrate');
+  finishDelivery();
+  if(!moving||!Element.prototype.animate||!HTMLImageElement.prototype.decode)return;
+  const letter=new Image();
+  delivery=letter;
+  letter.src='assets/illustrations/winter-envelope.webp';
+  letter.alt='';
+  letter.className='winter-flight';
+  letter.decode().then(()=>{
+    if(delivery!==letter)return;
+    const button=$('read'),box=button.getBoundingClientRect(),from=tree.crown;
+    const icon=getComputedStyle(button,'::before');
+    const label=button.textContent.length*(parseFloat(icon.fontSize)+(parseFloat(icon.letterSpacing)||0));
+    const x=box.left+(box.width-label-parseFloat(icon.marginRight))/2;
+    const y=box.top+box.height*.5;
+    const tall=innerHeight>innerWidth;
+    // Round the end of the verse before turning toward the stamp.
+    const pivot=tall?Math.max(30,box.left-14):Math.min(from.x,box.right+box.width*1.55);
+    document.body.append(letter);
+    const shrink=parseFloat(icon.width)/letter.width;
+    const frames=Array.from({length:45},(_,i)=>{
+      const t=i/44,travel=t*t*(3-2*t),lift=Math.sin(Math.PI*t);
+      const dx=from.x+(x-from.x)*travel+(pivot-(x+from.x)/2)*lift;
+      const landing=1-(1-travel)**(tall?1.12:2.55);
+      const dy=from.y+(y-from.y)*landing+(tall?Math.min(58,innerWidth*.12):-box.height*1.32*lift)*lift;
+      const tilt=(-5+21*Math.sin(t*7))*lift;
+      const scale=(.22+shrink*travel)*(1-lift)+lift*(tall ? .72 : .85*lift);
+      return {transform:'translate3d('+dx+'px,'+dy+'px,0) translate(-50%,-50%) rotate('+tilt+'deg) scale('+scale+')',
+        opacity:Math.min(1,t*10,(1-t)*8)};
+    });
+    const ride=letter.animate(frames,{delay:440,duration:1770,fill:'both'});
+    return ride.finished;
+  }).catch(()=>{}).finally(()=>{if(delivery===letter)finishDelivery();});
+}
 let postcard;
 $('write').onclick=async()=>{
+  finishDelivery();
   $('write').disabled=true;
   $('write').textContent='铺开中…';
   try {
@@ -52,6 +99,7 @@ function cue(action,index){
   else {state.sound=false;settings();}
 }
 function settings(){
+  finishDelivery();
   $('sound').setAttribute('aria-pressed',state.sound);
   $('sound').textContent=state.sound?'铃声开':'铃声关';
   $('motion').setAttribute('aria-pressed',moving);
@@ -59,7 +107,7 @@ function settings(){
   $('replay').textContent=state.sound?'再听一遍':'再看一遍';
   $('replay').hidden=!state.sound&&!moving;
   atelier.render(state.opened,moving);
-  $('tree').ariaLabel=atelier.editing?'左右拖动或用方向键旋转，轻点放烟花':
+  $('tree').ariaLabel=atelier.editing?'左右拖动或用方向键旋转，轻点'+(atelier.look.sky===LANTERN_SKY?'放灯':'放烟花'):
     inTune(state.order)?'读圣诞来信，左右拖动或用方向键转动圣诞树':'轻点拨开星光，左右拖动或用方向键转动圣诞树';
   tree.set({opened:state.opened,complete:inTune(state.order),animate:moving,editing:atelier.editing});
 }
@@ -83,16 +131,17 @@ function showOrder(){
     ring.setAttribute('aria-pressed',at!==-1);
     ring.querySelector('small').textContent=at===-1?'摇铃':'第'+'一二三四'[at]+'声';
     ring.ariaLabel=at===-1?card.name+'摇铃':'取下'+card.name+'的铃铛';
+    buttons[i].dataset.bell=state.order[i]??'';
     buttons[i].disabled=!order[i];
     buttons[i].textContent=order[i]??['Ⅰ','Ⅱ','Ⅲ','Ⅳ'][i];
     buttons[i].ariaLabel='第'+(i+1)+'声'+(order[i]?'，取下'+order[i]:'，空');
   }
   $('clear').disabled=!order.length;
   const busy=order.length===CARDS.length&&!inTune(state.order);
-  $('feedback').textContent=busy?'好像还差一点。铃铛还能换个位置。':
+  $('feedback').textContent=busy?'听起来还差一点。换个顺序呢？':
     order.length>1?'左右拖能换位置，轻碰就能取下。':
-    order.length?'下一枚，会落在哪儿呢？':
-    state.flipped.length?'照片下的铃铛，轻碰或拖过来都行。':'照片背面，好像还写了几行字。';
+    order.length?'第一声响了，接下来呢？':
+    state.flipped.length?'照片下的铃铛，轻碰或拖过来都行。':'照片背后，露出了一点字迹。';
   $('notice').textContent=(order.length?order.join('、')+'。':'')+$('feedback').textContent;
 }
 function flip(card){
@@ -111,8 +160,7 @@ function arrange(order,note){
     showScene();
     $('notice').textContent='四声铃响，树上落下来一封信。';
     focus('read');
-    tree.celebrate();
-    cue('celebrate');
+    celebrate();
   }else{
     if(note>=0)cue('note',CARDS.findIndex(card=>card.id===order[note]));
     showOrder();
@@ -127,6 +175,7 @@ function arrange(order,note){
 for(const [i,card] of CARDS.entries()){
   const print=document.createElement('div');
   print.className='print';
+  print.dataset.bell=card.id;
   print.innerHTML=`<button class="photo" id="photo-${card.id}"><img src="${SCENE_ART[card.id]}" loading="lazy" alt=""><span>${card.line}</span></button>
     <button class="ring" id="ring-${card.id}">${card.name}<small></small></button>`;
   $('photos').append(print);
@@ -165,6 +214,7 @@ function spread(open){
   focus(open?'photo-'+CARDS[0].id:'unfold');
 }
 function read(){
+  finishDelivery();
   state.delivered=true;save();
   $('read').textContent='重读来信';
   letter.showModal();
@@ -190,7 +240,7 @@ $('clear').onclick=()=>{state.order=[];showOrder();save();focus('photo-'+CARDS[0
 $('read').onclick=read;
 $('close').onclick=$('fold').onclick=()=>letter.close();
 $('again').onclick=()=>{audio.stop();state.order=[];state.flipped=[];state.delivered=false;CARDS.forEach(flip);spread(true);};
-$('replay').onclick=()=>{tree.celebrate();cue('celebrate');};
+$('replay').onclick=celebrate;
 document.addEventListener('visibilitychange',()=>{if(document.hidden)audio.stop();});
 window.addEventListener('pagehide',()=>audio.stop());
 document.addEventListener('keydown',e=>{

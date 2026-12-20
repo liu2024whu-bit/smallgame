@@ -49,7 +49,7 @@
   .scene-caption small { font-size: 13px; opacity: .82; }
   .hud-top {position:absolute;top:0;left:0;right:0;height:var(--room-header);display:flex;justify-content:space-between;align-items:center;padding:7px 21px;pointer-events:none;border-bottom:1px solid #e3e1d4;background:#fcfaf4;}
   .hud-top button { pointer-events: auto; }
-  .wordmark {border:1px solid transparent;border-radius:3px 7px;font-size:19px;letter-spacing:.12em;display:grid;gap:1px;text-align:left;padding:2px 8px;color:#53654f;}
+  .wordmark {border:1px solid transparent;border-radius:3px 7px;font:21px/1.26 RoomTitle,var(--font-note);letter-spacing:.095em;display:grid;gap:1px;text-align:left;padding:2px 8px;color:#53654f;}
   .wordmark span { font: 12px/1.5 var(--font-note); letter-spacing: .14em; opacity: .82; }
   .hud-tools {display:flex;gap:3px;align-items:center;}
   .save-status {display:grid;gap:1px;font:11.5px/1.5 var(--font-ui);padding:0 10px;color:#65735c;white-space:nowrap;min-width:92px;}
@@ -72,10 +72,16 @@
   }
   .empty-inventory { font-size: 13px; color: #a0a58f; margin: 0; padding: 8px; }
   .journal-tab { display: grid; justify-items: center; font-size: 13px; color: #6b795e; padding-left: 14px; border-left: 1px solid #daddcd; }
-  .scene-dots { display:flex;position:absolute;bottom:calc(var(--inventory-height) + 18px);left:50%;transform:translateX(-50%);gap:7px; }
+  .scene-dots {
+    position:absolute;display:flex;bottom:calc(var(--inventory-height) + 12px);left:50%;transform:translateX(-50%);
+    padding:1px 9px;gap:3px;border-radius:18px;background:#fffdf1c9;
+    box-shadow:0 2px 9px #4e3b2312;transition:background .25s;
+  }
+  .scene-dots:is(:hover,:focus-within) {background:#fffcf1f7}
   .scene-dots button { width: 20px; height: 20px; display: grid; place-items: center; padding: 0; }
-  .scene-dots button::before { content: ''; width: 5px; height: 5px; border: 1px solid #9aa58a; border-radius: 50%; }
-  .scene-dots button.current::before { background: #78876c; }
+  .scene-dots button::before { content: ''; width: 6px; height: 6px; border: 1px solid #79866e; border-radius: 50%; }
+  .scene-dots button.current::before { background:#556f57;box-shadow:0 0 0 2px #fff9ea,0 0 0 3px #a99c6c; }
+  .scene-dots button:not(.current):hover::before { background:#91a185; }
   @media (max-width: 800px), (max-height: 600px) {
     #app { padding: 0; }
     .game-shell {--room-header:52px;--inventory-height:80px;}
@@ -2716,7 +2722,7 @@ button.ribbon-grip:hover{background:#fff1c911}
 }
 @layer room {
   .scene-caption .icon { width:14px; height:14px; color:#7e8b70; }.scene-caption:hover { background:#fffdf2e8; }
-  .scene-dots button { position:relative; width:24px; height:26px; }
+  .scene-dots button { position:relative; width:27px; height:27px; }
   .scene-dot-label { position:absolute; bottom:31px; left:50%; translate:-50% 2px; padding:4px 8px; color:#63705b; background:#fffdf0ed; border:1px solid #c9d0b8; border-radius:3px; white-space:nowrap; font-size:12px; opacity:0; pointer-events:none; transition:opacity .2s,translate .2s; }
   .scene-dots button:is(:hover,:focus-visible) .scene-dot-label { opacity:1; translate:-50% 0; }
   .scene-dots button:first-child .scene-dot-label { left:0;translate:0 0; }.scene-dots button:last-child .scene-dot-label { left:auto;right:0;translate:0 0; }

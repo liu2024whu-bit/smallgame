@@ -130,6 +130,7 @@ export function bindPhotoBells(photos,score,{place}){
       button.dataset.lifted='';
       const ghost=document.createElement('span');
       ghost.className='carried-bell';
+      ghost.dataset.bell=button.id.slice(5);
       ghost.setAttribute('aria-hidden','true');
       document.body.append(ghost);
       grab.ghost=ghost;

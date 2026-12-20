@@ -31,21 +31,38 @@ function glow(color, bright=false) {
   return sprite;
 }
 
-// Sampling the area avoids a bright seam where both lobes meet.
-function heartPoint(edge) {
+// Even spacing along the arc keeps the bright edge from burning out at
+// the cleft and point, where equal increments of angle barely move.
+const heartEdge=(()=>{
+  const edge=[];
+  for(let i=0;i<=192;i++){
+    const t=i*Math.PI/192;
+    const x=16*Math.sin(t)**3;
+    const y=13*Math.cos(t)-5*Math.cos(2*t)-2*Math.cos(3*t)-Math.cos(4*t);
+    const last=edge[i-1];
+    edge.push({x,y,length:last?last.length+Math.hypot(x-last.x,y-last.y):0});
+  }
+  return edge;
+})();
+
+function heartPoint(edge,random) {
   let x,y;
   if(edge){
-    const t=Math.random()*TAU;
-    x=16*Math.sin(t)**3;
-    y=13*Math.cos(t)-5*Math.cos(2*t)-2*Math.cos(3*t)-Math.cos(4*t);
-    const jitter=(Math.random()-.5)*1.15;
-    return [(x+jitter)*.024,.44-(y+jitter)*.024];
+    const side=random()-.5;
+    const d=Math.abs(side)*2*heartEdge[heartEdge.length-1].length;
+    const index=heartEdge.findIndex(point=>point.length>=d);
+    const a=heartEdge[Math.max(0,index-1)],b=heartEdge[index];
+    const t=index?(d-a.length)/(b.length-a.length):0;
+    const jitter=(random()-.5)*1.16;
+    x=(a.x+(b.x-a.x)*t+jitter)*Math.sign(side);
+    y=a.y+(b.y-a.y)*t+jitter;
+    return [x*.024,.44-y*.024];
   }
   // Sweep between the two outline heights at the chosen x.
   const height=c=>13*c-5*(2*c*c-1)-2*(4*c**3-3*c)-(8*c**4-8*c*c+1);
   for(let attempt=0;attempt<16;attempt++){
-    x=Math.random()*2-1;
-    y=30*Math.random()-17;
+    x=random()*2-1;
+    y=30*random()-17;
     const c=Math.sqrt(1-Math.cbrt(x)**2);
     if(y<=height(c)&&y>=height(-c))return [x*.384,.44-y*.024];
   }
@@ -62,6 +79,7 @@ const COLORS=[
   ['#ffcd82','#da7b2d','#fff3bd','#ffc564','#fff5d8','#ff875b'],
   ['#70e7bd','#34ae94','#c8ffed','#ffd76a','#ffe6cd','#fc668c'],
   ['#81f7d9','#208ba1','#c1fff6','#77f8e5','#f2ffff','#91e6ff'],
+  ['#48969b','#246078','#a2edf3','#ff9c4a','#ffe3a5','#ff693e'],
 ];
 const RAINBOW=['#ff596a','#f8913d','#ffe063','#57ff9b','#44deed','#648dff','#bc6cff','#ff82de'];
 
@@ -109,10 +127,12 @@ function branch(p,shape){
 
 function treeModel(small){
   const points=[],pendants=[];
-  const random=Math.random;
+  // Rebuild the same arrangement on the card and in the movie.
+  let n=43923;
+  const random=()=>((n=Math.imul(n,1664525)+1013904223>>>0)/4294967296);
   function add(a,radius,base,ink,size,strand=false){
     const seed=random()*TAU, orbit=.36+random()*.42, light=ink>=3;
-    const [hx,hy]=heartPoint(light);
+    const [hx,hy]=heartPoint(light,random);
     const p={
       a,radius,base,ink,size,light,strand,
       bud:0,screenX:0,screenY:Infinity,
@@ -237,7 +257,7 @@ export function createTree(canvas,stage,{moving,manual=false}){
   let wordX,wordY,wordScale;
   let open=false,lit=false,spread=0,angle=0,velocity=0,drag=null;
   const distant=makeStarfield(stamp,compact);
-  let time=0,last=0,burst=-10,frame=0,song=-10;
+  let time=0,last=0,lastGrowth=0,burst=-10,frame=0,song=-10;
   const dust=createDust(stamp,compact);
   // One shared set of warm and cool highlights for all the light strings.
   const strands=[null,glow('#ffe7c8',true),glow('#ffaf56'),glow('#9edfff')];
@@ -271,6 +291,7 @@ export function createTree(canvas,stage,{moving,manual=false}){
     cx=rect.left+rect.width/2;top=rect.top+(rect.height-scale)/2;
   }
   function stamp(sprite,x,y,size,opacity){
+    if(opacity<.003||size<=0)return;
     ctx.globalAlpha=clamp(opacity);
     ctx.drawImage(sprite,x-size/2,y-size/2,size,size);
   }
@@ -287,6 +308,7 @@ export function createTree(canvas,stage,{moving,manual=false}){
     spread=0;
     unfurl=retint=morph=1;
     arrival=null;
+    lastGrowth=performance.now();
     rewinding=replay;
     progress=replay?1:0;
     request();
@@ -443,9 +465,11 @@ export function createTree(canvas,stage,{moving,manual=false}){
       stamp(sparkle,scale*.286*Math.cos(a),scale*(Math.sin(a)*.109-.034),
         scale*.24,clear*root*(.125+.078*Math.sin(a+time*1.3)));
     }
-    stamp(rose,0,0,scale*1.45,.45*heart);
+    stamp(rose,0,0,scale*1.23,.34*heart);
     if(bare)stamp(sparkle,0,0,scale*.81,clear*root*.36*bare);
     ctx.restore();
+    if(heart)stamp(rose,cx,top+scale*.43,scale*1.04,.155*heart);
+    dust.reflections(cx,top+scale*.925,scale,angle,time,clear*root,sparkle,flake);
     const density=compact?1.24:1.02;
     const bulb=strands[style.garland];
     const lamp=style.glow===1?.72:style.glow===2?1.26:1;
@@ -505,7 +529,7 @@ export function createTree(canvas,stage,{moving,manual=false}){
       const veil=1-foliage*(occlusion+(1-occlusion)*behind);
       const glowLevel=style.rhythm===2&&p.strand
         ? .43+.77*Math.pow(.5+.5*Math.cos(time*3.3-p.along*TAU*2),5) : breath;
-      const brightness=opacity*veil*(1-(.26*foliage+(p.strand?.28:0))*rise((.28-v)*6))*
+      const brightness=opacity*veil*(p.strand&&!p.bulb?.83-.27*bare:1)*(1-(.26*foliage+(p.strand?.28:0))*rise((.28-v)*6))*
         (p.light?lamp*glowLevel:.78+lamp*.22);
       const size=Math.max(2.8,p.size*factor*perspective*(1+.17*twinkle))*(1+mix*.23)*(p.bulb?1+.77*foliage:1);
       const drift=spread*twinkle*.012;
@@ -572,17 +596,17 @@ export function createTree(canvas,stage,{moving,manual=false}){
         const specular=clear*brightness*fade*(ring?.76:1);
         if(bulb){
           const pearl=factor*(.011+.007*p.along)*perspective;
-          stamp(bulb,px,py,pearl*2.18,specular*.99);
-          stamp(flake,px-pearl*.09,py-pearl*.13,pearl*.78,specular*.83);
+          stamp(bulb,px,py,pearl*2.18,specular*(.69-.18*bare));
+          stamp(flake,px-pearl*.09,py-pearl*.13,pearl*.78,specular*.57);
         }
-        stamp(bulb||glint,px,py,size*(4.6+lift*2),specular*(.15+.39*lift));
+        stamp(bulb||glint,px,py,size*(4.6+lift*2),specular*(.117+.32*lift));
         if(lift>.02)stamp(sparkle,px,py,size*(1.45+lift),specular*lift*.8);
       }
       // The brightest frost catches the colour of the bulbs as they pass.
       const frost=!p.light&&p.ink===2&&twinkle>.22;
       if(frost&&foliage)stamp(sparkle,px,py,size*1.42,foliage*twinkle**3*.77*fade*(1-behind));
       stamp(heartTint?(p.light?cherry:rose):paint,px,py,
-        size,brightness*fade*(lit?1.08:1)*(1-stars*(p.plume?1:p.strand?.43:.33)));
+        size,brightness*fade*(lit?1.08:1)*(1-stars*(p.plume?1:p.strand?.55:.33)));
       if(p.light && size>factor*.016 && twinkle>.78 && mix===0){
         const light=(twinkle-.78)*2.2*fade*veil;
         ctx.globalAlpha=light;
@@ -596,7 +620,7 @@ export function createTree(canvas,stage,{moving,manual=false}){
         if(!hook.fade||hook.depth<-.014)continue;
         const pendant=artwork.trims[4+(style.ornament===5?hook.ornament:style.ornament)];
         if(!pendant)continue;
-        const size=scale*hook.size*(1+hook.depth*.37)*unfurl*hook.open;
+        const size=scale*hook.size*(1+hook.depth*.37)*rise(unfurl)*hook.open;
         const opacity=rise((hook.depth+.014)*13)*clear*hook.fade;
         if(!size||!opacity)continue;
         const swing=.062*Math.sin(time*1.7+hook.phase)-sway*.095;
@@ -617,13 +641,7 @@ export function createTree(canvas,stage,{moving,manual=false}){
     }
     dust.draw(false,sparkle,flake,grain);
     dust.release(time,scale,sparkle,flake,moving?clear:0,grain);
-    if(pulse>=0 && pulse<2.6 && moving){
-      for(let i=0;i<135;i++){
-        const p=points[i], f=pulse/2.6;
-        const r=scale*(.22+.27*(i%9)/9)*(1-(1-f)**3);
-        stamp(sparkle,cx+r*Math.cos(p.seed),top+scale*(.034+.7*f*f)+r*Math.sin(p.seed),scale*(.008+.008*(i%5)),1-f);
-      }
-    }
+    if(moving)dust.shower(cx,top+scale*.055,scale,pulse,sparkle,flake);
     const crown=crownAt(progress);
     if(growing&&!rewinding)flyingStar();
     crownLight.draw(ctx,{cx,top,scale,angle,sway,time,glint,sparkle,lit,
@@ -642,11 +660,15 @@ export function createTree(canvas,stage,{moving,manual=false}){
     if(moving && last && now-last<15 && !drag){request();return;}
     last=now;
     if(artwork.fir.length)paper=moving?clamp(paper+dt*3.6):1;
+    // Use elapsed foreground time for the unfurling even when a large art
+    // decode delayed a frame. Keep the physics step short for a smooth turn.
+    const growDt=lastGrowth?Math.max(0,Math.min(.52,(now-lastGrowth)/1000)):0;
+    lastGrowth=now;
     if(rewinding){
-      progress=clamp(progress-dt/.4);
+      progress=clamp(progress-growDt/.4);
       if(!progress)rewinding=false;
     }else if(progress<1){
-      progress=clamp(progress+dt/GROW_SECONDS);
+      progress=clamp(progress+growDt/GROW_SECONDS);
       if(progress===1){arrival=null;dustStart=time;}
     }
     advance(dt);
@@ -733,7 +755,7 @@ export function createTree(canvas,stage,{moving,manual=false}){
   addEventListener('scroll',place,{passive:true});
   document.addEventListener('visibilitychange',()=>{
     if(document.hidden){cancelAnimationFrame(frame);frame=0;}
-    else {last=0;request();}
+    else {last=lastGrowth=0;request();}
   });
   resize();
   return {
@@ -758,6 +780,7 @@ export function createTree(canvas,stage,{moving,manual=false}){
       return touchesTree(points,x,y,pad);
     },
     get angle(){return angle;},
+    get crown(){return {x:cx,y:top+scale*.055};},
     pause(value){
       paused=value;
       if(paused)completeGrowth();
