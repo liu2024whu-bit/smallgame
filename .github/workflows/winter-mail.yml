@@ -1,0 +1,13 @@
+name: Clear expired winter letters
+on:
+  schedule:
+    - cron: '27 */6 * * *'
+  workflow_dispatch:
+permissions: {}
+jobs:
+  expire:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Remove only expired envelopes
+        run: curl --silent --show-error --fail --max-time 25 --retry 1 --request POST 'https://snowfall-post-w7k9.liu2024whu.chatgpt.site/sweep'

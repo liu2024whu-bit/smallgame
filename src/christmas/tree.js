@@ -4,6 +4,7 @@ import { makeStarfield } from './starfield.js';
 import { inkTargets } from './hand-light.js';
 import { artwork, ready } from './ornaments.js';
 import { createCrown, pendantLights } from './crown.js';
+import { flurry } from './flurries.js';
 import { createDust, lightBough } from './stardust.js';
 import { createFir, trunkHeight } from './fir.js';
 import { brushFont } from './lettering.js';
@@ -238,6 +239,9 @@ export function createTree(canvas,stage,{moving,manual=false}){
   const distant=makeStarfield(stamp,compact);
   let time=0,last=0,burst=-10,frame=0,song=-10;
   const dust=createDust(stamp,compact);
+  // One shared set of warm and cool highlights for all the light strings.
+  const strands=[null,glow('#ffe7c8',true),glow('#ffaf56'),glow('#9edfff')];
+  const grain=(mode,x,y,span,opacity,t)=>flurry(ctx,mode,x,y,span,opacity,t);
   const crownLight=createCrown(stamp);
   let sway=0,brushX=0,brushY=0,brushed=-1;
   function resize(){
@@ -361,7 +365,14 @@ export function createTree(canvas,stage,{moving,manual=false}){
       const warm=Math.abs(x-windowX)<width*.072&&Math.abs(y-windowY)<width*.066;
       const twinkle=.66+.34*Math.sin(f.y*205+time*(.8+8*speed));
       const dim=front?.39:.58;
-      stamp(warm?sparkle:flake,x,y,f.size*(front?1.66:.83),dim*twinkle*(1-.76*spread));
+      const faint=(1-.76*spread)*(1-.62*writing);
+      if(style.fall&&i%5===0){
+        const tilt=f.y*114+time*(.72+.91*f.x);
+        const dx=scale*.024*Math.sin(tilt);
+        const span=scale*(.009+.019*f.x)*(front?1.68:1);
+        const edge=rise(y/30)*rise((height-y)/30);
+        grain(style.fall,x+dx,y,Math.max(6,span),edge*faint*(front?.89:.54)*(.5+.5*twinkle),tilt);
+      }else stamp(warm?sparkle:flake,x,y,f.size*(front?1.66:.83),dim*twinkle*faint);
     }
   }
   function draw(){
@@ -401,8 +412,8 @@ export function createTree(canvas,stage,{moving,manual=false}){
     stamp(glint,cx,top+scale*.54,scale*1.35,clear*root*.14);
     snow(0,snowCount,windowX,windowY);
     dust.prepare({cx,top,scale,angle,shape:style.shape,time,progress,fade:clear,
-      turn:spin,shift,elapsed:progress<1?0:time-dustStart});
-    dust.draw(true,sparkle,flake);
+      turn:spin,shift,trail:style.trail,spark:style.spark,elapsed:progress<1?0:time-dustStart});
+    dust.draw(true,sparkle,flake,grain);
     ctx.globalCompositeOperation='source-over';
     ctx.save();
     ctx.translate(cx,top+scale*.925);
@@ -424,6 +435,7 @@ export function createTree(canvas,stage,{moving,manual=false}){
     if(bare)stamp(sparkle,0,0,scale*.81,clear*root*.36*bare);
     ctx.restore();
     const density=compact?1.24:1.02;
+    const bulb=strands[style.garland];
     const lamp=style.glow===1?.72:style.glow===2?1.26:1;
     const breath=style.rhythm===1?.55+.44*Math.sin(time*1.73):1;
     const factor=scale*density;
@@ -521,7 +533,7 @@ export function createTree(canvas,stage,{moving,manual=false}){
         if(radius<1)stamp(sparkle,px,py,size*2.8,touch*(1-rise(radius))*.85);
       }
       const heartTint=heart>0 && (i%37)/37<heart;
-      const paint=retint<p.base?p.previousInk:p.paint;
+      const paint=bulb&&p.strand?bulb:retint<p.base?p.previousInk:p.paint;
       // A slow shimmer travels up the branches with the orbiting dust.
       if(stars&&p.plume){
         const shine=rise(1-Math.abs(wave-v+.09*p.reach)/.086);
@@ -540,7 +552,12 @@ export function createTree(canvas,stage,{moving,manual=false}){
         for(const note of notes)music+=note.power*rise(1-Math.abs(v-note.height)*7);
         const lift=sweep*.52+music;
         const specular=clear*brightness*fade;
-        stamp(glint,px,py,size*(4.6+lift*2),specular*(.15+.39*lift));
+        if(bulb){
+          const pearl=factor*(.011+.007*p.along)*perspective;
+          stamp(bulb,px,py,pearl*2.18,specular*.99);
+          stamp(flake,px-pearl*.09,py-pearl*.13,pearl*.78,specular*.83);
+        }
+        stamp(bulb||glint,px,py,size*(4.6+lift*2),specular*(.15+.39*lift));
         if(lift>.02)stamp(sparkle,px,py,size*(1.45+lift),specular*lift*.8);
       }
       // The brightest frost catches the colour of the bulbs as they pass.
@@ -580,8 +597,8 @@ export function createTree(canvas,stage,{moving,manual=false}){
       }
       ctx.globalCompositeOperation='lighter';
     }
-    dust.draw(false,sparkle,flake);
-    dust.release(time,scale,sparkle,flake,moving?clear:0);
+    dust.draw(false,sparkle,flake,grain);
+    dust.release(time,scale,sparkle,flake,moving?clear:0,grain);
     if(pulse>=0 && pulse<2.6 && moving){
       for(let i=0;i<135;i++){
         const p=points[i], f=pulse/2.6;

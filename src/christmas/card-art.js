@@ -43,7 +43,7 @@ export async function readPhoto(file){
   const url=URL.createObjectURL(file);
   try {
     const img=await image(url);
-    const factor=Math.min(1,1060/Math.min(img.naturalWidth,img.naturalHeight),3400/Math.max(img.naturalWidth,img.naturalHeight));
+    const factor=Math.min(1,1440/Math.min(img.naturalWidth,img.naturalHeight),3400/Math.max(img.naturalWidth,img.naturalHeight));
     const photo=document.createElement('canvas');
     photo.width=Math.max(1,Math.round(img.naturalWidth*factor));
     photo.height=Math.max(1,Math.round(img.naturalHeight*factor));
@@ -171,6 +171,11 @@ export async function cardArt(canvas,look,angle){
   const ctx=canvas.getContext('2d',{alpha:false});
   const paper=back.getContext('2d'),ink=text.getContext('2d');
   let vertical,hooks,center,time=0,photos=[],spot=-1,lightsOnly=false,inscription;
+  function select(index){
+    if(index===spot)return;
+    spot=index;
+    controls.crop?.(index);
+  }
   let letteringProgress=0,tint=-1,ratio=1,writing;
   let reveal=1,opening=true;
   function typeset(){
@@ -262,7 +267,7 @@ export async function cardArt(canvas,look,angle){
   function prepareLights(words){
     if(inscription!==words){tree.inscription(words);inscription=words;}
   }
-  return {
+  const controls={
     layout,paint,
     get angle(){return tree.angle;},
     reveal(show,animate){
@@ -282,45 +287,58 @@ export async function cardArt(canvas,look,angle){
       });
     },
     inscription(words,show=false,animate=false){
-      spot=-1;
+      select(-1);
       lightsOnly=show;
       if(!animate)letteringProgress=Number(show);
       prepareLights(words);
       paint(0);
     },
     collapse(){
-      spot=-1;
+      select(-1);
       // Saving during a transition should always give the selected, fully settled frame.
       letteringProgress=Number(lightsOnly);
       paint(0);
     },
     write(fields,selected){
-      photos=selected;spot=-1;
+      photos=selected;select(-1);
       writing=fields;
       tree.tune(fields.tune??0);
       typeset();
       paint(0);
     },
     get enlarged(){return spot!==-1;},
+    done(){select(-1);paint(0);},
+    zoom(amount){
+      const target=photos[spot];
+      if(!target)return;
+      const {photo,side,x,y}=target;
+      const next=Math.min(photo.width,photo.height)/amount;
+      target.x=clamp(x+(side-next)/2,photo.width-next);
+      target.y=clamp(y+(side-next)/2,photo.height-next);
+      target.side=next;
+      paint(0);
+    },
     grab(x,y){
       x/=ratio;y/=ratio;
       if(lightsOnly||letteringProgress>0)return;
-      const near=hook=>Math.hypot(hook.left-x,hook.top+.576*hook.size-y)<.48*hook.size;
-      if(spot!==-1&&!near(center)){spot=-1;paint(0);return;}
+      const near=hook=>Math.hypot(hook.left-x,hook.top+.576*hook.size-y)<.5*hook.size;
+      if(spot!==-1&&!near(center)){select(-1);paint(0);return;}
       const index=spot!==-1?spot:photos.findIndex((_,i)=>near(hooks[i]));
       const target=photos[index];
       if(!target)return;
       const {x:startX,y:startY,side,photo}=target;
-      const ratio=side/(.74*(spot===index?center:hooks[index]).size);
+      const pixels=side/(ratio*.74*(spot===index?center:hooks[index]).size);
       return {
-        tap(){spot=spot===index?-1:index;paint(0);},
+        index,
+        tap(){select(spot===index?-1:index);paint(0);},
         move(dx,dy){
-          target.x=clamp(startX-dx*ratio,photo.width-side);
-          target.y=clamp(startY-dy*ratio,photo.height-side);
+          target.x=clamp(startX-dx*pixels,photo.width-side);
+          target.y=clamp(startY-dy*pixels,photo.height-side);
           paint(0);
         },
       };
     },
-    dispose(){for(const layer of layers)layer.width=layer.height=1;},
+    dispose(){select(-1);for(const layer of layers)layer.width=layer.height=1;},
   };
+  return controls;
 }

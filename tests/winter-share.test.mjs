@@ -1,4 +1,6 @@
 import test from 'node:test';
+import { readFileSync } from 'node:fs';
+import { imageSize,openParcel,sealParcel } from '../src/christmas/parcel.js';
 import assert from 'node:assert/strict';
 import { letterCode, readLetter } from '../src/christmas/letter-code.js';
 import { lightSign, SIGNS } from '../src/christmas/stationery.js';
@@ -73,4 +75,42 @@ test('portrait and landscape movies request a suitable H.264 level for each reso
       assert.equal(config.codec,'avc1.4200'+level);
     }
   }
+});
+
+test('all four light controls travel together, and printed winter codes stay readable',()=>{
+  const guide=readFileSync(new URL('../guide.html',import.meta.url),'utf8');
+  const [,sample]=guide.match(/id="sample-letter" href="letter\.html(#2[^"]+)"/);
+  const old=readLetter(sample);
+  assert.equal(old.look.trail,0);
+  assert.ok(old.fields.wish);
+  for(let i=0;i<256;i++){
+    const look={...card.look,trail:i&3,spark:i>>2&3,garland:i>>4&3,fall:i>>6};
+    const hash=letterCode({...card,look});
+    assert.equal(hash.slice(0,2),i?'#3':'#2');
+    assert.deepEqual(readLetter(hash).look,look);
+  }
+});
+
+// 32 px solid navy JPEG, generated locally for this test.
+const square=Uint8Array.from(Buffer.from('/9j/4AAQSkZJRgABAgAAAQABAAD//gAPTGF2YzYzLjEuMTAwAP/bAEMACAQEBAQEBQUFBQUFBgYGBgYGBgYGBgYGBgcHBwgICAcHBwYGBwcICAgICQkJCAgICAkJCgoKDAwLCw4ODhERFP/EAE0AAQEAAAAAAAAAAAAAAAAAAAAHAQEBAQAAAAAAAAAAAAAAAAAABAYQAQAAAAAAAAAAAAAAAAAAAAARAQAAAAAAAAAAAAAAAAAAAAD/wAARCAAgACADASIAAhEAAxEA/9oADAMBAAIRAxEAPwCHAN+kAAAAAAf/2Q==','base64'));
+test('one to three crops and a styled letter open as one envelope',async()=>{
+  const look=restoreLook(LOOKS[7]);
+  for(const n of [1,2,3]){
+    const prints=Array(n).fill(square);
+    const {body,secret}=await sealParcel({...card,look},prints);
+    const opened=await openParcel(await body.arrayBuffer(),secret);
+    assert.equal(opened.high,true);
+    assert.deepEqual(opened.look,look);
+    assert.deepEqual(opened.fields,fields);
+    assert.deepEqual(opened.prints,prints);
+    assert.deepEqual(opened.prints.map(imageSize),Array(n).fill(32));
+  }
+});
+
+test('envelopes reject absent or excess photos, mixed albums and incomplete JPEG headers',async()=>{
+  await assert.rejects(sealParcel(card,[]));
+  await assert.rejects(sealParcel(card,Array(4).fill(square)));
+  await assert.rejects(sealParcel({...card,album:2},[square]));
+  await assert.rejects(sealParcel(card,[square.slice(0,26)]));
+  assert.throws(()=>imageSize(new Uint8Array(750000)));
 });

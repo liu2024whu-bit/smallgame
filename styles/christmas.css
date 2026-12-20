@@ -357,3 +357,15 @@ body.open main::before {background:linear-gradient(90deg,#031b35cc,transparent 5
 @media (prefers-reduced-motion:reduce) {
   *, *::before, *::after {transition:none!important;animation:none!important}
 }
+
+/* Five tab labels, including the one-step restore, also fit a phone held sideways. */
+#atelier .tabs{gap:0;justify-content:space-between}
+#atelier .tabs button{padding-inline:3px;min-height:40px;letter-spacing:.04em}
+#atelier #revert{margin-left:3px}
+#atelier .row:is(.trail,.garland,.fall,.spark) button{font-size:.96em}
+@media(max-width:960px) and (orientation:landscape){
+  #atelier .tabs button{min-height:35px;font-size:14px}
+}
+@media(max-width:370px){
+  #atelier .tabs button{font-size:14px}
+}

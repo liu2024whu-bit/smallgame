@@ -127,14 +127,35 @@ export function createPostcard(dialog,pauseScene){
     art.layout(portrait);
     write();
   }
+  function showCrop(index){
+    const target=album?null:photos[index];
+    $('crop-control').hidden=!target;
+    if(target)$('crop-zoom').value=Math.round(100*Math.min(target.photo.width,target.photo.height)/target.side);
+    [...$('lockets').children].forEach((node,i)=>node.classList.toggle('active',index===i));
+  }
+  function updateCrop(i){
+    const {photo,x,y,side}=photos[i];
+    const thumb=$('lockets').children[i].firstElementChild;
+    const ctx=thumb.getContext('2d');
+    ctx.clearRect(0,0,96,96);
+    ctx.drawImage(photo,x,y,side,side,0,0,96,96);
+  }
+  $('crop-zoom').oninput=e=>{
+    art.zoom(Number(e.target.value)/100);clearFile();status();
+    photos.forEach((_,i)=>updateCrop(i));
+  };
+  $('crop-done').onclick=()=>art.done();
   function thumbnails(){
     $('lockets').replaceChildren();
-    photos.forEach(({photo},i)=>{
+    photos.forEach((_,i)=>{
       const remove=document.createElement('button');
       remove.ariaLabel=remove.title='取下第'+(i+1)+'张照片';
-      remove.append(photo);
+      const thumb=document.createElement('canvas');
+      thumb.width=thumb.height=96;
+      remove.append(thumb);
       remove.onclick=()=>{photos.splice(i,1);thumbnails();write();};
       $('lockets').append(remove);
+      updateCrop(i);
     });
     $('add-photo').disabled=photos.length===3;
     $('lockets').hidden=!!album;
@@ -185,6 +206,7 @@ export function createPostcard(dialog,pauseScene){
     drag.moved=true;
     clearFile();status();
     drag.grip.move((e.clientX-drag.x)*drag.ratio,(e.clientY-drag.y)*drag.ratio);
+    updateCrop(drag.grip.index);
   };
   canvas.onpointerup=e=>{
     if(e.pointerId===drag?.id&&!drag.moved)drag.grip.tap();
@@ -296,6 +318,7 @@ export function createPostcard(dialog,pauseScene){
   const mail=createMail(send,()=>print(true));
   $('share-letter').onclick=()=>{
     bells.stop();
+    art.collapse();
     cancelAnimationFrame(frame);frame=0;
     mail({look,angle:art.angle,fields:fields(),lamp:sign||drawing?'':lampText(),album,sign,
       drawing:sign?null:drawing,moving:autoplay,bells:$('with-chimes').checked},album?[]:photos);
@@ -428,6 +451,7 @@ export function createPostcard(dialog,pauseScene){
         const painter=await cardArt(canvas,look,angle);
         if(active!==session){painter.dispose();return;}
         art=painter;
+        art.crop=showCrop;
         if(lit)illuminate(false);
         thumbnails();
         orient(vertical);

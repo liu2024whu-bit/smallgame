@@ -8,9 +8,9 @@
   <meta name="robots" content="noindex,nofollow">
   <title>有一封雪夜来信</title>
   <link rel="icon" href="assets/mark.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="styles/base.css?v=316">
-  <link rel="stylesheet" href="styles/letter.css?v=316">
-  <script type="module" src="src/packed/letter.js?v=316"></script>
+  <link rel="stylesheet" href="styles/base.css?v=317">
+  <link rel="stylesheet" href="styles/letter.css?v=317">
+  <script type="module" src="src/packed/letter.js?v=317"></script>
 </head>
 <body>
   <main>
@@ -20,11 +20,21 @@
     </button>
     <p class="sr-only" aria-live="polite" id="letter-words"></p>
     <nav aria-label="信笺">
+      <button id="album" hidden>看照片</button>
       <button id="listen" hidden>铃声开</button>
       <button id="retry" hidden>重新打开</button>
       <a href="./christmas.html" id="reply" hidden>我也写一封</a>
     </nav>
     <noscript>浏览器开启 JavaScript 后，就能看到这封信。</noscript>
   </main>
+  <dialog id="viewer" aria-label="信里的照片">
+    <button id="back-to-letter">回到信里</button>
+    <div id="lightbox"></div>
+    <footer>
+      <button id="earlier" aria-label="上一张照片">‹</button>
+      <span id="where" aria-live="polite"></span>
+      <button id="later" aria-label="下一张照片">›</button>
+    </footer>
+  </dialog>
 </body>
 </html>

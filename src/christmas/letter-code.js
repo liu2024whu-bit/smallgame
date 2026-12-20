@@ -5,6 +5,7 @@ import {HEADINGS,ALBUMS,TINTS,SIGNS} from './stationery.js';
 // An explicit opt-in can append reduced, freshly rendered WebP crops.
 const parts=['shape','palette','ornament','topper','scene','sky','snow','speed',
   'glow','rhythm','fireflies','wind'];
+const details=['trail','spark','garland','fall'];
 const limits={recipient:12,signature:12,wish:48,lamp:4,cover:16};
 const turn=2*Math.PI;
 const utf8=new TextEncoder(),text=new TextDecoder('utf-8',{fatal:true});
@@ -54,8 +55,9 @@ export function letterCode({look,angle=0,bells=false,moving=true,fields,lamp='',
   const {heading=0,tint=0,face=0}=fields;
   const style=restoreLook(look);
   ensure(prints.length<=3&&(!prints.length||!album));
+  const extra=details.reduce((packed,k,i)=>packed+(style[k]<<(2*i)),0);
   const bytes=[Number(bells)+2*Number(moving)+4*prints.length+16*index(fields.tune??0,3),Math.round(angle/turn*256)&255,
-    ...parts.map(key=>style[key]),index(heading,HEADINGS.length),index(tint,TINTS.length),
+    ...parts.map(key=>style[key]),...(extra?[extra]:[]),index(heading,HEADINGS.length),index(tint,TINTS.length),
     index(face,3),index(sign,SIGNS.length),index(album,ALBUMS.length)];
   for(const [name,max] of Object.entries(limits)){
     const value=name==='lamp'?lamp:fields[name]??'';
@@ -70,10 +72,10 @@ export function letterCode({look,angle=0,bells=false,moving=true,fields,lamp='',
   bytes.push(...sketch(drawing));
   // A trailing length detects partial copies even at a pen lift.
   bytes.push(bytes.length>>8,bytes.length&255);
-  return '#2'+btoa(String.fromCharCode(...bytes)).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'');
+  return (extra?'#3':'#2')+btoa(String.fromCharCode(...bytes)).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'');
 }
 export function readLetter(hash){
-  ensure(/^#2[A-Za-z0-9_-]{34,2016}$/.test(hash));
+  ensure(/^#[23][A-Za-z0-9_-]{34,2016}$/.test(hash));
   const bytes=Uint8Array.from(atob(hash.slice(2).replaceAll('-','+').replaceAll('_','/')),c=>c.charCodeAt(0));
   const length=bytes.length-2;
   ensure(bytes[length]*256+bytes[length+1]===length);
@@ -81,6 +83,8 @@ export function readLetter(hash){
   const take=(max=256)=>index(bytes[pos++],max);
   const flags=take(48),angle=take()*turn/256;
   const look=Object.fromEntries(parts.map(k=>[k,take(OPTIONS[k].length-1)]));
+  const extra=hash[1]==='3'?take():0;
+  details.forEach((key,i)=>{look[key]=index(extra>>(2*i)&3,OPTIONS[key].length-1);});
   const fields={heading:take(HEADINGS.length),tint:take(TINTS.length),face:take(3),tune:flags>>4};
   const sign=take(SIGNS.length),album=take(ALBUMS.length);
   let lamp='';

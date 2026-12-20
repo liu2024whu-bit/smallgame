@@ -1,17 +1,20 @@
 // One arrangement per light palette. A single change can be made without
 // replacing the rest of the scene, including the weather and rotation.
 // Neutral values keep old scenes intact.
-const LIGHTING={glow:0,rhythm:0,fireflies:0,wind:0};
+const LIGHTING={glow:0,rhythm:0,fireflies:0,wind:0,trail:0,spark:0,garland:0,fall:0};
 export const LOOKS = [
   {name:'松林暖灯', palette:0, shape:0, ornament:5, topper:0, scene:0, sky:0, snow:1, speed:1},
   {name:'蓝冰初月', palette:1, shape:1, ornament:1, topper:1, scene:2, sky:2, snow:2, speed:1},
-  {name:'玫瑰糖霜', palette:2, shape:2, ornament:2, topper:3, scene:1, sky:2, snow:1, speed:1},
+  {name:'玫瑰糖霜', palette:2, shape:2, ornament:2, topper:3, scene:1, sky:2, snow:1, speed:1,
+    trail:2, spark:2, garland:1, fall:2},
   {name:'紫藤星河', palette:3, shape:4, ornament:1, topper:1, scene:2, sky:1, snow:0, speed:1},
   {name:'冬青红果', palette:4, shape:0, ornament:3, topper:0, scene:1, sky:3, snow:1, speed:1},
-  {name:'鎏金舞曲', palette:5, shape:3, ornament:0, topper:0, scene:0, sky:2, snow:0, speed:2},
+  {name:'鎏金舞曲', palette:5, shape:3, ornament:0, topper:0, scene:0, sky:2, snow:0, speed:2,
+    trail:2, spark:3, garland:2, fireflies:1},
   {name:'彩糖礼花', palette:6, shape:2, ornament:0, topper:3, scene:2, sky:3, snow:1, speed:1},
-  {name:'薄荷极光', palette:7, shape:1, ornament:1, topper:2, scene:1, sky:1, snow:1, speed:1},
-].map(preset=>({...preset,...LIGHTING}));
+  {name:'薄荷极光', palette:7, shape:1, ornament:1, topper:2, scene:1, sky:1, snow:1, speed:1,
+    trail:1, spark:1, garland:3, fall:1},
+].map(preset=>({...LIGHTING,...preset}));
 
 // Warm highlights remain legible even on the glacial and aurora backgrounds.
 export const INKS=['#ffe3a4','#c3eaff','#ffd2d9','#ead5ff','#ffcea3','#ffe1a2','#ffdfa4','#bcf8ef'];
@@ -29,6 +32,10 @@ export const OPTIONS = {
   rhythm:['灯串','星闪','呼吸','追光','常亮'],
   fireflies:['流萤','不见','几点','成群'],
   wind:['风向','轻摇','向左','向右'],
+  trail:['星轨','轻绕','双旋','潮汐','隐去'],
+  spark:['光屑','星点','冰晶','花瓣','散景'],
+  garland:['灯饰','随树','珍珠','琥珀','银蓝'],
+  fall:['飘落','细绒','霜花','花雨','柔光'],
 };
 export const SCENES=['cottage','birch','shore'].map(id=>'assets/scenes/christmas-'+id+'.webp');
 

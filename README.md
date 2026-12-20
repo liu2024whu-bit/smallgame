@@ -6,9 +6,13 @@
 
 圣诞特别篇从首页直接进入。窗边有橘猫，白桦林里有两只鹿，湖边的雪人身旁还停着一只小鸟。八套雪景可以轮换，树形、灯色、挂饰、树顶、远景、夜空、落雪和转速也能单独调整。自选搭配留在「我的雪夜」，可保存无界面的 PNG。松枝一层层舒展，灯光从雪地一路绕上树梢。三种水彩松树各有姿态。「缎带」的灯光盘旋而上，「星尘」的枝梢由点点微光织成。树顶的光点会聚成星星、弯月、冰晶或爱心。「赏景」可以重看，随时可拖动转树，轻点树身翻看照片，点夜空放烟花。照片下的小铃铛可以直接拖进乐句，再拖动或用左右方向键换位。支持鼠标、触屏、键盘和减少动态效果，无需摄像头。特别篇的进度只留在当前浏览器，与小屋的多份进度及其备份分开。
 
-在「布置雪夜 → 灯影」里调亮度、灯串节奏、流萤和风向。「写贺卡」沿用当前雪景，支持称呼、寄语、落款、封面小字、题签、墨色、字迹与三段旋律。可选三套小画片，也可以挂自己选的照片。点开相框后可拖动取景。灯光能拼出一到四个字、五款图案或手绘的线条。
+在「布置雪夜」里可以搭配灯串、流萤、风向和星屑。双旋、潮汐和轻绕星轨可搭配冰晶、花瓣和散景。选「写贺卡」，可以写祝福、选旋律、画灯画或挂照片。点树上的相框可以放大、拖动和缩放取景。
 
-「链接与二维码」在浏览器内生成分享地址和可保存的小卡。[示例和操作图解](https://liu2024whu-bit.github.io/smallgame/guide.html#christmas)中可以直接拆信。网页从 [URL 片段](https://developer.mozilla.org/en-US/docs/Web/URI/Reference/Fragment) 读取信件，寄语、灯画与设置不写入游戏存档，不需要存信服务器。拿到链接的人都能读信和转发，链接无法撤回。自选照片默认不分享，勾选后只有直接链接包含缩略图。带图链接较长，部分应用可能截断。还可以存成离线 HTML。二维码使用 [Project Nayuki 的 QR Code generator](https://www.nayuki.io/page/qr-code-generator-library)，MIT 许可和版本见 [src/vendor/qrcodegen.js](src/vendor/qrcodegen.js)。
+「链接与二维码」可预览和分享同一封信。[分享步骤和操作图解](https://liu2024whu-bit.github.io/smallgame/guide.html#christmas)里有一封可以拆开的示例信。二维码使用 [Project Nayuki 的 QR Code generator](https://www.nayuki.io/page/qr-code-generator-library)，MIT 许可和版本见 [src/vendor/qrcodegen.js](src/vendor/qrcodegen.js)。
+
+- 普通来信和随信小图均在本机生成，内容放在 [URL 片段](https://developer.mozilla.org/en-US/docs/Web/URI/Reference/Fragment) 中，无需访问临时信箱。拿到完整链接的人都可以读信和转发，无法撤回。
+- 高清来信需手动确认。浏览器对一至三张取景图重新编码，单张最长边 1440 像素，原文件和文件名不会上传。照片与信件通过 [Web Crypto](https://developer.mozilla.org/en-US/docs/Web/API/SubtleCrypto/encrypt) 在本机加密，临时服务只接收密文。完整链接或二维码含有读信所需信息，请只发给预期收件人。
+- 高清信有效期 168 小时。窗口关闭前可手动收回，不影响对方已经保存的副本。信箱单封上限 2.3 MB，每个 UTC 日有 48 个名额。到期后服务停止读取，上传时及定时任务会清理过期数据。部分网络无法访问临时服务，可以改用随信小图或离线 HTML。
 
 雪景、贺卡 PNG、离线信和短片可选 1920、2560 或 3840 像素长边。4K 短片支持 3840 × 2160 和 2160 × 3840。支持相应编码的浏览器优先用 WebCodecs 以每秒 25 帧生成 9.6 秒的 MP4，其他浏览器尝试实时录制 MP4 或 WebM。设备能力不足时可另选较低画质。
 

@@ -81,3 +81,20 @@ test('Topper lights preserve holes, ignore transparent margins and match across 
   shape.data.fill(255);
   assert.equal(constellation(shape).length,ring.length);
 });
+
+test('twin and tide paths stay distinct, and hiding them clears both depth passes',()=>{
+  const dots=[],flecks=[];
+  const dust=createDust((...p)=>dots.push(p),true);
+  const grain=(...p)=>flecks.push(p);
+  function render(trail){
+    dust.prepare({cx:135,top:9,scale:220,angle:.6,shape:1,shift:1,time:5,progress:1,fade:1,turn:.1,elapsed:2,trail,spark:2});
+    for(const back of [true,false])dust.draw(back,1,2,grain);
+    return {dots:dots.splice(0),flecks:flecks.splice(0)};
+  }
+  const twin=render(1),tide=render(2);
+  assert.ok(twin.flecks.length&&tide.flecks.length);
+  assert.ok([...twin.dots,...tide.dots,...twin.flecks,...tide.flecks].flat().every(Number.isFinite));
+  assert.notDeepEqual(twin.dots,tide.dots);
+  assert.deepEqual(render(3),{dots:[],flecks:[]});
+  assert.deepEqual(render(1),twin);
+});

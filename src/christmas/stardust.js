@@ -36,6 +36,14 @@ export function orbit(u,angle,narrow,round,point={}){
   return point;
 }
 
+// A second stream shares the same pool of grains. Both ends meet at
+// the tip even if the tree changes shape or the user reverses its spin.
+function pathOffset(u,mode,strand,time){
+  if(mode===1)return (strand?PI:0)+.24*sin(u*12+time*.86)-u*PI*.91;
+  if(mode===2)return .46*sin(5.8*u+time*.65)+.27*sin(12*u-time*.51)-u*PI*1.21;
+  return 0;
+}
+
 export function createDust(stamp,compact){
   const count=compact?400:710;
   // Phase and direction belong to the grain, not to a frame. The same grain
@@ -49,36 +57,54 @@ export function createDust(stamp,compact){
   let narrow=0,round=0;
   let fromNarrow=0,fromRound=0;
   function reshape(){fromNarrow=narrow;fromRound=round;}
-  function prepare({cx,top,scale,angle,shape,time,progress,fade,turn,shift,elapsed}){
+  let mode=0;
+  function prepare({cx,top,scale,angle,shape,time,progress,fade,turn,shift,elapsed,trail=0,spark=0}){
+    mode=spark;
     narrow=fromNarrow*(1-shift)+Number(shape===1)*shift;
     round=fromRound*(1-shift)+Number(shape===2)*shift;
     const climb=rise(progress/.91);
     const head=climb+elapsed*.139;
     const spin=.54*angle+.17*sin(time*.64);
-    const intensity=fade*rise(progress/.095);
+    const intensity=trail===3?0:fade*rise(progress/.095);
+    const twin=trail===1,wave=trail===2;
     for(let i=0;i<count;i++){
       const {f,dx,dy,phase,speed}=grains[i],p=path[i];
-      const u=fract(i/count+time*.016*speed);
+      const strand=i%2;
+      const u=fract(i/count+time*(twin?.021:wave?.012:.016)*speed);
       if(!intensity||u>climb){p.alpha=0;continue;}
-      const tail=fract(head-u);
+      const tail=fract(head-u+(twin&&strand?.41:0));
       const hot=(1-rise(tail/.19))*rise(tail/.024);
       const twinkle=.5+.5*cos(phase*TAU+time*(1.6+speed));
-      const scatter=(.014+.065*f*f)*(.66+.34*cos(5*u+time+phase*TAU))+.033*turn;
-      const {x,y,z}=orbit(u,spin,narrow,round,p);
+      const scatter=(.014+.065*f*f)*(twin?.45:.66+.34*cos(5*u+time+phase*TAU))+.033*turn;
+      const offset=pathOffset(u,trail,strand,time);
+      const {x,y,z}=orbit(u,spin+offset,narrow,round,p);
       const taper=rise((1-u)*7);
       p.x=cx+scale*(x+taper*(dx*scatter+sin(21*u+time)*.011));
       p.y=top+scale*(y+taper*(dy*scatter+.012*sin(12*u+time*.85)));
+      if(wave){
+        const swell=scale*taper*sin(u*14-time*.95);
+        p.y+=swell*(.042+.023*dy);
+        p.x+=swell*x*.14;
+      }
+      p.cool=twin?strand:i%6===0;
+      p.twist=phase*TAU+time*speed*1.63;
       p.back=z<0;
       p.size=max(2.4,scale*(.0041+.0105*twinkle**3+.004*hot)*(1+.45*z));
       p.alpha=intensity*(.045+.955*taper)*rise((climb-u)*18+.07)*rise(u*19)*(.25+.69*twinkle**2+.24*hot)*(1-.45*f);
       p.glow=hot>.15||twinkle>.992;
+      p.special=mode&&i%11===0&&twinkle>.24;
+      if(p.special){
+        p.span=scale*(.013+.021*f)*(1+.5*z);
+        p.opacity=intensity*taper*rise((climb-u)*13)*rise(u*12)*(twinkle-.24)*.92;
+      }
     }
   }
-  function draw(back,light,ice){
+  function draw(back,light,ice,grain){
     for(let i=0;i<count;i++){
       const p=path[i];
       if(!p.alpha||p.back!==back)continue;
-      const brush=i%6?light:ice;
+      const brush=p.cool?ice:light;
+      if(p.special)grain(mode,p.x,p.y,p.span,p.opacity,p.twist);
       stamp(brush,p.x,p.y,p.size,p.alpha);
       if(p.glow)stamp(brush,p.x,p.y,p.size*4.7,p.alpha*.067);
     }
@@ -91,13 +117,15 @@ export function createDust(stamp,compact){
         vx:dx*.64+rx*.088*scale,vy:(dy-.4)*scale*.09,size:scale*(.006+.021*f)});
     }
   }
-  function release(time,scale,light,flake,fade){
+  function release(time,scale,light,flake,fade,grain){
     for(const p of drift){
       const age=time-p.born;
       if(age>=1)continue;
       const x=p.x+p.vx*(1-(1-age)**3);
       const y=p.y+age*p.vy+age*age*scale*.125;
-      stamp(p.vy<0?light:flake,x,y,p.size*(1-.58*age),fade*(1-age)**1.4);
+      const opacity=fade*(1-age)**1.4;
+      if(mode&&p.size>scale*.019)grain(mode,x,y,p.size*1.48,opacity,p.vy+age*3);
+      else stamp(p.vy<0?light:flake,x,y,p.size*(1-.58*age),opacity);
     }
     while(drift.length&&time-drift[0].born>=1)drift.shift();
   }

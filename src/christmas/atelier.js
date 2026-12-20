@@ -3,8 +3,8 @@ import { INKS, LOOKS, OPTIONS, SCENES, isPreset, nextLook, restoreAtelier, resto
 
 const $=id=>document.getElementById(id);
 const key='smallgame:public:christmas:look:v1';
-const groups=[['shape','palette','ornament','topper'],['scene','sky','snow','speed'],['glow','rhythm','fireflies','wind']];
-const tabs=['branches','weather','lightshow'];
+const groups=[['shape','palette','ornament','topper'],['scene','sky','snow','speed'],['glow','rhythm','fireflies','wind'],['trail','spark','garland','fall']];
+const tabs=['branches','weather','lightshow','sparkles'];
 const gems=['#719373','#7b9ec1','#d99298','#a395c3','#b95a47','#dfb365','linear-gradient(120deg,#d77365,#e9c668,#95bc95,#87aec6,#ae90ae)','#7bc7ba'];
 const help='轻碰夜空，烟花就开了。';
 
@@ -117,7 +117,9 @@ export function createAtelier({tree,sky,note,refresh}){
   }
   function refreshMotion(){
     for(const button of $('options').querySelectorAll('[data-part=speed]'))button.disabled=!animating;
-    $('detail').textContent=!animating&&group?'动效关着，树也歇一会儿。':group===2?(look.snow?'风一吹，雪花就往那边飘。':'雪停了，风里只剩一点萤火。'):help;
+    const dust=look.trail===3?'星轨藏起来了，光屑会留在指尖。':look.fall===2&&look.snow?'风一吹，花瓣就飘起来了。':'转一转树，指尖也会沾上星屑。';
+    $('detail').textContent=!animating&&group?'动效关着，树也歇一会儿。':
+      group===3?dust:group===2?(look.snow?'风从哪边来，看看飘落的光就知道了。':'雪停了，流萤还可以亮起来。'):help;
   }
   function apply(next,quiet=false){
     const before=look;
@@ -170,7 +172,12 @@ export function createAtelier({tree,sky,note,refresh}){
           button.title=button.ariaLabel=name;
           button.className='sample';
         }else button.textContent=name;
-        button.onclick=()=>apply({...look,[part]:n});
+        button.onclick=()=>{
+          const next={...look,[part]:n};
+          if(part==='fall'&&!look.snow)next.snow=1;
+          if(part==='spark'&&look.trail===3)next.trail=0;
+          apply(next);
+        };
         choices.append(button);
       });
       row.append(choices);
