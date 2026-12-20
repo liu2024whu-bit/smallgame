@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#102540">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex,nofollow">
+  <title>有一封雪夜来信</title>
+  <link rel="icon" href="assets/mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles/base.css?v=316">
+  <link rel="stylesheet" href="styles/letter.css?v=316">
+  <script type="module" src="src/packed/letter.js?v=316"></script>
+</head>
+<body>
+  <main>
+    <button id="open-letter" disabled aria-pressed="false" aria-describedby="letter-words">
+      <canvas width="1" height="1" aria-label="雪夜里的圣诞树"></canvas>
+      <span id="seal">正在点亮树上的灯…</span>
+    </button>
+    <p class="sr-only" aria-live="polite" id="letter-words"></p>
+    <nav aria-label="信笺">
+      <button id="listen" hidden>铃声开</button>
+      <button id="retry" hidden>重新打开</button>
+      <a href="./christmas.html" id="reply" hidden>我也写一封</a>
+    </nav>
+    <noscript>浏览器开启 JavaScript 后，就能看到这封信。</noscript>
+  </main>
+</body>
+</html>

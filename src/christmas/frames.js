@@ -4,8 +4,16 @@ import { packMovie } from './mp4.js';
 const fps=25,rate=48000;
 const stereo={codec:'mp4a.40.2',sampleRate:rate,numberOfChannels:2,bitrate:128000};
 
-// Keep encoded samples only. At 1080p a queue of just ten raw frames
-// would already require about 80 MB on a phone.
+// Level 4.0, 5.0 and 5.1 have different frame size limits. Request a level
+// that covers the actual encoded picture, in either orientation.
+export function videoSettings(width,height){
+  const edge=Math.max(width,height);
+  const [level,bitrate]=edge>2560?['33',28000000]:edge>1920?['32',14000000]:['28',7500000];
+  return {codec:'avc1.4200'+level,width,height,avc:{format:'avc'},
+    framerate:fps,bitrate,latencyMode:'realtime'};
+}
+
+// One uncompressed UHD frame takes about 32 MiB. Bound the queue on phones.
 function track(Encoder,config){
   const samples=[];
   let description,failure;
@@ -28,7 +36,7 @@ function track(Encoder,config){
         else encoder.encode(frame);
       }finally{frame.close();}
     },
-    get busy(){return encoder.encodeQueueSize>=4;},
+    get busy(){return encoder.encodeQueueSize>=(config.bitrate>=14000000?2:4);},
     async end(){
       await encoder.flush();
       if(failure)throw failure;
@@ -40,12 +48,12 @@ function track(Encoder,config){
   };
 }
 
-async function score(ms,signal){
+async function score(ms,signal,tune){
   const frames=ms*rate/1000;
   const context=new OfflineAudioContext(2,frames,rate);
   const bells=createChimes(context.destination);
   if(!bells.setEnabled(true))throw new Error('Chimes unavailable');
-  bells.celebrate();
+  bells.celebrate(tune);
   const pcm=await context.startRendering();
   signal.throwIfAborted();
   const audio=track(AudioEncoder,stereo);
@@ -63,13 +71,12 @@ async function score(ms,signal){
 
 // Drive the animation from frame numbers, independent of display refresh,
 // encoder stalls, or a slow graphics card. No microphone or screen capture.
-export async function renderFrames({canvas,signal,sound,onProgress,draw},ms){
+export async function renderFrames({canvas,signal,sound,onProgress,draw,tune=0},ms){
   const {width,height}=canvas;
-  const config={codec:'avc1.420028',width,height,avc:{format:'avc'},
-    framerate:fps,bitrate:7500000,latencyMode:'realtime'};
+  const config=videoSettings(width,height);
   if(!(await VideoEncoder.isConfigSupported(config)).supported)return null;
   if(sound&&!(await AudioEncoder.isConfigSupported(stereo)).supported)return null;
-  const audio=sound?await score(ms,signal):null;
+  const audio=sound?await score(ms,signal,tune):null;
   signal.throwIfAborted();
   const video=track(VideoEncoder,config);
   const count=Math.round(ms*fps/1000),duration=1e6/fps;
@@ -88,6 +95,7 @@ export async function renderFrames({canvas,signal,sound,onProgress,draw},ms){
     const result=await video.end();
     signal.throwIfAborted();
     if(result.samples.length!==count)throw new Error('Incomplete movie');
+    onProgress(1);
     return {blob:packMovie({width,height,fps,video:result,audio}),extension:'mp4'};
   }finally{video.close();}
 }

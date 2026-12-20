@@ -1,3 +1,5 @@
+import {openNotes} from './sound.js';
+
 // The two scenes are flat, locally painted prints. No editable fields, original
 // photographs, object URLs or viewer requests are embedded in the letter.
 function dataImage(blob){
@@ -21,10 +23,10 @@ function ring(){
   try{
     clock??=new AudioContext();
     if(clock.state==='suspended')clock.resume().catch(()=>{});
-    [523.25,659.26,783.99,1046.5].forEach((pitch,i)=>{
+    JSON.parse(canvas.dataset.notes).forEach((pitch,i)=>{
       const t=clock.currentTime+i*.19;
       const g=clock.createGain(),osc=clock.createOscillator();
-      osc.frequency.value=pitch;
+      osc.frequency.value=523.25*2**(pitch/12);
       g.gain.setValueAtTime(.0001,t);
       g.gain.exponentialRampToValueAtTime(.072,t+.012);
       g.gain.exponentialRampToValueAtTime(.0001,t+1.9);
@@ -93,11 +95,13 @@ still.addEventListener?.('change',refresh);
 refresh();
 `;
 
-export function letterPage(front,inside,{vertical,bells,treeX,treeY,moving=true,trails=[]}){
+export function letterPage(front,inside,{vertical,bells,treeX,treeY,moving=true,trails=[],cover='',tune=0}){
+  const notes=openNotes[Number.isInteger(tune)&&tune>=0&&tune<openNotes.length?tune:0];
   const tracks=trails.filter(path=>Array.isArray(path)&&path.length===5&&path.every(Number.isSafeInteger)).slice(0,320);
   if(![front,inside].every(image=>/^data:image\/jpeg;base64,[a-zA-Z0-9+/]+=*$/.test(image)))throw Error('印画没有准备好。');
   const x=Math.min(1,Math.max(0,Number(treeX)||.7)),y=Math.min(1,Math.max(0,Number(treeY)||.17));
   const ratio=vertical?'9/16':'16/9';
+  const invitation=cover.trim().slice(0,16).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
   return `<!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
@@ -114,12 +118,12 @@ img+img{opacity:0;transition:opacity 1.25s ease-in-out}
 #fold+label img.still{transition:none}
 #fold:not(:checked)+label .again,#fold:checked+label .light{display:none}
 #fold:focus-visible+label{outline:2px solid #f6e0a4;outline-offset:5px}
-label>span:not(.print){display:grid;place-items:center;min-height:44px;text-shadow:0 0 12px #ffda8280}
+label>span:not(.print){max-width:90vw;overflow-wrap:anywhere;display:grid;place-items:center;min-height:44px;text-shadow:0 0 12px #ffda8280}
 @media(prefers-reduced-motion:reduce){#fold+label img+img{transition:none}}
 </style></head><body>
 <input type="checkbox" id="fold"${bells?' data-bells':''} aria-label="拆开或合起雪夜来信" autocomplete="off">
-<label for="fold"><span class="print"><img src="${front}" alt="雪夜里的圣诞树"><img class="${moving?'':'still'}" src="${inside}" alt="藏在树灯里的祝福"><canvas data-x="${x}" data-y="${y}" data-trails="${JSON.stringify(tracks)}"${moving?'':' data-still'} aria-hidden="true"></canvas></span>
-<span class="light">轻点雪夜，拆开来信</span><span class="again">再看一眼圣诞树</span></label>
+<label for="fold"><span class="print"><img src="${front}" alt="雪夜里的圣诞树"><img class="${moving?'':'still'}" src="${inside}" alt="藏在树灯里的祝福"><canvas data-notes="${JSON.stringify(notes)}" data-x="${x}" data-y="${y}" data-trails="${JSON.stringify(tracks)}"${moving?'':' data-still'} aria-hidden="true"></canvas></span>
+<span class="light">${invitation||'轻点雪夜，拆开来信'}</span><span class="again">再看一眼圣诞树</span></label>
 <script>${skyScript}</script></body></html>`;
 }
 

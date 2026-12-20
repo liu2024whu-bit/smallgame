@@ -3,7 +3,8 @@ import { INKS, LOOKS, OPTIONS, SCENES, isPreset, nextLook, restoreAtelier, resto
 
 const $=id=>document.getElementById(id);
 const key='smallgame:public:christmas:look:v1';
-const groups=[['shape','palette','ornament','topper'],['scene','sky','snow','speed']];
+const groups=[['shape','palette','ornament','topper'],['scene','sky','snow','speed'],['glow','rhythm','fireflies','wind']];
+const tabs=['branches','weather','lightshow'];
 const gems=['#719373','#7b9ec1','#d99298','#a395c3','#b95a47','#dfb365','linear-gradient(120deg,#d77365,#e9c668,#95bc95,#87aec6,#ae90ae)','#7bc7ba'];
 const help='轻碰夜空，烟花就开了。';
 
@@ -116,7 +117,7 @@ export function createAtelier({tree,sky,note,refresh}){
   }
   function refreshMotion(){
     for(const button of $('options').querySelectorAll('[data-part=speed]'))button.disabled=!animating;
-    $('detail').textContent=animating||!group?help:'动效关着，树也歇一会儿。';
+    $('detail').textContent=!animating&&group?'动效关着，树也歇一会儿。':group===2?(look.snow?'风一吹，雪花就往那边飘。':'雪停了，风里只剩一点萤火。'):help;
   }
   function apply(next,quiet=false){
     const before=look;
@@ -143,8 +144,7 @@ export function createAtelier({tree,sky,note,refresh}){
 
   function controls(index){
     group=index;
-    $('branches').setAttribute('aria-pressed',index===0);
-    $('weather').setAttribute('aria-pressed',index===1);
+    tabs.forEach((id,i)=>$(id).setAttribute('aria-pressed',index===i));
     $('options').replaceChildren();
     for(const part of groups[group]){
       const [title,...items]=OPTIONS[part];
@@ -198,13 +198,12 @@ export function createAtelier({tree,sky,note,refresh}){
     $('resume').hidden=!watch;
     document.querySelector('.winter-nav').hidden=watch;
     refresh();
-    $(watch?'resume':!edit?'dress':group?'weather':'branches').focus({preventScroll:true});
+    $(watch?'resume':!edit?'dress':tabs[group]).focus({preventScroll:true});
   }
   const cycle=delta=>apply(nextLook(look,custom,delta));
   $('previous').onclick=()=>cycle(-1);
   $('next').onclick=$('look').onclick=()=>cycle(1);
-  $('branches').onclick=()=>controls(0);
-  $('weather').onclick=()=>controls(1);
+  tabs.forEach((id,i)=>$(id).onclick=()=>controls(i));
   $('dress').onclick=$('resume').onclick=()=>changeMode(true);
   $('watch').onclick=()=>{changeMode(true,true);tree.grow(true);};
   $('done').onclick=()=>changeMode(false);

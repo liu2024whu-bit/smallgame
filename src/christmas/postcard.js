@@ -4,7 +4,9 @@ import { SCENES } from './looks.js';
 import { keepNextTap } from './touch.js';
 import { createPen } from './hand-light.js';
 import { createChimes } from './sound.js';
-import { cardArt, readPhoto } from './card-art.js';
+import { cardArt, readPhoto, albumPhotos } from './card-art.js';
+import { createMail } from './mail.js';
+import { HEADINGS,SIGNS,lightSign } from './stationery.js';
 import { MOVIE_MS, recordMovie, supportsMovie } from './movie.js';
 
 const wishes=[
@@ -22,21 +24,23 @@ export function createPostcard(dialog,pauseScene){
   const movie=supportsMovie();
   const bells=createChimes();
   const photos=[];
+  let look,album=0,miniatures=[],sign=0,pattern=null,tint=0;
+  const mounts=()=>album?miniatures:photos;
   let session,art,job,drag,frame,last,autoplay,started;
   let vertical=matchMedia('(orientation:portrait)').matches;
   let wishIndex=0;
   $('wish').value=wishes[0];
   $('film-card').hidden=!movie;
   function status(){
-    message.textContent='轻点来信，树灯就会写出你的祝福。';
+    message.textContent='图片、离线信和短片 · '+dimensions();
     $('card-quality').title=(vertical?'竖版 ':'横版 ')+dimensions()+' 像素';
     $('save-card').title='保存 PNG · '+dimensions();
-    $('film-card').title='约 10 秒 · 1080p';
+    $('film-card').title='约 10 秒 · '+dimensions();
   }
   function lock(busy,filming=false){
     $('card-fields').disabled=busy;
-    $('card-quality').disabled=$('save-letter').disabled=busy;
-    $('save-letter').parentElement.hidden=filming;
+    $('card-quality').disabled=$('share-letter').disabled=busy;
+    $('share-letter').parentElement.hidden=filming;
     $('play-card').disabled=$('save-card').disabled=$('film-card').disabled=busy;
     $('play-card').hidden=filming;
     $('save-card').hidden=filming;
@@ -58,7 +62,7 @@ export function createPostcard(dialog,pauseScene){
     link.href=URL.createObjectURL(blob);
     link.download='雪夜来信.'+ext;
     link.hidden=false;
-    message.textContent=ext==='png'?'贺卡已存好 · '+dimensions():ext==='html'?'来信存好了，用浏览器打开就能拆信。':'短片已录好 · '+ext.toUpperCase();
+    message.textContent=ext==='png'?'贺卡已存好 · '+dimensions():ext==='html'?'来信存好了，用浏览器打开就能拆信。':'短片已录好 · '+dimensions()+' · '+ext.toUpperCase();
     link.click();
   }
   function fields(){
@@ -67,12 +71,15 @@ export function createPostcard(dialog,pauseScene){
     return {
       recipient:$('recipient').value.trim(),
       signature:$('signature').value.trim(),
+      cover:$('invitation').value.trim(),
+      heading:Number($('inscription').value),face:Number($('script-kind').value),tint,
+      tune:Number($('tune').value),
       wish:lines.length>4?lines.join(' '):wish,
     };
   }
   const field=$('spark-text'),placeholder=field.placeholder;
-  let drawing=null;
-  const lampText=()=>drawing||(field.value.trim()||placeholder);
+  let drawing=null,customLamp='';
+  const lampText=()=>pattern||drawing||field.value.trim()||placeholder;
   function selectDrawing(value){
     drawing=value;
     field.placeholder=drawing?'手绘星光':placeholder;
@@ -82,6 +89,7 @@ export function createPostcard(dialog,pauseScene){
   const pen=createPen(pad,strokes=>{
     field.value='';
     selectDrawing(strokes);
+    setSign(0);
     illuminate(true,autoplay);
     clearFile();status();
   });
@@ -108,8 +116,8 @@ export function createPostcard(dialog,pauseScene){
   };
   function write(){
     clearFile();
-    if(lit)art.inscription(lampText(),true);
-    art?.write(fields(),photos);
+    if(lit)art.inscription(lampText(),true,autoplay);
+    art?.write(fields(),mounts());
     status();
   }
   function orient(portrait){
@@ -129,14 +137,17 @@ export function createPostcard(dialog,pauseScene){
       $('lockets').append(remove);
     });
     $('add-photo').disabled=photos.length===3;
-    canvas.classList.toggle('adjust',photos.length>0);
-    $('privacy').textContent=photos.length?'点树上的照片放大，拖动取景。点小图取下。草稿只留在本页。':'最多三张。草稿只在本页，刷新就会清空。';
+    $('lockets').hidden=!!album;
+    canvas.classList.toggle('adjust',mounts().length>0);
+    $('miniatures').options[0].textContent=photos.length?'我的照片':'不挂';
+    $('sample-note').textContent=album?'点画片可以凑近看，分享时也会一起寄出。':'选一幅灯画，就能看见拆信时的样子。';
+    $('privacy').textContent=album?'画片可在「封面与灯画」里换下。':photos.length?'点照片放大，拖动取景。点小图取下。':'最多三张，刷新后草稿会清空。';
   }
   $('photo-files').onchange=async event=>{
     const files=Array.from(event.target.files);
     event.target.value='';
     if(!files.length)return;
-    const active=session;
+    const active=session,original=photos.length;
     lock(true);
     const limit=3-photos.length;
     let issue=files.length>limit?'树上最多挂三张照片。':'';
@@ -151,7 +162,10 @@ export function createPostcard(dialog,pauseScene){
       }
       if(active!==session)return;
     }
-    if(lit)illuminate(false);
+    if(original!==photos.length){
+      album=0;miniatures=[];$('miniatures').value='0';
+      if(lit)illuminate(false);
+    }
     thumbnails();write();lock(false);
     if(issue)message.textContent=issue;
   };
@@ -167,6 +181,7 @@ export function createPostcard(dialog,pauseScene){
   canvas.onpointermove=e=>{
     if(e.pointerId!==drag?.id)return;
     if(!drag.moved&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<4)return;
+    if(album)return;
     drag.moved=true;
     clearFile();status();
     drag.grip.move((e.clientX-drag.x)*drag.ratio,(e.clientY-drag.y)*drag.ratio);
@@ -187,20 +202,108 @@ export function createPostcard(dialog,pauseScene){
   $('card-reset').onclick=()=>{
     $('recipient').value=$('signature').value=$('spark-text').value=$('wish').value='';
     selectDrawing(null);
+    customLamp='';
+    setSign(0);setTint(0);
+    album=0;miniatures=[];
+    $('tune').value=$('miniatures').value=$('inscription').value=$('script-kind').value='0';
+    $('invitation').value='';
+    $('recipient').placeholder=HEADINGS[0][0];
     photos.length=0;
     if(lit)illuminate(false);
     thumbnails();write();
   };
-  for(const id of ['wish','recipient','signature'])$(id).oninput=write;
-  field.oninput=()=>{selectDrawing(null);write();};
+  for(const id of ['wish','recipient','signature','invitation'])$(id).oninput=write;
+  field.oninput=()=>{selectDrawing(null);setSign(0);write();};
+  function page(style){
+    $('post-words').hidden=style;
+    $('post-style').hidden=!style;
+    $('edit-words').setAttribute('aria-pressed',!style);
+    $('edit-style').setAttribute('aria-pressed',style);
+    $('card-fields').scrollTop=0;
+  }
+  $('edit-words').onclick=()=>page(false);
+  $('edit-style').onclick=()=>page(true);
+  HEADINGS.forEach(([text],id)=>$('inscription').add(new Option(text,id)));
+  $('inscription').onchange=()=>{
+    $('recipient').placeholder=HEADINGS[Number($('inscription').value)][0];
+    write();
+  };
+  $('script-kind').onchange=write;
+  $('tune').onchange=()=>{
+    write();
+    if($('with-chimes').checked&&bells.setEnabled(true))bells.opening(fields().tune);
+    else message.textContent='在「写祝福」勾上铃声，就能听到这段旋律。';
+  };
+  function choose(holder,id){
+    [...$(holder).children].forEach((button,i)=>button.setAttribute('aria-pressed',i===id));
+  }
+  function setSign(id){
+    sign=id;pattern=lightSign(id);choose('signs',id);
+    if(sign){
+      if(field.value)customLamp=field.value;
+      field.value='';
+    }else{
+      if(!field.value&&!drawing)field.value=customLamp;
+      customLamp='';
+    }
+    field.placeholder=sign?SIGNS[id]:drawing?'手绘星光':placeholder;
+    $('spark-pen').textContent=drawing?'续画':'手绘';
+    $('signs').firstElementChild.textContent=drawing?'手绘':'文字';
+  }
+  function setTint(id){tint=id;choose('light-tints',id);}
+  function choices(holder,names,change){
+    names.forEach((name,id)=>{
+      const btn=document.createElement('button');
+      btn.textContent=name;
+      btn.onclick=()=>change(id);
+      $(holder).append(btn);
+    });
+    choose(holder,0);
+  }
+  choices('signs',SIGNS,id=>{
+    setSign(id);
+    illuminate(true,autoplay);write();
+  });
+  choices('light-tints',['随树','蜜金','冰蓝','樱粉'],id=>{setTint(id);write();});
+  $('miniatures').onchange=async()=>{
+    const id=Number($('miniatures').value);
+    const active=session;
+    lock(true);
+    try{
+      const next=await albumPhotos(id);
+      if(active!==session)return;
+      miniatures=next;album=id;
+      if(lit)illuminate(false,autoplay);
+      thumbnails();write();
+    }catch{
+      if(active!==session)return;
+      $('miniatures').value=String(album);
+      message.textContent='画片还没到，稍后再试试看。';
+    }finally{if(active===session)lock(false);}
+  };
   function dimensions(){
     const edge=quality(),short=edge*9/16;
     return vertical?short+' × '+edge:edge+' × '+short;
   }
   $('card-quality').addEventListener('change',()=>{clearFile();status();});
-  $('with-chimes').onchange=()=>{clearFile();status();};
+  $('with-chimes').onchange=()=>{
+    clearFile();status();
+    if($('with-chimes').checked&&bells.setEnabled(true))bells.opening(fields().tune);
+    else bells.stop();
+  };
   $('save-card').onclick=()=>print(false);
-  $('save-letter').onclick=()=>print(true);
+  const send=document.getElementById('send');
+  const mail=createMail(send,()=>print(true));
+  $('share-letter').onclick=()=>{
+    bells.stop();
+    cancelAnimationFrame(frame);frame=0;
+    mail({look,angle:art.angle,fields:fields(),lamp:sign||drawing?'':lampText(),album,sign,
+      drawing:sign?null:drawing,moving:autoplay,bells:$('with-chimes').checked},album?[]:photos);
+  };
+  send.addEventListener('close',()=>{
+    last=0;
+    if(!send.open&&session&&autoplay&&!frame&&!$('card-fields').disabled)frame=requestAnimationFrame(tick);
+  });
   async function print(letter){
     const active=session,edge=quality(),copy=fields(),bells=$('with-chimes').checked;
     clearFile();
@@ -211,7 +314,7 @@ export function createPostcard(dialog,pauseScene){
     try {
       art.collapse();
       if(letter){
-        const settings={...art.letterLights(lampText()),vertical,bells,moving:autoplay};
+        const settings={...art.letterLights(lampText()),vertical,bells,moving:autoplay,cover:copy.cover,tune:copy.tune};
         const first=await encodePrint(art.print(edge,{...copy,wish:'',signature:''},false),'image/jpeg');
         if(active!==session)return;
         const inside=await encodePrint(art.print(edge,copy,true),'image/jpeg');
@@ -249,8 +352,13 @@ export function createPostcard(dialog,pauseScene){
     job=new AbortController();
     const {signal}=job;
     $('cancel-film').textContent=preview?'结束试看':'取消录制';
-    const onProgress=f=>{message.textContent='正在做短片，离开这页会中断。 '+Math.round(f*100)+'%';};
+    const edge=quality();
+    bells.stop();
+    const onProgress=f=>{
+      if(active===session)message.textContent='录制中 · '+dimensions()+' · '+Math.round(f*100)+'%';
+    };
     const start=()=>{
+      signal.throwIfAborted();
       art.paint(0,0);
       last=started=performance.now();
       if(!frame)frame=requestAnimationFrame(tick);
@@ -260,7 +368,7 @@ export function createPostcard(dialog,pauseScene){
       started=0;
       if(preview){
         start();
-        if($('with-chimes').checked&&bells.setEnabled(true))bells.celebrate();
+        if($('with-chimes').checked&&bells.setEnabled(true))bells.celebrate(fields().tune);
         message.textContent='从第一盏小灯，到最后那句祝福。';
         await new Promise(resolve=>{
           const timeout=setTimeout(resolve,MOVIE_MS);
@@ -270,15 +378,19 @@ export function createPostcard(dialog,pauseScene){
         return;
       }
       onProgress(0);
-      const result=await recordMovie({canvas,onProgress,signal,start,draw:art.paint,sound:$('with-chimes').checked});
+      art.layout(vertical,edge);
+      const result=await recordMovie({canvas,onProgress,signal,start,draw:art.paint,
+        tune:fields().tune,sound:$('with-chimes').checked});
       if(active===session)download(result.blob,result.extension);
     } catch(error){
       if(active!==session)return;
       message.textContent=error.name==='AbortError'?'录制停了，贺卡还在。':
+        edge>1920?'这台设备没能录好，换小一档画质再试试。':
         error.name==='Error'?error.message:'短片没录好，试试关掉铃声，或存成图片。';
     } finally {
       if(active===session){
         bells.stop();job=null;lock(false);
+        if(!preview)art.layout(vertical);
         art.inscription(lampText(),lit);
         last=0;
         if(autoplay&&!frame)frame=requestAnimationFrame(tick);
@@ -300,8 +412,10 @@ export function createPostcard(dialog,pauseScene){
     pauseScene(false);
   };
   return {
-    async open(look,angle,moving,sound){
+    async open(chosen,angle,moving,sound){
       const active=session={};
+      look=chosen;
+      page(false);
       $('with-chimes').checked=sound;
       canvas.hidden=true;
       lock(true);

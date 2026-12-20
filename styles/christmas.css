@@ -108,8 +108,8 @@ body:not(.open) .verse {letter-spacing:.09em;margin-top:1em}
 }
 .tabs,.tools,.row,.row>div {display:flex;align-items:center}
 #atelier button:enabled:hover {color:#2c5b43}
-.tabs {gap:1.1em;border-bottom:1px solid var(--line);margin-bottom:10px}
-.tabs button {font-size:1.1em;color:#646b5f;letter-spacing:.1em;border-bottom:2px solid transparent}
+.tabs {gap:clamp(2px,.7vw,13px);border-bottom:1px solid var(--line);margin-bottom:10px}
+.tabs button {padding-inline:5px;font-size:1.04em;color:#646b5f;letter-spacing:.1em;border-bottom:2px solid transparent}
 .tabs [aria-pressed=true] {color:#365c48;border-color:#7b8973}
 #revert {margin-left:auto;font-size:.92em}
 .row>span {flex:none;width:3.1em;color:#686e61;font-size:.92em}

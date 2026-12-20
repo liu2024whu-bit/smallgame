@@ -164,8 +164,8 @@ export function createSky(canvas,{manual=false}={}){
   }
   if(manual)return {
     print,
-    layout(value){
-      width=canvas.width;height=canvas.height;
+    layout(value,w=canvas.width,h=canvas.height){
+      width=w;height=h;
       span=Math.min(width,height)*.19;
       mode=-1;
       set(value,true);

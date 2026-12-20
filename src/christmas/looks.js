@@ -1,5 +1,7 @@
 // One arrangement per light palette. A single change can be made without
 // replacing the rest of the scene, including the weather and rotation.
+// Neutral values keep old scenes intact.
+const LIGHTING={glow:0,rhythm:0,fireflies:0,wind:0};
 export const LOOKS = [
   {name:'松林暖灯', palette:0, shape:0, ornament:5, topper:0, scene:0, sky:0, snow:1, speed:1},
   {name:'蓝冰初月', palette:1, shape:1, ornament:1, topper:1, scene:2, sky:2, snow:2, speed:1},
@@ -9,7 +11,7 @@ export const LOOKS = [
   {name:'鎏金舞曲', palette:5, shape:3, ornament:0, topper:0, scene:0, sky:2, snow:0, speed:2},
   {name:'彩糖礼花', palette:6, shape:2, ornament:0, topper:3, scene:2, sky:3, snow:1, speed:1},
   {name:'薄荷极光', palette:7, shape:1, ornament:1, topper:2, scene:1, sky:1, snow:1, speed:1},
-];
+].map(preset=>({...preset,...LIGHTING}));
 
 // Warm highlights remain legible even on the glacial and aurora backgrounds.
 export const INKS=['#ffe3a4','#c3eaff','#ffd2d9','#ead5ff','#ffcea3','#ffe1a2','#ffdfa4','#bcf8ef'];
@@ -23,6 +25,10 @@ export const OPTIONS = {
   sky:['夜空','星夜','极光','流星','烟花'],
   snow:['落雪','雪停','细雪','大雪'],
   speed:['旋转','静止','慢转','轻快'],
+  glow:['亮度','暖灯','微光','璀璨'],
+  rhythm:['灯串','星闪','呼吸','追光','常亮'],
+  fireflies:['流萤','不见','几点','成群'],
+  wind:['风向','轻摇','向左','向右'],
 };
 export const SCENES=['cottage','birch','shore'].map(id=>'assets/scenes/christmas-'+id+'.webp');
 

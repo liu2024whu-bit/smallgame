@@ -10,13 +10,24 @@ const carol = [
   [G, G, G, F, D], [C, C],
 ];
 
+// Two original eight-bar phrases share the length of the light animation.
+// The first four beats double as the little bell when a letter is opened.
+const songs=[carol,[
+  [C,G,E,D,E],[F,F,G,9],[E,G,E,D,C],[G,D],
+  [F,F,9,12,9],[E,G,E,G],[D,F,E,D],[C,C],
+],[
+  [C,C,G,12,9],[E,G,E,C],[F,F,9,G,F],[G,D],
+  [E,E,G,11,12],[F,9,G,F],[G,D,E,G],[C,C],
+]];
+export const openNotes=[[C,E,G,12],[G,E,D,E],[C,G,12,9]];
+
 // Use the same rests and pitches for the moving pool of light and the bells.
 // Return the tail of the preceding note as well, so the glow never snaps off.
-export function chimeLights(elapsed){
+export function chimeLights(elapsed,tune=0){
   if(elapsed<0||elapsed>=32*CAROL_BEAT)return [];
   const beat=elapsed/CAROL_BEAT,notes=[];
   for(let index=Math.floor(beat);index>=0&&beat-index<2.7;index--){
-    const pitch=index===29?G:index===30?C+12:carol[index>>2][1+index%4];
+    const pitch=index===29?G:index===30?C+12:songs[tune][index>>2][1+index%4];
     if(pitch===undefined)continue;
     const age=beat-index;
     notes.push({height:.78-pitch*.055-age*.074,
@@ -104,10 +115,14 @@ export function createChimes(output) {
     play(chime => bells.forEach((pitch, i) => chime(pitch, i * .085, .66 - i * .1)));
   }
 
-  function celebrate() {
+  function opening(tune=0){
+    play(chime=>openNotes[tune].forEach((pitch,i)=>chime(pitch,i*.19,.83-i*.08)));
+  }
+
+  function celebrate(tune=0) {
     play(chime => {
       const beat = CAROL_BEAT;
-      carol.forEach(([bass, ...melody], bar) => {
+      songs[tune].forEach(([bass, ...melody], bar) => {
         const at = bar * 4 * beat;
         chime(bass - 12, at, .38);
         melody.forEach((pitch, i) => chime(pitch, at + i * beat, i ? .68 : .82));
@@ -117,5 +132,5 @@ export function createChimes(output) {
     });
   }
 
-  return { setEnabled, note, scatter, celebrate, stop };
+  return { setEnabled, note, scatter, opening, celebrate, stop };
 }

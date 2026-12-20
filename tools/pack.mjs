@@ -60,4 +60,5 @@ async function pack(name,entry){
 
 await pack('rooms','src/main.js');
 await pack('winter','src/christmas/main.js');
+await pack('letter','src/christmas/reader.js');
 await pack('guide','src/guide.js');

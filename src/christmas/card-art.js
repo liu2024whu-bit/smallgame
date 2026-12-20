@@ -1,3 +1,4 @@
+import { HEADINGS, TINTS, ALBUMS } from './stationery.js';
 import { printScene } from './print.js';
 import { ready } from './ornaments.js';
 import { createTree } from './tree.js';
@@ -16,6 +17,23 @@ async function image(src){
   img.src=src;
   await img.decode();
   return img;
+}
+
+export async function albumPhotos(id){
+  return Promise.all(ALBUMS[id].map(async name=>{
+    const photo=await image('assets/scenes/'+name+'.webp');
+    // Compose for the circular locket. Each crop follows the painted subject,
+    // from the sleeping puppy to the snowman at the very edge of the lake.
+    const [u,v,zoom]={
+      entry:[.40,.72,.45],desk:[.74,.50,.53],window:[.51,.49,.52],
+      'christmas-shore':[.114,.831,.27],'christmas-birch':[.126,.782,.38],
+      'christmas-cottage':[.134,.758,.46],
+      'birthday-chocolate-table':[.695,.613,.28],
+      'party-preparation-table':[.54,.148,.29],birthday:[.492,.596,.32],
+    }[name]||[.5,.5,1];
+    const side=Math.min(photo.width,photo.height)*zoom;
+    return {photo,side,x:clamp(u*photo.width-side/2,photo.width-side),y:clamp(v*photo.height-side/2,photo.height-side)};
+  }));
 }
 
 // Decode locally, retaining only the cropped-down bitmap, never the source or its metadata.
@@ -52,8 +70,10 @@ function wrap(ctx,message,width){
   return lines;
 }
 
-function lettering(ctx,{recipient,wish,signature},vertical,look){
-  const accent=INKS[look.palette];
+function lettering(ctx,{recipient,wish,signature,tint=0,heading:style=0,face=0},vertical,look,reveal=1){
+  const [title,script]=HEADINGS[style];
+  const accent=TINTS[tint]||INKS[look.palette];
+  const familyNote=[pen,serif,'"PingFang SC","Microsoft YaHei",sans-serif'][face];
   // Keep the greeting clear of the tallest birches and the snowman.
   const framed=look.scene!==0&&!vertical;
   const x=vertical?540:framed?697:605,y=vertical?210:153;
@@ -71,20 +91,21 @@ function lettering(ctx,{recipient,wish,signature},vertical,look){
   ctx.save();
   ctx.translate(x,y);
   ctx.rotate(-.045);
-  ctx.fillText('Merry Christmas',0,0,titleWidth*.8);
+  ctx.fillText(script,0,0,titleWidth*.8);
   ctx.restore();
-  const heading=recipient?'给 '+recipient:'圣诞快乐';
-  const family=recipient?serif:brushFont(heading);
+  const heading=recipient?'给 '+recipient:title;
+  const family=face?familyNote:recipient?serif:brushFont(heading);
   const limit=recipient?88:vertical?126:114;
   ctx.font=limit+'px '+family;
   const sizeHeading=Math.min(limit,Math.floor(limit*titleWidth/ctx.measureText(heading).width));
   ctx.font=sizeHeading+'px '+family;
   ctx.fillStyle='#fff6e1';
   ctx.fillText(heading,x,y+98+sizeHeading*.33,titleWidth);
+  ctx.globalAlpha*=reveal;
   let size=vertical?55:43,lines;
   const height=vertical?245:198;
   do {
-    ctx.font=size+'px '+pen;
+    ctx.font=size+'px '+familyNote;
     lines=wrap(ctx,wish,width);
     if(size<=26||lines.length*size*1.48<=height)break;
     size-=1;
@@ -96,7 +117,7 @@ function lettering(ctx,{recipient,wish,signature},vertical,look){
   }
   if(signature){
     ctx.fillStyle=accent;
-    ctx.font='37px '+pen;
+    ctx.font='37px '+familyNote;
     ctx.fillText('—  '+signature,x,baseline+75,width);
   }
   ctx.restore();
@@ -135,7 +156,8 @@ function framePhoto(ctx,{photo,x,y,side},rim,hook,angle){
   ctx.restore();
 }
 
-// The preview and recording share a 1080p canvas. Stills repaint at print size.
+// Coordinates stay in a 1920 × 1080 design space. All painters, including
+// the light particles and the ink, render at the chosen backing resolution.
 // Only the tree, sky and pendants change each frame.
 export async function cardArt(canvas,look,angle){
   const [landscape,frame]=await Promise.all([
@@ -149,22 +171,37 @@ export async function cardArt(canvas,look,angle){
   const ctx=canvas.getContext('2d',{alpha:false});
   const paper=back.getContext('2d'),ink=text.getContext('2d');
   let vertical,hooks,center,time=0,photos=[],spot=-1,lightsOnly=false,inscription;
-  let letteringProgress=0;
+  let letteringProgress=0,tint=-1,ratio=1,writing;
+  let reveal=1,opening=true;
+  function typeset(){
+    ink.clearRect(0,0,canvas.width/ratio,canvas.height/ratio);
+    if(!writing)return;
+    if(tint!==writing.tint){
+      tint=writing.tint;
+      tree.tint(tint);
+    }
+    lettering(ink,writing,vertical,look,ease(reveal));
+  }
   const ease=n=>.5-.5*Math.cos(Math.PI*clamp(n,1));
-  function layout(portrait){
+  function layout(portrait,edge=1920){
     vertical=portrait;
     const w=vertical?1080:1920,h=vertical?1920:1080;
-    for(const layer of [canvas,...layers]){layer.width=w;layer.height=h;}
+    ratio=edge/1920;
+    for(const layer of [canvas,...layers]){
+      layer.width=w*ratio;layer.height=h*ratio;
+      if(layer!==canvas)layer.getContext('2d').setTransform(ratio,0,0,ratio,0,0);
+    }
     const span=vertical?1008:925;
     const cx=w*(vertical?.60:.71),top=h*(vertical?.969:.931)-.925*span;
     center={left:cx,top:top+.085*span,size:.76*span};
-    tree.layout({left:cx-span/2,top,width:span,height:span},look,angle);
-    night.layout(look.sky);
+    tree.layout({left:cx-span/2,top,width:span,height:span},look,angle,w,h);
+    night.layout(look.sky,w,h);
     const narrow=look.shape===1?.76:1;
     hooks=[[-.05,.232],[.138,.432],[-.138,.613]].map(([dx,dy])=>({
       left:cx+dx*narrow*span,top:top+dy*span,size:span*(vertical?.247:.23),
     }));
     landscapeOn(paper,w,h);
+    typeset();
   }
   function landscapeOn(paper,w,h){
     const width=w*(vertical?1.17:1),height=width*landscape.naturalHeight/landscape.naturalWidth;
@@ -180,6 +217,10 @@ export async function cardArt(canvas,look,angle){
   const grown=6*CAROL_BEAT, greeting=20*CAROL_BEAT;
   function paint(delta,elapsed=-1){
     time+=delta;
+    if(reveal!==Number(opening)){
+      reveal=clamp(reveal+delta*(opening?1:-1)/.93,1);
+      typeset();
+    }
     if(elapsed<0)letteringProgress=clamp(letteringProgress+delta*(lightsOnly?1:-1)/1.12,1);
     const formed=elapsed<0?1:clamp(elapsed/grown,1);
     const words=elapsed<0?ease(letteringProgress):ease((elapsed-greeting)/1.14)*ease((9.52-elapsed)/1.14);
@@ -190,6 +231,8 @@ export async function cardArt(canvas,look,angle){
     ctx.drawImage(back,0,0);
     if(look.sky)ctx.drawImage(sky,0,0);
     ctx.drawImage(lights,0,0);
+    ctx.save();
+    ctx.scale(ratio,ratio);
     const duration=(greeting-grown)/Math.max(1,photos.length);
     const phase=(elapsed-grown)/duration;
     const index=elapsed<0?spot:Math.floor(phase);
@@ -209,10 +252,11 @@ export async function cardArt(canvas,look,angle){
       };
       ctx.save();
       ctx.shadowColor='rgba(2,14,27,'+zoom*.75+')';
-      ctx.shadowBlur=26*zoom;
+      ctx.shadowBlur=26*zoom*ratio;
       framePhoto(ctx,photos[index],rim,where,.042*Math.sin(time*1.65+index*2)*(1-zoom));
       ctx.restore();
     }
+    ctx.restore();
     ctx.drawImage(text,0,0);
   }
   function prepareLights(words){
@@ -220,12 +264,17 @@ export async function cardArt(canvas,look,angle){
   }
   return {
     layout,paint,
+    get angle(){return tree.angle;},
+    reveal(show,animate){
+      opening=show;
+      if(!animate){reveal=Number(show);typeset();}
+    },
     letterLights(words){
       prepareLights(words);
-      return {treeX:center.left/canvas.width,treeY:center.top/canvas.height,trails:tree.trails()};
+      return {treeX:center.left*ratio/canvas.width,treeY:center.top*ratio/canvas.height,trails:tree.trails()};
     },
     print(edge,fields,glowing=lightsOnly){
-      const {width:w,height:h}=canvas;
+      const w=canvas.width/ratio,h=canvas.height/ratio;
       const lights=ctx=>tree.print(ctx,Number(glowing));
       return printScene(w,h,edge,p=>landscapeOn(p,w,h),look.sky?[night.print,lights]:[lights],p=>{
         if(!glowing)photos.forEach((photo,i)=>framePhoto(p,photo,rim,hooks[i],.042*Math.sin(time*1.65+i*2)));
@@ -247,11 +296,14 @@ export async function cardArt(canvas,look,angle){
     },
     write(fields,selected){
       photos=selected;spot=-1;
-      ink.clearRect(0,0,canvas.width,canvas.height);
-      lettering(ink,fields,vertical,look);
+      writing=fields;
+      tree.tune(fields.tune??0);
+      typeset();
       paint(0);
     },
+    get enlarged(){return spot!==-1;},
     grab(x,y){
+      x/=ratio;y/=ratio;
       if(lightsOnly||letteringProgress>0)return;
       const near=hook=>Math.hypot(hook.left-x,hook.top+.576*hook.size-y)<.48*hook.size;
       if(spot!==-1&&!near(center)){spot=-1;paint(0);return;}

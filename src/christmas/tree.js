@@ -1,3 +1,4 @@
+import { TINTS } from './stationery.js';
 import { chimeLights } from './sound.js';
 import { makeStarfield } from './starfield.js';
 import { inkTargets } from './hand-light.js';
@@ -210,7 +211,7 @@ function sampleLetters(words,count){
 }
 
 export function createTree(canvas,stage,{moving,manual=false}){
-  let paused=false,handmade=false,letters=null,writing=0,arrival=null;
+  let tune=0,paused=false,handmade=false,letters=null,writing=0,arrival=null;
   let progress=1,rewinding=false,dustStart=0;
   let paper=artwork.fir.length?1:0;
   let ctx=canvas.getContext('2d');
@@ -330,11 +331,32 @@ export function createTree(canvas,stage,{moving,manual=false}){
         i?scale*(.018-.01*dust):scale*.076,(1-dust)*clamp(u*14));
     }
   }
+  // Drift wraps past the window edge rather than crossing the glass on a
+  // setting change. Both sides of the card use the same particle coordinates.
+  let wind=0,drift=0;
+  function fireflies(opacity){
+    const count=[0,21,57][style.fireflies||0];
+    for(let i=0;i<count;i++){
+      const dot=flakes[i];
+      const phase=i*2.39;
+      const swing=Math.sin(time*.61+phase);
+      const glimmer=.45+.5*Math.sin(time*(1.15+.72*dot.x)+phase);
+      if(glimmer<=0)continue;
+      const d=scale*(.11+.53*dot.x);
+      const x=cx+(i%2?-1:1)*d+scale*.046*swing;
+      const y=top+scale*(.92-.52*dot.y+.046*Math.sin(phase+time*.52));
+      const strength=glimmer*opacity*(.65+.28*swing);
+      stamp(glintBug,x,y,scale*(.03+.018*dot.y),strength*.48);
+      stamp(sparkle,x,y,scale*(.007+.006*dot.x),strength);
+    }
+  }
+  const glintBug=glow('#ffe8a3');
   function snow(front,count,windowX,windowY){
     for(let i=front?0:1;i<count;i+=front?7:1){
       if(!front&&i%7===0)continue;
       const f=flakes[i],speed=f.speed*(front?1.72:1);
-      const x=f.x*width+Math.sin(f.x*100+time*speed*8)*(front?42:25);
+      const phase=f.x+drift*speed;
+      const x=(phase-Math.floor(phase))*width+Math.sin(f.x*100+time*speed*8)*(front?42:25);
       const y=((f.y+time*speed)%1)*height;
       const warm=Math.abs(x-windowX)<width*.072&&Math.abs(y-windowY)<width*.066;
       const twinkle=.66+.34*Math.sin(f.y*205+time*(.8+8*speed));
@@ -349,7 +371,7 @@ export function createTree(canvas,stage,{moving,manual=false}){
     const growing=progress<1;
     const root=rise(progress/.25);
     const pulse=time-burst;
-    const notes=chimeLights(manual?song:time-song);
+    const notes=chimeLights(manual?song:time-song,tune);
     let accent=0;
     for(const note of notes)accent+=note.power*(note.accent?1:.32);
     // Bloom once on the downbeat, then settle back into a rotating tree.
@@ -402,12 +424,14 @@ export function createTree(canvas,stage,{moving,manual=false}){
     if(bare)stamp(sparkle,0,0,scale*.81,clear*root*.36*bare);
     ctx.restore();
     const density=compact?1.24:1.02;
+    const lamp=style.glow===1?.72:style.glow===2?1.26:1;
+    const breath=style.rhythm===1?.55+.44*Math.sin(time*1.73):1;
     const factor=scale*density;
     const crest=artwork.trims[style.topper];
     const stars=starBlend*clear;
     const wave=1-((time-dustStart)*.139%1);
     crownLight.select(crest,time,moving&&!manual&&progress===1);
-    const foliage=fir.paint(ctx,{printing:ctx.canvas!==canvas,scale,cx,top,angle,shape:style.shape,shift,progress,
+    const foliage=fir.paint(ctx,{printing:ctx.canvas!==canvas||manual&&ctx.getTransform().a>1.1,scale,cx,top,angle,shape:style.shape,shift,progress,
       visibility:pines,palette:style.palette,retint,time});
     if(growing&&progress<.8){
       const tip=.94-trunkHeight(progress);
@@ -447,7 +471,7 @@ export function createTree(canvas,stage,{moving,manual=false}){
       const perspective=1+depth*.37;
       const x=(u*cos-w*sin)*perspective;
       const y=v+depth*(.17-v*.075);
-      const twinkle=Math.sin(p.seed*36+time*(1.4+p.seed*.32));
+      const twinkle=style.rhythm===3?.18:Math.sin(p.seed*36+time*(1.4+p.seed*.32));
       const opacity=(p.light ? .69 : .51)+depth*.74+twinkle*.18;
       const fade=(i%6 ? 1-mix : 1-mix*.42)*bud;
       // Keep the paper visible through the lights. The back of the
@@ -455,7 +479,10 @@ export function createTree(canvas,stage,{moving,manual=false}){
       const behind=rise((.018-depth)/.084);
       const occlusion=p.strand?(p.bulb?.05:.64):p.light?.14:.885;
       const veil=1-foliage*(occlusion+(1-occlusion)*behind);
-      const brightness=opacity*veil*(1-(.26*foliage+(p.strand?.28:0))*rise((.28-v)*6));
+      const glowLevel=style.rhythm===2&&p.strand
+        ? .43+.77*Math.pow(.5+.5*Math.cos(time*3.3-p.along*TAU*2),5) : breath;
+      const brightness=opacity*veil*(1-(.26*foliage+(p.strand?.28:0))*rise((.28-v)*6))*
+        (p.light?lamp*glowLevel:.78+lamp*.22);
       const size=Math.max(2.8,p.size*factor*perspective*(1+.17*twinkle))*(1+mix*.23)*(p.bulb?1+.77*foliage:1);
       const drift=spread*twinkle*.012;
       const px=cx+scale*(x+(p.ex-x)*mix+(p.hx*throb-x)*heart+drift);
@@ -508,7 +535,7 @@ export function createTree(canvas,stage,{moving,manual=false}){
       if(p.bulb&&brightness>.045&&clear){
         // A reflection climbs the spiral and follows the struck note.
         const phase=(time*.116+p.along)%1;
-        const sweep=rise(1-Math.abs(phase-.5)*12);
+        const sweep=style.rhythm===3?0:rise(1-Math.abs(phase-.5)*12);
         let music=0;
         for(const note of notes)music+=note.power*rise(1-Math.abs(v-note.height)*7);
         const lift=sweep*.52+music;
@@ -567,6 +594,7 @@ export function createTree(canvas,stage,{moving,manual=false}){
     crownLight.draw(ctx,{cx,top,scale,angle,sway,time,glint,sparkle,lit,
       fade:crown.lit*(1-mix)*(1-heart)*(1-writing),pulse:crown.pulse+accent,
       formed:rise((progress-CROWN_AT+.072)/.185)});
+    fireflies(clear);
     snow(1,snowCount,windowX,windowY);
     ctx.globalAlpha=1;
   }
@@ -592,6 +620,9 @@ export function createTree(canvas,stage,{moving,manual=false}){
   function advance(dt){
     if(moving){
       time+=dt;
+      const breeze=style.wind===1?-.8:style.wind===2?.8:0;
+      wind+=(breeze-wind)*(1-Math.exp(-dt*2));
+      drift+=wind*dt*height/width;
       sway+=(velocity-sway)*(1-Math.exp(-dt*6));
       morph=clamp(morph+dt*1.55);
       retint=clamp(retint+dt*2.25);
@@ -631,8 +662,8 @@ export function createTree(canvas,stage,{moving,manual=false}){
   }
   if(manual)return {
     print,trails,
-    layout(rect,look,startAngle){
-      width=canvas.width;height=canvas.height;
+    layout(rect,look,startAngle,w=canvas.width,h=canvas.height){
+      width=w;height=h;
       position(rect);
       // Keep portrait lettering above the deer, clear of the shoreline.
       const grove=height>width&&look.scene===1;
@@ -643,6 +674,9 @@ export function createTree(canvas,stage,{moving,manual=false}){
       angle=startAngle;
       time=1;
     },
+    tune(id){tune=id;},
+    tint(id){ink=glow(TINTS[id]||INKS[style.palette],true);},
+    get angle(){return angle;},
     inscription(words){
       handmade=Array.isArray(words);
       letters=handmade?inkTargets(words,points.length):sampleLetters(words,points.length);

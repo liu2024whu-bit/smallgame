@@ -1,11 +1,12 @@
 import { createChimes } from './sound.js';
+import { videoSettings } from './frames.js';
 
 export const MOVIE_MS = 9600; // Eight bars plus the last bell's decay.
 
-function formats(sound) {
+function formats(sound,codec="avc1.420028") {
   const tail = sound ? ',mp4a.40.2' : '';
   return [
-    'video/mp4;codecs=avc1.42E028' + tail,
+    'video/mp4;codecs=' + codec + tail,
     'video/mp4',
     'video/webm;codecs=vp8' + (sound ? ',opus' : ''),
     'video/webm',
@@ -13,7 +14,7 @@ function formats(sound) {
 }
 
 export function supportsMovie() {
-  return Boolean(globalThis.HTMLCanvasElement?.prototype.captureStream &&
+  return Boolean(globalThis.VideoEncoder && globalThis.VideoFrame || globalThis.HTMLCanvasElement?.prototype.captureStream &&
     globalThis.MediaRecorder?.isTypeSupported && formats(false).length);
 }
 
@@ -21,9 +22,9 @@ function cancelled() {
   return new DOMException('这次录制已取消。', 'AbortError');
 }
 
-function capture({ stream, mimeType, chimes, signal, onProgress }) {
+function capture({ stream, mimeType, chimes, signal, onProgress, bitrate, tune }) {
   return new Promise((resolve, reject) => {
-    const recorder = new MediaRecorder(stream, { mimeType, videoBitsPerSecond: 6500000 });
+    const recorder = new MediaRecorder(stream, { mimeType, videoBitsPerSecond: bitrate });
     const chunks = [];
     let timer, watchdog, complete = false, finished = false;
 
@@ -57,7 +58,7 @@ function capture({ stream, mimeType, chimes, signal, onProgress }) {
     watchdog = setTimeout(() => finish(new DOMException('录制超时。', 'TimeoutError')), MOVIE_MS + 6000);
     // Some encoders emit 'start' only after receiving the first samples.
     const started = performance.now();
-    try { chimes?.celebrate(); } catch (error) { finish(error); return; }
+    try { chimes?.celebrate(tune); } catch (error) { finish(error); return; }
     timer = setInterval(() => {
       const fraction = (performance.now() - started) / MOVIE_MS;
       if (fraction >= 1) {
@@ -68,6 +69,30 @@ function capture({ stream, mimeType, chimes, signal, onProgress }) {
       onProgress(Math.min(1, fraction));
     }, 100);
   });
+}
+
+// Some live encoders silently resize large captures. Read the file before
+// reporting success, without uploading or playing any of the recording.
+async function verifySize(blob,canvas){
+  const video=document.createElement('video');
+  const url=URL.createObjectURL(blob);
+  try{
+    await new Promise((resolve,reject)=>{
+      const done=fn=>()=>{clearTimeout(timer);fn();};
+      const timer=setTimeout(()=>reject(Error('视频读取超时。')),5500);
+      video.onloadedmetadata=done(resolve);
+      video.onerror=done(()=>reject(Error('视频读取失败。')));
+      video.muted=true;
+      video.preload='metadata';
+      video.src=url;
+    });
+    if(video.videoWidth!==canvas.width||video.videoHeight!==canvas.height)
+      throw Error('设备缩小了画面，可以试试小一档的尺寸。');
+  }finally{
+    video.removeAttribute('src');
+    video.load();
+    URL.revokeObjectURL(url);
+  }
 }
 
 // Record only our own pixels and the music box. No screen, microphone or
@@ -86,7 +111,9 @@ export async function recordMovie(options) {
     }
   }
   if (signal?.aborted || document.hidden) throw cancelled();
-  if (!supportsMovie()) throw new Error('这个浏览器暂时只能存图片。');
+  if (!canvas.captureStream || !globalThis.MediaRecorder?.isTypeSupported)
+    throw new Error('这个浏览器暂时录不了这档画质。');
+  const {codec,bitrate}=videoSettings(canvas.width,canvas.height);
   const stream = canvas.captureStream(24);
   let context, chimes;
   try {
@@ -101,11 +128,14 @@ export async function recordMovie(options) {
     }
     // Some devices advertise MP4 but have no available hardware encoder.
     let failure;
-    for (const mimeType of formats(sound)) {
+    for (const mimeType of formats(sound,codec)) {
       if (signal?.aborted || document.hidden) throw cancelled();
       try {
         start();
-        return await capture({ stream, mimeType, chimes, signal, onProgress });
+        const file=await capture({stream,mimeType,chimes,signal,onProgress,bitrate,tune:options.tune});
+        if(signal?.aborted)throw cancelled();
+        await verifySize(file.blob,canvas);
+        return file;
       } catch (error) {
         if (error.name === 'AbortError' || error.name === 'TimeoutError') throw error;
         chimes?.stop();

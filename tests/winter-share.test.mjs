@@ -1,0 +1,76 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { letterCode, readLetter } from '../src/christmas/letter-code.js';
+import { lightSign, SIGNS } from '../src/christmas/stationery.js';
+import { LOOKS, restoreLook } from '../src/christmas/looks.js';
+import { letterPage } from '../src/christmas/night-letter.js';
+import { videoSettings } from '../src/christmas/frames.js';
+import { QrCode } from '../src/vendor/qrcodegen.js';
+
+const fields={recipient:'小熊',wish:'一起看雪吧。\n❄️',signature:'小鹿',cover:'轻轻一碰',heading:2,tint:3,face:1,tune:2};
+const card={look:{...restoreLook(LOOKS[6]),rhythm:2,glow:2,fireflies:1,wind:2},fields,lamp:'岁岁平安',angle:-1.342,bells:true,moving:false};
+
+test('the address carries only the chosen settings, even when the editor has photos',()=>{
+  const hash=letterCode({...card,photoFiles:['not-a-link'],photos:[{name:'local-only'}],preview:true});
+  assert.equal(hash,letterCode(card));
+  const target=new URL('letter.html'+hash,'https://example.org/game/christmas.html?v=test');
+  assert.equal(target.pathname,'/game/letter.html');
+  assert.equal(target.search,'');
+  const decoded=readLetter(target.hash);
+  assert.deepEqual(decoded.fields,fields);
+  assert.deepEqual(decoded.look,card.look);
+  assert.equal(decoded.moving,false);
+  assert.equal(decoded.bells,true);
+  assert.deepEqual(decoded.prints,[]);
+  assert.equal(decoded.lamp,card.lamp);
+  assert.ok(Math.abs(Math.sin(decoded.angle)-Math.sin(card.angle))<.013);
+  assert.ok(QrCode.encodeText(target.href,QrCode.Ecc.MEDIUM).size<90);
+});
+
+test('long hand drawings are simplified independently, bounded, and still fit a QR',()=>{
+  const points=Array.from({length:3200},(_,i)=>[i/3200,.45+.27*Math.sin(i/130)]);
+  const drawing=[points,[[.2,.8]],[[.4,.5],[.52,.64],[.7,.4]]];
+  const hash=letterCode({...card,drawing});
+  const restored=readLetter(hash).drawing;
+  assert.equal(restored.length,3);
+  assert.ok(restored[0].length<points.length&&restored[0].length>10);
+  assert.equal(restored[1].length,1);
+  assert.ok(Math.abs(restored[0].at(-1)[0]-points.at(-1)[0])<.004);
+  assert.ok(hash.length<740);
+  assert.ok(QrCode.encodeText('https://example.org/game/letter.html'+hash,QrCode.Ecc.MEDIUM));
+  assert.throws(()=>readLetter(hash.slice(0,-4)));
+  assert.throws(()=>readLetter(hash+'?oops'));
+  assert.throws(()=>readLetter('#2'+'A'.repeat(2100)));
+  assert.throws(()=>letterCode({...card,fields:{...fields,tune:10}}));
+  assert.throws(()=>letterCode({...card,prints:[new Uint8Array(300)]}));
+});
+
+test('the built-in lamps and scene postcards are shared by ID',()=>{
+  for(let sign=1;sign<SIGNS.length;sign++){
+    const lights=lightSign(sign);
+    for(const [x,y] of lights.flat())assert.ok(x>=0&&y>=0&&x<=1&&y<=1);
+    const next=readLetter(letterCode({...card,sign,album:2}));
+    assert.equal(next.sign,sign);
+    assert.equal(next.album,2);
+    assert.equal(next.drawing,null);
+  }
+});
+
+test('the offline invitation is text, never new document markup',()=>{
+  const page=letterPage('data:image/jpeg;base64,AAAA','data:image/jpeg;base64,BBBB',{cover:'<b> & </b>',tune:1});
+  assert.ok(page.includes('&lt;b&gt; &amp; &lt;/b&gt;'));
+  assert.ok(page.includes('data-notes="[7,4,2,4]"'));
+});
+
+test('portrait and landscape movies request a suitable H.264 level for each resolution',()=>{
+  for(const [w,h,level,rate] of [[1920,1080,'28',7500000],[2560,1440,'32',14000000],[3840,2160,'33',28000000]]){
+    for(const [width,height] of [[w,h],[h,w]]){
+      const config=videoSettings(width,height);
+      assert.equal(config.width,width);
+      assert.equal(config.height,height);
+      assert.equal(config.framerate,25);
+      assert.equal(config.bitrate,rate);
+      assert.equal(config.codec,'avc1.4200'+level);
+    }
+  }
+});

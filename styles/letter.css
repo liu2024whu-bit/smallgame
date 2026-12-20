@@ -1,0 +1,32 @@
+@font-face{font-family:WinterBrush;src:url('../assets/fonts/ma-shan-zheng-winter.woff2') format('woff2');font-display:swap}
+@font-face{font-family:WinterScript;src:url('../assets/fonts/great-vibes-winter.woff2') format('woff2');font-display:swap}
+body{background:#0e2038;color:#fff1cc;min-height:100vh;min-height:100dvh;display:grid;place-items:center}
+body::before{content:'';position:fixed;inset:-16px;z-index:-1;background:linear-gradient(#08172ac7,#1229459c 72%,#101d2ee0),var(--winter,none) center/cover;filter:blur(13px)}
+main{width:100%;height:100vh;height:100dvh;display:grid;grid-template-rows:minmax(0,1fr) auto;justify-items:center;
+ padding:max(18px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(6px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
+#open-letter{display:grid;grid-template-rows:minmax(0,1fr) auto;align-items:center;justify-items:center;width:100%;gap:clamp(12px,2dvh,24px);padding:0;min-height:0}
+#open-letter:disabled{display:flex;justify-content:center;align-items:center;opacity:1}
+#open-letter:disabled canvas{display:none}
+canvas{display:block;max-width:100%;max-height:100%;width:auto;height:auto;
+ box-shadow:0 0 0 1px #f8deacaa,0 0 0 5px #1e3445a6,0 0 0 6px #d2af7733,0 18px 64px #0006}
+#seal{font:clamp(18px,2.2vmin,25px)/1.5 var(--font-note);letter-spacing:.12em;text-shadow:0 0 13px #ffdc8980;overflow-wrap:anywhere;max-width:94vw}
+nav{display:flex;align-items:center;justify-content:center;gap:12px}
+nav :is(a,button){display:inline-flex;text-decoration:none;align-items:center;justify-content:center;color:#e3e5e4;min-height:44px;font-size:15px;padding:0 12px}
+nav :is(a,button):hover{color:var(--cream)}
+:focus-visible{outline-color:#f6daa0}
+@media(prefers-reduced-motion:no-preference){
+ canvas{animation:unfold .65s ease-out}
+ #open-letter[aria-pressed=false] #seal{animation:breathe 3.6s ease-in-out infinite}
+ @keyframes unfold{from{opacity:0;translate:0 6px}}
+ @keyframes breathe{50%{text-shadow:0 0 20px #ffda70;opacity:.78}}
+}
+@media (orientation:landscape) and (max-height:530px){
+ main{position:relative;padding-top:max(9px,env(safe-area-inset-top));padding-bottom:max(6px,env(safe-area-inset-bottom))}
+ #open-letter{gap:9px}
+ nav{position:absolute;bottom:max(5px,env(safe-area-inset-bottom));right:max(5px,env(safe-area-inset-right));flex-direction:column;gap:2px}
+ nav :is(a,button){font-size:13px;max-width:68px;padding:0 5px}
+ #seal{font-size:16px}
+}
+@media (orientation:landscape) and (max-height:530px) and (max-aspect-ratio:2/1){
+ main{padding-right:84px}
+}

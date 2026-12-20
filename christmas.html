@@ -12,10 +12,10 @@
   <link rel="preload" href="assets/illustrations/winter-trimmings.webp" as="image">
   <link rel="preload" href="assets/illustrations/snow-lettering.webp" as="image">
   <link rel="preload" href="assets/fonts/great-vibes-winter.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="styles/base.css?v=315">
-  <link rel="stylesheet" href="styles/christmas.css?v=315">
-  <link rel="stylesheet" href="styles/card.css?v=315">
-  <script type="module" id="winter-game" src="src/packed/winter.js?v=315"></script>
+  <link rel="stylesheet" href="styles/base.css?v=316">
+  <link rel="stylesheet" href="styles/christmas.css?v=316">
+  <link rel="stylesheet" href="styles/card.css?v=316">
+  <script type="module" id="winter-game" src="src/packed/winter.js?v=316"></script>
   <script>
     // The page can paint before the module graph arrives. Honour the last
     // deliberate press once, including on a slow first visit from the room.
@@ -95,6 +95,7 @@
       <div class="tabs" role="group" aria-label="布置哪一处">
         <button id="branches" aria-pressed="true">圣诞树</button>
         <button id="weather" aria-pressed="false">雪夜</button>
+        <button id="lightshow" aria-pressed="false">灯影</button>
         <button id="revert">还原</button>
       </div>
       <div id="options"></div>
@@ -131,6 +132,11 @@
         <button id="card-close" aria-label="回到雪夜" autofocus>×</button>
       </header>
       <fieldset id="card-fields">
+        <div class="stationery-tabs" role="group" aria-label="贺卡内容">
+          <button id="edit-words" aria-pressed="true" aria-controls="post-words">写祝福</button>
+          <button id="edit-style" aria-pressed="false" aria-controls="post-style">封面与灯画</button>
+        </div>
+        <div id="post-words" class="card-page">
         <div class="card-line">
           <div class="card-format" role="group" aria-label="贺卡方向">
             <button id="horizontal" aria-pressed="true">横版</button>
@@ -156,11 +162,28 @@
           <button id="spark-toggle" aria-pressed="false">点亮</button>
           <label id="chime-option"><input id="with-chimes" type="checkbox">铃声</label>
         </div>
+        </div>
+        <div id="post-style" class="card-page" hidden>
+          <label class="station-row">拆信前的小字<input id="invitation" maxlength="16" placeholder="轻点雪夜，拆开来信" autocomplete="off"></label>
+          <div class="station-row"><label for="inscription">题签</label><select id="inscription"></select>
+            <label for="script-kind">字迹</label><select id="script-kind"><option value="0">手写</option><option value="1">宋体</option><option value="2">简净</option></select>
+          </div>
+          <div class="station-row"><span>墨色</span><div id="light-tints" role="group" aria-label="灯画和落款的颜色"></div></div>
+          <div id="signs" role="group" aria-label="星光图案"></div>
+          <div class="station-row"><label for="miniatures">画片</label><select id="miniatures">
+            <option value="0">不挂</option><option value="1">小屋一日</option>
+            <option value="2">林间漫游</option><option value="3">烛光甜点</option>
+          </select>
+          <label for="tune">旋律</label><select id="tune">
+            <option value="0">铃儿响</option><option value="1">初雪</option><option value="2">月光</option>
+          </select></div>
+          <p id="sample-note">选一幅灯画，就能看见拆信时的样子。</p>
+        </div>
       </fieldset>
       <footer>
         <div class="letter-tools">
-          <label>长边<select id="card-quality" data-print-size aria-label="图片与互动来信长边像素"><option value="1920">1920 px</option><option value="2560" selected>2560 px</option><option value="3840">3840 · 4K</option></select></label>
-          <button id="save-letter" aria-describedby="post-message">存互动来信</button>
+          <label>画质<select id="card-quality" data-print-size aria-label="图片、来信和短片的长边像素"><option value="1920">1920 px</option><option value="2560" selected>2560 px</option><option value="3840">3840 · 4K</option></select></label>
+          <button id="share-letter" aria-haspopup="dialog" aria-controls="send">链接与二维码</button>
         </div>
         <div class="card-actions">
           <button id="save-card" class="gilt">存图片</button>
@@ -170,6 +193,29 @@
         </div>
         <div class="card-line"><span id="post-message" role="status"></span><a id="file-link" hidden>再下载</a></div>
       </footer>
+    </div>
+  </dialog>
+  <dialog id="send" aria-labelledby="send-title">
+    <div class="mail-art">
+      <canvas id="stamp" width="960" height="1200" aria-label="雪夜来信二维码小卡"></canvas>
+      <a id="test-code" target="_blank" rel="noopener noreferrer">看看扫码收到的信 ↗</a>
+    </div>
+    <div class="mail-body">
+      <header><h2 id="send-title">寄一场雪</h2><button id="mail-close" aria-label="返回贺卡">×</button></header>
+      <p id="send-intro">扫一下，或在手机上打开链接，就能拆信。</p>
+      <div id="photo-choice" hidden>
+        <label><input type="checkbox" id="with-prints">在链接里带上照片小图</label>
+        <p id="photo-policy"></p>
+        <a id="test-letter" hidden target="_blank" rel="noopener noreferrer">预览带照片的链接 ↗</a>
+      </div>
+      <div id="share-tools">
+        <button id="copy-link" autofocus>复制链接</button><button id="share-native" hidden>分享</button>
+        <button id="save-qr">保存二维码</button>
+      </div>
+      <input id="link-fallback" aria-label="手动复制链接" readonly hidden>
+      <p class="privacy-note" id="mail-status" role="status"></p>
+      <button id="save-letter">存离线来信</button>
+      <p class="privacy-note">照片、笔迹和祝福都在一个 HTML 文件里，断网也能用浏览器拆开。</p>
     </div>
   </dialog>
   <p id="notice" class="sr-only" role="status"></p>
