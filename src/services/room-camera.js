@@ -3,19 +3,23 @@ import {icon} from '../ui/dom.js';
 import {pointerSession} from '../ui/interactions/pointer.js';
 
 export function roomCameraBounds(width,height,ratio){
-  const paintingHeight=Math.max(height,width/ratio);
+  // Keep a real change of scale even if the phone already fits the artwork.
+  const paintingHeight=Math.max(height,width/ratio,Math.min(height,width/ratio)*1.65);
   return {width:paintingHeight*ratio,height:paintingHeight,x:(paintingHeight*ratio-width)/2,y:(paintingHeight-height)/2};
 }
 const bound=(n,limit)=>Math.max(-limit,Math.min(limit,n));
 
-// A closer look at the same painting, not a second room or stretched overlay.
-// Only the viewing position changes. Prop and hit geometry share the plane.
-export function createRoomCamera(root,getState){
+export function roomSwipe(dx,dy,width){
+  const threshold=Math.max(46,Math.min(85,width*.11));
+  return Math.abs(dx)>=threshold&&Math.abs(dx)>Math.abs(dy)*1.65?-Math.sign(dx):0;
+}
+
+export function createRoomCamera(root,getState,turn){
   const shell=root.querySelector('.game-shell'),frame=root.querySelector('.game-frame'),stage=root.querySelector('.room-stage');
   const media=matchMedia('(any-pointer:coarse)'),button=document.createElement('button');
   button.className='room-camera-toggle quiet-button';button.type='button';button.dataset.roomCamera='';button.setAttribute('aria-pressed','false');
   button.dataset.buttonTaps='';
-  frame.append(button);
+  shell.querySelector('.room-nav').append(button);
   let close=false,scene='',pan=[0,0],bounds;
   const eligible=()=>media.matches&&innerWidth<=1200;
   function draw(){
@@ -35,11 +39,21 @@ export function createRoomCamera(root,getState){
   button.addEventListener('click',()=>{close=!close;pan=[0,0];fit();});
   pointerSession(root,{
     pick(event){
-      if(!close||!event.target.closest('.game-frame')||event.target.closest('.room-camera-toggle,.scene-arrow,.scene-caption'))return null;
+      if(!event.target.closest('.game-frame'))return null;
+      if(!close){
+        return turn&&event.pointerType==='touch'&&!event.target.closest('[data-inventory-drag]')
+          ?{swipe:true,scene:getState().scene}:null;
+      }
       return {start:[...pan]};
     },
-    move(g,event){pan=[g.start[0]+event.clientX-g.x,g.start[1]+event.clientY-g.y];draw();},
-    end(g,_,cancelled){if(cancelled){pan=g.start;draw();}},
+    move(g,event){if(g.swipe)return;pan=[g.start[0]+event.clientX-g.x,g.start[1]+event.clientY-g.y];draw();},
+    end(g,event,cancelled){
+      if(g.swipe){
+        if(cancelled||close||g.scene!==getState().scene||root.querySelector('dialog[open]'))return;
+        const direction=roomSwipe(event.clientX-g.x,event.clientY-g.y,frame.clientWidth);
+        if(direction)turn(direction);
+      }else if(cancelled){pan=g.start;draw();}
+    },
   });
   root.addEventListener('keydown',event=>{
     if(!close||event.target!==frame||!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(event.key))return;

@@ -78,7 +78,19 @@ export function createCrown(ctx,stamp){
     ctx.rotate(.042*Math.sin(angle*2+time*.58)-.036*sway);
     const cy=-scale*.032;
     stamp(glint,0,cy,scale*.27,fade*(.29+.09*gleam+.43*pulse));
-    stamp(sparkle,0,0,scale*.061,fade*(.27+.13*gleam));
+    stamp(sparkle,0,0,scale*.068,fade*(.36+.18*gleam));
+    // The brightest light travels through the crown, casting a warm pool
+    // into the topmost needles. A shower of tiny embers falls back down.
+    const power=fade*(.53+.19*gleam+.34*pulse);
+    stamp(glint,0,cy,size*.89,power);
+    stamp(sparkle,0,cy,size*.32,power*.64);
+    for(let i=0;i<28;i++){
+      const f=(time*.38+i*.61803399)%1;
+      const dx=Math.sin(i*27.3+f*2.3)*(.11+.54*f);
+      const dy=f*.84+Math.sin(i*4.8)*.035;
+      const light=Math.sin(Math.PI*f)*power;
+      stamp(i%3?glint:sparkle,dx*size,cy+size*dy,size*(.027+.046*(i%5)/4),light*.94);
+    }
     const sweep=Math.cos(angle*2+time*1.49)*.46;
     for(let i=0;i<lights.length;i++){
       const p=lights[i],from=previous[i];

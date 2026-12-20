@@ -32,7 +32,12 @@ export function bindCalendar(root,p,{move,changeView,feedback=()=>{},view={}}){
   if(el.hasAttribute('data-calendar-pick')){changeView({calendarStamp:true,calendarView:model.dataset.calendarMode==='whole'?'whole':'paper',dateNote:-1});root.querySelector('[data-calendar-stamp]')?.focus({preventScroll:true});feedback('return');return;}
   if(el.hasAttribute('data-calendar-return')){changeView({calendarStamp:false});feedback('return');return;}
   if(el.dataset.calendarView){changeView({calendarView:el.dataset.calendarView,calendarStamp:false});feedback('turn');return;}
-  if(el.hasAttribute('data-calendar-note')){changeView({dateNote:Number(el.dataset.calendarNote),calendarStamp:false});feedback('turn');return;}
+  if(el.hasAttribute('data-calendar-note')){
+    const dateNote=Number(el.dataset.calendarNote);
+    const small=model.dataset.calendarMode==='whole'&&world.getBoundingClientRect().width/CALENDAR_WORLD[0]<.45;
+    changeView({dateNote,calendarStamp:false,...(small&&dateNote>=0?{calendarView:'paper'}:{})});
+    feedback('turn');return;
+  }
   if(el.hasAttribute('data-calendar-pull')){pull();return;}
   move({type:'turn',index:Number(el.dataset.calendarWheel),direction:1});
  },{signal});

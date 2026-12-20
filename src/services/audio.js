@@ -118,6 +118,12 @@ export function createAudio({advance,library}={}) {
       timers.add(timer);
     });
   }
-  const pianoNote=note=>{if(!context||!settings.sound||document.hidden)return;playPianoVoice(context,master,note);duck(true);window.clearTimeout(duckTimer);duckTimer=window.setTimeout(()=>duck(false),1100);};
+  function pianoNote(note,delay=0){
+    if(!context||!settings.sound||!settings.effectsVolume||document.hidden)return;
+    duck(true);
+    window.clearTimeout(duckTimer);
+    duckTimer=window.setTimeout(()=>duck(false),1250);
+    return playPianoVoice(context,master,note,delay);
+  }
   return { resume, configure, material, foley, pour, success, music, melody, stopMelody, previewNote,pianoNote, rain, stopRain };
 }

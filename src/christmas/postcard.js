@@ -1,3 +1,5 @@
+import { keepNextTap } from './touch.js';
+import { createPen } from './hand-light.js';
 import { createChimes } from './sound.js';
 import { cardArt, readPhoto } from './card-art.js';
 import { MOVIE_MS, recordMovie, supportsMovie } from './movie.js';
@@ -59,7 +61,30 @@ export function createPostcard(dialog,pauseScene){
       wish:lines.length>4?lines.join(' '):wish,
     };
   }
-  const lampText=()=>$('spark-text').value.trim()||$('spark-text').placeholder;
+  const field=$('spark-text'),placeholder=field.placeholder;
+  let drawing=null;
+  const lampText=()=>drawing||(field.value.trim()||placeholder);
+  function selectDrawing(value){
+    drawing=value;
+    field.placeholder=drawing?'手绘星光':placeholder;
+    $('spark-pen').textContent=drawing?'续画':'手绘';
+  }
+  const pad=document.getElementById('ink-pad');
+  const pen=createPen(pad,strokes=>{
+    field.value='';
+    selectDrawing(strokes);
+    illuminate(true,autoplay);
+    clearFile();status();
+  });
+  $('spark-pen').onclick=()=>{
+    pen(drawing);
+    cancelAnimationFrame(frame);
+    frame=0;
+  };
+  pad.addEventListener('close',()=>{
+    last=0;
+    if(!pad.open&&session&&autoplay&&!frame)frame=requestAnimationFrame(tick);
+  });
   let lit=false;
   function illuminate(value,animate=false){
     lit=value;
@@ -141,6 +166,7 @@ export function createPostcard(dialog,pauseScene){
     if(e.pointerId===drag?.id&&!drag.moved)drag.grip.tap();
   };
   canvas.onlostpointercapture=()=>{drag=null;};
+  keepNextTap(canvas,()=>drag?.moved);
 
   $('add-photo').onclick=()=>$('photo-files').click();
   $('vertical').onclick=()=>orient(true);
@@ -151,11 +177,13 @@ export function createPostcard(dialog,pauseScene){
   };
   $('card-reset').onclick=()=>{
     $('recipient').value=$('signature').value=$('spark-text').value=$('wish').value='';
+    selectDrawing(null);
     photos.length=0;
     if(lit)illuminate(false);
     thumbnails();write();
   };
-  for(const id of ['wish','recipient','signature','spark-text'])$(id).oninput=write;
+  for(const id of ['wish','recipient','signature'])$(id).oninput=write;
+  field.oninput=()=>{selectDrawing(null);write();};
   $('save-card').onclick=()=>{
     const active=session;
     lock(true);

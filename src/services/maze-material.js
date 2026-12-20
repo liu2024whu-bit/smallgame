@@ -5,6 +5,8 @@ import {mazeStars,mazeHome} from '../puzzles/maze.js';
 import {motionAllowed} from './motion/shared.js';
 
 const models=new WeakMap(),images=new Map();
+// Reuse the cut wood layers across the close-up and the room. Canvas history is per surface.
+let sharedPainting;
 function load(name){if(!images.has(name))images.set(name,new Promise((resolve,reject)=>{const im=new Image();im.onload=()=>resolve(im);im.onerror=reject;im.src=new URL(ASSETS[name],new URL('../../',import.meta.url)).href;}));return images.get(name);}
 export const mazeBallPoint=p=>p.next===null?mazePoint(p.path.at(-1)):mazeEdgePoint(p.path.at(-1),p.next,p.amount);
 export const mazeLidAngle=p=>p.path.at(-1)===MAZE_END?78:mazeStars(p.path).length===2?22:0;
@@ -27,7 +29,7 @@ export function hydrateMazeMaterial(root){
   const controller={
    snapshot:()=>structuredClone(pose),
    preview(p,{turns=p.turns,ball=mazeBallPoint(p),lid=mazeLidAngle(p),brake=mazeHome(p)?0:42}={}){cancelAnimationFrame(frame);pose={p:structuredClone(p),turns:[...turns],ball:[...ball],lid,brake};draw();},
-   animate(from,to,route=[],{duration=360,blocking=false,onFinish}={}){
+   animate(from,to,route=[],{duration=360,blocking=false,onStar,onFinish}={}){
     cancelAnimationFrame(frame);const end={p:structuredClone(to),turns:[...to.turns],ball:mazeBallPoint(to),lid:mazeLidAngle(to),brake:mazeHome(to)?0:42},started=performance.now();
     const points=route.length>1?route:[from.ball,end.ball],lengths=[0];for(let i=1;i<points.length;i++)lengths.push(lengths.at(-1)+Math.hypot(points[i][0]-points[i-1][0],points[i][1]-points[i-1][1]));
     const moving=lengths.at(-1)>1,lidTime=moving&&Math.abs(end.lid-from.lid)>1?280:0,totalTime=duration+lidTime;
@@ -43,16 +45,20 @@ export function hydrateMazeMaterial(root){
     if(blocking){model.dataset.mazeBusy='true';controls.forEach(([el])=>el.disabled=true);}
     const tick=now=>{
      if(!model.isConnected)return;
-     const elapsed=now-started,t=Math.min(1,elapsed/totalTime),ballT=Math.min(1,elapsed/duration),s=1-(1-t)**3;
+     const elapsed=Math.max(0,now-started),t=Math.min(1,elapsed/totalTime),u=Math.min(1,elapsed/duration),s=1-(1-t)**3;
+     // Short run-up and coast-down, uniform speed along the rest of the groove.
+     const ballT=u<.1?u*u/.18:u>.9?1-(1-u)**2/.18:(u-.05)/.9;
      if(!motionAllowed()){finish();return;}
      const stars=forward?MAZE_MARKS.filter(n=>initialStars.includes(n)||visits.some(([node,at])=>node===n&&ballT>=at)):initialStars;
+     if(stars.length>(pose.stars??initialStars).length)onStar?.();
+     const brake=moving&&!from.brake&&!end.brake?42*Math.min(1,elapsed/145,Math.max(0,(duration-elapsed)/160)):from.brake+(end.brake-from.brake)*s;
      const lift=lidTime?Math.max(0,Math.min(1,(elapsed-duration)/lidTime)):s,lidS=1-(1-lift)**3;
-     pose={p:end.p,stars,turns:end.turns.map((n,i)=>{const delta=((from.turns[i]-n+9)%6+6)%6-3;return n+delta*(1-s);}),ball:walk(ballT),lid:from.lid+(end.lid-from.lid)*lidS,brake:from.brake+(end.brake-from.brake)*s};draw();
+     pose={p:end.p,stars,turns:end.turns.map((n,i)=>{const delta=((from.turns[i]-n+9)%6+6)%6-3;return n+delta*(1-s);}),ball:walk(ballT),lid:from.lid+(end.lid-from.lid)*lidS,brake};draw();
      if(t<1)frame=requestAnimationFrame(tick);else finish();
     };pose=from;draw();frame=requestAnimationFrame(tick);
    },
   };
   models.set(model,controller);draw();
-  Promise.all([load('mazeBoard'),load('mazeParts'),load('mazeMarkers')]).then(([wood,parts,markers])=>{if(!model.isConnected)return;painting=createMazePainting({wood,parts,markers});draw();}).catch(()=>{if(model.isConnected)model.dataset.mazeReady='false';});
+  Promise.all([load('mazeBoard'),load('mazeParts'),load('mazeMarkers')]).then(([wood,parts,markers])=>{if(!model.isConnected)return;painting=sharedPainting??=createMazePainting({wood,parts,markers});draw();}).catch(()=>{if(model.isConnected)model.dataset.mazeReady='false';});
  }
 }

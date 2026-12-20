@@ -1,10 +1,10 @@
 import { SCENE_ART } from '../data/assets.js';
-import { CARDS, inTune, restoreWinter, ringBell } from '../puzzles/christmas.js';
+import { CARDS, inTune, restoreWinter, ringBell, placeBell } from '../puzzles/christmas.js';
 import { createAtelier } from './atelier.js';
 import { createSky } from './sky.js';
 import { createTree } from './tree.js';
 import { createChimes } from './sound.js';
-import { bindBellOrder } from './bell-order.js';
+import { bindBellOrder, bindPhotoBells } from './bell-order.js';
 import { bindTree } from './tree-input.js';
 
 const $=id=>document.getElementById(id);
@@ -89,10 +89,10 @@ function showOrder(){
   }
   $('clear').disabled=!order.length;
   const busy=order.length===CARDS.length&&!inTune(state.order);
-  $('feedback').textContent=busy?'还差一点，拖一拖能换顺序。':
-    order.length>1?'左右拖能换位置，轻点就能取下。':
-    order.length?'轻轻一碰，就能取下这枚铃。':
-    state.flipped.length?'相片下沿，藏着一枚枚小铃铛。':'照片背面，好像还写了几行字。';
+  $('feedback').textContent=busy?'好像还差一点。铃铛还能换个位置。':
+    order.length>1?'左右拖能换位置，轻碰就能取下。':
+    order.length?'下一枚，会落在哪儿呢？':
+    state.flipped.length?'照片下的铃铛，轻碰或拖过来都行。':'照片背面，好像还写了几行字。';
   $('notice').textContent=(order.length?order.join('、')+'。':'')+$('feedback').textContent;
 }
 function flip(card){
@@ -116,6 +116,10 @@ function arrange(order,note){
   }else{
     if(note>=0)cue('note',CARDS.findIndex(card=>card.id===order[note]));
     showOrder();
+    if(note>=0&&moving){
+      const bell=$('score').children[note];
+      bell.animate([{transform:'translateY(-5px) rotate(-6deg)'},{transform:'translateY(1px) rotate(3deg)'},{transform:'none'}],{duration:360,easing:'ease-out'});
+    }
   }
   save();
 }
@@ -140,6 +144,12 @@ for(const [i,card] of CARDS.entries()){
   };
   $('score').append(slot);
 }
+bindPhotoBells($('photos'),$('score'),{
+  place(id,index){
+    const order=placeBell(state.order,id,index);
+    if(order!==state.order)arrange(order,order.indexOf(id));
+  },
+});
 bindBellOrder($('score'),{
   read:()=>state.order,
   commit(order,to){
@@ -179,7 +189,7 @@ $('gather').onclick=()=>spread(false);
 $('clear').onclick=()=>{state.order=[];showOrder();save();focus('photo-'+CARDS[0].id);};
 $('read').onclick=read;
 $('close').onclick=$('fold').onclick=()=>letter.close();
-$('again').onclick=()=>{state.order=[];state.flipped=[];state.delivered=false;CARDS.forEach(flip);spread(true);};
+$('again').onclick=()=>{audio.stop();state.order=[];state.flipped=[];state.delivered=false;CARDS.forEach(flip);spread(true);};
 $('replay').onclick=()=>{tree.celebrate();cue('celebrate');};
 document.addEventListener('visibilitychange',()=>{if(document.hidden)audio.stop();});
 window.addEventListener('pagehide',()=>audio.stop());

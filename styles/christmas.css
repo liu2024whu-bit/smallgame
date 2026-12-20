@@ -103,6 +103,12 @@ body:not(.open) .verse {letter-spacing:.09em;margin-top:1em}
 .row:not(.palette) button[aria-pressed=true]::before {content:'';position:absolute;inset:5px 1px;z-index:-1;border-radius:3px 6px 4px 7px;background:#e8ecdf;box-shadow:inset 0 0 0 1px #bdc6b2}
 .palette button::before {content:'';width:clamp(17px,1.45vw,24px);aspect-ratio:1;border-radius:54% 49% 48% 53%;background:var(--gem);box-shadow:inset 0 0 0 1px #53432928}
 .palette button[aria-pressed=true]::before {outline:1px solid #506850;outline-offset:3px}
+.row button.sample::after {content:'';width:clamp(26px,2vw,33px);aspect-ratio:1;background:url('../assets/illustrations/winter-trimmings.webp') var(--x) var(--y) /400% 200% no-repeat;filter:drop-shadow(0 1px 1px #60472e38)}
+.row.ornament button:not(.sample) {font-size:.92em}
+@media (hover:hover) and (prefers-reduced-motion:no-preference){
+ .row button.sample::after {transition:transform .25s}
+ .row button.sample:hover::after {transform:translateY(-2px) rotate(-8deg)}
+}
 .tools {justify-content:space-between;border-top:1px solid var(--line);padding-top:15px;margin-top:10px}
 #atelier .gilt {padding-inline:1em;min-height:44px;min-width:0;font-size:1em}
 #detail {margin:10px 0 0;font-size:.9em;color:#656b5b}
@@ -131,14 +137,18 @@ body.open main::before {background:linear-gradient(90deg,#031b35cc,transparent 5
 .photo span {display:grid;place-items:center;padding:.5em 1em;line-height:1.6;font-size:clamp(15px,min(1.45vw,2.7dvh),22px);color:#414d40;transform:rotateY(180deg);background:linear-gradient(#c5985110,#dac39913),repeating-linear-gradient(transparent 0 calc(1.6em - 1px),#7a888924 calc(1.6em - 1px) 1.6em);text-wrap:balance}
 .photo[aria-pressed=true] img {transform:rotateY(-180deg)}
 .photo[aria-pressed=true] span {transform:rotateY(0)}
-.ring {justify-content:space-between;padding:0 3px;font-size:clamp(16px,1.4vw,21px);gap:4px}
+.ring {touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;justify-content:space-between;padding:0 3px;font-size:clamp(16px,1.4vw,21px);gap:4px}
 .ring small {display:flex;align-items:center;gap:4px;font:14px var(--font-note);color:#8a4d32}
 .ring small::before {content:'';width:1.5em;aspect-ratio:1;background:url('../assets/illustrations/winter-trimmings.webp') 100% 100% /400% 200% no-repeat}
 .ring:hover,.ring[aria-pressed=true] {color:#a1462e}
 .print:has(.ring[aria-pressed=true]) {background:#fbedd1;box-shadow:0 6px 20px #12243c52,inset 0 0 0 1px #e2bb76}
 #score {display:flex;gap:6px;width:min(28vw,315px)}
 #score button {flex:1 1 0;min-width:0;padding:0;border-bottom:1px solid #ffd8869c;font-size:clamp(14px,1.3vw,19px);color:var(--gold)}
-#score button:enabled {touch-action:pan-y;cursor:grab;user-select:none;-webkit-user-select:none}
+.ring[data-lifted] small {opacity:.48}
+.carried-bell {width:44px;height:44px;position:fixed;z-index:9;top:-32px;left:-22px;pointer-events:none;transform-origin:50% 12%;filter:drop-shadow(0 4px 5px #23150e78);background:url('../assets/illustrations/winter-trimmings.webp') 100% 100% /400% 200% no-repeat}
+#score button[data-landing] {background:#f9cd7a38;box-shadow:inset 0 -2px #ffe590;opacity:1}
+#score button:enabled::before {content:'';width:min(1.43em,6vw);aspect-ratio:1;margin-right:2px;background:url('../assets/illustrations/winter-trimmings.webp') 100% 100% /400% 200% no-repeat}
+#score button:enabled {white-space:nowrap;touch-action:pan-y;cursor:grab;user-select:none;-webkit-user-select:none}
 #score[data-reordering] button:enabled {translate:var(--bell-x,0px) 0;transition:translate .16s ease-out}
 #score[data-reordering] button[data-held]:enabled {z-index:1;cursor:grabbing;translate:var(--bell-x,0px) -3px;transition:none;color:#fff7dc;text-shadow:0 0 12px #ffe19399,0 1px 4px #011324}
 #score button:disabled {opacity:.76;font:15px Georgia,serif;color:var(--ice)}
@@ -196,6 +206,8 @@ body.open main::before {background:linear-gradient(90deg,#031b35cc,transparent 5
   .gilt {min-height:44px;font-size:16px;min-width:145px}
   .choices {margin-top:0;gap:4px;font-size:14px}
   #score {width:100%}
+  #score button:enabled::before {width:min(1.24em,2.3vw)}
+  #score button {font-size:14px}
   #photos {width:min(48vw,83dvh);gap:2dvh 2.3vw}
   .print {padding:5px 5px 0}
   .photo {aspect-ratio:1.85}

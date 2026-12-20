@@ -18,7 +18,7 @@ export function bindMaze(root,p,{move,changeView,feedback=()=>{}}){
   if(status)status.textContent=text;
  }
  const blocked=()=>report(mazeHome(p)?'入口这儿，木槽还没接上。':'小球还在里面。底下的小闩能带它回来。');
- const returned=()=>report('小球兜了一圈，又回到了入口。','return');
+ const returned=count=>report(['小球兜了一圈，又回到了入口。','一颗星亮过了，小球又滚了回来。','两颗星都亮过了，离月亮还差一截。'][count]??'小球回到了入口。','return');
  function wall(){
   if(mazeHome(p)&&!mazeNeighbours(p).length)blocked();
   else report('这边是槽壁，小球过不去。');
@@ -30,25 +30,17 @@ export function bindMaze(root,p,{move,changeView,feedback=()=>{}}){
  }
  const roll=q=>move({type:'roll',path:q.path,next:q.next,amount:q.amount});
  const autoRoll=createMazeAutoRoll(root,model,p,{roll,feedback,blocked,returned});
- const stop=pointerSession(root,{
-  pick(e){
-   if(busy())return null;const ball=e.target.closest('button[data-maze-ball]'),handle=e.target.closest('[data-maze-return]');if(ball||handle){model.dataset.mazeHeld='true';return {source:ball??handle,kind:ball?'ball':'handle'};}
-   // The three clipped buttons already follow the painted annuli at every scale.
-   const ring=e.target.closest('button[data-maze-ring]');
-   if(!ring||!mazeHome(p))return null;
-   const at=point(e);
-   model.dataset.mazeHeld='true';return {source:ring,kind:'ring',index:Number(ring.dataset.mazeRing),angle:Math.atan2(at[1]-MAZE_CENTER[1],at[0]-MAZE_CENTER[0]),rotation:0};
-  },
-  start(g){
-   const state=material()?.snapshot();if(!state)return;g.base=state.turns;g.pose=structuredClone(p);g.scale=world.getBoundingClientRect().width/MAZE_SIZE;
-   if(g.kind==='ball'){const at=point({clientX:g.x,clientY:g.y}),ball=mazeBallPoint(p);g.grab=at.map((v,i)=>v-ball[i]);g.previous=ball;g.rollSound=0;}
-   if(g.kind==='ring')g.value=p.turns[g.index];
-   if(g.kind==='handle'){const at=point({clientX:g.x,clientY:g.y});g.angle=Math.atan2(at[1]-MAZE_BRAKE_PIVOT[1],at[0]-MAZE_BRAKE_PIVOT[0]);g.leverGrip=Math.hypot(at[0]-MAZE_BRAKE_PIVOT[0],at[1]-MAZE_BRAKE_PIVOT[1])>30;g.brake=state.brake;}
-  },
-  move(g,e){
+ function drag(g,e){
+   if(!g.pose||g.lastX===e.clientX&&g.lastY===e.clientY)return;
+   g.lastX=e.clientX;g.lastY=e.clientY;
    const at=point(e);
    if(g.kind==='ring'){
-    const angle=Math.atan2(at[1]-MAZE_CENTER[1],at[0]-MAZE_CENTER[0]);g.rotation+=Math.atan2(Math.sin(angle-g.angle),Math.cos(angle-g.angle));g.angle=angle;
+    const dx=at[0]-MAZE_CENTER[0],dy=at[1]-MAZE_CENTER[1];
+    // An accidental sweep through the hub has no valid angular direction.
+    if(Math.hypot(dx,dy)<90){g.angle=null;return;}
+    const angle=Math.atan2(dy,dx);
+    if(g.angle===null){g.angle=angle;return;}
+    g.rotation+=Math.atan2(Math.sin(angle-g.angle),Math.cos(angle-g.angle));g.angle=angle;
     const steps=g.rotation/(Math.PI/3),turns=[...g.base];turns[g.index]+=steps;
     // A new short stroke cannot undo a previous click still settling into its notch.
     const value=mod(p.turns[g.index]+Math.round(steps),6);
@@ -66,9 +58,26 @@ export function bindMaze(root,p,{move,changeView,feedback=()=>{}}){
     const amount=g.leverGrip?delta/(Math.PI*42/180):((e.clientX-g.x)-(e.clientY-g.y)*.5)/(30*g.scale);
     g.amount=Math.max(0,Math.min(1,amount));material()?.preview(p,{brake:g.brake*(1-g.amount)});
    }
+  }
+ const stop=pointerSession(root,{
+  pick(e){
+   if(busy())return null;const ball=e.target.closest('button[data-maze-ball]'),handle=e.target.closest('[data-maze-return]');if(ball||handle){model.dataset.mazeHeld='true';return {source:ball??handle,kind:ball?'ball':'handle'};}
+   // The three clipped buttons already follow the painted annuli at every scale.
+   const ring=e.target.closest('button[data-maze-ring]');
+   if(!ring||!mazeHome(p))return null;
+   const at=point(e);
+   model.dataset.mazeHeld='true';return {source:ring,kind:'ring',index:Number(ring.dataset.mazeRing),angle:Math.atan2(at[1]-MAZE_CENTER[1],at[0]-MAZE_CENTER[0]),rotation:0};
   },
+  start(g){
+   const state=material()?.snapshot();if(!state)return;g.base=state.turns;g.pose=structuredClone(p);g.scale=world.getBoundingClientRect().width/MAZE_SIZE;
+   if(g.kind==='ball'){const at=point({clientX:g.x,clientY:g.y}),ball=mazeBallPoint(p);g.grab=at.map((v,i)=>v-ball[i]);g.previous=ball;g.rollSound=0;}
+   if(g.kind==='ring')g.value=p.turns[g.index];
+   if(g.kind==='handle'){const at=point({clientX:g.x,clientY:g.y});g.angle=Math.atan2(at[1]-MAZE_BRAKE_PIVOT[1],at[0]-MAZE_BRAKE_PIVOT[0]);g.leverGrip=Math.hypot(at[0]-MAZE_BRAKE_PIVOT[0],at[1]-MAZE_BRAKE_PIVOT[1])>30;g.brake=state.brake;}
+  },
+  move:drag,
   end(g,e,cancelled){
    if(cancelled||!inside(e))return;
+   drag(g,e);
    if(g.kind==='ring'&&g.value!==undefined){
     if(g.value!==p.turns[g.index])move({type:'set-turn',index:g.index,value:g.value});
     else if(Math.abs(g.rotation)<Math.PI/6)report('木环弹回了原位。轻点也能转一格。','detent');

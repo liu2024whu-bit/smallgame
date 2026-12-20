@@ -8,6 +8,7 @@ export const CHOCOLATE_NAMES=['星纹巧克力','花纹巧克力','细纹巧克�
 export const CHOCOLATE_CAMERAS={whole:[0,0,1536,1024],paper:[790,300,665,724]};
 export const CHOCOLATE_DRAWER=[801,874,650,138];
 export const CHOCOLATE_DRAWER_TRAVEL=108;
+export const chocolateLatch=ready=>ready?16:0;
 export const CHOCOLATE_MATCHBOX=[1096,900,90,75];
 export const CHOCOLATE_REWARD_PARTS={width:1536,height:1024,frames:[[40,150,1455,305],[48,553,410,349],[518,552,516,367],[1107,620,371,61],[1107,693,381,167]]};
 export const CHOCOLATE_LID=[801,331,650,575];

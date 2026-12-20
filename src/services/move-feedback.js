@@ -1,6 +1,7 @@
 // A successful rule move chooses a material sound; the UI never owns progress.
 export function playMoveFeedback(audio,id,move,previous,next){
- if(id==='piano'){if(move.type==='play')audio.pianoNote(move.note);else audio.foley(move.type==='submit'?(next.opened?'return':'stop'):'turn');return;}
+ // The player holds and releases the sounding strings independently of the saved phrase.
+ if(id==='piano'){if(move.type!=='play')audio.foley(move.type==='submit'?(next.opened?'return':'stop'):'turn');return;}
  // The maze sounds follow live detents and actual ball travel, before commit.
  if(id==='maze')return;
  if(id==='balance'){audio.material('metal',.38);return;}

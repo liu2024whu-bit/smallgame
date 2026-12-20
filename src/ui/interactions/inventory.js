@@ -5,8 +5,12 @@ import { access } from '../../core/state.js';
 import { roomFitting, roomToolTarget, toolFor } from '../../data/tool-uses.js';
 
 // Leave diagonal reaches towards the painting available for using a tool.
+const verticalStrip=strip=>strip.scrollHeight>strip.clientHeight&&strip.clientHeight>strip.clientWidth;
 export function swipesInventory(strip, pointerType, dx, dy) {
-  return pointerType === 'touch' && strip?.scrollWidth > strip?.clientWidth && Math.abs(dx) > Math.abs(dy) * 1.5;
+  if(pointerType!=='touch'||!strip)return false;
+  if(verticalStrip(strip))
+    return Math.abs(dy)>Math.abs(dx)*1.5;
+  return strip.scrollWidth>strip.clientWidth&&Math.abs(dx)>Math.abs(dy)*1.5;
 }
 
 export function inventoryWheelDistance(strip, event) {
@@ -82,7 +86,8 @@ export function bindInventoryUse(root,{getState,owns,use}) {
       const strip = gesture.source.closest('.inventory-items');
       if (swipesInventory(strip, event.pointerType, event.clientX - gesture.x, event.clientY - gesture.y)) {
         gesture.strip = strip;
-        gesture.scrollFrom = strip.scrollLeft;
+        gesture.vertical=verticalStrip(strip);
+        gesture.scrollFrom = gesture.vertical ? strip.scrollTop : strip.scrollLeft;
         return;
       }
       gesture.ghost=dragGhost(itemSprite(ITEMS[gesture.id].sprite),'inventory-ghost');root.dataset.dragItem=gesture.id;
@@ -92,7 +97,8 @@ export function bindInventoryUse(root,{getState,owns,use}) {
     },
     move(gesture,event){
       if (gesture.strip) {
-        gesture.strip.scrollLeft = gesture.scrollFrom + gesture.x - event.clientX;
+        if(gesture.vertical)gesture.strip.scrollTop=gesture.scrollFrom+gesture.y-event.clientY;
+        else gesture.strip.scrollLeft=gesture.scrollFrom+gesture.x-event.clientX;
         return;
       }
       gesture.ghost.style.left=`${event.clientX-gesture.grab[0]*gesture.size[0]}px`;gesture.ghost.style.top=`${event.clientY-gesture.grab[1]*gesture.size[1]}px`;

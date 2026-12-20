@@ -5,7 +5,7 @@ const goldenAngle=Math.PI*(3-Math.sqrt(5));
 const height=.855;
 // Dye the shadows of the printed needles with reflected light. Keep the
 // brightest colours in the lamps, leaving the texture of the snow visible.
-const washes=['#123f5976','#17468599','#67397470','#64438588','#123d5370','#65544254','#23486064','#0d676e91'];
+const washes=['#0e38578c','#17468599','#67397470','#64438588','#123d5370','#65544254','#23486064','#0d676e91'];
 
 // Every branch has a fixed joint on the trunk. Project its tip using the
 // same yaw and foreshortening as the lights; paint the near side last.

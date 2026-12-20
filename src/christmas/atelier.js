@@ -1,4 +1,4 @@
-import { INKS, LOOKS, OPTIONS, SCENES, isPreset, nextLook, restoreLook } from './looks.js';
+import { INKS, LOOKS, OPTIONS, SCENES, isPreset, nextLook, restoreAtelier, restoreLook } from './looks.js';
 
 const $=id=>document.getElementById(id);
 const key='smallgame:public:christmas:look:v1';
@@ -55,8 +55,7 @@ function snapshot(picture){
 export function createAtelier({tree,sky,note,refresh}){
   let data;
   try {data=JSON.parse(localStorage.getItem(key));} catch { /* Keep the scene in memory. */ }
-  let look=restoreLook(data?.current),custom=restoreLook(data?.custom);
-  if(isPreset(custom))custom=null;
+  let {current:look,custom}=restoreAtelier(data);
   let original=look,previousCustom=custom,editing=false,watching=false;
   let group=0,animating=true;
   const snap=$('snap'),label=snap.textContent;
@@ -142,7 +141,7 @@ export function createAtelier({tree,sky,note,refresh}){
     if(before.sky!==look.sky)refresh();
     note(look.palette%4);
     refreshMotion();
-    try {localStorage.setItem(key,JSON.stringify({current:look,custom}));}
+    try {localStorage.setItem(key,JSON.stringify({edition:2,current:look,custom}));}
     catch {$('detail').textContent='这幅雪景只能留到关上网页之前。';}
   }
 
@@ -169,6 +168,11 @@ export function createAtelier({tree,sky,note,refresh}){
         if(part==='palette'){
           button.style.setProperty('--gem',gems[n]);
           button.title=button.ariaLabel=name;
+        }else if(part==='topper'||(part==='ornament'&&n<4)){
+          button.style.setProperty('--x',n*100/3+'%');
+          button.style.setProperty('--y',part==='topper'?'0%':'100%');
+          button.title=button.ariaLabel=name;
+          button.className='sample';
         }else button.textContent=name;
         button.onclick=()=>apply({...look,[part]:n});
         choices.append(button);

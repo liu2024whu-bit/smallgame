@@ -36,3 +36,14 @@ export function moveBell(order,from,to){
   next.splice(to,0,bell);
   return next;
 }
+
+// A bell picked up on a print can be slipped between two that already ring.
+// Dropping it beyond the phrase appends it without introducing empty notes.
+export function placeBell(order,id,index){
+  if(!Number.isInteger(index)||index<0||index>=CARDS.length||!CARDS.some(card=>card.id===id))return order;
+  const from=order.indexOf(id);
+  if(from!==-1)return moveBell(order,from,Math.min(index,order.length-1));
+  const next=order.slice();
+  next.splice(index,0,id);
+  return next;
+}

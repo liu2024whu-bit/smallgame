@@ -1,3 +1,4 @@
+import { storyPosition } from '../core/story.js';
 import {gardenRoomDetails} from './garden-room.js';
 import {autoSaveStatus} from './auto-save.js';
 import {lightMiniature} from './puzzles/light.js';
@@ -53,10 +54,16 @@ export function renderScenePicture(state,{exclude=[]}={}) {
     ${LIVE_SCENE_ART[state.scene]?.(state,exclude)??''}${cabinetMechanisms(state)}${partyRoom(state,{exclude})}`;
 }
 
+// Navigation stays outside the painting so panning or changing scale never
+// moves a room control onto a prop or an animal.
+export function roomNavigation(){
+  return `<nav class="room-nav" aria-label="小屋里的房间"><button class="scene-arrow previous" data-action="scene-prev" aria-label="向左看">${icon('left')}</button><button class="scene-arrow next" data-action="scene-next" aria-label="向右看">${icon('right')}</button><button class="scene-caption" data-action="rooms" aria-label="看看小屋有哪些地方"><span></span>${icon('feather')}</button></nav>`;
+}
+
 export function renderRoom(state) {
   const scene = SCENE_BY_ID[state.scene];
   const visible = scene.hotspots.filter(h => hotspotVisible(h,state));
-  return `${renderScenePicture(state)}<div class="room-light ${state.solved.includes('flowers') ? 'light-shifted' : ''}"></div><div class="hotspot-layer">${visible.map(h=>hotspotButton(h,state)).join('')}</div>${roomCompanions(scene.id)}<button class="scene-arrow previous" data-action="scene-prev" aria-label="向左看">${icon('left')}</button><button class="scene-arrow next" data-action="scene-next" aria-label="向右看">${icon('right')}</button><button class="scene-caption" data-action="rooms" aria-label="看看小屋有哪些地方"><span>${escape(scene.title)}</span>${icon('feather')}</button>`;
+  return `${renderScenePicture(state)}<div class="room-light ${state.solved.includes('flowers') ? 'light-shifted' : ''}"></div><div class="hotspot-layer">${visible.map(h=>hotspotButton(h,state)).join('')}</div>${roomCompanions(scene.id)}`;
 }
 
 function hotspotButton(h,state){
@@ -67,5 +74,5 @@ function hotspotButton(h,state){
 
 export function renderHud(state, writable,autoSave) {
   const owned = inventory(state);
-  return `<div class="hud-top"><button class="wordmark" data-action="home" aria-label="开始菜单">第20圈以前<span>给你</span></button><div class="hud-tools">${autoSaveStatus(writable,autoSave)}<button class="icon-button" data-action="journal" aria-label="打开手账">${icon('book')}</button><button class="icon-button" data-action="music" aria-label="唱片架">${icon('music')}</button><button class="icon-button" data-action="sound" aria-label="${state.settings.sound ? '关闭声音' : '打开声音'}">${icon(state.settings.sound ? 'sound' : 'mute')}</button><button class="icon-button" data-action="settings" aria-label="设置">${icon('settings')}</button></div></div><div class="inventory-bar"><div class="inventory-caption">随身物件</div><div class="inventory-items" aria-label="物品栏">${owned.length ? owned.map(id => `<button type="button" class="inventory-slot ${state.selected === id ? 'selected' : ''}" data-action="item" data-id="${id}" data-inventory-drag="${id}" aria-label="${escape(ITEMS[id].name)}" aria-pressed="${state.selected === id}">${itemSprite(ITEMS[id].sprite)}<span>${escape(ITEMS[id].name)}</span></button>`).join('') : '<p class="empty-inventory">还空着</p>'}</div><button class="journal-tab" data-action="journal">${icon('book')}手账</button></div><div class="scene-dots" aria-label="视角">${SCENES.map(s=>{const open=sceneOpen(state,s.id);return `<button data-action="scene" data-id="${s.id}" class="${s.id===state.scene?'current':''} ${open?'':'scene-locked'}" aria-label="看向${s.title}${open?'':'，门还关着'}" aria-current="${s.id===state.scene}">${open?'':icon('lock')}<span class="scene-dot-label">${escape(s.title)}</span></button>`;}).join('')}</div>`;
+  return `<div class="hud-top"><button class="wordmark" data-action="home" aria-label="开始菜单">第20圈以前<span>${escape(storyPosition(state).chapter)}</span></button><div class="hud-tools">${autoSaveStatus(writable,autoSave)}<button class="icon-button" data-action="journal" aria-label="打开手账">${icon('book')}</button><button class="icon-button" data-action="music" aria-label="唱片架">${icon('music')}</button><button class="icon-button" data-action="sound" aria-label="${state.settings.sound ? '关闭声音' : '打开声音'}">${icon(state.settings.sound ? 'sound' : 'mute')}</button><button class="icon-button" data-action="settings" aria-label="设置">${icon('settings')}</button></div></div><div class="inventory-bar"><div class="inventory-caption">随身物件</div><div class="inventory-items" aria-label="物品栏">${owned.length ? owned.map(id => `<button type="button" class="inventory-slot ${state.selected === id ? 'selected' : ''}" data-action="item" data-id="${id}" data-inventory-drag="${id}" aria-label="${escape(ITEMS[id].name)}" aria-pressed="${state.selected === id}">${itemSprite(ITEMS[id].sprite)}<span>${escape(ITEMS[id].name)}</span></button>`).join('') : '<p class="empty-inventory">还空着</p>'}</div><button class="journal-tab" data-action="journal">${icon('book')}手账</button></div><div class="scene-dots" aria-label="视角">${SCENES.map(s=>{const open=sceneOpen(state,s.id);return `<button data-action="scene" data-id="${s.id}" class="${s.id===state.scene?'current':''} ${open?'':'scene-locked'}" aria-label="看向${s.title}${open?'':'，门还关着'}" aria-current="${s.id===state.scene}">${open?'':icon('lock')}<span class="scene-dot-label">${escape(s.title)}</span></button>`;}).join('')}</div>`;
 }

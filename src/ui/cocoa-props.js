@@ -5,19 +5,25 @@ import {atlas} from './dom.js';
 
 const n=v=>Number(v.toFixed(3));
 export function cocoaLiquidStyles(index,amount,angle=0){
- const v=COCOA_VESSELS[index],f=cocoaFluid(index,amount,angle);
+ const v=COCOA_VESSELS[index];
  if(v.opening){
-  const [cx,cy,rx,ry]=v.opening,t=f.fraction,shift=Math.min(1,Math.abs(angle)/85);
+  const [cx,cy,rx,ry]=v.opening,t=Math.max(0,Math.min(1,amount/COCOA_CAPACITIES[index])),shift=Math.min(1,Math.abs(angle)/85);
   return {clip:'none',surface:[cx-shift*rx*.82,cy+(1-t)*ry*.56,rx*2*(.68+.28*t)*(1-shift*.55),ry*2*(.37+.41*t)],angle:-angle*.24,hidden:amount<=.0001};
  }
+ const f=cocoaFluid(index,amount,angle);
  return {clip:polygon(f.points.length?f.points:[[0,0],[0,0],[0,0]]),surface:[...f.surface,Math.max(0,f.width),Math.min(28,f.width*.13)],angle:-angle,hidden:amount<=.0001};
+}
+export function positionCocoaVessel(el,index,p){
+ const v=COCOA_VESSELS[index];
+ el.style.transform=`translate(${n(p.x)}px,${n(p.y)}px) rotate(${n(p.angle)}deg) scale(${v.scale})`;
+ el.dataset.cocoaPose=JSON.stringify(p);
 }
 export function paintCocoaVessel(el,index,amount,pose){
  const v=COCOA_VESSELS[index],p=pose??{x:v.x,y:v.y,angle:0},f=cocoaLiquidStyles(index,amount,p.angle),body=el.querySelector('.cocoa-fluid-body'),top=el.querySelector('.cocoa-fluid-top');
- el.style.transform=`translate(${n(p.x)}px,${n(p.y)}px) rotate(${n(p.angle)}deg) scale(${v.scale})`;
- el.dataset.cocoaPose=JSON.stringify(p);
+ positionCocoaVessel(el,index,p);
  if(body){body.style.clipPath=f.clip;body.hidden=f.hidden||index>=3;}
  if(top){const [x,y,w,h]=f.surface;Object.assign(top.style,{left:x+'px',top:y+'px',width:w+'px',height:h+'px',transform:`translate(-50%,-50%) rotate(${f.angle}deg)`});top.hidden=f.hidden;}
+ return f.surface;
 }
 export function cocoaVessel(index,amount,{passive=false,done=false,pose}={}){
  const v=COCOA_VESSELS[index],frame=COCOA_PARTS.frames[index],f=cocoaLiquidStyles(index,amount),[x,y,w,h]=f.surface;

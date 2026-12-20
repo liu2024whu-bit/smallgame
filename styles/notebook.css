@@ -86,3 +86,18 @@
     .wish-flower { font-size: 12px; }.flower-wish { font-size: 16px; padding-left: 8px; padding-right: 8px; }
   }
 }
+
+@layer notebook {
+  .pin-note {margin-left:auto;display:flex;align-items:center;gap:4px;font-size:14px;min-height:38px;padding:3px 7px;color:#626e56}
+  .pin-note .icon {width:17px;height:17px}
+  .pin-note[aria-pressed=true],.pin-note:hover {color:#70472b;background-color:#f1e8d56e}
+  .clue-pages .clue-entry:has(.pin-note[aria-pressed=true]) h3 {color:#885e32}
+  .clipped-note {font:15px/1.67 var(--font-note);background:#f6efe0;color:#635344;box-shadow:1px 2px 4px #67462920;border-radius:3px 2px 6px 3px;margin:0 auto 12px;width:min(100%,480px)}
+  .clipped-note summary {padding:9px 10px;min-height:40px;cursor:pointer;color:#714e31;overflow-wrap:anywhere}
+  .clipped-note p {margin:0;padding:0 11px;max-height:min(30dvh,220px);overflow:auto;text-wrap:pretty}
+  .clipped-note summary::marker {font-size:11px;color:#94734a}
+  @media (max-height:660px) {
+    .clipped-note {font-size:14px;margin-bottom:6px}
+    .clipped-note summary {padding:6px 10px}
+  }
+}

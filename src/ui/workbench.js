@@ -1,3 +1,4 @@
+import { CLUES } from '../data/clues.js';
 import {CHAPTER_NOTES} from '../data/story-notes.js';
 import { PUZZLE_BY_ID } from '../data/puzzles.js';
 import { ITEMS } from '../data/items.js';
@@ -29,6 +30,17 @@ const WAITING = {
 const CLOSE_LOOK = new Set(['paper','cloud','calibration']);
 const STEADY_WORKBENCH = new Set(['paper','cloud','calibration','postbox','books','belt','film','flowers','paperBack','cloudGap','wordlock','album','stitch','chocolate','cocoa','sweets','ribbons','birthdayLock','calendar','maze','balance','drawers','flips','melody','piano']);
 
+function pinnedPaper(state){
+  const id=state.pinnedClue;
+  if(!id||!state.solved.includes(id)||!CLUES[id])return '';
+  const [title,body]=CLUES[id];
+  const fold=globalThis.matchMedia?.('(max-height:720px), (max-width:899px)').matches;
+  return `<details class="clipped-note" data-fold="clue-${id}" ${fold?'':'open'}>
+    <summary>${escape(title)}</summary><p>${escape(body)}</p>
+    <button class="pin-note" data-action="pin-clue" data-id="${id}">放回手账</button>
+  </details>`;
+}
+
 export function puzzlePanel(id, context) {
   const { state, view = {} } = context;
   const definition = PUZZLE_BY_ID[id];
@@ -51,7 +63,8 @@ export function puzzlePanel(id, context) {
   const hints=hintPage?hintNote(definition.hints,hintPage):'';
   const object=`<div class="workbench-top">${tools}${look}</div>${field}`;
   const steady=STEADY_WORKBENCH.has(id),actions=completed?completion(id,state,context.returnLabel):footer(state,id,hintPage);
-  const html=steady?`<div class="steady-layout ${completed?'completed-workbench':''}"><div class="steady-tools workbench-top">${tools}${look}</div><div class="steady-object">${field}</div><aside class="steady-aside">${actions}${hints}</aside></div>`:completed?`<div class="completed-workbench"><div class="completed-object">${object}</div>${actions}</div>`:`${object}${actions}${hints}`;
+  const note=completed||hintPage?'':pinnedPaper(state);
+  const html=steady?`<div class="steady-layout ${completed?'completed-workbench':''}"><div class="steady-tools workbench-top">${tools}${look}</div><div class="steady-object">${field}</div><aside class="steady-aside">${note}${actions}${hints}</aside></div>`:completed?`<div class="completed-workbench"><div class="completed-object">${object}</div>${actions}</div>`:`${object}${note}${actions}${hints}`;
   return { title:definition.title, className:`workbench-dialog puzzle-${id} ${steady?'steady-workbench':''} ${completed?'puzzle-complete':''}`, html };
 }
 

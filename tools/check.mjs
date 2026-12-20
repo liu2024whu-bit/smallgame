@@ -18,13 +18,15 @@ for(const p of PUZZLES)if(!RULES[p.id].valid(RULES[p.id].create()))throw Error('
 for(const page of ['index.html','christmas.html','guide.html']){
  const html=await readFile(join(root,page),'utf8');
  for(const [,path]of html.matchAll(/(?:href|src)="([^"#]+)(?:#[^"]*)?"/g)){
-  if(!path.includes('://'))await access(join(root,path));
+  if(!path.includes('://'))await access(join(root,path.split("?")[0]));
  }
 }
+const packed=spawnSync(process.execPath,['tools/pack.mjs','--check'],{cwd:root,encoding:'utf8'});
+if(packed.status)throw Error(packed.stderr);
 const winter=await readFile(join(root,'styles/christmas.css'),'utf8');
 for(const [,path] of winter.matchAll(/url\('([^']+)'\)/g))await access(resolve(root,'styles',path));
-for(const name of ['ma-shan-zheng','great-vibes']){
- const bytes=await readFile(join(root,'assets/fonts',name+'-winter.woff2'));
+for(const [file,name] of [['ma-shan-zheng-winter','ma-shan-zheng'],['great-vibes-winter','great-vibes'],['room-title','ma-shan-zheng']]){
+ const bytes=await readFile(join(root,'assets/fonts',file+'.woff2'));
  if(bytes.toString('ascii',0,4)!=='wOF2'||bytes.readUInt32BE(8)!==bytes.length)throw Error('Invalid font: '+name);
  await access(join(root,'assets/fonts',name+'-OFL.txt'));
 }

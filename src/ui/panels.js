@@ -54,5 +54,5 @@ export function renderPanel(panel, context) {
 }
 
 function howToPanel() {
-  return { title: '怎么玩', className: 'inspect-dialog', html: `<div class="short-note"><p>点一下屋里的物件，就能凑近看。想换个地方，左右箭头可以转身，房间名下还藏着整间小屋。</p><p>手边的东西可以拖过去，也可以点着用。有东西落在抽屉里了？手账的「线索」页记得它在哪儿。</p><p>「一点提醒」可以一条条翻。刚按了「重来」又有了主意？「退一步」还来得及。声音、动画和进度都在设置里。</p><details class="keyboard-note" data-fold="keyboard"><summary>用键盘玩</summary><p>Tab 选中物件，Enter 打开。左右方向键可以转身。机关旁的「退一步」也可以用 Ctrl + Z，Mac 上用 ⌘ + Z。</p></details><button class="primary-button" data-action="close">大概懂了${icon('right')}</button></div>` };
+  return { title: '怎么玩', className: 'inspect-dialog', html: `<div class="short-note"><p>点一下屋里的物件，就能凑近看。想换个地方，左右箭头可以转身，触屏上也能横着轻划。点房间名，整间小屋就摊开了。</p><p>手边的东西可以拖过去，也可以点着用。有东西落在抽屉里了？手账的「线索」页记得它在哪儿。想边看边试，挑一张夹到手边就好。</p><p>「一点提醒」可以一条条翻。刚按了「重来」又有了主意？「退一步」还来得及。声音、动画和进度都在设置里。</p><details class="keyboard-note" data-fold="keyboard"><summary>用键盘玩</summary><p>Tab 选中物件，Enter 打开。左右方向键可以转身。机关旁的「退一步」也可以用 Ctrl + Z，Mac 上用 ⌘ + Z。</p></details><button class="primary-button" data-action="close">大概懂了${icon('right')}</button></div>` };
 }

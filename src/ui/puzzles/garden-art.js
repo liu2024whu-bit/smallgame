@@ -10,7 +10,7 @@ export const sprite=(asset,index=0)=>atlas(assets[asset],index,{className:'garde
 const box=(x,y,w,h)=>`left:${x}px;top:${y}px;width:${w}px;height:${h}px;`;
 export const levelY=h=>LEVELS[0]+h*(LEVELS[1]-LEVELS[0]);
 export const plantBox=(i,h)=>{const frame=PARTS[i],s=194/frame[2],anchor=[282,768,1278][i];return [CENTERS[i]-(anchor-frame[0])*s,levelY(h)-499*s,194,535*s];};
-export function plant(i,h){return `<span class="garden-plant" data-plant="${i}" style="${box(...plantBox(i,h))}">${sprite('parts',i)}</span>`;}
+export function plant(i,h){return `<span class="garden-plant" data-plant="${i}" style="${box(...plantBox(i,h))}">${sprite('parts',i)}<small class="garden-height" aria-hidden="true">${Math.round(h)}</small></span>`;}
 export const bookAnchor=pin=>[SLOTS[pin][0],SLOTS[pin][1]-(BOOK_HEIGHT-8)+BOOK_DEPTH];
 export function bookFigure(pin,{hit=true}={}){
  const [x,y]=bookAnchor(pin),s=BOOK_HEIGHT/967;

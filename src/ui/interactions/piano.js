@@ -1,10 +1,13 @@
 import {pointerSession,dragGhost} from './pointer.js';
-import {motionAllowed} from '../../services/motion.js';
 import {bindPianoSong} from '../../services/piano-playback.js';
-import {PIANO_KEY_CODES,PIANO_SIZE} from '../../data/piano.js';
+import {PIANO_KEY_CODES,PIANO_SIZE,PIANO_FRAGMENT_WIDTH} from '../../data/piano.js';
 
-function bindKeyTouches(model,sound,options){
+function bindKeyTouches(model,press,options){
  const touches=new Map();
+ function release(id){
+  touches.get(id)?.release?.();
+  touches.delete(id);
+ }
  model.addEventListener('pointerdown',e=>{
   const key=e.target.closest('[data-piano-note]');
   if(!key||e.button!==0||(!e.isPrimary&&e.pointerType!=='touch'))return;
@@ -12,8 +15,10 @@ function bindKeyTouches(model,sound,options){
   key.focus({preventScroll:true});
   key.setPointerCapture(e.pointerId);
   const scale=model.getBoundingClientRect().width/PIANO_SIZE[0];
-  touches.set(e.pointerId,{x:e.clientX,y:e.clientY,key,step:Math.max(1,10*scale),sliding:false});
-  sound(Number(key.dataset.pianoNote));
+  touches.set(e.pointerId,{
+   x:e.clientX,y:e.clientY,key,step:Math.max(1,10*scale),sliding:false,
+   release:press(Number(key.dataset.pianoNote)),
+  });
  },options);
  function sweep(e){
   const finger=touches.get(e.pointerId);
@@ -21,62 +26,128 @@ function bindKeyTouches(model,sound,options){
   const dx=e.clientX-finger.x,dy=e.clientY-finger.y,distance=Math.hypot(dx,dy);
   if(!finger.sliding&&distance<5)return;
   finger.sliding=true;
-  // Hit-test the painted, clipped keys in order, even between sparse touch events.
-  // Collect the whole stroke before updating the score to avoid forced layout.
-  const steps=Math.ceil(distance/finger.step),notes=[];
+  // Sample the actual perspective-clipped key faces before changing the DOM.
+  const steps=Math.ceil(distance/finger.step),path=[];
   for(let i=1;i<=steps;i++){
-   const key=document.elementFromPoint(finger.x+dx*i/steps,finger.y+dy*i/steps)?.closest('[data-piano-note]');
-   if(!key||key===finger.key||!model.contains(key))continue;
+   const target=document.elementFromPoint(finger.x+dx*i/steps,finger.y+dy*i/steps)?.closest('[data-piano-note]');
+   const key=target&&model.contains(target)?target:null;
+   if(key===finger.key)continue;
    finger.key=key;
-   notes.push(Number(key.dataset.pianoNote));
+   path.push(key);
   }
   finger.x=e.clientX;
   finger.y=e.clientY;
-  notes.forEach(sound);
+  // A fast stroke can cross several notes in one frame. Give each hammer
+  // its own onset while keeping latency below a tenth of a second.
+  const step=.09/Math.max(8,path.length);
+  path.forEach((key,i)=>{
+   finger.release?.();
+   finger.release=key?press(Number(key.dataset.pianoNote),i*step):null;
+  });
  }
  model.addEventListener('pointermove',sweep,options);
- model.addEventListener('pointerup',e=>{sweep(e);touches.delete(e.pointerId);},options);
- for(const type of ['pointercancel','lostpointercapture'])model.addEventListener(type,e=>touches.delete(e.pointerId),options);
- for(const type of ['blur','resize'])window.addEventListener(type,()=>touches.clear(),options);
+ model.addEventListener('pointerup',e=>{sweep(e);release(e.pointerId);},options);
+ for(const type of ['pointercancel','lostpointercapture'])model.addEventListener(type,e=>release(e.pointerId),options);
+ return ()=>{for(const id of touches.keys())release(id);};
 }
 
-export function bindPiano(root,{move,solved,play=()=>{},feedback=()=>{},activity,changeView,view={}}){
+// Sound and depression share the same lifetime. Two fingers on the same
+// key may lift in either order without stealing the other's key highlight.
+function instrument(root,play){
+ const keys=new Map([...root.querySelectorAll('[data-piano-note]')].map(k=>[Number(k.dataset.pianoNote),k]));
+ const holds=new Map(),releases=new Map();
+ function strike(note,delay=0){
+  const key=keys.get(note),damper=play(note,delay);
+  const until=performance.now()+delay*1000+85;
+  if(key){
+   clearTimeout(releases.get(key));
+   holds.set(key,(holds.get(key)??0)+1);
+   key.classList.add('is-held');
+  }
+  return ()=>{
+   damper?.();
+   if(!key)return;
+   const count=holds.get(key)-1;
+   if(count>0){holds.set(key,count);return;}
+   holds.delete(key);
+   const up=()=>{key.classList.remove('is-held');releases.delete(key);};
+   const remaining=until-performance.now();
+   if(remaining>0)releases.set(key,setTimeout(up,remaining));
+   else up();
+  };
+ }
+ function clear(){
+  for(const [key,id] of releases){clearTimeout(id);key.classList.remove('is-held');}
+  releases.clear();
+ }
+ return {strike,keys,clear};
+}
+
+export function bindPiano(root,{move,solved,play=()=>{},feedback=()=>{},changeView,view={}}){
  const model=root.querySelector('[data-piano-model]');if(!model)return ()=>{};
  const abort=new AbortController(),options={signal:abort.signal};
- const illuminate=note=>{const key=root.querySelector(`[data-piano-note="${note}"] .piano-key-paint`);if(key&&motionAllowed())key.animate([{transform:'scaleY(.98)',filter:'brightness(.9)'},{transform:'scaleY(1)',filter:'none'}],{duration:190,easing:'ease-out'});};
- const sound=note=>{
-  // The ninth identical note leaves the eight-note buffer unchanged, but still sounds.
-  if(solved||!move({type:'play',note})){
-   play(note);
-   const message=root.querySelector('[data-piano-feedback]');
-   if(message)message.textContent='';
-  }
-  illuminate(note);
- };
- const song=bindPianoSong(root,play,illuminate);
+ const {strike,keys,clear}=instrument(root,play);
+ const song=bindPianoSong(root,strike,view,pianoEncore=>changeView({pianoCamera:'whole',pianoEncore}));
+ const held=new Map();
+ function press(note,delay=0){
+  song.stop();
+  const release=strike(note,delay);
+  const finish=song.remember(note,performance.now()+delay*1000);
+  if(!solved)move({type:'play',note});
+  return ()=>{release();finish?.(performance.now());};
+ }
  const stop=pointerSession(root,{
   pick(e){const source=e.target.closest('[data-piano-fragment]');return source&&!source.disabled?{source,from:Number(source.dataset.pianoSlot)}:null;},
-  start(g){const b=g.source.getBoundingClientRect();g.scale=b.width/164;g.ghost=dragGhost(g.source,'piano-leaf-ghost');g.source.classList.add('piano-leaf-held');},
+  start(g){
+   g.scale=g.source.getBoundingClientRect().width/PIANO_FRAGMENT_WIDTH;
+   g.ghost=dragGhost(g.source,'piano-leaf-ghost');
+   g.ghost.style.width=PIANO_FRAGMENT_WIDTH+'px';
+   g.source.classList.add('piano-leaf-held');
+  },
   move(g,e){Object.assign(g.ghost.style,{left:e.clientX+'px',top:e.clientY+'px',transform:`translate(-50%,-50%) scale(${g.scale})`});},
   end(g,e,cancelled){if(cancelled||!e)return;const target=document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-piano-fragment]');if(target)move({type:'reorder',from:g.from,to:Number(target.dataset.pianoSlot)});else g.returnToSource=true;},
   clear(){root.querySelectorAll('.piano-leaf-held').forEach(el=>el.classList.remove('piano-leaf-held'));},
  });
- bindKeyTouches(model,sound,options);
+ const cancelTouches=bindKeyTouches(model,press,options);
  root.addEventListener('click',e=>{
   if(Date.now()<Number(root.dataset.suppressUntil||0))return;
-  const camera=e.target.closest('[data-piano-camera]');if(camera){changeView({pianoCamera:camera.dataset.pianoCamera});return;}
+  const camera=e.target.closest('[data-piano-camera]');
+  if(camera){
+   if(camera.getAttribute('aria-pressed')!=='true')changeView({pianoCamera:camera.dataset.pianoCamera,pianoBack:false});
+   return;
+  }
   const fragment=e.target.closest('[data-piano-fragment]');if(fragment&&!fragment.disabled){move({type:'flip',index:Number(fragment.dataset.pianoFragment)});return;}
   if(e.target.closest('[data-piano-pedal]'))move({type:'submit'});
   if(e.target.closest('[data-piano-clear]'))move({type:'clear'});
-  const key=e.target.closest('[data-piano-note]');if(key&&e.detail===0)sound(Number(key.dataset.pianoNote));
+  const key=e.target.closest('[data-piano-note]');
+  if(key&&e.detail===0)press(Number(key.dataset.pianoNote))();
   if(e.target.closest('[data-piano-letter]')){changeView({pianoLetter:!view.pianoLetter},'piano:letter');feedback('turn');}
  },options);
  root.addEventListener('keydown',e=>{
-  const note=PIANO_KEY_CODES.indexOf(e.code);
-  if(note>=0&&!e.isComposing&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.target.closest('input,textarea,select,[contenteditable=true]')){e.preventDefault();if(!e.repeat){song.stop();sound(note);}return;}
   const fragment=e.target.closest('[data-piano-fragment]'),key=e.target.closest('[data-piano-note]');
-  if(fragment&&!fragment.disabled&&['ArrowLeft','ArrowRight','Home','End'].includes(e.key)){e.preventDefault();const from=Number(fragment.dataset.pianoSlot),to=e.key==='Home'?0:e.key==='End'?3:Math.max(0,Math.min(3,from+(e.key==='ArrowRight'?1:-1)));move({type:'reorder',from,to});return;}
-  if(key&&['ArrowLeft','ArrowRight','Home','End'].includes(e.key)){e.preventDefault();const n=Number(key.dataset.pianoNote),to=e.key==='Home'?0:e.key==='End'?24:Math.max(0,Math.min(24,n+(e.key==='ArrowRight'?1:-1)));root.querySelector(`[data-piano-note="${to}"]`)?.focus();}
+  const note=key&&['Enter',' '].includes(e.key)?Number(key.dataset.pianoNote):PIANO_KEY_CODES.indexOf(e.code);
+  if(note>=0&&!e.isComposing&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.target.closest('input,textarea,select,[contenteditable=true]')){
+   e.preventDefault();
+   if(!e.repeat&&!held.has(e.code))held.set(e.code,press(note));
+   return;
+  }
+  if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;
+  const next=(n,start,end)=>e.key==='Home'?start:e.key==='End'?end:Math.max(start,Math.min(end,n+(e.key==='ArrowRight'?1:-1)));
+  if(fragment&&!fragment.disabled){e.preventDefault();const from=Number(fragment.dataset.pianoSlot);move({type:'reorder',from,to:next(from,0,3)});return;}
+  if(key){
+   e.preventDefault();
+   const visible=[...keys.keys()];
+   keys.get(next(Number(key.dataset.pianoNote),visible[0],visible.at(-1)))?.focus();
+  }
  },options);
- return ()=>{song.dispose();stop();abort.abort();};
+ window.addEventListener('keyup',e=>{held.get(e.code)?.();held.delete(e.code);},options);
+ function release(){
+  song.stop();
+  cancelTouches();
+  for(const up of held.values())up();
+  held.clear();clear();
+ }
+ for(const type of ['blur','resize'])window.addEventListener(type,release,options);
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)release();},options);
+ return ()=>{release();song.dispose();stop();abort.abort();};
 }

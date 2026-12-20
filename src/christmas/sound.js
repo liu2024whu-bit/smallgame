@@ -10,6 +10,21 @@ const carol = [
   [G, G, G, F, D], [C, C],
 ];
 
+// Use the same rests and pitches for the moving pool of light and the bells.
+// Return the tail of the preceding note as well, so the glow never snaps off.
+export function chimeLights(elapsed){
+  if(elapsed<0||elapsed>=32*CAROL_BEAT)return [];
+  const beat=elapsed/CAROL_BEAT,notes=[];
+  for(let index=Math.floor(beat);index>=0&&beat-index<2.7;index--){
+    const pitch=index===29?G:index===30?C+12:carol[index>>2][1+index%4];
+    if(pitch===undefined)continue;
+    const age=beat-index;
+    notes.push({height:.78-pitch*.055-age*.074,
+      power:Math.min(1,age*5)*Math.exp(-age*1.42),accent:index%4===0||index===30});
+  }
+  return notes;
+}
+
 // A single struck tine. Slightly detuned partials shimmer as the attack dies away.
 function makeTine(context) {
   const rate = 24000;

@@ -4,6 +4,9 @@ import {createState,normalizeState,reduce,serializable} from '../src/core/state.
 import {RULES} from '../src/puzzles/index.js';
 import {MAIN_IDS} from '../src/data/puzzles.js';
 import {CLUES} from '../src/data/clues.js';
+import {GAME_DATE} from '../src/data/calendar.js';
+import {calendarModel} from '../src/ui/calendar-props.js';
+import {roomCameraBounds,roomSwipe} from '../src/services/room-camera.js';
 import {pendingVisits,visitLinks} from '../src/ui/return-visits.js';
 import {journalPanel} from '../src/ui/notebook.js';
 import {puzzlePanel} from '../src/ui/workbench.js';
@@ -72,4 +75,46 @@ test('touch keypad submits the same digits or letters as the individual controls
   const s=play(start(),'calendar',{type:'enter-code',values:[9,9,9,9,9,9]});
   assert.equal(s.history.calendar.length,1);
   assert.deepEqual(reduce(s,{type:'undo',id:'calendar'}).progress.calendar,RULES.calendar.create());
+});
+
+test('only earned pages can be carried into a puzzle and restored',()=>{
+  let s=pickup(pickup(start(),'thread'),'bookmark');
+  s=solve(s,'cloud');
+  s=pickup(s,'crank');
+  s=solve(s,'paper');
+  const pin=(state,id)=>reduce(state,{type:'pin-clue',id});
+  assert.equal(pin(s,'film').pinnedClue,null);
+  assert.equal(normalizeState({...serializable(s),pinnedClue:'film'}).pinnedClue,null);
+  const pinned=normalizeState(serializable(pin(s,'cloud')));
+  assert.equal(pinned.pinnedClue,'cloud');
+  assert.match(puzzlePanel('calendar',{state:pinned}).html,/clipped-note/);
+  const swapped=pin(pinned,'paper');
+  assert.equal(swapped.pinnedClue,'paper');
+  assert.equal(pin(swapped,'paper').pinnedClue,null);
+});
+
+test('the current date tab uses the calendar day and all four tabs can be reached',()=>{
+  const html=calendarModel(RULES.calendar.create());
+  assert.ok(html.includes('<b>'+GAME_DATE.day+'</b>'));
+  assert.ok(!html.includes('${GAME_DATE'));
+  assert.equal(html.match(/data-calendar-note=/g).length,4);
+});
+
+test('page gestures ignore taps, diagonal and vertical pans',()=>{
+  assert.equal(roomSwipe(-100,3,844),1);
+  assert.equal(roomSwipe(70,8,390),-1);
+  assert.equal(roomSwipe(17,0,390),0);
+  assert.equal(roomSwipe(110,150,800),0);
+  assert.equal(roomSwipe(-90,58,500),0);
+});
+
+test('zoom adds detail to a fitted phone painting and never reveals an edge',()=>{
+  for(const [w,h] of [[615,346],[390,510],[450,250],[745,260]]){
+    const p=roomCameraBounds(w,h,1672/941);
+    assert.ok(p.width>Math.min(w,h*1672/941)*1.5);
+    assert.ok(p.width>=w-1e-6&&p.height>=h-1e-6);
+    assert.ok(Math.abs(p.width/p.height-1672/941)<1e-6);
+    assert.equal(p.x,(p.width-w)/2);
+    assert.equal(p.y,(p.height-h)/2);
+  }
 });

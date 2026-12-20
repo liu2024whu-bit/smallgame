@@ -1,0 +1,2 @@
+src/packed/*.js linguist-generated=true -diff text eol=lf
+styles/rooms.css linguist-generated=true -diff text eol=lf

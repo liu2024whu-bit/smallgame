@@ -151,3 +151,30 @@ body:has(#post[open]) {overflow:hidden}
   .winter-nav a,.winter-nav button {padding-inline:4px}
   .winter-nav #write {padding-inline:6px}
 }
+
+#spark-pen {color:var(--pine);font-size:15px;min-width:44px;padding-inline:4px}
+#spark-pen:hover {background:#6f805720;border-radius:55% 48% 50% 42%}
+#ink-pad {
+  --side:min(78dvh,calc(100dvh - 142px),86vw,590px);
+  margin:auto;border:1px solid #e9d3a558;padding:0 14px;max-width:none;max-height:none;
+  color:#fff1ce;background:#142636;border-radius:9px;box-shadow:0 16px 68px #0c172996;
+}
+#ink-pad::backdrop {background:#0f2030ad}
+#ink-pad header,#ink-pad footer {display:flex;gap:6px;align-items:center;min-height:56px}
+#ink-pad h2 {font:normal 22px var(--font-note);margin:0 auto 0 5px;letter-spacing:.08em}
+#ink-pad button {min-width:44px;padding:0 9px;min-height:44px;color:inherit;font:17px var(--font-note)}
+#ink-pad button:not(:disabled):hover {color:white;text-shadow:0 0 9px #ffefb2}
+#ink-pad #ink-back {font:27px Georgia}
+#ink-pad #ink-use {margin-left:auto;color:#ffdc8e}
+.ink-paper {position:relative;isolation:isolate;background:#172636;overflow:hidden;border-radius:4px}
+.ink-paper::before {content:'';position:absolute;inset:0;z-index:-1;background:url('../assets/scenes/christmas-shore.webp') 55% 0/cover;opacity:.44}
+.ink-paper canvas {display:block;width:var(--side);height:var(--side);touch-action:none;cursor:crosshair}
+#ink-hint {position:absolute;top:41%;left:0;right:0;text-align:center;color:#fff5dece;font:18px var(--font-note);pointer-events:none}
+@media(orientation:landscape) and (max-height:468px){
+ #ink-pad {--side:min(87dvh,60vw);padding:10px}
+ #ink-pad[open]{display:grid;grid-template-columns:var(--side) auto;grid-template-rows:auto 1fr;column-gap:12px}
+ #ink-pad .ink-paper {grid-row:1/3;grid-column:1}
+ #ink-pad h2 {font-size:17px}
+ #ink-pad footer {flex-direction:column;justify-content:center}
+ #ink-pad #ink-use {margin:0}
+}

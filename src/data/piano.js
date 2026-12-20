@@ -11,15 +11,17 @@ export const PIANO_ORDER=Object.freeze([2,0,3,1]);
 export const PIANO_RESPONSE=Object.freeze(PIANO_ORDER.flatMap(id=>PIANO_FRAGMENTS[id].notes).reverse().map(note=>note+12));
 export const PIANO_SIZE=Object.freeze([1536,1024]);
 export const PIANO_CAMERA=Object.freeze([90,145,1360,765]);
-export const PIANO_TOUCH_CAMERAS=Object.freeze({whole:PIANO_CAMERA,low:[175,490,650,290],high:[755,490,630,290]});
-export const PIANO_WHITE_BACK=Object.freeze([253,321,393,466,538,615,691,763,835,913,981,1044,1116,1193,1240,1290]);
-export const PIANO_WHITE_FRONT=Object.freeze([184,264,350,433,512,595,682,767,844,923,999,1072,1146,1220,1290,1350]);
+export const PIANO_TOUCH_CAMERAS=Object.freeze({whole:PIANO_CAMERA,low:[166,500,601,226],high:[767,500,605,226]});
+export const PIANO_WHITE_BACK=Object.freeze([253,320,393,468,538,616,692,767,839,911,979,1045,1114,1183,1238,1289]);
+export const PIANO_WHITE_FRONT=Object.freeze([184,264,349,433,512,595,682,767,844,923,999,1072,1146,1220,1290,1350]);
+// The painted sharps have a separate vertical face, with narrower corners than their shadows.
 export const PIANO_BLACK_POLYGONS=Object.freeze([
- [[314,534],[340,534],[310,626],[269,626]],[[388,534],[414,534],[390,626],[349,626]],
- [[519,534],[553,534],[538,626],[497,626]],[[602,534],[633,534],[625,626],[583,626]],[[681,534],[714,534],[712,626],[671,626]],
- [[822,534],[854,534],[861,626],[818,626]],[[894,534],[926,534],[944,626],[899,626]],
- [[1021,534],[1055,534],[1079,626],[1036,626]],[[1089,534],[1122,534],[1156,626],[1114,626]],[[1163,534],[1195,534],[1235,626],[1193,626]],
-]);
+ [308,334,276,318,271,308],[382,409,356,397,353,390],
+ [521,548,503,542,499,538],[601,629,588,627,586,625],[683,712,674,712,673,711],
+ [822,851,820,858,821,859],[899,926,900,938,903,940],
+ [1028,1057,1035,1074,1039,1077],[1100,1128,1111,1150,1117,1154],[1177,1206,1189,1231,1196,1234],
+].map(([a,b,c,d,e,f])=>[[a,535],[b,535],[d,600],[f,622],[e,622],[c,600]]));
+export const PIANO_FRAGMENT_WIDTH=184;
 export const PIANO_KEY_CODES=Object.freeze(['KeyZ','KeyS','KeyX','KeyD','KeyC','KeyV','KeyG','KeyB','KeyH','KeyN','KeyJ','KeyM','KeyQ','Digit2','KeyW','Digit3','KeyE','KeyR','Digit5','KeyT','Digit6','KeyY','Digit7','KeyU','KeyI']);
 export const pianoKeyboardLabel=note=>PIANO_KEY_CODES[note]?.replace(/Key|Digit/g,'')??'';
 export const PIANO_ROOM_REGION=Object.freeze([50.5,26.8,12.5,13]);

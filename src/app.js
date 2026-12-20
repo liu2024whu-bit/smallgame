@@ -13,7 +13,7 @@ import { SCENE_BY_ID,hotspotVisible } from './data/scenes.js';
 import {createScenePreloader} from './services/scene-preloader.js';
 import { BLOCKED_LINES } from './data/feedback.js';
 import { ITEMS } from './data/items.js';
-import { renderRoom, renderHud,renderScenePicture,sceneSignature } from './ui/room.js';
+import { renderRoom, roomNavigation, renderHud,renderScenePicture,sceneSignature } from './ui/room.js';
 import { renderPanel } from './ui/panels.js';
 import { createDialog } from './ui/dialog.js';
 import { announce } from './ui/dom.js';
@@ -52,7 +52,7 @@ import {createRoomCamera} from './services/room-camera.js';
 
 export function mountGame({storage,library,saves}={}) {
 const app = document.querySelector('#app');
-app.innerHTML = '<div class="game-shell"><div class="game-frame"><div id="room-stage" class="room-stage"></div></div><div id="hud"></div></div><section id="welcome" class="welcome" aria-labelledby="welcome-heading"></section><dialog id="explore-dialog" aria-labelledby="dialog-title"></dialog><p id="toast" role="status" class="toast" hidden></p><input id="save-file" type="file" accept=".json,application/json" hidden><input id="music-file" type="file" accept="audio/*,.mp3,.m4a,.ogg,.wav,.flac,.aac,.opus" hidden>';
+app.innerHTML = '<div class="game-shell"><div class="game-frame"><div id="room-stage" class="room-stage"></div></div>'+roomNavigation()+'<div id="hud"></div></div><section id="welcome" class="welcome" aria-labelledby="welcome-heading"></section><dialog id="explore-dialog" aria-labelledby="dialog-title"></dialog><p id="toast" role="status" class="toast" hidden></p><input id="save-file" type="file" accept=".json,application/json" hidden><input id="music-file" type="file" accept="audio/*,.mp3,.m4a,.ogg,.wav,.flac,.aac,.opus" hidden>';
 const store = createStore(storage??{ getItem: key => window.localStorage.getItem(key), setItem: (key, value) => window.localStorage.setItem(key, value),removeItem:key=>window.localStorage.removeItem(key) });
 const audio = createAudio({advance:id=>setting('musicTrack',id),library});
 const musicBox=createMelodyPlayback(audio);
@@ -111,7 +111,7 @@ function renderDialog(preserveFocus = true, restore = null) {
   notices.sync();
   if (ui.panel.type === 'ambient') audio.rain(); else audio.stopRain();
   const state = store.get(), id = ui.panel.type === 'puzzle' ? ui.panel.id : null;
-  disposeInteractions = bindInteractions(dialog.element, { id, progress: state.progress[id], solved: state.solved.includes(id), view:ui.panel.view, move: performMove, activity, feedback:(kind,delay)=>audio.foley(kind,delay),playPiano:note=>audio.pianoNote(note),playMelody:()=>musicBox.play(dialog.element,store.get().progress.melody.notes),stopMelody:musicBox.stop, changeView: (patch,record) => { ui.panel.view = {...ui.panel.view,...patch}; if(!record||!activity(record))renderDialog(); } });
+  disposeInteractions = bindInteractions(dialog.element, { id, progress: state.progress[id], solved: state.solved.includes(id), view:ui.panel.view, move: performMove, activity, feedback:(kind,delay)=>audio.foley(kind,delay),playPiano:(note,delay)=>audio.pianoNote(note,delay),playMelody:()=>musicBox.play(dialog.element,store.get().progress.melody.notes),stopMelody:musicBox.stop, changeView: (patch,record) => { ui.panel.view = {...ui.panel.view,...patch}; if(!record||!activity(record))renderDialog(); } });
   const unbindPuzzle=disposeInteractions,unbindPet=companions.bind(dialog.element);disposeInteractions=()=>{unbindPuzzle();unbindPet();};
   disposeSession=bindSessionView(dialog.element,audio.music,{getContext:context,feedback:()=>audio.foley('detent')});
 }
@@ -124,17 +124,21 @@ function render(state,previous=null) {
     const previousArt=sameScene||ui.home?null:roomPainting(stage);
     const previousPaint=new Set([...stage.querySelectorAll('[data-world-change]')].map(el=>el.dataset.worldChange));
     stage.innerHTML = renderRoom(state); stage.dataset.scene = state.scene; roomSignature = signature;
+    const nav=app.querySelector('.room-nav');
+    nav.dataset.scene=state.scene;
+    nav.querySelector('.scene-caption span').textContent=SCENE_BY_ID[state.scene].title;
     stage.querySelectorAll('[data-belt-case]').forEach(field=>paintBeltCord(field,state.progress.belt));
     hydrateSceneMaterials(stage);
     hydrateStitchCotton(stage);
     if(sameScene)stage.querySelectorAll('[data-world-change]').forEach(el=>{if(previousPaint.has(el.dataset.worldChange))el.style.animation='none';});
     transitionRoom(stage,previousArt);
   }
-  const hudKey = JSON.stringify([inventory(state), state.selected, state.scene, state.solved.length,state.usedTools, state.settings.sound, store.writable()]);
+  const hudKey = JSON.stringify([inventory(state), state.selected, state.scene, state.solved.length,state.usedTools,state.ending, state.settings.sound, store.writable()]);
   if (hudKey !== hudSignature) {
     const hud = document.querySelector('#hud');
     const owned = new Set([...hud.querySelectorAll('.inventory-slot')].map(element => element.dataset.id));
-    const scrollLeft = hud.querySelector('.inventory-items')?.scrollLeft ?? 0;
+    const lastStrip = hud.querySelector('.inventory-items');
+    const scrollLeft = lastStrip?.scrollLeft ?? 0, scrollTop = lastStrip?.scrollTop ?? 0;
     const focused = hud.querySelector('.inventory-slot:focus')?.dataset.id;
     hud.innerHTML = renderHud(state, store.writable(),storage?.summary?.()); hudSignature = hudKey;
     hydrateSceneMaterials(hud);
@@ -144,7 +148,9 @@ function render(state,previous=null) {
     });
     // Pickups append to the strip. Changing rooms or inspecting an item keeps our place.
     const strip = hud.querySelector('.inventory-items');
-    strip.scrollLeft = state.selected && !owned.has(state.selected) ? strip.scrollWidth : scrollLeft;
+    const appended=state.selected && !owned.has(state.selected);
+    strip.scrollLeft = appended ? strip.scrollWidth : scrollLeft;
+    strip.scrollTop = appended ? strip.scrollHeight : scrollTop;
   }
   const shell=document.querySelector('.game-shell');shell.hidden=ui.home;shell.inert=ui.home;
   applyGameDisplay(shell,state.settings,state.scene);
@@ -212,17 +218,26 @@ function visitPuzzle(id) {
 function collectItem(id,source){
   const from=capturePickup(source);
   if(!store.dispatch({type:'pickup',id}))return;
-  audio.material('pickup');playPickup(dialog.element,from);
+  audio.material('pickup');
+  if(ui.panel)playPickup(dialog.element,from);
+  else if(from){
+    const slot=app.querySelector(`.inventory-slot[data-id="${id}"]`);
+    const target=slot?.querySelector('.item-art');
+    if(target){
+      slot.classList.remove('new-item');
+      playPickup(app,from,target);
+    }
+  }
 }
 function openCollection(id,source) { store.dispatch({ type: 'discover', id }); activity(`memory:${id}`); openPanel({ type: 'collection', id,view:source?{source}:{} }); }
-function hotspot(id) {
+function hotspot(id,source) {
   const state = store.get();
   const spot = SCENE_BY_ID[state.scene].hotspots.find(h => h.id === id);
   if (!spot||!hotspotVisible(spot,state)) return;
   const target=roomToolTarget(state,id,state.selected);
   if(state.selected&&target&&toolFor(target)===state.selected){useTool(state.selected,target);return;}
   const handlers = {
-    pickup: () => collectItem(spot.target),
+    pickup: () => collectItem(spot.target,source),
     puzzle: () => {const revisiting=spot.revisit&&state.solved.includes(spot.revisitAfter);openPuzzle(revisiting?spot.revisit:spot.target,revisiting?spot.revisitView??spot.view:spot.view);},
     album: () => openPuzzle(state.solved.includes('album') ? 'stitch' : 'album'),
     collection: () => openCollection(spot.target,spot.detail),
@@ -268,7 +283,7 @@ const actions = {
   home:()=>showWelcome(),intro:()=>showWelcome('intro'),about:()=>openPanel({type:'about'}),
   'scene-prev': () => look(-1), 'scene-next': () => look(1),
   scene: button => goScene(button.dataset.id),
-  hotspot: button => hotspot(button.dataset.id),
+  hotspot: button => hotspot(button.dataset.id,button),
   'collect-item':button=>collectItem(button.dataset.id,button),
   item: button => { store.dispatch({ type: 'select', id: button.dataset.id }); openPanel({ type: 'item', id: button.dataset.id }); },
   'take-tool':button=>{store.dispatch({type:'select',id:button.dataset.id});closeAllPanels();},
@@ -279,6 +294,14 @@ const actions = {
   ...companions.actions,
   close: closePanel,
   journal: () => openPanel({ type: 'journal', tab: 'clues' }),
+  'pin-clue':button=>{
+    const id=button.dataset.id;
+    if(!store.dispatch({type:'pin-clue',id}))return;
+    audio.foley('turn');
+    const pinned=store.get().pinnedClue;
+    if(pinned&&ui.stack.at(-1)?.type==='puzzle')closePanel();
+    else toast(pinned?'夹好了，解谜时也能翻看。':'放回手账了。');
+  },
   'journal-tab': button => {
     if(ui.panel?.tab===button.dataset.tab)return;
     ui.panel = { type: 'journal', tab: button.dataset.tab };
@@ -373,7 +396,9 @@ render(store.get());
 bindAutomaticSave(app,storage,store);
 
 bindInventoryUse(app,{getState:()=>store.get(),owns:id=>inventory(store.get()).includes(id),use:useTool});
-createRoomCamera(app,()=>store.get());
+createRoomCamera(app,()=>store.get(),direction=>{
+  if(!ui.panel&&!ui.home)look(direction);
+});
 if (store.notice) toast(store.notice);
 
 return {resetPresentation:()=>{ui.skyPair=0;notices.clear();},store,openPanel,closeAllPanels,showWelcome,enter:()=>welcome.enter(),panel:()=>ui.panel,audio};

@@ -19,21 +19,38 @@ export function bindGarden(root,p,{move,feedback=()=>{}}){
  let committing=false,preview=false;
  const highlight=index=>plants.forEach((el,i)=>el.classList.toggle('will-move',(FLOWER_LINKS[index]??[]).includes(i)&&i!==p.pin));
  const restore=options=>{if(preview&&world.isConnected)settleGardenPreview(root,p,options);preview=false;};
- const crank=pointerSession(root,{
-  pick(e){const source=e.target.closest('[data-garden-crank]');if(!source||source.disabled)return null;const index=Number(source.dataset.gardenCrank),[x,y]=point(e),[cx,cy]=CRANKS[index];return {source,index,cx,cy,angle:Math.atan2(y-cy,x-cx),rotation:0,vertical:Math.hypot(x-cx,y-cy)<28,unit:Math.max(24,70*scale())};},
-  start(g){preview=true;committing=false;highlight(g.index);g.from=plants.map(el=>parseFloat(getComputedStyle(el).top));world.getAnimations({subtree:true}).forEach(a=>a.cancel());},
-  move(g,e){
+ const turnCrank=(index,steps)=>{
+  committing=true;
+  if(move({type:'crank',index,steps}))return true;
+  committing=false;feedback('stop');return false;
+ };
+ const wind=(g,e)=>{
+   if(g.lastX===e.clientX&&g.lastY===e.clientY)return;
+   g.lastX=e.clientX;g.lastY=e.clientY;
    const [x,y]=point(e);
    if(g.vertical)g.rotation=(g.y-e.clientY)/g.unit*Math.PI/2;
    else{const angle=Math.atan2(y-g.cy,x-g.cx);g.rotation+=Math.atan2(Math.sin(angle-g.angle),Math.cos(angle-g.angle));g.angle=angle;}
    const fraction=Math.max(-3,Math.min(3,g.rotation/(Math.PI/2))),whole=Math.trunc(fraction),part=Math.abs(fraction-whole),low=turnFlowers(p,g.index,whole),high=turnFlowers(p,g.index,whole+Math.sign(fraction-whole));
    const heights=low.heights.map((v,i)=>v+(high.heights[i]-v)*part),blend=Math.min(1,Math.abs(fraction)/.4);
-   plants.forEach((el,i)=>el.style.top=(g.from[i]*(1-blend)+plantBox(i,heights[i])[1]*blend)+'px');
+   plants.forEach((el,i)=>{
+    el.style.top=(g.from[i]*(1-blend)+plantBox(i,heights[i])[1]*blend)+'px';
+    const mark=el.querySelector('.garden-height'),level=Math.round(heights[i]);
+    if(mark.textContent!==String(level))mark.textContent=level;
+   });
    const linked=FLOWER_LINKS[g.index].filter(i=>i!==p.pin),actual=linked.reduce((sum,i)=>sum+heights[i]-p.heights[i],0)/linked.length,resistance=Math.max(-6,Math.min(6,(fraction-actual)*5));
    world.querySelector('[data-crank-art="'+g.index+'"]').style.rotate=(p.turns[g.index]*90+actual*90+resistance)+'deg';
    const detent=Math.round(actual);if(g.detent!==detent){if(g.detent!==undefined||detent)feedback('detent');g.detent=detent;}g.steps=Math.round(fraction);
+ };
+ const crank=pointerSession(root,{
+  pick(e){const source=e.target.closest('[data-garden-crank]');if(!source||source.disabled)return null;const index=Number(source.dataset.gardenCrank),[x,y]=point(e),[cx,cy]=CRANKS[index];return {source,index,cx,cy,angle:Math.atan2(y-cy,x-cx),rotation:0,vertical:!e.target.closest('.garden-knob')&&Math.hypot(x-cx,y-cy)<Math.min(51,Math.max(32,10/scale())),unit:Math.max(24,70*scale())};},
+  start(g){preview=true;committing=false;highlight(g.index);g.from=plants.map(el=>parseFloat(getComputedStyle(el).top));world.getAnimations({subtree:true}).forEach(a=>a.cancel());},
+  move:wind,
+  end(g,e,cancelled){
+   if(cancelled||!inside(e)){restore();return;}
+   wind(g,e);
+   if(g.steps&&turnCrank(g.index,g.steps)){preview=false;return;}
+   restore();
   },
-  end(g,e,cancelled){if(cancelled||!inside(e)){restore();return;}committing=!!g.steps;if(committing&&move({type:'crank',index:g.index,steps:g.steps})){preview=false;return;}committing=false;restore();if(g.steps)feedback('stop');},
   clear(){highlight(-1);}
  });
  const book=pointerSession(root,{
@@ -63,7 +80,17 @@ export function bindGarden(root,p,{move,feedback=()=>{}}){
   move(g,e){g.amount=Math.max(0,Math.min(1,(e.clientY-g.y)/scale()/DRAWER.travel));paintDrawer(world,flowersReady(p)?g.amount:Math.min(.045,g.amount*.08));},
   end(g,e,cancelled){if(cancelled||!inside(e)||g.amount<.35){restore();return;}committing=true;if(move({type:'submit'})){preview=false;return;}committing=false;restore();}
  });
- on(root,'keydown',e=>{const button=e.target.closest('[data-garden-crank]');if(!button||button.disabled||!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key))return;e.preventDefault();e.stopPropagation();committing=true;const changed=move({type:'crank',index:Number(button.dataset.gardenCrank),steps:['ArrowLeft','ArrowDown'].includes(e.key)?-1:1});if(!changed){committing=false;feedback('stop');}});
+ on(root,'click',e=>{
+  const button=e.target.closest('[data-garden-crank]');
+  if(!button||button.disabled||!e.shiftKey||Date.now()<Number(root.dataset.suppressUntil??0))return;
+  e.preventDefault();e.stopPropagation();turnCrank(Number(button.dataset.gardenCrank),-1);
+ });
+ on(root,'keydown',e=>{
+  const button=e.target.closest('[data-garden-crank]');
+  if(!button||button.disabled||!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key))return;
+  e.preventDefault();e.stopPropagation();
+  turnCrank(Number(button.dataset.gardenCrank),['ArrowLeft','ArrowDown'].includes(e.key)?-1:1);
+ });
  on(root,'pointerdown',e=>{const b=e.target.closest('[data-garden-crank],[data-book-grab],[data-drawer-grab]');if(b&&!b.disabled&&e.button===0){e.preventDefault();b.focus({preventScroll:true});}});
  for(const type of ['pointerover','focusin'])on(root,type,e=>{const b=e.target.closest('[data-garden-crank]');if(b&&!b.disabled)highlight(Number(b.dataset.gardenCrank));});
  for(const type of ['pointerout','focusout'])on(root,type,()=>highlight(-1));

@@ -11,18 +11,26 @@ function below(points,level){
  }
  return out;
 }
+// The capacity is measured at the full line. The extra space above it
+// belongs to the neck of each glass jug and fills only during a tilt.
+const volumes=COCOA_VESSELS.map(v=>cocoaArea(v.opening?below(v.cavity,v.spout[1]+12):v.cavity));
+const interiors=COCOA_VESSELS.map(v=>{
+ if(v.opening)return v.cavity;
+ const [left,right,...rest]=v.cavity,[x,y]=v.spout;
+ return [left,[x+23,y+14],v.spout,[right[0],y+4],right,...rest];
+});
 // The clipping plane stays horizontal in world space, including during tilt.
 export function cocoaFluid(index,amount,angle=0){
- const shape=COCOA_VESSELS[index].cavity.map(p=>cocoaRotate(p,angle)),fraction=Math.max(0,Math.min(1,amount/COCOA_CAPACITIES[index]));
- const ys=shape.map(p=>p[1]);let low=Math.min(...ys),high=Math.max(...ys),target=cocoaArea(shape)*fraction;
+ const shape=interiors[index].map(p=>cocoaRotate(p,angle)),fraction=Math.max(0,Math.min(1,amount/COCOA_CAPACITIES[index]));
+ const ys=shape.map(p=>p[1]);let low=Math.min(...ys),high=Math.max(...ys),target=volumes[index]*fraction;
  for(let i=0;i<28;i++){const mid=(low+high)/2;if(cocoaArea(below(shape,mid))>target)low=mid;else high=mid;}
  const level=(low+high)/2,filled=below(shape,level),cross=filled.filter(p=>Math.abs(p[1]-level)<.001).map(p=>p[0]);
  const left=cross.length?Math.min(...cross):0,right=cross.length?Math.max(...cross):0;
  return {points:filled.map(p=>cocoaRotate(p,-angle)),surface:cocoaRotate([(left+right)/2,level],-angle),width:right-left,level,fraction};
 }
 export function cocoaPourAngle(index,remaining){
- const v=COCOA_VESSELS[index],area=cocoaArea(v.cavity),fraction=remaining/COCOA_CAPACITIES[index];let low=0,high=118;
- for(let i=0;i<26;i++){const mid=(low+high)/2,shape=v.cavity.map(p=>cocoaRotate(p,-mid)),lip=cocoaRotate(v.spout,-mid)[1];if(cocoaArea(below(shape,lip))/area>fraction)low=mid;else high=mid;}
+ const v=COCOA_VESSELS[index],target=volumes[index]*remaining/COCOA_CAPACITIES[index];let low=0,high=118;
+ for(let i=0;i<26;i++){const mid=(low+high)/2,shape=interiors[index].map(p=>cocoaRotate(p,-mid)),lip=cocoaRotate(v.spout,-mid)[1];if(cocoaArea(below(shape,lip))>target+1e-6)low=mid;else high=mid;}
  return -(low+high)/2;
 }
 export function cocoaPourPose(from,to,angle){
@@ -31,9 +39,20 @@ export function cocoaPourPose(from,to,angle){
 }
 export function cocoaPourCamera(from,to,before,after){
  const v=COCOA_VESSELS[from],[,,w,h]=COCOA_PARTS.frames[from];
+ const start=cocoaPourAngle(from,before),end=cocoaPourAngle(from,after);
+ const corners=[[0,0],[w,0],[w,h],[0,h]].map(p=>p.map(n=>n*v.scale));
+ // Ease out only as far as this handle needs. Keep the tray in view.
+ let left=0,top=0,right=1536,bottom=924;
  for(let i=0;i<=24;i++){
-  const angle=cocoaPourAngle(from,before+(after-before)*i/24),pose=cocoaPourPose(from,to,angle);
-  for(const corner of [[0,0],[w,0],[w,h],[0,h]]){const r=cocoaRotate(corner.map(n=>n*v.scale),angle),x=pose.x+r[0],y=pose.y+r[1];if(x<18||x>1518||y<18||y>1006)return COCOA_WIDE_CAMERA;}
+  const angle=start+(end-start)*i/24,pose=cocoaPourPose(from,to,angle);
+  for(const corner of corners){
+   const r=cocoaRotate(corner,angle),x=pose.x+r[0],y=pose.y+r[1];
+   left=Math.min(left,x-18);right=Math.max(right,x+18);
+   top=Math.min(top,y-18);bottom=Math.max(bottom,y+18);
+  }
  }
- return COCOA_CAMERA;
+ if(!left&&!top&&right===1536&&bottom<=1024)return COCOA_CAMERA;
+ const width=Math.min(COCOA_WIDE_CAMERA[2],Math.max(right-left,(bottom-top)*1.5));
+ const x=Math.max((left+right-width)/2,COCOA_WIDE_CAMERA[0]);
+ return [x,Math.max(top,COCOA_WIDE_CAMERA[1]),width,width/1.5];
 }

@@ -6,7 +6,13 @@
  .object-view-control:is([aria-current=true],[aria-pressed=true]){background:#e8eddfbd;border-color:#98a58b8c;box-shadow:inset 0 0 0 2px #f5f5eabb;}
  .object-view-control:hover:not(:disabled){background:#eef1e5;border-color:#879b7d;}
  .view-control-label{display:block;max-width:180px;color:#5c6d56;font:13px/1.6 var(--font-ui);white-space:nowrap;pointer-events:none;}
- .object-view-control:is(:hover,:focus-visible)>.view-control-label{opacity:1;}
+ .object-view-control:focus-visible{outline-offset:2px;outline:2px solid #778d6d;}
+ @media (prefers-reduced-motion:no-preference) {
+  html:not(.reduce-motion) .object-view-control {transition:background-color .18s,border-color .18s,box-shadow .18s;}
+  html:not(.reduce-motion) .object-view-control>.motif {transition:rotate .24s ease-out;}
+  .object-view-control:hover:not(:disabled)>.motif {rotate:-8deg;}
+  .object-view-control:active:not(:disabled){box-shadow:inset 0 2px 5px #74633922;}
+ }
  .screen-return-view{position:absolute;right:10px;top:10px;z-index:8;}
  .screen-adjacent-view{position:absolute;top:48%;z-index:8;}.screen-adjacent-view.prev{left:8px;}.screen-adjacent-view.next{right:8px;}
  .screen-look-base{position:absolute;z-index:6;padding:0;background:none;}

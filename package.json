@@ -1,9 +1,11 @@
 {
   "name": "twentieth-ring-web",
-  "version": "3.13.0",
+  "version": "3.14.0",
   "private": true,
   "type": "module",
+  "devDependencies": {"rolldown": "1.4.0"},
   "scripts": {
+    "pack:rooms": "node tools/pack.mjs",
     "serve": "node tools/serve.mjs",
     "test": "node --test tests/*.test.mjs"
   }

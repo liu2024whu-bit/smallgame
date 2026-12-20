@@ -13,10 +13,9 @@
   <link rel="preload" href="assets/illustrations/snow-lettering.webp" as="image">
   <link rel="preload" href="assets/fonts/great-vibes-winter.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="styles/base.css">
-  <link rel="stylesheet" href="styles/christmas.css">
-  <link rel="stylesheet" href="styles/card.css">
-  <link rel="modulepreload" href="src/christmas/postcard.js">
-  <script type="module" id="winter-game" src="src/christmas/main.js"></script>
+  <link rel="stylesheet" href="styles/christmas.css?v=314">
+  <link rel="stylesheet" href="styles/card.css?v=314">
+  <script type="module" id="winter-game" src="src/packed/winter.js?v=314"></script>
   <script>
     // The page can paint before the module graph arrives. Honour the last
     // deliberate press once, including on a slow first visit from the room.
@@ -36,15 +35,18 @@
         pending?.removeAttribute('aria-busy');
       }
       document.addEventListener('click',waitForScene,true);
-      entry.addEventListener('load',()=>{
+      function ready(){
         release();
         if(pending?.getClientRects().length)pending.click();
-      });
+      }
+      entry.addEventListener('load',ready);
       entry.addEventListener('error',()=>{
-        release();
-        const retry=document.getElementById('unfold');
-        retry.textContent='重新载入雪夜';
-        retry.onclick=()=>location.reload();
+        import('./src/christmas/main.js').then(ready,()=>{
+          release();
+          const retry=document.getElementById('unfold');
+          retry.textContent='重新载入雪夜';
+          retry.onclick=()=>location.reload();
+        });
       });
     })();
   </script>
@@ -149,6 +151,7 @@
         <p id="privacy">最多三张。草稿只在本页，刷新就会清空。</p>
         <div class="card-line">
           <label id="spark-words">树灯拼成<input id="spark-text" maxlength="4" placeholder="平安喜乐" autocomplete="off"></label>
+          <button id="spark-pen" aria-haspopup="dialog" aria-controls="ink-pad">手绘</button>
           <button id="spark-toggle" aria-pressed="false">点亮</button>
           <label id="chime-option"><input id="with-chimes" type="checkbox">配铃声</label>
         </div>
@@ -165,6 +168,14 @@
     </div>
   </dialog>
   <p id="notice" class="sr-only" role="status"></p>
+  <dialog id="ink-pad" aria-labelledby="ink-title">
+    <header><h2 id="ink-title">用星光写一笔</h2><button id="ink-back" aria-label="取消手绘">×</button></header>
+    <div class="ink-paper">
+      <canvas width="1024" height="1024" aria-label="用手指或鼠标画下心愿"></canvas>
+      <p id="ink-hint">一颗心，或是你的名字？</p>
+    </div>
+    <footer><button id="ink-undo">撤一笔</button><button id="ink-clear">重画</button><button id="ink-use">点亮树灯</button></footer>
+  </dialog>
   <noscript>圣诞树需要开启 JavaScript 才会亮起来。</noscript>
 </body>
 </html>

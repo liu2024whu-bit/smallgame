@@ -81,3 +81,13 @@ test('holding a bookmark keeps the cranks usable and only enables visible slots'
   assert.equal(enabled(garden({}),'data-slot='),0);
   assert.equal((garden({gardenView:'left'}).match(/data-drop-only/g)??[]).length,1);
 });
+
+test('a side inventory scrolls vertically and leaves horizontal reaches for dragging tools',()=>{
+  const column={clientHeight:300,scrollHeight:940,clientWidth:78,scrollWidth:78};
+  assert.ok(swipesInventory(column,'touch',4,60));
+  assert.ok(!swipesInventory(column,'touch',-60,-11));
+  assert.ok(!swipesInventory(column,'touch',-48,-46));
+  assert.ok(!swipesInventory(column,'mouse',-4,-60));
+  assert.ok(!swipesInventory({...column,scrollHeight:300},'touch',5,60));
+  assert.equal(inventoryWheelDistance(column,{deltaY:28}),0);
+});

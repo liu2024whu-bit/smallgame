@@ -3,39 +3,76 @@
  .piano-viewport{position:relative;width:min(100%,calc((100dvh - 340px)*var(--piano-aspect)));aspect-ratio:var(--piano-aspect);margin:auto;overflow:clip;border-radius:4px;}
  .piano-world{position:absolute;width:1536px;height:1024px;transform-origin:0 0;}
  .piano-case-paint{position:absolute;inset:0;width:1536px;max-width:none;height:1024px;pointer-events:none;}
- .piano-fragment{position:absolute;top:244px;width:164px;height:182px;padding:0;touch-action:none;color:#55513f;filter:drop-shadow(1px 3px 2px #4d42222b);}
+ .piano-fragment{position:absolute;top:249px;height:182px;padding:0;touch-action:none;color:#55513f;filter:drop-shadow(1px 3px 2px #4d42222b);}
  .piano-fragment:disabled{opacity:1;cursor:default;}
  .piano-card-turner,.piano-card-front,.piano-card-back{position:absolute;inset:0;display:block;transform-style:preserve-3d;}
  .piano-card-front,.piano-card-back{backface-visibility:hidden;}
  .piano-card-back{transform:rotateY(180deg);}
- .piano-paper-stock{position:absolute!important;inset:0;width:100%!important;height:100%!important;pointer-events:none;}
- .piano-note-ink{position:absolute;inset:50px 5px 36px;display:flex;align-items:center;justify-content:center;gap:25px;font:38px/1.5 var(--font-print);}
+ .piano-paper-stock{position:absolute!important;inset:0 -3%;width:106%!important;height:100%!important;pointer-events:none;}
+ .piano-note-ink{position:absolute;inset:50px 5px 36px;display:flex;align-items:center;justify-content:center;gap:25px;font:42px/1.5 var(--font-print);}
  .piano-note-ink b{font-weight:400;}
- .ink-through{opacity:.28;transform:scaleX(-1);}
- .piano-seam{position:absolute;top:18px;width:40px;height:40px;overflow:hidden;}
- .piano-seam .raster-sprite{position:absolute;width:40px;height:40px;}
- .piano-seam.left{left:1px;}.piano-seam.left>.raster-sprite{left:-20px;}.piano-seam.right{right:1px;}.piano-seam.right>.raster-sprite{left:20px;}
- .piano-seal{position:absolute;top:22px;font:20px var(--font-note);color:#a46a51;}.piano-seal.left{left:19px;}.piano-seal.right{right:19px;}
+ .ink-through{opacity:.35;transform:scaleX(-1);}
+ .piano-seam{position:absolute;top:15px;width:26px;height:52px;overflow:hidden;}
+ .piano-seam .raster-sprite{position:absolute;width:52px;height:52px;}
+ .piano-seam.left{left:0;}.piano-seam.left>.raster-sprite{left:-26px;}.piano-seam.right{right:0;}.piano-seam.right>.raster-sprite{left:0;}
+ .piano-seal{position:absolute;top:21px;font:26px var(--font-note);color:#995542;}.piano-seal.left{left:19px;}.piano-seal.right{right:19px;}
  .piano-leaf-held{opacity:.25;}
- .piano-leaf-ghost{position:fixed;inset:auto;z-index:100;width:164px;height:182px;pointer-events:none;transform-origin:50% 50%;}
- .piano-key{position:absolute;padding:0;background:transparent;touch-action:none;}
- .piano-key-paint{position:absolute;inset:0;display:block;overflow:hidden;transform-origin:50% 0;pointer-events:none;}
+ .piano-leaf-ghost{position:fixed;inset:auto;z-index:100;height:182px;pointer-events:none;transform-origin:50% 50%;filter:drop-shadow(2px 10px 10px #57433242);}
+ .piano-verso{position:absolute;left:400px;top:226px;width:736px;height:209px;display:grid;place-items:center;text-align:center;font:39px/1.75 var(--font-note);color:#65573f;}
+ .piano-key{position:absolute;padding:0;background:transparent;touch-action:none;user-select:none;}
+ .piano-key-paint{position:absolute;inset:0;display:block;overflow:hidden;transform-origin:50% 0;pointer-events:none;transition:transform .14s ease-out,filter .14s ease-out;}
  .piano-key-paint>img{position:absolute;width:1536px;max-width:none;height:1024px;pointer-events:none;}
  .piano-white{z-index:1;}.piano-black{z-index:2;}
- .piano-key:focus-visible .piano-key-paint{filter:brightness(.88);}
- .piano-pedal{position:absolute;left:730px;top:810px;width:83px;height:88px;z-index:3;padding:0;touch-action:manipulation;}
- .piano-key-number{position:absolute;width:34px;text-align:center;font:22px/1.2 var(--font-print);color:#8b806a;pointer-events:none;}
- .piano-key-number i{position:absolute;left:0;right:0;top:-12px;font-style:normal;letter-spacing:2px;}
- .piano-keyboard{text-align:center;font-size:12px;color:#77816b;margin-top:6px;}.piano-keyboard summary{display:inline-block;cursor:pointer;min-height:28px;padding:5px 12px;}.piano-keyboard p{margin:5px auto;line-height:1.9;}.piano-keyboard kbd{font:12px var(--font-print);letter-spacing:3px;color:#626953;}
- .piano-score{width:min(246px,100%);text-align:center;}
- .piano-score [data-piano-feedback]{display:block;min-height:1.45em;font:13px/1.45 var(--font-ui);color:#86583f;}
- .piano-phrase{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));align-items:center;min-height:40px;padding:10px 0 3px;color:#565740;font:20px/1.2 var(--font-print);}
- .piano-phrase>span{position:relative;min-width:10px;text-align:center;}.piano-phrase i{position:absolute;top:-12px;left:0;right:0;text-align:center;font-style:normal;line-height:1;}
- .piano-reading{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:12px 24px;padding:12px 0 0;font-size:14px;}
- .piano-reading p{margin:0;text-align:center;}.piano-reading .text-button{min-height:44px;}
- .piano-encore-note{position:absolute;left:630px;top:733px;width:300px;height:64px;padding:0;color:#66573f;font:23px var(--font-note);z-index:4;}
- .piano-song-caption{margin:2px 0 0;text-align:center;font-size:13px;}
- @media(min-width:900px){.puzzle-piano.steady-workbench .piano-viewport{width:min(100%,calc((100dvh - 300px)*var(--piano-aspect)));}}
+ .piano-key:focus-visible .piano-key-paint{filter:brightness(.89);}
+ .piano-key.is-held .piano-key-paint{transform:scaleY(1.035);filter:brightness(.84) sepia(.21);transition-duration:.035s;}
+ .piano-black.is-held .piano-key-paint{transform:translateY(5px);filter:brightness(1.72) sepia(.32);}
+ .piano-pedal{position:absolute;left:50%;translate:-50% 0;top:803px;width:max(96px,var(--hit));height:96px;z-index:3;padding:0;touch-action:manipulation;}
+ .piano-key-number,.piano-key-paint kbd{position:absolute;width:36px;text-align:center;left:calc(var(--mark-x) - 18px);font:24px/1.15 var(--font-print);color:#796649;pointer-events:none;}
+ .piano-key-number{top:130px;}
+ .piano-key-number i{position:absolute;left:0;right:0;top:-12px;font-style:normal;letter-spacing:1px;}
+ .piano-key-paint kbd{top:88px;display:none;font-size:21px;}
+ .piano-black kbd{top:30px;color:#fff4df;left:calc(50% - 18px);font-size:18px;}
+ .piano-workbench:has(.piano-keyboard[open]) kbd{display:block;}
+ .piano-keyboard{text-align:center;font-size:13px;color:#77816b;margin-top:6px;}
+ .piano-keyboard summary{display:inline-block;cursor:pointer;min-height:30px;padding:5px 12px;}
+ .piano-keyboard[open] summary{color:#485a3e;text-decoration:underline;text-underline-offset:5px;}
+ .piano-workbench:not([data-piano-zoom="whole"]) .piano-touch-views{display:flex;justify-content:center;gap:6px;}
+ .piano-score{width:min(240px,100%);text-align:center;}
+ .piano-score [data-piano-feedback]{display:block;min-height:1.3em;font:13px/1.3 var(--font-ui);color:#86583f;}
+ .piano-phrase{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));align-items:center;min-height:35px;padding:10px 0 1px;color:#565740;font:20px/1.2 var(--font-print);}
+ .piano-phrase>span{position:relative;text-align:center;}.piano-phrase i{position:absolute;top:-12px;left:0;right:0;text-align:center;font-style:normal;line-height:1;}
+ .piano-reading{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:10px 20px;padding:10px 0 0;font-size:14px;}
+ .piano-encore-note{position:absolute;left:630px;top:733px;width:300px;height:64px;padding:0;color:#66573f;font:25px var(--font-note);z-index:4;}
+ .piano-song-caption{font-size:14px;color:#647255;text-align:center;min-width:170px;}
+ @media(min-width:900px){.puzzle-piano.steady-workbench .piano-viewport{width:min(100%,calc((100dvh - 280px)*var(--piano-aspect)));}}
  @media(max-width:899px){.piano-viewport{width:100%;}.piano-reading{gap:10px;font-size:14px;}}
- @media(max-width:700px){.piano-score{order:-1;flex-basis:100%;max-width:100%;}.piano-phrase{max-width:246px;margin-inline:auto;}}
+ @media(max-width:700px){.piano-score,.piano-song-caption{order:-1;flex-basis:100%;max-width:100%;}.piano-phrase{max-width:246px;margin-inline:auto;}}
+ @media (pointer:coarse) and (hover:none){.piano-keyboard{display:none;}}
+ /* Share the tool column with the register switch so keys and phrase stay together. */
+ @media (orientation:landscape) and (max-height:600px),(min-width:900px) and (any-pointer:coarse){
+  .puzzle-piano .steady-layout{grid-template-rows:auto 1fr auto;row-gap:5px;}
+  .puzzle-piano .steady-tools{display:none;}
+  .puzzle-piano :is(.steady-object,.puzzle-viewport,.puzzle-field,.piano-workbench){display:contents;}
+  .puzzle-piano .piano-touch-views{grid-column:2;grid-row:1;margin:0;gap:4px;}
+  .puzzle-piano .piano-touch-views button{min-width:47%;flex:1;padding:4px 1px;font-size:14px;}
+  .puzzle-piano .piano-touch-views button:only-child,.puzzle-piano .piano-touch-views button:first-child:nth-last-child(3){flex-basis:100%;}
+  .puzzle-piano .piano-viewport{grid-column:1;grid-row:1/3;}
+  .puzzle-piano .piano-reading{grid-column:1;grid-row:3;gap:6px;padding:0;}
+  .puzzle-piano .steady-aside{grid-row:2/4;}
+  .puzzle-piano .piano-keyboard{display:none;}
+ }
+ @media (orientation:landscape) and (max-height:600px){
+  .puzzle-piano.steady-workbench .piano-viewport{min-width:0;width:min(100%,max(148px,calc((100dvh - 164px)*var(--piano-aspect))));}
+  .puzzle-piano .piano-reading{display:grid;grid-template-columns:1fr minmax(100px,200px) 1fr;}
+  .puzzle-piano .piano-reading>.object-view-control{max-width:125px;justify-self:center;}
+  .puzzle-piano .piano-reading .object-view-control{padding:3px 6px;gap:3px;min-height:44px;}
+  .puzzle-piano .piano-reading :is(.piano-score,.piano-song-caption){order:0;min-width:0;}
+  .puzzle-piano .piano-phrase{font-size:17px;}
+  .puzzle-piano .piano-song-caption{font-size:13px;}
+ }
+ @media (orientation:landscape) and (max-height:600px) and (max-width:770px){
+  .puzzle-piano .piano-reading .object-view-control :is(.icon,.motif){display:none;}
+  .puzzle-piano .piano-reading .object-view-control{min-width:70px;}
+  .puzzle-piano .piano-reading{grid-template-columns:auto minmax(100px,1fr) auto;}
+ }
 }

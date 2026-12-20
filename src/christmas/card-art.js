@@ -181,7 +181,7 @@ export async function cardArt(canvas,look,angle){
     const words=elapsed<0?ease(letteringProgress):ease((elapsed-greeting)/1.14)*ease((9.52-elapsed)/1.14);
     const pulse=!photos.length&&elapsed>=grown&&elapsed<greeting
       ?(elapsed-grown)*4.6/(greeting-grown):-1;
-    tree.paint(delta,words,pulse,formed);
+    tree.paint(delta,words,pulse,formed,elapsed);
     if(look.sky)night.paint(delta);
     ctx.drawImage(back,0,0);
     if(look.sky)ctx.drawImage(sky,0,0);

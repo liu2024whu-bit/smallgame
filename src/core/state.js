@@ -1,3 +1,4 @@
+import { CLUES } from '../data/clues.js';
 import { PUZZLES, PUZZLE_BY_ID } from '../data/puzzles.js';
 import { SCENE_BY_ID } from '../data/scenes.js';
 import { RULES } from '../puzzles/index.js';
@@ -20,8 +21,12 @@ const DEFAULT_SETTINGS = { sound: true, volume: 0.35, music:true, musicVolume:.6
 const LEVELS=['volume','musicVolume','effectsVolume'];
 const OPTIONS = { musicTrack:Object.keys(MUSIC_BY_ID),musicOrder:['cycle','repeat'],displayAspect:DISPLAY_ASPECTS.map(x=>x.id),displaySize:DISPLAY_SIZES,skyCapeLeft: ['bat', 'kizuna'], skyCapeRight: ['bat', 'kizuna'], skyMask: ['chibi', 'innocence'], flower: ['daisy', 'tulip', 'lavender', 'rose'] };
 
+function canPin(state,id){
+  return typeof id==='string'&&state.solved.includes(id)&&Object.hasOwn(CLUES,id);
+}
+
 export function createState() {
-  return { version: SAVE_VERSION, revision: CONTENT_REVISION, begun: false, scene: 'desk', collected: [], discovered: [], activities: [], usedTools:[], solved: [], progress: Object.fromEntries(PUZZLES.map(p => [p.id, RULES[p.id].create()])), hints: {}, history: {}, selected: null, ending: false, settings: { ...DEFAULT_SETTINGS } };
+  return { version: SAVE_VERSION, revision: CONTENT_REVISION, begun: false, pinnedClue:null, scene: 'desk', collected: [], discovered: [], activities: [], usedTools:[], solved: [], progress: Object.fromEntries(PUZZLES.map(p => [p.id, RULES[p.id].create()])), hints: {}, history: {}, selected: null, ending: false, settings: { ...DEFAULT_SETTINGS } };
 }
 
 export function inventory(state) {
@@ -126,6 +131,7 @@ export function normalizeState(raw) {
   for (const key of ['sound', 'music','motion','clearText','customCursor', 'hotspots']) if (typeof settings[key] === 'boolean') state.settings[key] = settings[key];
   for (const [key, values] of Object.entries(OPTIONS)) if (values.includes(settings[key])) state.settings[key] = settings[key];
   for(const key of LEVELS)if(Number.isFinite(settings[key]))state.settings[key]=Math.min(1,Math.max(0,settings[key]));
+  if(canPin(state,raw.pinnedClue))state.pinnedClue=raw.pinnedClue;
   state.ending = raw.ending === true && state.solved.includes('stitch') && state.usedTools.includes('birthday-door');
   if(!state.ending)state.activities=state.activities.filter(id=>id!=='birthday:unwrap');
   return state;
@@ -133,6 +139,9 @@ export function normalizeState(raw) {
 
 export function reduce(state, action) {
   if (!action || typeof action.type !== 'string') return state;
+  if(action.type==='pin-clue'&&canPin(state,action.id)){
+    return {...state,pinnedClue:state.pinnedClue===action.id?null:action.id};
+  }
   if (action.type === 'start') return { ...state, begun: true };
   if (action.type === 'activity') return state.begun && (action.id!=='birthday:unwrap'||state.ending) && ACTIVITY_IDS.includes(action.id) && !state.activities.includes(action.id) ? { ...state, activities: [...state.activities, action.id] } : state;
   if (action.type === 'scene' && sceneOpen(state,action.id)) return { ...state, scene: action.id, selected: null };

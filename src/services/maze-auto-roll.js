@@ -1,4 +1,4 @@
-import {mazeAutoTravel,maze} from '../puzzles/maze.js';
+import {mazeAutoTravel,mazeStars,maze} from '../puzzles/maze.js';
 import {mazeJourney} from '../data/maze-travel.js';
 import {mazeMaterial} from './maze-material.js';
 import {routeMeasure} from './motion/maze.js';
@@ -15,11 +15,11 @@ export function createMazeAutoRoll(root,model,p,{roll,feedback,blocked,returned}
   if(model.dataset.mazeReady!=='true'||model.dataset.mazeBusy==='true'||model.dataset.mazeHeld==='true'||root.classList.contains('is-dragging')||!aligned){frame=requestAnimationFrame(start);return;}
   running=true;const route=mazeJourney(p,destination,pose.ball),finished=maze.solved(destination),duration=finished?Math.min(8000,Math.max(600,routeMeasure(route).total*1.5)):Math.min(4000,Math.max(500,routeMeasure(route).total*.9));
   feedback('roll');
-  material.animate(pose,destination,route,{duration,blocking:true,onFinish:()=>{
+  material.animate(pose,destination,route,{duration,blocking:true,onStar:()=>feedback('detent'),onFinish:()=>{
    if(!active||!model.isConnected||!root.open)return;
    running=false;committed=true;
    // A trial ends at its original pose. No save, undo entry or repaint is due.
-   if(!finished){material.preview(p);returned();return;}
+   if(!finished){material.preview(p);returned(mazeStars(destination.path.slice(0,-1)).length);return;}
    const changed=roll(destination);
    if(!changed&&model.isConnected)material.preview(p);
   }});

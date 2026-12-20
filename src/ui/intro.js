@@ -5,8 +5,8 @@ export const INVITATION_DATE=[GAME_DATE.month,GAME_DATE.day].map(n=>String(n).pa
 
 const STEPS=[
  {heading:'门口有封信。',copy:'咦，封口还盖了颗小星星。'},
- {heading:'画册还没来得及装订。',copy:'偏偏这时候起了风，<br>把几张画吹得满屋都是。'},
- {heading:'还好，蛋糕没飞走。',copy:'等咱们把这本画册缝好，<br>就去切蛋糕。'},
+ {heading:'画册还没来得及装订。',copy:'刚一开窗，风就抢着翻页，<br>几张画都给它翻跑了。'},
+ {heading:'还好，蛋糕没飞走。',copy:'等咱们把画册缝好，<br>就去切蛋糕。'},
 ];
 const choices=step=>`${step===0?'':step===1?`<button class="primary-button" data-action="intro-next">翻到背面${icon('right')}</button>`:`<button class="primary-button" data-action="welcome-enter">进去看看${icon('right')}</button>`}${step<2?'<button class="text-button intro-skip" data-action="welcome-enter">直接进屋</button>':''}`;
 function envelope(step){

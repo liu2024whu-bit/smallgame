@@ -9,8 +9,11 @@
  .calendar-painting { position:absolute; inset:0; width:100%; height:100%; }
  .calendar-tabs { position:absolute; inset:0; z-index:1; }
  .calendar-tab { position:absolute; overflow:hidden; }
- .calendar-model button.calendar-tab { min-height:var(--hit); min-width:var(--hit); }
- .calendar-tab>.raster-sprite { position:absolute; right:0; top:0; height:68px; width:auto; aspect-ratio:var(--ratio); }
+ /* The printed tab stays anchored at its original edge. On a small screen
+    the hit slop grows into the page margin, never onto the adjacent tab. */
+ .calendar-model button.calendar-tab { min-height:0;min-width:0;overflow:visible; }
+ .calendar-model button.calendar-tab::after { content:'';position:absolute;inset:-7px -6px -7px min(0px,calc(85px - var(--hit))); }
+ .calendar-tab>.raster-sprite { pointer-events:none;clip-path:inset(0 0 0 calc(100% - 85px));position:absolute; right:0; top:0; height:68px; width:auto; aspect-ratio:var(--ratio); }
  .calendar-tab[aria-pressed="true"] { translate:7px 0; }
  .calendar-tab b { position:absolute; right:14px; top:20px; font:23px Georgia,serif; font-weight:400; }
  .calendar-paper { position:absolute; display:grid; align-content:center; z-index:2; font-family:var(--font-paper,'KaiTi','STKaiti',serif); pointer-events:none; }
@@ -54,7 +57,10 @@
  .puzzle-calendar .puzzle-field { overflow:hidden; }
  .calendar-stamp-press>.raster-sprite { width:100%; height:100%; display:block; }
  @media(max-height:760px) { .calendar-viewport { width:min(100%,900px,calc((100dvh - 360px)*var(--calendar-aspect))); }.calendar-workbench { gap:6px; } }
- @media(min-width:900px){.puzzle-calendar.steady-workbench .calendar-viewport{width:min(100%,900px,calc((100dvh - 280px)*var(--calendar-aspect)))}}
+ @media(min-width:900px) and (min-height:601px) {
+   #explore-dialog.puzzle-calendar:has([data-calendar-mode="whole"]) {width:min(calc(100vw - 48px),max(688px,calc(108dvh - 38px)),1160px)}
+ }
+ @media(min-width:900px){.puzzle-calendar.steady-workbench .calendar-viewport{width:min(100%,900px,calc((100dvh - 245px)*var(--calendar-aspect)))}}
 }
 @layer room {
  .world-calendar-date { position:absolute; left:16.2%; top:50%; width:4.15%; height:4%; display:grid; justify-items:center; align-content:center; color:#6d7159; rotate:-1deg; pointer-events:none; z-index:1; }

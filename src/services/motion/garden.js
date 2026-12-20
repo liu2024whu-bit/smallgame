@@ -47,7 +47,10 @@ export function settleGardenPreview(root,p,{bookMoved=false,freed=false}={}){
  const world=active(root);if(!world)return;
  const before=capture(root);if(bookMoved&&before.book)before.arrival={anchor:before.book,freed};
  world.getAnimations({subtree:true}).forEach(a=>a.cancel());
- world.querySelectorAll('[data-plant]').forEach((el,i)=>el.style.top=plantBox(i,p.heights[i])[1]+'px');
+ world.querySelectorAll('[data-plant]').forEach((el,i)=>{
+  el.style.top=plantBox(i,p.heights[i])[1]+'px';
+  el.querySelector('.garden-height').textContent=p.heights[i];
+ });
  world.querySelectorAll('[data-crank-art]').forEach((el,i)=>el.style.rotate=p.turns[i]*90+'deg');
  if(p.pin>=0){const [x,y]=bookAnchor(p.pin);world.querySelectorAll('[data-book-pose]').forEach(el=>{el.style.left=x+'px';el.style.top=y+'px';});world.querySelectorAll('.garden-book-mask').forEach(el=>el.style.clipPath=`inset(0 0 ${SIZE[1]-SLOTS[p.pin][1]-9}px)`);const cord=world.querySelector('.garden-cord');if(cord)cord.style.transform=cordPose;}
  paintDrawer(world,Number(p.opened));play(root,before);

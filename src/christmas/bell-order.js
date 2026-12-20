@@ -1,3 +1,4 @@
+import { keepNextTap } from './touch.js';
 import { moveBell } from '../puzzles/christmas.js';
 
 export function bindBellOrder(score,{read,commit}){
@@ -68,11 +69,7 @@ export function bindBellOrder(score,{read,commit}){
     reset();
     if(valid&&to!==from)commit(moveBell(order,from,to),to);
   });
-  // Keep horizontal reordering out of the browser's fling gesture.
-  // A fling would otherwise swallow the next tap on the revealed letter.
-  score.addEventListener('touchmove',event=>{
-    if(drag?.moved&&event.cancelable)event.preventDefault();
-  },{passive:false});
+  keepNextTap(score,()=>drag?.moved);
   for(const type of ['pointercancel','lostpointercapture'])score.addEventListener(type,event=>{
     if(event.pointerId===drag?.id)reset();
   });
@@ -96,4 +93,71 @@ export function bindBellOrder(score,{read,commit}){
     const next=moveBell(order,from,from+step);
     if(next!==order)commit(next,from+step);
   });
+}
+
+// One pointer owns a bell until release. The print never moves, and a
+// cancelled drop cannot toggle the underlying button or open the letter.
+export function bindPhotoBells(photos,score,{place}){
+  const slots=Array.from(score.children);
+  let grab,block=false;
+  function release(){
+    if(!grab)return;
+    const {button,ghost,pointer}=grab;
+    grab=null;
+    if(button.hasPointerCapture(pointer))button.releasePointerCapture(pointer);
+    ghost?.remove();
+    delete button.dataset.lifted;
+    for(const slot of slots)delete slot.dataset.landing;
+  }
+  photos.addEventListener('click',event=>{
+    if(block&&event.detail&&event.target.closest('.ring'))event.stopImmediatePropagation();
+  },true);
+  document.addEventListener('pointerdown',e=>{
+    if(!e.isPrimary){release();return;}
+    block=false;
+    const button=e.target.closest('.ring');
+    if(e.button!==0||!button||!photos.contains(button))return;
+    grab={button,pointer:e.pointerId,x:e.clientX,y:e.clientY};
+    button.setPointerCapture(e.pointerId);
+  },true);
+  function track(e){
+    if(grab?.pointer!==e.pointerId)return;
+    const {x,y,button}=grab;
+    const dx=e.clientX-x,dy=e.clientY-y;
+    if(!grab.ghost){
+      if(Math.hypot(dx,dy)<(e.pointerType==='touch'?11:6))return;
+      block=true;
+      button.dataset.lifted='';
+      const ghost=document.createElement('span');
+      ghost.className='carried-bell';
+      ghost.setAttribute('aria-hidden','true');
+      document.body.append(ghost);
+      grab.ghost=ghost;
+    }
+    grab.ghost.style.transform='translate3d('+e.clientX+'px,'+e.clientY+'px,0) rotate('+Math.max(-18,Math.min(18,dx*.09))+'deg)';
+    const box=score.getBoundingClientRect(),pad=e.pointerType==='touch'?22:10;
+    const inside=e.clientY>=box.top-pad&&e.clientY<=box.bottom+pad&&e.clientX>=box.left-pad&&e.clientX<=box.right+pad;
+    const index=inside?Math.max(0,Math.min(slots.length-1,Math.floor((e.clientX-box.left)*slots.length/box.width))):-1;
+    if(grab.index!==index)slots.forEach((slot,i)=>slot.toggleAttribute('data-landing',i===index));
+    grab.index=index;
+  }
+  keepNextTap(photos,()=>grab?.ghost);
+  photos.addEventListener('pointermove',track);
+  photos.addEventListener('pointerup',event=>{
+    if(grab?.pointer!==event.pointerId)return;
+    track(event);
+    const {button,index}=grab;
+    release();
+    if(index>=0)place(button.id.slice(5),index);
+  });
+  for(const type of ['pointercancel','lostpointercapture'])photos.addEventListener(type,e=>{
+    if(grab?.pointer===e.pointerId)release();
+  });
+  window.addEventListener('blur',release);
+  window.addEventListener('resize',release);
+  window.addEventListener('keydown',event=>{
+    if(grab&&event.key==='Escape'){
+      event.preventDefault();event.stopImmediatePropagation();block=true;release();
+    }
+  },true);
 }

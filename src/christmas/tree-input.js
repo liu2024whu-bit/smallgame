@@ -1,4 +1,7 @@
+import { keepNextTap } from './touch.js';
+
 // Keep the broad drag surface. Only a tap on the actual tree opens a puzzle.
+
 export function bindTree(button,tree,actions){
   let press=null,tap=null;
   function end(cancelled){
@@ -15,7 +18,7 @@ export function bindTree(button,tree,actions){
   button.onpointerdown=e=>{
     if(press||!e.isPrimary||e.button!==0)return;
     tap=null;
-    press={id:e.pointerId,x:e.clientX,y:e.clientY,touch:e.pointerType==='touch',axis:null,rang:false};
+    press={id:e.pointerId,x:e.clientX,y:e.clientY,touch:e.pointerType==='touch',axis:null,rang:false,last:e.clientX};
     button.setPointerCapture(e.pointerId);
     tree.grab(e.clientX);
   };
@@ -25,7 +28,10 @@ export function bindTree(button,tree,actions){
       press.axis=Math.abs(dy)>Math.abs(dx)*1.35?'vertical':'turn';
     }
     if(press.axis!=='turn')return;
-    if(e.type==='pointermove')tree.slide(e.clientX,e.clientY);
+    if(press.last!==e.clientX){
+      tree.slide(e.clientX,e.clientY);
+      press.last=e.clientX;
+    }
     if(Math.abs(dx)>28&&!press.rang){
       press.rang=true;
       actions.chime(dx);
@@ -64,10 +70,7 @@ export function bindTree(button,tree,actions){
       actions.burst(rect.x+rect.width*.82,rect.y+rect.height*.27);
     }
   }
-  // Avoid a browser fling swallowing the next tap after a quick spin.
-  button.addEventListener('touchmove',e=>{
-    if(press?.axis&&e.cancelable)e.preventDefault();
-  },{passive:false});
+  keepNextTap(button,()=>press?.axis);
   button.onclick=e=>{
     if(!e.detail)activate(null);
     else if(tap&&(!(e.pointerId>0)||e.pointerId===tap.id))activate(tap);

@@ -2,12 +2,26 @@
 @layer room {
   .room-camera-toggle{display:none;}
   @media (any-pointer:coarse) and (max-width:1200px){
-    .room-camera-toggle{position:absolute;display:inline-flex;right:12px;top:12px;z-index:8;min-height:44px;padding:7px 12px;background:#fcfaf2ed;font-size:14px;}
+    .game-frame {touch-action:pan-y pinch-zoom}
+    .game-shell[data-room-close="true"] .game-frame {touch-action:none}
+    .room-nav{
+      position:static;display:flex;align-items:center;justify-content:center;
+      gap:clamp(5px,2vw,14px);min-height:48px;border-top:1px solid #dddacb;
+    }
+    .room-nav .scene-arrow,.room-nav .scene-caption,.room-nav .room-camera-toggle{
+      position:static;display:inline-flex;align-items:center;justify-content:center;
+      height:44px;background:transparent;box-shadow:none;border:0;color:#57694f;
+    }
+    .room-nav .scene-caption {order:1;padding:0 4px;gap:5px}
+    .room-nav .scene-arrow.next {order:2}
+    .room-nav .room-camera-toggle{order:3;gap:5px;min-width:68px;padding:0 5px;font-size:14px}
+    .room-nav button:active,.room-nav [aria-pressed=true]{background:#e9eddf}
     .room-camera-toggle .icon{width:18px;height:18px;}
     .game-shell[data-room-close="true"]{width:100%;max-width:100%;}
-    .game-shell[data-room-close="true"] .game-frame{aspect-ratio:auto;overflow:hidden;contain:layout paint; height:max(210px,min(62dvh,calc(100dvh - var(--room-header) - var(--inventory-height) - 20px)));}
+    .game-shell[data-room-close="true"] .game-frame{aspect-ratio:auto;overflow:hidden;contain:layout paint;height:max(210px,min(62dvh,calc(100dvh - var(--room-header) - var(--inventory-height) - 64px)));}
     .game-shell[data-room-close="true"] .room-stage{will-change:translate;}
-    .game-shell[data-room-close="true"] .scene-caption{background:#fffdf0d9;border-radius:8px;padding:5px 10px;}
+    #app .game-shell{--room-nav-height:48px;width:min(var(--display-limit,100vw),100%,calc((100dvh - var(--room-header) - var(--inventory-height) - var(--room-nav-height) - 16px)*var(--display-aspect,1.777)))}
+    #app .game-shell[data-room-close="true"]{width:100%}
     .hud-tools .icon-button{width:40px;height:44px;}
     .hud-tools .save-status{display:grid;min-width:0;padding:0 4px;font-size:10px;}
     .hud-tools .save-status small{font-size:9px;}
@@ -19,6 +33,37 @@
     .inventory-bar{padding-bottom:max(7px,env(safe-area-inset-bottom));}
     #app{min-width:0;grid-template-columns:minmax(0,1fr);padding-inline:env(safe-area-inset-left) env(safe-area-inset-right);}
     .game-shell{min-width:0;max-width:100%;}
+    @media (orientation:landscape) and (max-height:600px) {
+      /* Keep the full painting unobstructed, with controls on either side. */
+      #app{padding-block:env(safe-area-inset-top) env(safe-area-inset-bottom)}
+      #app .game-shell{
+        --room-header:44px;--inventory-height:0px;--side:clamp(68px,9.8vw,88px);
+        --stage-h:calc(100dvh - var(--room-header) - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+        width:min(100%,calc(var(--stage-h)*var(--display-aspect,1.777) + var(--side)*2));
+        display:grid;grid-template-columns:var(--side) minmax(0,1fr) var(--side);align-items:stretch;
+      }
+      #app .game-shell[data-room-close="true"]{width:100%}
+      .hud-top{min-height:0;padding:0 9px}
+      .hud-tools .icon-button{height:40px;width:44px}
+      .game-frame{grid-column:2;grid-row:1;align-self:center;width:100%}
+      .game-shell[data-room-close="true"] .game-frame{height:var(--stage-h);min-height:0}
+      #hud{grid-column:3;grid-row:1;min-height:0}
+      .room-nav{grid-column:1;grid-row:1;flex-direction:column;gap:2px;
+        max-height:var(--stage-h);min-height:0;border-top:0;border-right:1px solid #e5e2d6}
+      .room-nav .scene-arrow{width:100%;min-height:38px;height:clamp(38px,12dvh,52px)}
+      .room-nav .scene-caption{flex-direction:column;gap:1px;height:auto;min-height:52px}
+      .room-nav .scene-caption span{font-size:15px}
+      .room-nav .room-camera-toggle{margin-top:clamp(3px,3dvh,18px);min-width:0}
+      .inventory-bar{position:absolute;inset:var(--room-header) 0 0 auto;width:var(--side);height:auto;
+        flex-direction:column;gap:3px;padding:6px 0 2px;border:0;border-left:1px solid #e5e2d6}
+      .inventory-caption{flex:0 0 auto;border:0;font:13px/1.6 var(--font-note)}
+      .inventory-items{min-height:0;width:100%;overflow-x:hidden;overflow-y:auto;
+        flex-direction:column;align-items:center;gap:4px;padding:3px;scrollbar-width:none;overscroll-behavior:contain}
+      .inventory-slot{width:60px;flex-basis:60px}
+      .empty-inventory{margin:auto;padding:0;font-size:12px;writing-mode:vertical-rl;letter-spacing:.18em}
+      .journal-tab{display:none}
+      #app > .toast.journal-notice{top:48px;left:50%;transform:translateX(-50%);max-width:min(68vw,485px)}
+    }
   }
 }
 @layer base {
@@ -31,6 +76,15 @@
     .dialog-header>.journal-notice{order:3;max-width:100%;flex:1 0 100%;margin:6px 0 0;padding:6px 7px;border-top:1px solid #dde1d1;border-radius:0;}
     .dialog-header>.journal-notice .notice-open{min-height:44px;}
     .notice-dismiss{min-width:40px;}
+    @media (min-width:680px) and (orientation:landscape){
+      .dialog-header:has(>.journal-notice:not([hidden])) {flex-wrap:nowrap;gap:6px;padding-block:3px}
+      .dialog-header:has(>.journal-notice:not([hidden])) h2 {font-size:clamp(16px,2.4vw,21px);max-width:32%;text-wrap:balance}
+      .dialog-header>.journal-notice {order:0;flex:0 1 55%;margin:0 auto;padding:0 3px 0 8px;gap:5px;border:0;background:#f0f1e6;border-radius:5px}
+      .dialog-header>.journal-notice .notice-message {line-height:1.5}
+      .dialog-header>.journal-notice .notice-dismiss {min-width:40px}
+      .dialog-header>.journal-notice .notice-open {padding-inline:6px}
+      .dialog-header>.journal-notice .notice-open .icon {display:none}
+    }
     .dialog-header h2{max-width:calc(100% - 100px);overflow-wrap:anywhere;}
     #explore-dialog{max-height:calc(100dvh - max(12px,env(safe-area-inset-top)) - max(12px,env(safe-area-inset-bottom)));}
     @media (max-width:700px){#explore-dialog{width:calc(100vw - 12px);}.dialog-body{padding:12px 10px 18px;}.dialog-header{padding:7px 10px;}}
@@ -134,6 +188,5 @@
     .steady-workbench .back-workbench .back-navigation {gap:6px;}
     .steady-workbench .steady-object .ribbons-viewport {min-width:0;width:min(100%,max(190px,calc(var(--paint-height)*var(--ribbons-aspect))));}
     .piano-touch-views{gap:6px;}.piano-touch-views button{padding:6px 11px;}
-    .piano-viewport{min-width:min(100%,540px)!important;}
   }
 }

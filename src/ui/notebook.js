@@ -21,8 +21,11 @@ function cluePage(state,clues){
   const evidence=Object.entries(EVIDENCE_TITLES).filter(([id])=>state.activities.includes(`evidence:${id}`));
   const notes=clues.map(id=>{
     const [title,body]=CLUES[id];
+    const pinned=state.pinnedClue===id;
+    const label=pinned?'放回手账':state.pinnedClue?'换这张':'夹到手边';
     const location=SCENE_BY_ID[PUZZLE_BY_ID[id].scene].title;
-    return `<article class="journal-entry clue-entry"><header><span aria-hidden="true">${motif(FINISH_REACTIONS[id][1])}</span><h3>${escape(title)}</h3><small>${escape(location)}</small></header><p>${escape(body)}</p></article>`;
+    return `<article class="journal-entry clue-entry"><header><span aria-hidden="true">${motif(FINISH_REACTIONS[id][1])}</span><h3>${escape(title)}</h3><small>${escape(location)}</small></header><p>${escape(body)}</p>
+      <button class="pin-note" data-action="pin-clue" data-id="${id}" aria-pressed="${pinned}" aria-label="${escape(title)}，${label}" title="同一时间可以夹一张，解谜时也能看">${icon('feather')}${label}</button></article>`;
   });
   const papers=evidence.map(([id,title])=>`<button class="text-button" data-action="evidence" data-id="${id}">${escape(title)}</button>`);
   return visitLinks(pendingVisits(state))+
