@@ -1,7 +1,7 @@
 @layer puzzles {
  .puzzle-maze .puzzle-field { padding:0;min-height:0; background:none; overflow:hidden; }
  .maze-workbench { width:100%; display:grid; justify-items:center; gap:10px; }
- .maze-viewport { position:relative; width:min(100%,calc((100dvh - 320px)*var(--maze-aspect))); aspect-ratio:var(--maze-aspect); overflow:hidden; border-radius:5px; isolation:isolate; }
+ .maze-viewport { position:relative; width:min(100%,calc((100dvh - 248px)*var(--maze-aspect))); aspect-ratio:var(--maze-aspect); overflow:hidden; border-radius:5px; isolation:isolate; }
  @media(min-width:900px){.puzzle-maze.steady-workbench .maze-viewport{width:min(100%,calc((100dvh - 206px)*var(--maze-aspect)))}}
  .maze-world { position:absolute; left:0; top:0; width:1254px; height:1254px; transform-origin:0 0; }
  .maze-model { position:absolute; inset:0; width:1254px; height:1254px; }
@@ -13,7 +13,8 @@
  .maze-model button.maze-ring { cursor:var(--cursor-grab,grab); }
  .maze-model button.maze-ring:focus-visible { outline:0; background:#fff1bb2b; }
  .maze-model button.maze-ring[aria-disabled="true"] { cursor:var(--cursor-point,pointer); }
- .maze-ball { position:absolute; width:var(--hit,100px); height:var(--hit,100px); translate:-50% -50%; z-index:4; touch-action:none; }
+ .maze-ball { position:absolute; width:min(var(--hit,100px),164px); height:min(var(--hit,100px),164px); translate:-50% -50%; z-index:4; touch-action:none; }
+ .maze-model button.maze-ball {border-radius:50%;}
  .maze-ball>.raster-sprite { position:absolute; width:34px; height:33px; left:50%; top:50%; translate:-50% -50%; filter:brightness(1.1) saturate(1.12) drop-shadow(1px 2px 2px #30190fd6); }
  .maze-model .maze-ball:disabled {opacity:1;}
  .maze-model button.maze-ball:is(:hover,:focus-visible)>.raster-sprite,.maze-model[data-maze-busy] .maze-ball>.raster-sprite {filter:brightness(1.23) saturate(1.2) drop-shadow(1px 2px 2px #321804) drop-shadow(0 0 9px #fff2b7);}
@@ -42,7 +43,7 @@
   }
   .puzzle-maze.steady-workbench:not(.puzzle-complete) .maze-viewport {max-width:calc((100dvh - 122px - env(safe-area-inset-top) - env(safe-area-inset-bottom))*var(--maze-aspect))}
   .puzzle-maze.steady-workbench:not(.puzzle-complete) .maze-status:empty {display:block}
-  .puzzle-maze.puzzle-complete .maze-viewport {max-width:calc((100dvh - 150px)*var(--maze-aspect))}
+  .puzzle-maze.puzzle-complete .maze-viewport {max-width:calc((100dvh - 156px - env(safe-area-inset-top) - env(safe-area-inset-bottom))*var(--maze-aspect))}
  }
  @media (min-height:661px) and (max-height:800px) and (orientation:landscape) {
   .puzzle-maze.steady-workbench .maze-viewport {width:min(100%,calc((100dvh - 185px)*var(--maze-aspect)))}

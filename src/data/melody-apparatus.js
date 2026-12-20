@@ -1,5 +1,7 @@
 // All positions are measured on the shared 1536 × 1024 painted music box.
-export const MUSIC_CAMERA=[0,5,1485,950];
+// Keep the wind chime's place on the left only once it has appeared.
+export const MUSIC_CAMERA=[222,5,1190,950];
+export const MUSIC_REWARD_CAMERA=[0,5,1485,950];
 export const MUSIC_LEVELS=[661,611,565,519,472];
 export const MUSIC_LANES=[[503,472,490,661],[610,472,600,661],[713,472,710,661],[819,472,820,661],[925,472,931,661],[1027,472,1042,661]];
 export const MUSIC_LABELS=['Ⅰ','Ⅱ','Ⅲ','Ⅳ','Ⅴ','Ⅵ'];

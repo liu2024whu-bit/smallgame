@@ -4,7 +4,7 @@ const extra = (id, title, scene, instruction, hints) => ({ id, title, scene, req
 export const PUZZLES = Object.freeze([
   {...main('paper', '试印', 'desk', [], ['bookmark'], ['transparency'],
     '夹扣下，留着一条窄缝。',
-    ['木书签很薄，夹扣下的缝也很窄。', '版片上的记号，和试纸上的是一套。每张纸，都只试过其中一块。', '三角、圆圈、方框，从左到右。压下木柄，才会留下一张新的。']),inspectWithoutTools:true,rewardsInScene:true},
+    ['木书签很薄，夹扣下的缝也很窄。', '一张试纸只经过一块版。纸上的记号和版片上的，正好能一一对上。', '三角、圆圈、方框，从左到右。压下木柄，才会留下一张新的。']),inspectWithoutTools:true,rewardsInScene:true},
   {...main('cloud', '两面的云', 'window', [], ['thread'], ['mirror', 'crank'],
     '两片小纸，也许能凑成一对。',
     ['每个小图案，都分在两片纸上。背板似乎也能翻过来。', '棉线绕上线轴，一处转，两处动。背面的小轮子，跑得快些。', '从最初的样子算，正面左边三格，另外两只各两格。顺时针绕过去，背面的星也会合上。']),inspectWithoutTools:true,rewardsInScene:true},

@@ -30,7 +30,11 @@
   .caption-above .hotspot-caption { bottom:calc(100% + 4px); }
   .caption-inward-right .hotspot-caption { left:auto; right:0; transform:none; }
   .caption-inward-left .hotspot-caption { left:0; transform:none; }
-  .hotspot.pickup-hotspot {z-index:3;}
+  .loose-item {position:absolute;translate:-50% -50%;pointer-events:none;}
+  .pickup-hotspot {display:grid;place-items:center;border:0;z-index:3;}
+  @media(any-pointer:coarse){
+    .hotspot.pickup-hotspot::before {content:"";position:absolute;left:50%;top:50%;translate:-50% -50%;width:max(100%,30px);height:max(100%,28px);border-radius:38%;}
+  }
   .pickup-hotspot > .raster-sprite { width: 100%; height: 100%; aspect-ratio: auto; }
   .show-hotspots .hotspot { border-color: #869a77a6; border-style: dashed; background: #ecf1c82b; }
   .room-nav {position:absolute;inset:var(--room-header) 0 var(--inventory-height);pointer-events:none;}

@@ -1,9 +1,9 @@
-import {LIGHT_GEOMETRY as G,lightLayout,LIGHT_PART_REGISTRATION} from '../../data/light.js';
+import {LIGHT_PORTRAIT_MEDIA,LIGHT_GEOMETRY as G,lightLayout,LIGHT_PART_REGISTRATION} from '../../data/light.js';
 import {ASSETS} from '../../data/assets.js';
 import {ASSET_LAYOUTS} from '../../data/asset-layouts.js';
 import {filmCenter,mirrorCircle,bookHeight} from '../../puzzles/light-geometry.js';
 import {project,lightPaper,mirrorQuad,filmFrameQuad,filmSheetQuad,bookQuad,cordQuad,paperQuad,paperDrawing,printQuad,bookProjectionQuad,drawingMasks,lampQuad,lampSwitch,bookArmQuad,uprightQuad,washQuad} from './light-raster.js';
-import {rasterPlane,paintPlane} from '../raster-plane.js';
+import {rasterPlane,paintPlane,excluding} from '../raster-plane.js';
 import {escape} from '../dom.js';
 const pos=([x,y],view)=>{const [left,top,width,height]=lightLayout(view).view;return `left:${(x-left)/width*100}%;top:${(y-top)/height*100}%;`;};
 const flat=([x,y,w,h])=>[[x,y],[x+w,y],[x+w,y+h],[x,y+h]];
@@ -14,7 +14,11 @@ export function lightControlPoint(values,index,view=false){
  if(index===1)return project([220,G.bookMountY,bookHeight(values)],view);
  return project(mirrorCircle(values)[48],view);
 }
-const flipPoint=(values,view)=>{const c=filmCenter(values),p=project([c[0],c[1],c[2]+85],view);return [p[0]+75,p[1]+25];};
+// Keep the turn tab clear of the moving film, including in portrait.
+const flipPoint=(values,view)=>{
+ const corners=filmFrameQuad(values,false,view);
+ return [Math.max(...corners.map(p=>p[0]))+65,Math.min(...corners.map(p=>p[1]))-18];
+};
 function controls(progress,done,tall){
  const layout=lightLayout(tall);
  const grips=[0,1,2].map(index=>{
@@ -39,23 +43,28 @@ function handleQuad(values,index,view){const [x,y]=lightControlPoint(values,inde
 export function lightArtwork(pose,{environment=true,view=false,painted=false}={}){
  const layout=lightLayout(view),tall=view===true||view==='tall',book=lightControlPoint(pose.values,1,view),source=project(G.source,view);
  const railQuad=[[196,260,0],[526,260,0],[526,350,0],[196,350,0]].map(p=>project(p,view));
+ // The room already contains the lamp, easel and pencil cup. Only the
+ // mounted carrier moves in the narrow space between the cup and easel.
+ const carrier=painted?`transform:translateX(${102-44*pose.values[0]}px)`:'';
+ const behindPaper=painted?'clip-path:'+excluding(lightPaper(view),layout.view[2],layout.view[3])+';':'';
  const fixed=(...args)=>painted?'':sprite(...args);
+ const mounted=(index,draw)=>!painted||pose.fitted[index]?draw():'';
  return `${environment?`<img class="light-desk" src="${tall?ASSETS.lightDeskTall:ASSETS.lightDesk}" alt="" draggable="false">`:''}
   ${fixed('lightLamp',0,lampQuad(view),'lamp','light-lamp-art')}
-  <div class="light-bulb" style="opacity:${Number(pose.lit)*.36}">${sprite('lightWashes',0,flat([source[0]-90,source[1]-75,180,150]),'bulb')}</div>
+  ${!painted||pose.lit?`<div class="light-bulb" style="opacity:${Number(pose.lit)*.36}">${sprite('lightWashes',0,flat([source[0]-90,source[1]-75,180,150]),'bulb')}</div>`:''}
   ${fixed('lightBracket',0,bookArmQuad(view),'book-arm')}
   ${fixed('lightSupports',3,railQuad,'rail')}
-  ${sprite('lightSupports',1,standQuad(pose.values,view),'film-post')}
+  ${mounted(0,()=>`<div style="${carrier}">${sprite('lightSupports',1,standQuad(pose.values,view),'film-post')}</div>`)}
   ${fixed('lightFixtures',1,fixture(1,700,300,-5,75,110,view),'mirror-post')}
-  <div class="light-tool" data-light-tool="2" style="opacity:${Number(pose.fitted[2])}">${sprite('lightBook',0,bookQuad(pose.values,view),'book')}${sprite('lightBook',1,cordQuad(pose.values,view),'cord')}</div>
-  ${sprite('lightSupports',2,flat([book[0]-21,book[1]-8,42,28]),'book-clamp')}
-  <div class="light-tool light-film-art" data-light-tool="0" style="opacity:${Number(pose.fitted[0])}">${sprite('lightFilm',0,filmSheetQuad(pose.values,pose.flipped,view),'film')}${sprite('lightPrint',0,printQuad(pose.values,pose.flipped,true,view),'physical','light-physical-print')}</div>
-  ${sprite('lightParts',1,filmFrameQuad(pose.values,pose.flipped,view),'holder','light-holder',LIGHT_PART_REGISTRATION.film)}
-  <div class="light-tool" data-light-tool="1" style="opacity:${Number(pose.fitted[1])}">${sprite('lightParts',0,mirrorQuad(pose.values,view),'mirror')}</div>
+  ${mounted(2,()=>`<div class="light-tool" data-light-tool="2" style="opacity:${Number(pose.fitted[2])}">${sprite('lightBook',0,bookQuad(pose.values,view),'book')}${sprite('lightBook',1,cordQuad(pose.values,view),'cord')}</div>
+  ${sprite('lightSupports',2,flat([book[0]-21,book[1]-8,42,28]),'book-clamp')}`)}
+  ${mounted(0,()=>`<div style="${carrier}"><div class="light-tool light-film-art" data-light-tool="0" style="opacity:${Number(pose.fitted[0])}">${sprite('lightFilm',0,filmSheetQuad(pose.values,pose.flipped,view),'film')}${sprite('lightPrint',0,printQuad(pose.values,pose.flipped,true,view),'physical','light-physical-print')}</div>
+  ${sprite('lightParts',1,filmFrameQuad(pose.values,pose.flipped,view),'holder','light-holder',LIGHT_PART_REGISTRATION.film)}</div>`)}
+  ${mounted(1,()=>`<div class="light-tool" data-light-tool="1" style="${behindPaper}opacity:${Number(pose.fitted[1])}">${sprite('lightParts',0,mirrorQuad(pose.values,view),'mirror')}</div>`)}
   ${fixed('lightSupports',0,uprightQuad(ASSET_LAYOUTS.lightSupports.frames[0],{x:700,y:702,z:-15,width:240,height:210,anchor:[.5,.98]},view),'easel')}
-  <div class="light-paper-art">${sprite('lightParts',3,paperQuad(view),'paper')}</div>
-  ${paperDrawing(pose,view)}
-  ${[0,1,2].map(index=>`<div data-light-handle="${index}" style="opacity:${index===2?Number(pose.fitted[1]):1}">${sprite('lightFixtures',5,handleQuad(pose.values,index,view),'handle-'+index)}</div>`).join('')}
+  ${painted?'':`<div class="light-paper-art">${sprite('lightParts',3,paperQuad(view),'paper')}</div>`}
+  ${!painted||pose.proof||pose.lit&&pose.fitted[1]?paperDrawing(pose,view):''}
+  ${painted?'':[0,1,2].map(index=>`<div data-light-handle="${index}" style="opacity:${index===2?Number(pose.fitted[1]):1}">${sprite('lightFixtures',5,handleQuad(pose.values,index,view),'handle-'+index)}</div>`).join('')}
   ${view==='room'?'':sprite('lightFixtures',4,flat(layout.pencil),'pencil','light-pencil-art')}`;
 }
 export function lightCase(progress,{done=false,miniature=false,environment=true,tall=false}={}){
@@ -66,7 +75,7 @@ export function lightCase(progress,{done=false,miniature=false,environment=true,
  return `<div class="light-case ${tall?'light-portrait':''} ${done?'light-done':''}" data-light-case data-light-tall="${tall}" data-light-layout="${miniature?'room':tall?'tall':'wide'}" data-light-state="${escape(JSON.stringify(progress))}" ${miniature?'inert aria-hidden="true"':''}><svg class="light-art" viewBox="${layout.view.join(' ')}" aria-hidden="true"><foreignObject x="0" y="0" width="${layout.view[2]}" height="${layout.view[3]}"><div xmlns="http://www.w3.org/1999/xhtml" class="light-stage" style="width:${layout.view[2]}px;height:${layout.view[3]}px">${lightArtwork(progress,{environment,view,painted:miniature})}</div></foreignObject></svg>${miniature?'':`<div class="light-paper-blocker" data-light-paper style="clip-path:polygon(${clip})" aria-hidden="true"></div>${controls(progress,done,tall)}`}<output class="sr-only">${done?'纸上留住了雨窗。灯已关好，三件工具都拿回来了。':!progress.lit?'纸上留着淡淡的小窗。':!progress.fitted[1]?'灯亮着，纸上还没有接到光。':!progress.fitted[0]?'镜子把一片灯光送到了纸上。':'雨窗的影子，落在纸上。'}</output></div>`;
 }
 export function renderCalibration(progress,{state,view={}}){
- const tall=view.lightPortrait??(globalThis.matchMedia?.('(max-width:700px)').matches??false);
+ const tall=view.lightPortrait??(globalThis.matchMedia?.(LIGHT_PORTRAIT_MEDIA).matches??false);
  return `<div class="light-workbench" data-look-point="${lightLayout(tall).look.join(',')}">${lightCase(progress,{done:state.solved.includes('calibration'),tall})}</div>`;
 }
 export function paintLight(field,pose){
@@ -90,4 +99,6 @@ export function paintLight(field,pose){
  field.querySelectorAll('[data-light-slot]').forEach(el=>el.style.cssText=pos(slotPoint(pose.values,Number(el.dataset.lightSlot),view),view));
  const flip=field.querySelector('.light-flip');if(flip)flip.style.cssText=pos(flipPoint(pose.values,view),view);
 }
-export function lightMiniature(progress,done){return `<div class="world-light" aria-hidden="true" inert ${done?'data-world-change="calibration"':''}>${lightCase(progress,{miniature:true,done,environment:false}).replace('class="light-case','class="light-case world-light-case')}</div>`;}
+export function lightMiniature(progress,done){
+ if(!progress.lit&&!progress.proof&&!progress.fitted.some(Boolean))return '';
+ return `<div class="world-light" aria-hidden="true" inert ${done?'data-world-change="calibration"':''}>${lightCase(progress,{miniature:true,done,environment:false}).replace('class="light-case','class="light-case world-light-case')}</div>`;}

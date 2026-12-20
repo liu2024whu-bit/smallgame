@@ -9,7 +9,7 @@ export function pinOffset(index,note,x,y){
   return Math.abs(x-px)<38&&Math.round(musicNoteAt(index,y))===note?y-py:0;
 }
 
-export function bindMusic(root,progress,{move,solved,play=()=>{},stopPlayback=()=>{},feedback=()=>{}}) {
+export function bindMusic(root,progress,{move,solved,view={},play=()=>{},stopPlayback=()=>{},feedback=()=>{}}) {
   const field=root.querySelector('.music-apparatus'),tracks=[...root.querySelectorAll('[data-music-track]')],crank=field?.querySelector('.music-crank-paint');
   if(!field)return ()=>{};
   const abort=new AbortController();
@@ -23,9 +23,16 @@ export function bindMusic(root,progress,{move,solved,play=()=>{},stopPlayback=()
     g.last=a;
     setMusicCrank(crank,g.wind);
   }
+  function readSlips(reading){
+    view.musicReading=reading;
+    field.toggleAttribute('data-reading',reading);
+    field.querySelectorAll('[data-music-paper]').forEach(slip=>slip.setAttribute('aria-expanded',String(reading)));
+    feedback('turn');
+  }
   let releasing=false;
   root.addEventListener('click',event=>{
     if(Date.now()<Number(root.dataset.suppressUntil??0))return;
+    if(event.target.closest('[data-music-paper]')){readSlips(!view.musicReading);return;}
     if(event.target.closest('[data-music-play]')){play();return;}
     const track=event.target.closest('[data-music-track]');
     if(!track||solved)return;
@@ -34,7 +41,14 @@ export function bindMusic(root,progress,{move,solved,play=()=>{},stopPlayback=()
   },{signal:abort.signal});
   root.addEventListener('keydown',event=>{
     const track=event.target.closest('[data-music-track]');
-    if(!track||solved||!['ArrowUp','ArrowDown','Home','End'].includes(event.key))return;
+    if(!track||solved||event.ctrlKey||event.metaKey||event.altKey)return;
+    if(event.key==='ArrowLeft'||event.key==='ArrowRight'){
+      event.preventDefault();event.stopPropagation();
+      const adjacent=Number(track.dataset.musicTrack)+(event.key==='ArrowRight'?1:-1);
+      tracks[adjacent]?.focus({preventScroll:true});
+      return;
+    }
+    if(!['ArrowUp','ArrowDown','Home','End'].includes(event.key))return;
     event.preventDefault();event.stopPropagation();const index=Number(track.dataset.musicTrack);
     const note=event.key==='Home'?0:event.key==='End'?4:Math.max(0,Math.min(4,progress.notes[index]+(event.key==='ArrowUp'?1:-1)));
     move({type:'set-note',index,note});

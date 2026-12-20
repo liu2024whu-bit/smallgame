@@ -1,6 +1,6 @@
 import {ASSETS} from '../data/assets.js';
 import {createMazePainting} from './maze-paint.js';
-import {MAZE_END,MAZE_MARKS,mazePoint,mazeEdgePoint} from '../data/maze-apparatus.js';
+import {MAZE_SIZE,MAZE_END,MAZE_MARKS,mazePoint,mazeEdgePoint} from '../data/maze-apparatus.js';
 import {mazeStars,mazeHome} from '../puzzles/maze.js';
 import {motionAllowed} from './motion/shared.js';
 
@@ -39,6 +39,17 @@ export function hydrateMazeMaterial(root){
    model.querySelectorAll('[data-maze-window]').forEach((el,i)=>el.style.opacity=stars.includes(MAZE_MARKS[i])?'1':'0');
    const brake=model.querySelector('[data-maze-brake]');if(brake)brake.style.transform=`rotate(${pose.brake}deg)`;
   };
+  // Rasterise the wood directly at its displayed pixel density. Scaling a
+  // full-size canvas down in CSS aliased the narrow circular inlays.
+  const world=model.closest('.maze-world');
+  function fit(scale){
+   const px=Math.min(MAZE_SIZE,Math.max(128,Math.round(MAZE_SIZE*scale*(window.devicePixelRatio||1))));
+   if(canvas.width===px)return;
+   canvas.width=canvas.height=px;
+   paintedKey=null;draw();
+  }
+  if(world)world.addEventListener('source-scale',event=>fit(event.detail));
+  fit((world??model).getBoundingClientRect().width/MAZE_SIZE||1);
   const controller={
    snapshot:()=>structuredClone(pose),
    preview(p,{turns=p.turns,ball=mazeBallPoint(p),lid=mazeLidAngle(p),brake=mazeHome(p)?0:42}={}){cancelAnimationFrame(frame);pose={p:structuredClone(p),turns:[...turns],ball:[...ball],lid,brake};draw();},

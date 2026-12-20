@@ -17,7 +17,7 @@ function plateDiagram(operation){
  }).join('')}</svg>`;
 }
 function plate(operation,index,disabled,miniature){
- const attrs=miniature?'':`role="slider" tabindex="${disabled?-1:0}" aria-disabled="${disabled}" aria-label="${PRESS_NAMES[operation]}版，所在位置" aria-valuemin="1" aria-valuemax="3" aria-valuenow="${index+1}" aria-valuetext="第${index+1}格，共三格" aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown Home End" data-focus="press-plate-${operation}"`;
+ const attrs=miniature?'':`role="slider" tabindex="${disabled?-1:0}" aria-disabled="${disabled}" aria-label="${PRESS_NAMES[operation]}版，所在位置" aria-valuemin="1" aria-valuemax="3" aria-valuenow="${index+1}" aria-valuetext="第${index+1}格，共三格" aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown Home End Enter Space" data-focus="press-plate-${operation}"`;
  return `<div class="${miniature?'':'operation-piece '}press-plate" data-plate="${operation}" ${attrs}>${atlas('pressParts',0,{className:'press-cassette'})}<span class="plate-mark" aria-hidden="true">${PRESS_MARKS[operation]}</span>${plateDiagram(operation)}</div>`;
 }
 function printSlip(operation){
@@ -39,8 +39,8 @@ export function pressCase(progress,{done=false,miniature=false,ownsBook=true,rew
  const proof=progress.proof?applyOperations(PAPER_SEED,progress.proof):null;
  const proofTag=miniature?'span':'button';
  const proofAttrs=miniature?'':`data-action="press-proof" data-open="true" data-focus="press-proof" aria-label="拿近看刚印的纸" ${proof?'':'disabled'}`;
- const proofPosition=`style="left:${PRESS_PROOF.left}%;top:${PRESS_PROOF.top}%;width:${PRESS_PROOF.width}%"`;
- return `<div class="press-case ${opened?'press-open':''} ${done?'press-done':''}" data-press-open="${opened}" data-press-count="${progress.presses}">${painted?'':atlas('pressMain',0,{className:'press-body',label:'有滑盖、三格版槽和木柄的试印盒'})}<div class="press-wells" ${opened&&!done?'':'inert'}>${progress.order.map((op,i)=>plate(op,i,!opened||done,miniature)).join('')}</div><div class="press-lid">${atlas('pressMain',1,{className:'press-lid-art'})}<span class="press-target-label">印样</span>${inkRow(PAPER_TARGET,'press-target')}</div>${control}${catchControl}${bookmarkCue()}<div class="press-drawer">${atlas('pressMain',2,{className:'press-drawer-art'})}${reward}${drawerContents}</div><${proofTag} ${proofAttrs} ${proofPosition} class="press-proof ${proof?'has-proof':''}" data-proof="${progress.proof?.join('')??''}">${atlas('pressParts',3,{className:'press-slip-art'})}${proof?inkRow(proof):''}</${proofTag}></div>`;
+ const proofPosition=`style="left:var(--proof-left,${PRESS_PROOF.left}%);top:${PRESS_PROOF.top}%;width:${PRESS_PROOF.width}%"`;
+ return `<div class="press-case ${opened?'press-open':''} ${done?'press-done':''}" data-press-open="${opened}" data-press-count="${progress.presses}">${painted?'':atlas('pressMain',0,{className:'press-body',label:'有滑盖、三格版槽和木柄的试印盒'})}<div class="press-wells" ${opened&&!done?'':'inert'}>${progress.order.map((op,i)=>plate(op,i,!opened||done,miniature)).join('')}</div><div class="press-lid">${atlas('pressMain',1,{className:'press-lid-art'})}<span class="sr-only">印样</span>${inkRow(PAPER_TARGET,'press-target')}</div>${control}${catchControl}${bookmarkCue()}<div class="press-drawer">${atlas('pressMain',2,{className:'press-drawer-art'})}${reward}${drawerContents}</div><${proofTag} ${proofAttrs} ${proofPosition} class="press-proof ${proof?'has-proof':''}" data-proof="${progress.proof?.join('')??''}">${atlas('pressParts',3,{className:'press-slip-art'})}${proof?inkRow(proof):''}</${proofTag}></div>`;
 }
 export function pressInspection(progress,{view={}}){
  if(!view.pressProof||!progress.proof)return null;
@@ -48,7 +48,7 @@ export function pressInspection(progress,{view={}}){
 }
 export function renderPaper(progress,{state}){
  const done=state.solved.includes('paper');
- return `<div class="press-workbench"><img class="press-desk" src="${ASSETS.pressDesk}" alt="" draggable="false"><div class="press-machine">${pressCase(progress,{done,ownsBook:inventory(state).includes('bookmark'),rewardTaken:inventory(state).includes('transparency')})}</div><aside class="press-samples" aria-label="留在旁边的试纸">${[0,1,2].map(printSlip).join('')}</aside><output class="sr-only" data-press-status>${progress.opened?'滑盖已打开。':'夹扣下留着一条窄缝。'}${progress.proof?`最近的一张：${applyOperations(PAPER_SEED,progress.proof).map(v=>STAMPS[v]).join('、')}。`:'还没有印过。'}</output></div>`;
+ return `<div class="press-workbench"><img class="press-desk" src="${ASSETS.pressDesk}" alt="" draggable="false"><div class="press-machine">${pressCase(progress,{done,ownsBook:inventory(state).includes('bookmark'),rewardTaken:inventory(state).includes('transparency')})}</div><aside class="press-samples" aria-label="留在旁边的试纸">${[0,1,2].map(printSlip).join('')}</aside><span class="sr-only" id="press-picked">再点一格就能放下，点原来这格可以松手。</span><output class="sr-only" data-press-status>${progress.opened?'滑盖已打开。':'夹扣下留着一条窄缝。'}${progress.proof?`最近的一张：${applyOperations(PAPER_SEED,progress.proof).map(v=>STAMPS[v]).join('、')}。`:'还没有印过。'}</output></div>`;
 }
 export function pressMiniature(progress,done,owned=[]){
  return `<div class="world-press" style="left:${PRESS_WORLD.left}%;top:${PRESS_WORLD.top}%;width:${PRESS_WORLD.width}%" aria-hidden="true" inert ${done?'data-world-change="paper"':''}>${pressCase(progress,{done,miniature:true,painted:true,rewardTaken:owned.includes('transparency')})}</div>`;

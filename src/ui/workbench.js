@@ -12,13 +12,13 @@ import {lockedObject} from './locked-object.js';
 import { escape, icon, itemSprite, motif } from './dom.js';
 
 const WAITING = {
-  calibration: '桌上还少点东西。',
+  calibration: '灯下这张画，还差一点光。',
   postbox: '邮匣的搭扣还没松。',
   wordlock: '压纸的夹层还没有松开。',
   books: '这边还少一张借阅签。',
   screen: '纸屏的边角，还暗着。',
   belt: '轮子和摇柄还没装上。',
-  film: '胶片轮还没动。',
+  film: '片匣扣着呢。旁边的放映机还没转起来。',
   flowers: '窗边的小样，还没展平。',
   paperBack: '盒底还压着一张纸。',
   cloudGap: '花架挡住了后面的光。',
@@ -51,7 +51,9 @@ export function puzzlePanel(id, context) {
   if(inspection)return inspection;
   const hintPage=completed?0:Math.min(view.hintPage??0,state.hints[id]??0);
   const owned=inventory(state);
-  const availableTools=[...new Set([...definition.tools,...(PUZZLE_TOOL_INPUTS[id]??[])])].filter(tool=>!(completed&&id==='calibration')&&!(id==='birthdayLock'&&state.progress.birthdayLock.lid)&&owned.includes(tool)&&(id!=='stitch'||!state.progress.stitch.path.length));
+  const finishedWithTools=id==='paper'&&state.progress.paper.opened||id==='calibration'&&completed||
+    id==='birthdayLock'&&state.progress.birthdayLock.lid||id==='stitch'&&state.progress.stitch.path.length>0;
+  const availableTools=finishedWithTools?[]:[...new Set([...definition.tools,...(PUZZLE_TOOL_INPUTS[id]??[])])].filter(tool=>owned.includes(tool));
   const tools=availableTools.length ? `<section class="tools-fold tools-dock" aria-label="手边"><span class="tools-caption">手边</span><div class="workbench-tools" aria-label="手边的物件">${availableTools.map(tool => {
     const index=(PUZZLE_TOOL_INPUTS[id]??[]).indexOf(tool),placed=toolMounted(state,id,index),direct=PUZZLE_DIRECT_TARGETS[id]?.[index],elsewhere=toolElsewhere(state,id,index);
     const use=direct?`data-action="use-direct" data-tool-target="${direct}" aria-label="使用${escape(ITEMS[tool].name)}"`:`data-action="arm-tool" aria-pressed="${state.selected===tool}"`;

@@ -12,11 +12,15 @@ async function session(run){
  const dispose=pointerSession(root,{pick:()=>({source}),move(){},end:(_,event,cancelled)=>ends.push(cancelled)});
  const pointer=(target,type,x)=>target.dispatchEvent(Object.assign(new Event(type,{cancelable:true}),{pointerId:7,pointerType:'touch',button:0,isPrimary:true,clientX:x,clientY:20}));
  const drag=()=>{pointer(root,'pointerdown',20);pointer(win,'pointermove',70);pointer(win,'pointerup',70);};
- try{await run({win,root,ends,drag,dispose,classes});}
+ try{await run({win,root,ends,drag,dispose,classes,pointer});}
  finally{dispose();globalThis.window=oldWindow;globalThis.document=oldDocument;}
 }
 const settle=()=>new Promise(resolve=>setTimeout(resolve,10));
 
+test('slight touch wobble remains a tap and the next swipe still commits once',()=>session(async({pointer,root,win,ends,drag})=>{
+ pointer(root,'pointerdown',20);pointer(win,'pointermove',27);pointer(win,'pointerup',27);await settle();assert.deepEqual(ends,[]);
+ drag();await settle();assert.deepEqual(ends,[false]);
+}));
 test('a touch release commits once and leaves the next drag usable',()=>session(async({drag,ends,classes})=>{
  drag();await settle();drag();await settle();assert.deepEqual(ends,[false,false]);assert.equal(classes.size,0);
 }));

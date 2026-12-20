@@ -12,7 +12,7 @@ export const MAZE_PARTS={width:1536,height:1024,frames:[[601,76,522,523],[1235,2
 export const MAZE_MARKERS={width:1774,height:887,frames:[[69,64,730,737],[922,368,323,305],[1378,368,320,305]]};
 export const MAZE_LATCH_PARTS={width:1536,height:1024,frames:[[90,296,657,433],[895,413,603,223]]};
 export const MAZE_BRAKE_PIVOT=[627,1077];
-export const MAZE_CAMERAS={whole:[25,30,1204,1160],play:[97,95,1060,1060],moon:[490,475,275,290]};
+export const MAZE_CAMERAS={whole:[25,30,1204,1160],play:[86,66,1082,1092],moon:[490,475,275,290]};
 export const MAZE_LID=[540,511,174,176],MAZE_WELL=[540,513,174,174];
 export const MAZE_ROOM_REGION=[63.8,49.6,9.5,15.5];
 export const MAZE_ROOM_FACE=[[1095.3,506],[1181.6,507.2],[1181.3,589.3],[1096.2,589.5]];

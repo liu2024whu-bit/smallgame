@@ -76,13 +76,18 @@
     .dialog-header>.journal-notice{order:3;max-width:100%;flex:1 0 100%;margin:6px 0 0;padding:6px 7px;border-top:1px solid #dde1d1;border-radius:0;}
     .dialog-header>.journal-notice .notice-open{min-height:44px;}
     .notice-dismiss{min-width:40px;}
-    @media (min-width:680px) and (orientation:landscape){
+    @media (min-width:520px) and (orientation:landscape){
       .dialog-header:has(>.journal-notice:not([hidden])) {flex-wrap:nowrap;gap:6px;padding-block:3px}
       .dialog-header:has(>.journal-notice:not([hidden])) h2 {font-size:clamp(16px,2.4vw,21px);max-width:32%;text-wrap:balance}
       .dialog-header>.journal-notice {order:0;flex:0 1 55%;margin:0 auto;padding:0 3px 0 8px;gap:5px;border:0;background:#f0f1e6;border-radius:5px}
       .dialog-header>.journal-notice .notice-message {line-height:1.5}
       .dialog-header>.journal-notice .notice-open {padding-inline:6px}
       .dialog-header>.journal-notice .notice-open .icon {display:none}
+      @media(max-width:679px){
+        .dialog-header:has(>.journal-notice:not([hidden])) .dialog-save-status {display:none;}
+        .dialog-header>.journal-notice {flex:1 1 auto;min-width:0;padding:0 4px;max-width:65%;gap:5px;}
+        .dialog-header>.journal-notice .notice-message {font-size:13px;line-height:1.4;text-wrap:balance;}
+      }
     }
     .dialog-header h2{max-width:calc(100% - 100px);overflow-wrap:anywhere;}
     #explore-dialog{max-height:calc(100dvh - max(12px,env(safe-area-inset-top)) - max(12px,env(safe-area-inset-bottom)));}
@@ -147,6 +152,11 @@
     .steady-workbench.puzzle-calibration .steady-tools {flex-direction:column;align-items:stretch;gap:2px;}
     .steady-workbench.puzzle-calibration .workbench-look {margin:0;justify-content:center;min-height:39px;}
     .puzzle-calibration .puzzle-viewport:not(.close-look) .light-workbench{width:min(100%,calc((100dvh - 106px)*1536/1150));margin:auto;}
+    @media(max-height:413px) and (min-width:520px){
+      .steady-workbench.puzzle-calibration .steady-tools .workbench-tools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px;}
+      .steady-workbench.puzzle-calibration .steady-tools .workbench-tools button{flex-flow:column nowrap;gap:3px;min-height:60px;font-size:12px;padding:4px 0;line-height:1.2;}
+      .steady-workbench.puzzle-calibration .steady-tools .workbench-tools .item-art{max-width:36px;max-height:25px;}
+    }
     .steady-workbench.puzzle-calibration .puzzle-viewport.close-look {max-height:calc(100dvh - 103px);}
     .steady-workbench .library-workbench{width:min(100%,calc((100dvh - 103px)*var(--library-aspect)));}
     .library-reading-dialog .library-workbench{width:min(100%,max(285px,calc((100dvh - 159px)*var(--library-aspect))));}

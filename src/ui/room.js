@@ -44,14 +44,22 @@ export function sceneSignature(state){
   return JSON.stringify([state.scene,state.collected,sceneChanges(state).map(c=>c.puzzle??c.activity),state.solved,state.ending,(LIVE_SCENE_PROGRESS[state.scene]??[]).map(id=>state.progress[id])]);
 }
 
-export function renderScenePicture(state,{exclude=[]}={}) {
+const objectPosition=h=>`left:${h.x}%;top:${h.y}%;width:${h.width}%;height:${h.height}%`;
+
+// Close-ups use the same tabletop, but the inventory action belongs to the room.
+function looseItems(scene,state){
+  return scene.hotspots.filter(h=>h.sprite&&hotspotVisible(h,state)).map(h=>
+    `<span class="loose-item pickup-hotspot" aria-hidden="true" style="${objectPosition(hotspotBounds(h,state))}">${itemSprite(ITEMS[h.target].sprite)}</span>`
+  ).join('');
+}
+export function renderScenePicture(state,{exclude=[],includeLoose=true}={}) {
   const scene=SCENE_BY_ID[state.scene];
   const art=scene.id==='birthday'&&state.ending?ASSETS.birthdayLit:SCENE_ART[scene.id];
   return `<img class="scene-image" src="${art}" alt="${scene.title}" draggable="false">
     ${BASE_SCENE_PAINT.filter(p=>p.scene===state.scene).map(p=>`<img class="scene-change" src="${ASSETS[p.asset]}" alt="" aria-hidden="true" style="animation:none;mask-image:${paintMask(p.region)}" draggable="false">`).join('')}
     ${sceneChanges(state).map(change=>`<img class="scene-change" data-world-change="${change.puzzle??change.activity}" src="${ASSETS[change.asset]}" alt="${change.alt}" style="mask-image:${paintMask(change.region)}" draggable="false">`).join('')}
     ${state.scene==='desk'?calendarRoom(state):''}
-    ${LIVE_SCENE_ART[state.scene]?.(state,exclude)??''}${cabinetMechanisms(state)}${partyRoom(state,{exclude})}`;
+    ${LIVE_SCENE_ART[state.scene]?.(state,exclude)??''}${cabinetMechanisms(state)}${partyRoom(state,{exclude})}${includeLoose?looseItems(scene,state):''}`;
 }
 
 // Navigation stays outside the painting so panning or changing scale never
@@ -63,13 +71,13 @@ export function roomNavigation(){
 export function renderRoom(state) {
   const scene = SCENE_BY_ID[state.scene];
   const visible = scene.hotspots.filter(h => hotspotVisible(h,state));
-  return `${renderScenePicture(state)}<div class="room-light ${state.solved.includes('flowers') ? 'light-shifted' : ''}"></div><div class="hotspot-layer">${visible.map(h=>hotspotButton(h,state)).join('')}</div>${roomCompanions(scene.id)}`;
+  return `${renderScenePicture(state,{includeLoose:false})}<div class="room-light ${state.solved.includes('flowers') ? 'light-shifted' : ''}"></div><div class="hotspot-layer">${visible.map(h=>hotspotButton(h,state)).join('')}</div>${roomCompanions(scene.id)}`;
 }
 
 function hotspotButton(h,state){
   h=hotspotBounds(h,state);
   const target=roomToolTarget(state,h.id)??'';
-  return `<button type="button" class="hotspot ${h.sprite?'pickup-hotspot':''} ${h.kind==='pet'?'pet-hotspot':''} ${h.y+h.height/2>77?'caption-above':''} ${h.x>80?'caption-inward-right':h.x<20?'caption-inward-left':''}" data-action="hotspot" data-id="${h.id}" ${target?`data-tool-target="${target}"`:''} aria-label="${escape(h.label)}" style="left:${h.x}%;top:${h.y}%;width:${h.width}%;height:${h.height}%">${h.sprite?itemSprite(ITEMS[h.target].sprite):''}<span class="hotspot-caption">${escape(h.label)}</span></button>`;
+  return `<button type="button" class="hotspot ${h.sprite?'pickup-hotspot':''} ${h.kind==='pet'?'pet-hotspot':''} ${h.y+h.height/2>77?'caption-above':''} ${h.x>80?'caption-inward-right':h.x<20?'caption-inward-left':''}" data-action="hotspot" data-id="${h.id}" ${target?`data-tool-target="${target}"`:''} aria-label="${escape(h.label)}" style="${objectPosition(h)}">${h.sprite?itemSprite(ITEMS[h.target].sprite):''}<span class="hotspot-caption">${escape(h.label)}</span></button>`;
 }
 
 export function renderHud(state, writable,autoSave) {

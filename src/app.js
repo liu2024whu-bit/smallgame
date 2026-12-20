@@ -198,6 +198,8 @@ function closeAllPanels(){ui.stack=[];ui.panel=null;disposeInteractions();dispos
 function showWelcome(phase='title'){closeAllPanels();ui.home=true;welcome.show(phase);render(store.get());}
 function goScene(id){if(!sceneOpen(store.get(),id)){openPanel({type:'passage',id});return;}closeAllPanels();store.dispatch({type:'scene',id});}
 function openPuzzle(id,view={}) {
+  // An earlier room's notification should not resize a newly opened puzzle.
+  if(!ui.panel)notices.clear();
   const neighbours=['chocolate','cocoa'];
   const switchSide=ui.panel?.type==='puzzle'&&neighbours.includes(id)&&neighbours.includes(ui.panel.id);
   const pending=pendingRewards(store.get(),id).length;

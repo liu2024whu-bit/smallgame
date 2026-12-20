@@ -1,5 +1,6 @@
 // A tall lamp illuminates the inclined mirror. The source, film carriage and
 // bookmark share the same descending ray; the paper stands on a small easel.
+export const LIGHT_PORTRAIT_MEDIA='(max-width:700px) and (orientation:portrait)';
 const incidentLength=Math.hypot(600,435);
 const yaw=Math.atan2(-1,600/incidentLength)*180/Math.PI;
 export const LIGHT_GEOMETRY=Object.freeze({

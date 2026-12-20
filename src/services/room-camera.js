@@ -7,6 +7,11 @@ export function roomCameraBounds(width,height,ratio){
   const paintingHeight=Math.max(height,width/ratio,Math.min(height,width/ratio)*1.65);
   return {width:paintingHeight*ratio,height:paintingHeight,x:(paintingHeight*ratio-width)/2,y:(paintingHeight-height)/2};
 }
+// Preserve the viewed point within the painting when rotating a phone.
+export function panAfterResize(pan,before,after){
+  if(!before)return [0,0];
+  return [pan[0]*after.width/before.width,pan[1]*after.height/before.height];
+}
 const bound=(n,limit)=>Math.max(-limit,Math.min(limit,n));
 
 export function roomSwipe(dx,dy,width){
@@ -23,7 +28,10 @@ export function createRoomCamera(root,getState,turn){
   let close=false,scene='',pan=[0,0],bounds;
   const eligible=()=>media.matches&&innerWidth<=1200;
   function draw(){
-    if(!bounds)return;pan=[bound(pan[0],bounds.x),bound(pan[1],bounds.y)];stage.style.translate=pan.join('px ')+'px';
+    if(!bounds)return;
+    pan=[bound(pan[0],bounds.x),bound(pan[1],bounds.y)];
+    const dpr=window.devicePixelRatio||1;
+    stage.style.translate=pan.map(n=>Math.round(n*dpr)/dpr+'px').join(' ');
   }
   function fit(){
     const next=getState().scene;if(next!==scene){scene=next;pan=[0,0];}
@@ -33,7 +41,8 @@ export function createRoomCamera(root,getState,turn){
     frame.style.touchAction=close?'none':'';frame.tabIndex=close?0:-1;
     if(!close){for(const key of ['width','height','translate'])stage.style.removeProperty(key);bounds=null;return;}
     const {width,height}=frame.getBoundingClientRect();if(!width||!height)return;
-    bounds=roomCameraBounds(width,height,sceneAspect(scene));
+    const nextBounds=roomCameraBounds(width,height,sceneAspect(scene));
+    pan=panAfterResize(pan,bounds,nextBounds);bounds=nextBounds;
     stage.style.width=bounds.width+'px';stage.style.height=bounds.height+'px';draw();
   }
   button.addEventListener('click',()=>{close=!close;pan=[0,0];fit();});
@@ -52,7 +61,8 @@ export function createRoomCamera(root,getState,turn){
         if(cancelled||close||g.scene!==getState().scene||root.querySelector('dialog[open]'))return;
         const direction=roomSwipe(event.clientX-g.x,event.clientY-g.y,frame.clientWidth);
         if(direction)turn(direction);
-      }else if(cancelled){pan=g.start;draw();}
+      }else if(!cancelled){pan=[g.start[0]+event.clientX-g.x,g.start[1]+event.clientY-g.y];draw();}
+      else if(g.viewportWidth===innerWidth&&g.viewportHeight===innerHeight){pan=g.start;draw();}
     },
   });
   root.addEventListener('keydown',event=>{

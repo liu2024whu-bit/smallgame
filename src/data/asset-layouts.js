@@ -71,7 +71,10 @@ export const ASSET_LAYOUTS = Object.freeze({
   lightBook:{width:1024,height:1536,frames:[[140,138,305,1304],[480,65,530,1385]]},
   lightBracket:{width:1254,height:1254,frames:[[175,90,900,1100]]},
   lightPrint:{width:1254,height:1254,frames:[[0,0,1254,1254],[370,320,520,640]]},
-  lightSupports:{width:1536,height:1024,frames:[[60,250,540,700],[650,20,380,960],[1030,155,440,295],[960,650,550,260]]},
+  lightSupports:{width:1536,height:1024,frames:[[60,250,540,700],[650,20,380,960],[1030,155,440,295],[960,650,550,260]],
+    // The two bounding boxes in this atlas overlap. Exclude the far
+    // end of the rail from the post, and the post's foot from the rail.
+    clips:{1:'polygon(0 0,78% 0,78% 80%,100% 80%,100% 100%,0 100%)',3:'polygon(0 0,100% 0,100% 100%,14% 100%,14% 51%,0 40%)'}},
   lightWashes:{width:1536,height:1024,frames:[[0,0,730,520],[740,0,796,650],[0,500,790,524],[780,650,756,374]]},
   lightDeskTall:{width:1086,height:1448},
   lightDesk:{width:1536,height:1024},

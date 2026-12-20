@@ -15,11 +15,12 @@
  .press-plate.drop-target { outline:1px dashed #718167; outline-offset:2px; background:transparent; }
  .press-plate[aria-disabled="true"] { cursor:var(--cursor-idle,default); }
  .press-plate:not(.reorder-ghost) { position:relative; }
+ .press-wells .press-lifted {translate:0 -9%;filter:brightness(1.06) drop-shadow(1px 5px 3px #64350d66);z-index:1;}
+ .press-done button.press-reward::after {content:"";position:absolute;inset:-25% -35%;}
  .reorder-ghost.press-plate { position:fixed; display:block; margin:0; padding:0; border:0; background:transparent; border-radius:0; }
  .press-lid { container-type:inline-size; position:absolute; left:7%; top:32%; width:75%; z-index:4; }
  .press-lid-art { display:block; width:100%; }.press-open .press-lid { translate:0 -101%; }
- .press-target-label { position:absolute; left:10%; top:31%; font-size:clamp(9px,1.1vw,14px); letter-spacing:.2em; color:#8b8067; }
- .press-target { position:absolute; left:14%; top:45%; width:72%; height:27%; }
+ .press-target { position:absolute; left:14%; top:35%; width:72%; height:30%; }
  .press-ink-row { display:flex; justify-content:space-around; align-items:center; gap:4%; }
  .press-ink-slot { display:grid; place-items:center; width:15%; min-width:0; }
  .press-ink { display:block; width:100%; height:auto; min-width:0; aspect-ratio:var(--ratio); }
@@ -55,7 +56,7 @@
  .test-output { top:57%; }.test-input>.press-ink-row,.test-output>.press-ink-row { width:100%; height:100%; }
  .test-arrow { position:absolute; left:20%; top:36%; font:clamp(11px,6.5cqw,15px)/1 Georgia,serif; color:#92947b; }
  .world-press { position:absolute; aspect-ratio:941/638; pointer-events:none; }
- .world-press>.press-case { left:0; top:0; width:100%; }.world-press .press-latch { min-height:0; }.world-press .plate-mark,.world-press .press-target-label { font-size:3px; }
+ .world-press>.press-case { left:0; top:0; width:100%; }.world-press .press-latch { min-height:0; }.world-press .plate-mark { font-size:3px; }
  .world-press .press-ink-row { gap:3%; }.world-press .plate-paths { stroke-width:1.8; }
  .world-press .press-lever { z-index:6; }
  .world-press .press-proof {rotate:-6deg;transform:perspective(500px) rotateX(50deg);}
@@ -64,7 +65,6 @@
   .puzzle-paper .puzzle-field { padding:0;background:transparent; }
   .press-workbench { width:min(100%,max(580px,calc((100dvh - 250px)*1.5)));aspect-ratio:3/2;padding:0 2%;grid-template-columns:minmax(140px,25%) minmax(0,1fr); }
   .press-desk { display:block; }
-  .press-target-label { font-size:min(11px,4cqw);top:20%;left:14%;color:#667052;line-height:1; }
   .press-workbench .press-test { transform:perspective(900px) rotateX(24deg);filter:drop-shadow(0 2px 2px #65574332); }
   .press-workbench .press-proof { transform:perspective(900px) rotateX(24deg); }
  }
@@ -74,11 +74,19 @@
  }
  @media(max-width:539px), (max-width:760px) and (orientation:portrait){
   .press-workbench { grid-template-columns:1fr; gap:0; }
+  .puzzle-paper .puzzle-viewport:not(.close-look) .press-machine {--proof-left:-14%;aspect-ratio:1.31;}
+  /* The open drawer and the player's own print replace the sample set. */
+  .puzzle-paper.puzzle-complete .press-samples {display:none;}
+  .puzzle-paper.puzzle-complete .puzzle-field {min-height:0;}
+  .puzzle-paper .steady-tools:has(.tools-dock) {align-items:center;padding-bottom:6px;}
+  .puzzle-paper .steady-tools .tools-caption {display:none;}
+  .puzzle-paper .steady-tools .workbench-tools {justify-content:flex-start;margin:0;border:none;padding:0;}
+  .puzzle-paper .steady-tools .workbench-tools button {min-height:44px;padding:3px 9px;}
+  .puzzle-paper .steady-tools .workbench-tools .item-art {width:23px;}
   .press-machine { grid-column:1; grid-row:1; }
-  .press-samples { grid-column:1; grid-row:2; width:min(100%,330px); margin:auto; gap:12px; }
-  .puzzle-paper .puzzle-field { padding:8px 6px 18px; }
+  .press-samples { grid-column:1; grid-row:2; width:min(100%,310px,max(216px,calc(100dvh - 76vw - 286px))); margin:auto; gap:8px; }
+  .puzzle-paper .puzzle-field { padding:6px 6px 10px; }
   .plate-mark { font-size:12px; }.test-mark { font-size:20px; }
-  .press-lid .press-target-label { font-size:10px; }
   .puzzle-paper .close-look>.puzzle-field { min-width:580px; }
   .close-look .press-workbench { grid-template-columns:185px minmax(0,1fr); gap:0; }
   .close-look .press-machine { grid-column:2; }.close-look .press-samples { grid-column:1; grid-row:1; }

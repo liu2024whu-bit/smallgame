@@ -1,3 +1,7 @@
+import {dragThreshold} from './pointer.js';
+
+const moved=(event,tap)=>Math.hypot(event.clientX-tap.x,event.clientY-tap.y)>=dragThreshold('touch');
+
 // Some touch UAs omit the compatibility click immediately after a custom drag.
 // Keep the zero-delay fallback for rapid taps after a custom drag. A delayed
 // native compatibility click is deduplicated by its original physical press.
@@ -11,11 +15,12 @@ export function bindButtonTaps(root){
   if(button&&!button.disabled&&(button.matches('[data-action],[data-pmove]')||button.closest('[data-button-taps]')))down={button,pointer:event.pointerId,x:event.clientX,y:event.clientY};
  },{capture:true,signal});
  window.addEventListener('pointermove',event=>{
-  if(down?.pointer===event.pointerId&&Math.hypot(event.clientX-down.x,event.clientY-down.y)>=5)down=null;
+  if(down?.pointer===event.pointerId&&moved(event,down))down=null;
  },{capture:true,passive:true,signal});
  window.addEventListener('pointerup',event=>{
   if(down?.pointer!==event.pointerId)return;
   const tap=down;down=null;
+  if(moved(event,tap))return;
   pending={...tap,x:event.clientX,y:event.clientY,fired:false};
   const current=pending;
   current.timer=setTimeout(()=>{
@@ -28,7 +33,7 @@ export function bindButtonTaps(root){
  },{capture:true,signal});
  root.addEventListener('click',event=>{
   if(!event.isTrusted||!pending)return;
-  const samePress=(event.pointerType==='touch'||event.sourceCapabilities?.firesTouchEvents)&&Math.hypot(event.clientX-pending.x,event.clientY-pending.y)<5;
+  const samePress=(event.pointerType==='touch'||event.sourceCapabilities?.firesTouchEvents)&&!moved(event,pending);
   // A fallback can replace the button before a delayed native click arrives.
   // Match the physical tap, rather than the now-detached DOM node.
   if(event.target.closest('button')!==pending.button&&!samePress)return;

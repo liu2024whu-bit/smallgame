@@ -49,7 +49,8 @@ export function excluding(points,width,height){
 export function rasterPlane(asset,index,quad,{name='',className='',cutout=null}={}){
  const layout=ASSET_LAYOUTS[asset],frame=layout?.frames?.[index]??[0,0,layout.width,layout.height], [x,y,w,h]=frame;
  const hole=cutout?(Array.isArray(cutout)?cutout:[[cutout.x,cutout.y],[cutout.x+cutout.width,cutout.y],[cutout.x+cutout.width,cutout.y+cutout.height],[cutout.x,cutout.y+cutout.height]]).map(([px,py])=>[px-x,py-y]):[];
- const mask=cutout?`clip-path:${excluding(hole,w,h)};`:'';
+ const clip=cutout?excluding(hole,w,h):layout.clips?.[index];
+ const mask=clip?`clip-path:${clip};`:'';
  return `<span class="light-plane ${className}" ${name?`data-light-plane="${name}"`:''} data-plane-size="${w},${h}" style="width:${w}px;height:${h}px;transform:${matrixStyle(quad,w,h)}"><span class="light-plane-crop" style="${mask}"><img src="${ASSETS[asset]}" alt="" draggable="false" style="width:${layout.width}px;height:${layout.height}px;left:${-x}px;top:${-y}px"></span></span>`;
 }
 export function paintPlane(root,name,quad){

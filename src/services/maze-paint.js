@@ -55,7 +55,10 @@ export function createMazePainting({wood,parts,markers}){
  const rings=radii.map((_,i)=>ringLayers(wood,i));
  const previous=new WeakMap();
  return {paint(out,turns,visited=[]){
-  const last=previous.get(out);
+  const size=out.canvas.width,scale=size/MAZE_SIZE,old=previous.get(out);
+  const last=old?.size===size?old:null;
+  out.setTransform(scale,0,0,scale,0,0);
+  out.imageSmoothingQuality='medium';
   if(!last)out.drawImage(floor,0,0);
   for(const [index,paint]of rings.entries()){
    const star=MAZE_MARKS.find(n=>Math.floor(n/6)===index);
@@ -66,13 +69,15 @@ export function createMazePainting({wood,parts,markers}){
    if(last)out.drawImage(floor,0,0);
    if(star){
     const [x,y]=mazePoint(star);
-    if(!lit)out.drawImage(markers,922,368,323,305,x-18.5,y-17.5,37,35);
-    out.globalAlpha=lit?1:.36;
-    out.drawImage(markers,1378,368,320,305,x-18.5,y-17.5,37,35);
+    out.imageSmoothingQuality='high';
+    if(!lit)out.drawImage(markers,922,368,323,305,x-19,y-18,38,36);
+    out.globalAlpha=lit?1:.7;
+    out.drawImage(markers,1378,368,320,305,x-19,y-18,38,36);
     out.globalAlpha=1;
+    out.imageSmoothingQuality='medium';
    }
    paint(out,turns[index]);out.restore();
   }
-  previous.set(out,{turns:[...turns],visited:[...visited]});
+  previous.set(out,{size,turns:[...turns],visited:[...visited]});
  }};
 }

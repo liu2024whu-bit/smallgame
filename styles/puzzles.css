@@ -35,6 +35,13 @@
   .finish-rain,.finish-window { --finish-tint:#ebf1e7; }.finish-birthday { --finish-tint:#f7eddf; }.finish-collection { --finish-tint:#efebf1; }.finish-entry { --finish-tint:#f2eedd; }
   .finish-return { display:inline-flex; gap:15px; align-items:center; font-size:15px; }.finish-return>.icon { width:17px; height:17px; }
   .completed-object { min-width:0; }
+  /* Tall, wide screens have room for the original landscape artwork and
+     its controls. Leave square boards, notes and small exhibits compact. */
+  @media (min-width:1120px) and (min-height:820px) {
+    #explore-dialog.steady-workbench:is(.puzzle-melody,.puzzle-belt,.puzzle-film,.puzzle-piano,.puzzle-calibration,.puzzle-paper,.puzzle-flowers,.puzzle-chocolate,.puzzle-screen,.puzzle-wordlock,.puzzle-birthdayLock) {
+      width:min(1450px,calc(100vw - 72px),calc(145dvh - 102px));max-width:1450px;
+    }
+  }
   @media (min-width:900px) {
     .steady-layout {display:grid;grid-template-columns:minmax(0,1fr) 150px;gap:14px 24px;align-items:start;}
     .steady-tools {grid-column:2;grid-row:1;align-self:start;flex-direction:column;align-items:stretch;}

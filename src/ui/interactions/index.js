@@ -61,15 +61,16 @@ export function bindInteractions(root, { id, progress, solved, move, activity, c
   if(id==='maze')cleanup.push(bindMaze(root,progress,{move,changeView,feedback}));
   if(id==='balance')cleanup.push(bindBalance(root,progress,{move,view,changeView,feedback}));
   if(id==='drawers')cleanup.push(bindDrawers(root,progress,{move,view,changeView,feedback,solved}));
-  if(id==='melody')cleanup.push(bindMusic(root,progress,{move,solved,play:playMelody,stopPlayback:stopMelody,feedback}));
+  if(id==='melody')cleanup.push(bindMusic(root,progress,{move,solved,view,play:playMelody,stopPlayback:stopMelody,feedback}));
   if(id==='flips')cleanup.push(bindFlipFlowers(root,{solved,changeView,feedback}));
   if (id && !solved) {
     if(id==='album')cleanup.push(bindAlbum(root,move));
-    cleanup.push(id === 'packing' ? bindPacking(root, progress, move) : bindReorder(root, id, move));
+    if(id==='paper')cleanup.push(bindPress(root,progress,move));
+    else if(id==='packing')cleanup.push(bindPacking(root,progress,move));
+    else if(id==='paperBack'||id==='film')cleanup.push(bindReorder(root,id,move));
     if(!['birthdayLock','calendar'].includes(id))cleanup.push(bindLocks(root, progress, move, feedback,view));
     cleanup.push(bindDials(root, progress, move));
     if(id==='cocoa')cleanup.push(bindPouring(root,progress,move));
-    if(id==='paper')cleanup.push(bindPress(root,progress,move));
   }
   const pencil = root.querySelector('[data-color-drawing]');
   if (pencil) {

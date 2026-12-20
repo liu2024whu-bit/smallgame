@@ -14,7 +14,7 @@ export function reorderSlot(boxes,x,y){
   return hit;
 }
 
-export function bindReorder(root, id, move) {
+export function bindReorder(root, id, move, onLift) {
   const selector = SELECTORS[id];
   if (!selector) return () => {};
   const pieces = [...root.querySelectorAll(selector)];
@@ -27,6 +27,7 @@ export function bindReorder(root, id, move) {
       return source && !source.closest('[inert]') && source.getAttribute('aria-disabled')!=='true' ? { source, from: Number(source.dataset.reorder) } : null;
     },
     start(gesture) {
+      onLift?.();
       const box = gesture.source.getBoundingClientRect();
       gesture.boxes = pieces.map(piece => piece.getBoundingClientRect());
       gesture.positions=pieces.map(piece=>[piece.offsetLeft,piece.offsetTop]);

@@ -1,14 +1,14 @@
 import {pointerSession,dragGhost} from './pointer.js';
 import {paintLight} from '../puzzles/light.js';
 import {stopLight,settleLight} from '../../services/motion/light.js';
-import {lightLayout,LIGHT_GEOMETRY as G} from '../../data/light.js';
+import {LIGHT_PORTRAIT_MEDIA,lightLayout,LIGHT_GEOMETRY as G} from '../../data/light.js';
 import {announce,atlas} from '../dom.js';
 const clamp=value=>Math.max(0,Math.min(3,value));
 export function bindLight(root,progress,move,feedback=()=>{},changeView=()=>{}){
  const field=root.querySelector('[data-light-case]');if(!field)return ()=>{};
  const controller=new AbortController(),signal=controller.signal,tall=field.dataset.lightTall==='true',layout=lightLayout(tall);
  const viewport=field.closest('.puzzle-viewport');
- matchMedia('(max-width:700px)').addEventListener('change',event=>{if(event.matches!==tall)changeView({lightPortrait:event.matches});},{signal});
+ matchMedia(LIGHT_PORTRAIT_MEDIA).addEventListener('change',event=>{if(event.matches!==tall)changeView({lightPortrait:event.matches});},{signal});
  root.addEventListener('click',event=>{const grip=event.target.closest('[data-light-adjust]');if(grip&&progress.values[Number(grip.dataset.lightAdjust)]===3){event.preventDefault();event.stopPropagation();feedback('stop');announce('到头啦。');}},{signal});
  root.addEventListener('keydown',event=>{
   const grip=event.target.closest('[data-light-adjust]');if(!grip||grip.disabled||!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Home','End'].includes(event.key))return;

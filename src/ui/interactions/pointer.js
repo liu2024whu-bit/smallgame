@@ -1,5 +1,8 @@
 import { motionAllowed } from '../../services/motion.js';
 
+// Touch screens report a little movement even on a deliberate tap.
+export const dragThreshold=type=>type==='touch'?8:5;
+
 function returnGhost(gesture) {
   if(!gesture.ghost||!gesture.source?.isConnected||!motionAllowed())return;
   const from=gesture.ghost.getBoundingClientRect(),to=gesture.source.getBoundingClientRect();
@@ -54,7 +57,7 @@ export function pointerSession(root, handlers) {
   }, options);
   window.addEventListener('pointermove', event => {
     if (!gesture || event.pointerId !== gesture.pointer) return;
-    if (!gesture.dragging && Math.hypot(event.clientX - gesture.x, event.clientY - gesture.y) < 5) return;
+    if (!gesture.dragging && Math.hypot(event.clientX - gesture.x, event.clientY - gesture.y) < dragThreshold(event.pointerType)) return;
     event.preventDefault();
     if (!gesture.dragging) {
       gesture.dragging = true;

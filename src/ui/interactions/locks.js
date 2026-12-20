@@ -1,6 +1,6 @@
 import { pointerSession } from './pointer.js';
 import {mod} from '../../puzzles/common.js';
-import {bindTouchEntry} from './touch-entry.js';
+import {bindTouchEntry,normaliseEntry} from './touch-entry.js';
 
 export function bindLocks(root, progress, move, feedback=()=>{},view={}) {
   const apparatus = root.querySelector('[data-password-lock]');
@@ -24,8 +24,10 @@ export function bindLocks(root, progress, move, feedback=()=>{},view={}) {
     if(kind==='number'&&!event.target.closest('[data-lock-digit]')&&event.target!==apparatus)return;
     const slot = Number(event.target.closest('[data-lock-digit]')?.dataset.lockDigit ?? progress.cursor);
     let action;
-    if (kind === 'number' && /^\d$/.test(event.key)) action = { type:'set', index:slot, value:Number(event.key) };
-    if (kind === 'letter' && /^[a-z]$/i.test(event.key)) action = { type:'key', index:slot, value:event.key.toUpperCase().charCodeAt(0) - 65 };
+    if(event.isComposing)return;
+    const key=normaliseEntry(event.key);
+    if (kind === 'number' && /^\d$/.test(key)) action = { type:'set', index:slot, value:Number(key) };
+    if (kind === 'letter' && /^[A-Z]$/.test(key)) action = { type:'key', index:slot, value:key.charCodeAt(0) - 65 };
     if (kind === 'letter' && ['Backspace','Delete'].includes(event.key)) action = { type:'erase',index:slot };
     if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') action = { type:'cursor', index:Math.max(0, Math.min(progress.values.length - 1, slot + (event.key === 'ArrowLeft' ? -1 : 1))) };
     if(kind==='number'&&['Home','End'].includes(event.key))action={type:'set',index:slot,value:event.key==='Home'?0:9};
@@ -44,15 +46,24 @@ export function bindLocks(root, progress, move, feedback=()=>{},view={}) {
   const stop = kind === 'number' ? pointerSession(root, {
     pick(event) { const source = event.target.closest('[data-lock-digit]'); return source&&!source.disabled ? { source, index:Number(source.dataset.lockDigit) } : null; },
     start(g){g.step=g.source.querySelector('[data-number-strip]')?Math.max(18,Math.min(32,g.source.getBoundingClientRect().height/2)):22;g.last=progress.values[g.index];},
-    move(g,event){const value=progress.values[g.index]+(g.y-event.clientY)/g.step;g.value=(Math.round(value)%10+10)%10;paint(g.source,value);if(g.value!==g.last){g.last=g.value;feedback('detent');}},
-    end(gesture,_,cancelled) { if (!cancelled && gesture.value !== undefined) move({type:'set',index:gesture.index,value:gesture.value}); },
+    move(g,event){
+      const value=progress.values[g.index]+(g.y-event.clientY)/g.step,tick=mod(Math.round(value),10);
+      paint(g.source,value);
+      if(tick!==g.last){g.last=tick;feedback('detent');}
+    },
+    end(g,event,cancelled){
+      if(cancelled)return;
+      // A fast swipe can end beyond the last delivered pointermove.
+      const value=progress.values[g.index]+(g.y-event.clientY)/g.step;
+      move({type:'set',index:g.index,value:mod(Math.round(value),10)});
+    },
     clear() { drums.forEach(button => paint(button,progress.values[Number(button.dataset.lockDigit)])); },
   }) : () => {};
   const pull=kind==='number'?pointerSession(root,{
     pick(event){const source=event.target.closest('[data-postal-latch]');return source&&!source.disabled?{source}:null;},
     start(g){g.span=Math.max(44,g.source.getBoundingClientRect().width);},
-    move(g,event){g.amount=Math.max(0,Math.min(1,(event.clientX-g.x)/g.span));g.source.style.rotate=`${-g.amount*70}deg`;},
-    end(g,_,cancelled){if(!cancelled&&g.amount>=.6)move({type:'submit'});},
+    move(g,event){const amount=Math.max(0,Math.min(1,(event.clientX-g.x)/g.span));g.source.style.rotate=`${-amount*70}deg`;},
+    end(g,event,cancelled){if(!cancelled&&event.clientX-g.x>=g.span*.6)move({type:'submit'});},
     clear(){root.querySelector('[data-postal-latch]')?.style.removeProperty('rotate');}
   }):()=>{};
   return () => { stopEntry();stop();pull();abort.abort(); };
