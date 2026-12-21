@@ -253,6 +253,7 @@ document.addEventListener('keydown',e=>{
 
 bindTree($('tree'),tree,{
   photo:index=>write({photos:true,index}),
+  place:(index,mount)=>postcard.place(index,mount),
   open(){
     if(inTune(state.order))read();
     else spread(true);

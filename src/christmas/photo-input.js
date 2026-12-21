@@ -1,7 +1,26 @@
 import { closeup, fullPhoto, glass, zoomPhoto } from './lockets.js';
 
+// Keep each mount attached to its original slot even when the illustrations
+// arrive in a different order, or one of them never loads.
+export function mixedPhotos({fields,layout},prints,load,update){
+  let next=0;
+  const slots=layout.map(id=>id?null:prints[next++]);
+  function snapshot(){
+    const mounts=fields.mounts?.filter((_,i)=>slots[i]);
+    return {fields:mounts?{...fields,mounts}:fields,photos:slots.filter(Boolean)};
+  }
+  layout.forEach((id,i)=>{
+    if(id)load(id).then(photo=>{
+      slots[i]=photo;
+      update(snapshot());
+    },()=>{}); // A missing illustration must not hide the decrypted photos.
+  });
+  return snapshot();
+}
+
 // The seal still opens the letter. Only the glass handles photo gestures.
-export function bindPhotos(canvas,art,count,animated){
+export function bindPhotos(canvas,art,photos,animated,high){
+  let count=photos.length;
   const $=id=>document.getElementById(id);
   const album=$('album'),earlier=$('earlier'),later=$('later');
   const fingers=new Map();
@@ -23,11 +42,18 @@ export function bindPhotos(canvas,art,count,animated){
     view=fullPhoto;
     canvas.classList.remove('panning');
   }
+  function restoreView(){
+    art.view(selected,false);
+    if(selected>=0&&view.zoom>1)art.magnify(view);
+  }
   function choose(index){
     reset();
     selected=index;
     art.view(index,animated());
-    const focused=index>=0;
+    label();
+  }
+  function label(){
+    const index=selected,focused=index>=0;
     earlier.hidden=later.hidden=!focused||count===1;
     album.textContent=focused?'收起':'看照片';
     album.setAttribute('aria-expanded',focused);
@@ -138,7 +164,10 @@ export function bindPhotos(canvas,art,count,animated){
     inspect(zoomPhoto(view,pos,pos,Math.exp(-delta*.0025)));
   },{passive:false});
   canvas.oncontextmenu=e=>{if(selected>=0)e.preventDefault();};
-  album.onclick=()=>choose(selected<0?0:-1);
+  album.onclick=()=>{
+    const first=high?photos.findIndex(p=>!p.artId):0;
+    choose(selected<0?Math.max(0,first):-1);
+  };
   earlier.onclick=()=>step(-1);
   later.onclick=()=>step(1);
   document.addEventListener('keydown',e=>{
@@ -154,12 +183,20 @@ export function bindPhotos(canvas,art,count,animated){
     }
   });
   return {
+    update(next){
+      if(down>=0)down=next.indexOf(photos[down]);
+      if(selected>=0)selected=next.indexOf(photos[selected]);
+      photos=next;
+      count=photos.length;
+      restoreView();
+      label();
+    },
     toggle(opened){
       cancel();
       album.hidden=opened;
       if(selected!==-1)choose(-1);
     },
-    settle(){reset();art.view(selected,false);},
+    settle(){cancel();restoreView();},
     tap(e){
       if(skip){skip=false;return true;}
       return tapPhoto(e);

@@ -18,14 +18,24 @@ export function createLockets({$,canvas,paint,lock,session,artist,openPage}){
   const picker=$('photo-files'),add=$('add-photo'),menu=$('miniatures'),note=$('privacy');
   for(let i=0;i<=maxLockets;i++)amount.add(new Option(i?i+' 枚':'不挂',i));
 
-  function select(next){
+  function showSizes(){
+    const first=draft[index]?.mount?.level??(count?draft[0].mount.level:level);
+    const mixed=index<0&&visible().some(p=>p.mount.level!==first);
+    [...sizes.children].forEach((b,i)=>b.setAttribute('aria-pressed',String(!mixed&&i===first)));
+    sizes.ariaLabel=index<0?'统一大小':'第 '+(index+1)+' 枚的大小';
+  }
+  function select(next,placing=false,bring=false){
     index=next;
+    artist()?.mark(placing?index:-1,bring);
     const target=draft[index];
     if(target)openPage();
     const focused=!!target;
     $('crop-control').hidden=!focused;
     $('unhook').hidden=!focused;
-    $('mount-controls').hidden=focused;
+    amount.hidden=amount.previousElementSibling.hidden=focused;
+    $('which-mount').hidden=!focused;
+    $('which-mount').textContent=focused?'第 '+(index+1)+' 枚':'';
+    showSizes();
     picker.multiple=!focused;
     add.textContent=focused?'换照片':visible().some(p=>p.artId)?'换成照片':'＋ 选照片';
     add.disabled=!available()&&(!focused||!!target.artId);
@@ -37,13 +47,14 @@ export function createLockets({$,canvas,paint,lock,session,artist,openPage}){
       menu.value=String(target.artId||0);
     }else themes.forEach((name,i)=>menu.add(new Option(name,i+1)));
     const preset=!!target?.artId;
-    $('crop-done').textContent=preset?'看整棵树':'挂好';
-    $('crop-zoom').hidden=$('crop-zoom').previousElementSibling.hidden=preset;
+    $('locate').textContent=placing?(preset?'看大图':'取景'):'挪位置';
+    $('crop-zoom').hidden=$('crop-zoom').previousElementSibling.hidden=preset||placing;
     if(focused&&!preset)$('crop-zoom').value=Math.round(100*Math.min(target.photo.width,target.photo.height)/target.side);
     [...row.children].forEach((node,i)=>node.setAttribute('aria-pressed',String(index===i)));
-    note.textContent=focused?(preset?'也可以把这幅小画换成自己的照片。':'拖动大图，选一小片想留住的风景。'):
+    note.textContent=placing?'拖动发亮的小相框，它会在灯串上找个空位。':
+      focused?(preset?'这枚可以单独调大小，也可以换张照片。':'拖动大图能选取景范围。上方的大小只改这一枚。'):
       draft.length>count?'还有 '+(draft.length-count)+' 枚收在草稿里，调回数量就能再看见。':
-      count?'拖动树枝转一转。点小相框，还能单独换一张。':'最多六枚。可以从相册选，也可以先挑几幅小画。刷新后草稿会清空。';
+      count?'拖相框换位置，拖空处转树。点小图可单独调大小。':'最多六枚。可以从相册选，也可以先挑几幅小画。刷新后草稿会清空。';
   }
 
   function update(i){
@@ -54,7 +65,10 @@ export function createLockets({$,canvas,paint,lock,session,artist,openPage}){
   }
   function render(){
     amount.value=String(count);
-    [...sizes.children].forEach((button,i)=>button.setAttribute('aria-pressed',String(i===level)));
+    if(count){
+      const slots=artist().fill(visible().map(p=>p.mount),level);
+      slots.forEach((m,i)=>{draft[i].mount=m;});
+    }
     row.replaceChildren();
     row.hidden=!count;
     visible().forEach(({artId},i)=>{
@@ -63,12 +77,23 @@ export function createLockets({$,canvas,paint,lock,session,artist,openPage}){
       const thumb=document.createElement('canvas');
       thumb.width=thumb.height=96;
       choose.append(thumb);
-      choose.onclick=()=>artist().focusPhoto(index===i?-1:i);
+      choose.onclick=()=>{
+        if(index===i&&artist().enlarged)artist().done();
+        else artist().focusPhoto(i);
+      };
       row.append(choose);
       update(i);
     });
     select(-1);
     canvas.classList.toggle('adjust',count>0);
+  }
+  function place(i,mount){
+    if(draft[i])draft[i].mount=mount;
+  }
+  function position(i){
+    const art=artist();
+    art.done();
+    select(i,true,true);
   }
   function refresh(focus=-1){
     render();
@@ -90,7 +115,7 @@ export function createLockets({$,canvas,paint,lock,session,artist,openPage}){
   }
   function insert(pictures){
     if(index>=0){
-      draft[index]=pictures[0];
+      draft[index]={...pictures[0],mount:draft[index].mount};
       refresh(index);
     }else{
       draft.splice(count,0,...pictures);
@@ -113,7 +138,19 @@ export function createLockets({$,canvas,paint,lock,session,artist,openPage}){
       return ()=>{draft.push(...next);count=requested;refresh();};
     });
   };
-  [...sizes.children].forEach((button,i)=>button.onclick=()=>{level=i;refresh();});
+  [...sizes.children].forEach((button,i)=>button.onclick=()=>{
+    const active=index;
+    if(active<0){
+      level=i;
+      for(const p of visible())p.mount={...p.mount,level:i};
+      showSizes();
+      paint();
+    }else{
+      draft[active].mount={...draft[active].mount,level:i};
+      paint();
+      position(active);
+    }
+  });
   menu.onchange=()=>{
     const id=Number(menu.value);
     if(!id)return;
@@ -142,7 +179,7 @@ export function createLockets({$,canvas,paint,lock,session,artist,openPage}){
       return ()=>{
         if(index<0&&next.length){
           // Local photos take the places of illustrations in reading order.
-          for(let i=0;i<count&&next.length;i++)if(draft[i].artId)draft[i]=next.shift();
+          for(let i=0;i<count&&next.length;i++)if(draft[i].artId)draft[i]={...next.shift(),mount:draft[i].mount};
           if(!next.length){refresh();if(issue)note.textContent=issue;return;}
         }
         if(next.length)insert(next);
@@ -154,7 +191,8 @@ export function createLockets({$,canvas,paint,lock,session,artist,openPage}){
     artist().zoom(Number(e.target.value)/100);
     update(index);
   };
-  $('crop-done').onclick=()=>artist().done();
+  $('locate').onclick=()=>artist().enlarged?position(index):artist().focusPhoto(index);
+  $('crop-done').onclick=()=>{select(-1);artist().done();};
   $('unhook').onclick=()=>{
     if(index<0)return;
     draft.splice(index,1);
@@ -162,7 +200,9 @@ export function createLockets({$,canvas,paint,lock,session,artist,openPage}){
     refresh();
   };
   return {
-    visible,render,select,update,
+    visible,render,select,update,place,
+    mounts:()=>visible().map(p=>p.mount),
+    placed(i,mount){place(i,mount);paint();select(i,true);},
     get level(){return level;},
     get count(){return count;},
     get editable(){return index>=0&&!draft[index].artId;},

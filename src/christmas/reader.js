@@ -1,4 +1,5 @@
-import { bindPhotos } from './photo-input.js';
+import { letterPart } from './routes.js';
+import { bindPhotos,mixedPhotos } from './photo-input.js';
 import { receiveParcel, PostError } from './parcel.js';
 import { readLetter } from './letter-code.js';
 import { cardArt,albumPhotos } from './card-art.js';
@@ -17,11 +18,21 @@ function stop(){
   frame=last=0;
   bells.stop();
 }
-function display({fields,lamp,drawing,sign,moving,bells:sound},art,photos){
+function display(card,art,prints){
+  const {lamp,drawing,sign,moving,layout,high}=card;
+  let sound=card.bells;
+  let {fields,photos}=layout?.some(Boolean)&&card.prints.length
+    ?mixedPhotos(card,prints,id=>albumPhotos(0,[id]).then(([photo])=>photo),update)
+    :{fields:card.fields,photos:prints};
+  function update(next){
+    ({fields,photos}=next);
+    art.write(fields,photos);
+    ornaments.update(photos);
+  }
   const lights=drawing||lightSign(sign)||lamp||'平安喜乐';
   const animated=()=>moving&&!quiet.matches;
   const greeting=fields.recipient?'给 '+fields.recipient:HEADINGS[fields.heading][0];
-  const ornaments=photos.length?bindPhotos(canvas,art,photos.length,animated):null;
+  const ornaments=photos.length?bindPhotos(canvas,art,photos,animated,high):null;
   let opened=false;
   function tick(now){
     if(!last||now-last>=32){
@@ -83,14 +94,7 @@ function display({fields,lamp,drawing,sign,moving,bells:sound},art,photos){
 }
 
 async function unpackPhotos({prints,album,high,layout}){
-  if(layout){
-    const [art,photos]=await Promise.all([
-      albumPhotos(0,layout.filter(Boolean)),
-      unpackPhotos({prints,album:0,high}),
-    ]);
-    return layout.map(id=>id?art.shift():photos.shift()).filter(Boolean);
-  }
-  if(!prints.length)return albumPhotos(album);
+  if(!prints.length)return albumPhotos(album,layout?.filter(Boolean));
   return Promise.all(prints.map(async bytes=>{
     const photo=new Image();
     const url=URL.createObjectURL(new Blob([bytes],{type:high?'image/jpeg':'image/webp'}));
@@ -139,28 +143,17 @@ function guardExpiry(expires){
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)arm();});
   arm();
 }
-// WeChat may add a sharing suffix or drop the fragment on an intermediate
-// page. Recover only a local letter code, never navigate to a pasted URL.
-function letterPart(input){
-  const start=input.indexOf('#');
-  if(start===-1)return '';
-  try{
-    // Decode the fragment only. The read key never belongs in a query.
-    const part=input.slice(start+1).split(/[?&\s]/,1)[0];
-    return '#'+decodeURIComponent(part).replace(/^#/,'').split(/[?&\s]/,1)[0];
-  }catch{return '';}
-}
 const recover=$('restore-letter');
 recover.onsubmit=event=>{
   event.preventDefault();
   const input=$('letter-link'),part=letterPart(input.value.trim());
-  if(!/^#[234wpdm][A-Za-z0-9._-]{34,2016}$/.test(part)){
+  if(!/^#[2345wpdm][A-Za-z0-9._-]{34,2016}$/.test(part)){
     seal.textContent='还少了一截，链接里要有 # 和后面那串字。';
     input.select();
     return;
   }
   input.value='';
-  history.replaceState(null,'',location.pathname+part);
+  history.replaceState(null,'',location.pathname+location.search+part);
   location.reload();
 };
 async function deliver(){

@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {splitMail,joinMail,firstCard} from '../src/christmas/routes.js';
+import {mixedPhotos} from '../src/christmas/photo-input.js';
+import {splitMail,joinMail,firstCard,letterPart} from '../src/christmas/routes.js';
 import {receiveParcel} from '../src/christmas/parcel.js';
 import {screenTabTravel,SCREEN_CARRIER_GRIPS,SCREEN_PAPER} from '../src/data/screen.js';
 import {QrCode} from '../src/vendor/qrcodegen.js';
@@ -44,4 +45,40 @@ test('every screen tab remains reachable along the lower lip, even at the limits
   assert.ok(y+screenTabTravel(-100)>=edge);
   assert.ok(y+h+screenTabTravel(100)<776);
  }
+});
+
+test('shared links keep the fragment local and recover only a missing route marker',()=>{
+ const key='s'.repeat(43);
+ for(const hash of ['#m0zzzzzz.12345678-ab.snow.'+key+'m','#w0zzzzzz.snow.'+key+'w','#d0zzzzzz.12345678-ab.'+key+'d']){
+  assert.equal(letterPart('https://example.com/?from=chat'+hash+'#wechat_redirect'),hash);
+  assert.equal(letterPart(hash+'%E3%80%82'),hash);
+  assert.equal(letterPart(hash+'%26from=groupmessage'),hash);
+  assert.equal(letterPart(hash.slice(0,-1)),hash);
+  assert.equal(letterPart(hash.slice(0,-2)),hash.slice(0,-2));
+  assert.equal(letterPart('?link='+encodeURIComponent(hash)),'');
+ }
+ assert.equal(letterPart('#5'+key+'?from=chat'),'#5'+key);
+ assert.equal(letterPart('#m%zz'),'');
+});
+
+test('mixed letters show local prints first and keep mounts paired when art arrives out of order',async()=>{
+ const layout=[2,0,3,0,4],mounts=layout.map((_,pin)=>({pin,level:pin%3}));
+ const first={},second={},pending=new Map(),updates=[];
+ const load=id=>new Promise((resolve,reject)=>pending.set(id,{resolve,reject}));
+ const initial=mixedPhotos({fields:{mounts},layout},[first,second],load,next=>updates.push(next));
+ assert.deepEqual(initial.fields.mounts,[mounts[1],mounts[3]]);
+ assert.equal(initial.photos[0],first);
+ assert.equal(initial.photos[1],second);
+ pending.get(4).reject(Error('offline'));
+ pending.get(3).resolve({artId:3});
+ await Promise.resolve();
+ assert.deepEqual(updates[0].fields.mounts,[mounts[1],mounts[2],mounts[3]]);
+ assert.equal(updates[0].photos[2],second);
+ pending.get(2).resolve({artId:2});
+ await Promise.resolve();
+ assert.equal(updates.length,2);
+ assert.deepEqual(updates[1].fields.mounts,mounts.slice(0,4));
+ assert.deepEqual(updates[1].photos,[{artId:2},first,{artId:3},second]);
+ assert.equal(updates[1].photos[1],first);
+ assert.equal(updates[1].photos[3],second);
 });

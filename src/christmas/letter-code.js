@@ -1,4 +1,4 @@
-import {maxLockets,sizes} from './lockets.js';
+import {maxLockets,sizes,validPin} from './lockets.js';
 import {OPTIONS,restoreLook} from './looks.js';
 import {HEADINGS,ALBUMS,TINTS,SIGNS} from './stationery.js';
 
@@ -60,6 +60,8 @@ export function letterCode({look,angle=0,bells=false,moving=true,fields,lamp='',
   // Only the explicit thumbnail/HD paths supply pixels for those slots.
   const slots=layout??Array(prints.length).fill(0);
   const custom=slots.length>0;
+  const mounts=custom&&fields.mounts;
+  if(mounts)ensure(Array.isArray(mounts)&&slots.length===mounts.length);
   ensure(Array.isArray(slots)&&slots.length<=maxLockets&&(!custom||!album));
   if(prints.length)ensure(slots.filter(v=>!v).length===prints.length);
   const extra=details.reduce((packed,k,i)=>packed+(style[k]<<(2*i)),0);
@@ -69,6 +71,11 @@ export function letterCode({look,angle=0,bells=false,moving=true,fields,lamp='',
   if(custom){
     bytes.push(index(fields.locketSize??1,sizes.length),slots.length,prints.length);
     for(const id of slots)bytes.push(index(id,ALBUMS.flat().length+1));
+    // Two bytes per attachment. Store a point on the spiral, never screen pixels.
+    if(mounts)for(const {pin,level} of mounts){
+      ensure(validPin(pin));
+      bytes.push(index(level,sizes.length)*4+(pin>>8),pin&255);
+    }
   }
   for(const [name,max] of Object.entries(limits)){
     const value=name==='lamp'?lamp:fields[name]??'';
@@ -83,10 +90,10 @@ export function letterCode({look,angle=0,bells=false,moving=true,fields,lamp='',
   bytes.push(...sketch(drawing));
   // A trailing length detects partial copies even at a pen lift.
   bytes.push(bytes.length>>8,bytes.length&255);
-  return (custom?'#4':extra?'#3':'#2')+btoa(String.fromCharCode(...bytes)).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'');
+  return (mounts?'#5':custom?'#4':extra?'#3':'#2')+btoa(String.fromCharCode(...bytes)).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'');
 }
 export function readLetter(hash){
-  ensure(/^#[234][A-Za-z0-9_-]{34,2016}$/.test(hash));
+  ensure(/^#[2345][A-Za-z0-9_-]{34,2016}$/.test(hash));
   const bytes=Uint8Array.from(atob(hash.slice(2).replaceAll('-','+').replaceAll('_','/')),c=>c.charCodeAt(0));
   const length=bytes.length-2;
   ensure(bytes[length]*256+bytes[length+1]===length);
@@ -99,13 +106,19 @@ export function readLetter(hash){
   const fields={heading:take(HEADINGS.length),tint:take(TINTS.length),face:take(3),tune:flags>>4};
   const sign=take(SIGNS.length),album=take(ALBUMS.length);
   let count=(flags>>2)&3,layout;
-  if(hash[1]==='4'){
+  if(hash[1]==='4'||hash[1]==='5'){
     ensure(!album&&!count);
     fields.locketSize=take(sizes.length);
     const n=take(maxLockets+1);
     count=take(n+1);
     layout=Array.from({length:n},()=>take(ALBUMS.flat().length+1));
     ensure(n&&(!count||layout.filter(id=>!id).length===count));
+    if(hash[1]==='5')fields.mounts=layout.map(()=>{
+      const packed=take(4*sizes.length);
+      const pin=(packed&3)*256+take();
+      ensure(validPin(pin));
+      return {pin,level:packed>>2};
+    });
   }
   let lamp='';
   for(const [name,max] of Object.entries(limits)){

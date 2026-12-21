@@ -34,6 +34,13 @@ body:has(#post[open]) {overflow:hidden}
 }
 #card-preview.adjust {touch-action:none;cursor:grab}
 #card-preview.adjust:active {cursor:grabbing}
+#card-preview.placing {
+  transform:scale(1.8) translate(-10%,-22.5%);
+  clip-path:inset(46% 1% 1% 21% round 3px);
+}
+@media (prefers-reduced-motion:no-preference){
+  #card-preview {transition:transform .24s cubic-bezier(.2,.72,.32,1)}
+}
 .card-panel {
   min-height:0;padding:0 clamp(18px,1.9vw,30px);display:flex;flex-direction:column;
   border-left:1px solid var(--line);text-shadow:none;
@@ -77,6 +84,9 @@ body:has(#post[open]) {overflow:hidden}
 #post #ornaments button {white-space:nowrap}
 #post-photos #privacy {text-wrap:pretty;line-height:1.7}
 #post-photos #crop-control {justify-content:flex-end}
+#crop-control #locate {background:transparent;color:var(--chestnut)}
+#which-mount {padding-inline:4px;color:var(--pine)}
+#post-photos #locket-size {margin-left:auto}
 #post-photos #add-photo:disabled {opacity:.55}
 #post #post-photos .card-line,#post #mount-controls{margin:0}
 #post #post-photos #privacy {min-height:3.1em}

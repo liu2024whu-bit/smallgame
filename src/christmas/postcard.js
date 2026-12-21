@@ -49,7 +49,7 @@ export function createPostcard(dialog,pauseScene,stage){
     $('save-card').hidden=filming;
     $('film-card').hidden=filming||!movie;
     $('cancel-film').hidden=!filming;
-    if(busy)drag=null;
+    if(busy)cancelDrag();
   }
   function clearFile(){
     if(!link.href)return;
@@ -76,7 +76,7 @@ export function createPostcard(dialog,pauseScene,stage){
       signature:$('signature').value.trim(),
       cover:$('invitation').value.trim(),
       heading:Number($('inscription').value),face:Number($('script-kind').value),tint,
-      locketSize:lockets.level,
+      locketSize:lockets.level,mounts:lockets.mounts(),
       tune:Number($('tune').value),
       wish:lines.length>4?lines.join(' '):wish,
     };
@@ -141,24 +141,42 @@ export function createPostcard(dialog,pauseScene,stage){
     drag={grip,editing:grip&&lockets.editable,moved:false,id:e.pointerId,x:e.clientX,y:e.clientY,last:e.clientX,ratio};
     canvas.setPointerCapture(e.pointerId);
   };
-  canvas.onpointermove=e=>{
+  function track(e){
     if(e.pointerId!==drag?.id)return;
     if(!drag.moved&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<4)return;
-    drag.moved=true;
-    clearFile();status();
-    if(drag.editing){
+    if(!drag.moved){drag.moved=true;clearFile();status();}
+    if(drag.editing||drag.grip?.hanging){
       drag.grip.move((e.clientX-drag.x)*drag.ratio,(e.clientY-drag.y)*drag.ratio);
-      lockets.update(drag.grip.index);
+      if(drag.editing)lockets.update(drag.grip.index);
     }else if(!art.enlarged){
       const dx=e.clientX-drag.last;
       drag.last=e.clientX;
       art.turn(dx*drag.ratio,autoplay?Math.max(-2,Math.min(2,-dx*.11)):0);
     }
-  };
+  }
+  function cancelDrag(){
+    if(!drag)return;
+    const {grip}=drag;
+    drag=null;
+    grip?.release(true);
+    if(grip?.hanging)art?.paint(0);
+  }
+  canvas.onpointermove=track;
   canvas.onpointerup=e=>{
-    if(e.pointerId===drag?.id&&!drag.moved)drag.grip?.tap();
+    if(e.pointerId!==drag?.id)return;
+    track(e);
+    const {grip,moved}=drag;
+    drag=null;
+    const mount=grip?.release(false);
+    if(!moved)grip?.tap();
+    else if(mount)lockets.placed(grip.index,mount);
+    else if(grip?.hanging)art.paint(0);
   };
-  canvas.onlostpointercapture=()=>{drag=null;};
+  canvas.onpointercancel=canvas.onlostpointercapture=e=>{
+    if(drag?.id===e.pointerId)cancelDrag();
+  };
+  window.addEventListener('blur',cancelDrag);
+  window.addEventListener('resize',cancelDrag);
   keepNextTap(canvas,()=>drag?.moved);
 
   $('vertical').onclick=()=>orient(true);
@@ -191,6 +209,7 @@ export function createPostcard(dialog,pauseScene,stage){
   }
   for(const name of pages)$('edit-'+name).onclick=()=>{
     if(art.enlarged)art.done();
+    lockets.select(-1);
     if(name==='photos'&&lit)illuminate(false);
     page(name);
   };
@@ -322,6 +341,7 @@ export function createPostcard(dialog,pauseScene,stage){
   $('film-card').onclick=()=>play(false);
   async function play(preview){
     const active=session;
+    lockets.select(-1);
     clearFile();lock(true,true);
     job=new AbortController();
     const {signal}=job;
@@ -376,7 +396,7 @@ export function createPostcard(dialog,pauseScene,stage){
   $('card-close').onclick=()=>dialog.close();
   dialog.onclose=()=>{
     bells.stop();
-    session=null;drag=null;
+    cancelDrag();session=null;
     job?.abort();job=null;
     cancelAnimationFrame(frame);
     frame=0;
@@ -387,6 +407,7 @@ export function createPostcard(dialog,pauseScene,stage){
     pauseScene(false);
   };
   return {
+    place:lockets.place,
     async open(chosen,angle,moving,sound,{photos,index}){
       const active=session={};
       look=chosen;

@@ -3,6 +3,22 @@
 import {postDirect,parseDirect,receiveDirect} from './direct.js';
 import {PostError,publish,parseDelivery,receiveDelivery,withdraw} from './delivery.js';
 
+// WeChat may add a sharing suffix or drop the fragment on an intermediate
+// page. Recover only a local letter code, never navigate to a pasted URL.
+export function letterPart(input){
+  const start=input.indexOf('#');
+  if(start===-1)return '';
+  try{
+    // Decode the fragment only. The read key never belongs in a query.
+    const part=input.slice(start+1).split(/[?&\s]/,1)[0];
+    const hash='#'+decodeURIComponent(part).replace(/^#/,'').split(/[?&#\s]/,1)[0].replace(/[。，、！？）》」”]+$/u,'');
+    // Only the fixed final route marker is redundant. Never guess key bytes.
+    if(/^#[dmw][a-z0-9]{7}\.(?:[a-z0-9-]{1,63}\.){1,2}[A-Za-z0-9_-]{43}$/.test(hash))
+      return hash+hash[1];
+    return hash;
+  }catch{return '';}
+}
+
 export function joinMail(direct,windowMail){
   const a=parseDirect(direct.hash),b=parseDelivery(windowMail.hash);
   if(a.key!==b.key)throw new PostError('两封信没能合在一起。');

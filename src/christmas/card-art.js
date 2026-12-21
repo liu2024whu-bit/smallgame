@@ -147,7 +147,10 @@ function mountOnNight(img){
 
 function framePhoto(ctx,{photo,x,y,side},rim,hook,angle,opening=0){
   const {left,top,size}=hook;
+  const alpha=hook.opacity??1;
+  if(!alpha)return;
   ctx.save();
+  ctx.globalAlpha*=alpha;
   ctx.translate(left,top);
   ctx.rotate(angle);
   ctx.scale(size,size);
@@ -173,7 +176,7 @@ function framePhoto(ctx,{photo,x,y,side},rim,hook,angle,opening=0){
 // full-size exports keep using the original crop.
 function hangingPictures(photos,rim){
   const stamps=[];
-  return (ctx,hooks,skip=-1,fade=()=>1)=>{
+  return (ctx,hooks,skip=-1,fade=()=>1,marked=-1)=>{
     hooks.forEach((at,i)=>{
       if(i===skip||!at.opacity)return;
       const {x,y,side}=photos[i];
@@ -188,6 +191,12 @@ function hangingPictures(photos,rim){
       ctx.globalAlpha*=at.opacity*fade(i);
       ctx.translate(at.left,at.top);
       ctx.rotate(at.angle);
+      if(marked===i){
+        const light=ctx.createRadialGradient(0,.57*at.size,.33*at.size,0,.57*at.size,at.size);
+        light.addColorStop(0,'#ffe090c9');light.addColorStop(.47,'#ffcb765e');light.addColorStop(1,'#ffc96400');
+        ctx.fillStyle=light;
+        ctx.fillRect(-at.size,-.43*at.size,at.size*2,at.size*2);
+      }
       ctx.drawImage(stamp.plate,-95/192*at.size,0,at.size,at.size);
       ctx.restore();
     });
@@ -205,11 +214,11 @@ export async function cardArt(canvas,look,angle,{reader=false}={}){
   const night=createSky(sky,{manual:true});
   const ctx=canvas.getContext('2d',{alpha:false});
   const paper=back.getContext('2d'),ink=text.getContext('2d');
-  let vertical,center,hanging,photos=[],spot=-1,lightsOnly=false,inscription;
+  let vertical,center,hanging,photos=[],marked=-1,spot=-1,lightsOnly=false,inscription;
   let chosen=-1,front=-1,previous=-1,focus=0,blend=1,lens=null,poses=[],large;
   function arrange(){
     hanging=hangingPictures(photos,rim);
-    tree.decorate(photos.length,writing?.locketSize??2);
+    tree.decorate(photos.length,writing?.locketSize??2,null,undefined,writing?.mounts);
   }
   function select(index){
     if(index===spot)return;
@@ -281,7 +290,7 @@ export async function cardArt(canvas,look,angle,{reader=false}={}){
       left:hook.left+(large.left-hook.left)*open,
       top:hook.top+(large.top-hook.top)*open,
       size:hook.size+(large.size-hook.size)*open,
-      angle:hook.angle*(1-open),
+      angle:hook.angle*(1-open),opacity:hook.opacity+(1-hook.opacity)*open,
     };
     // Crossfade inside one mount when paging through photos. Only the
     // first and last tap should take the frame to and from the branch.
@@ -303,12 +312,13 @@ export async function cardArt(canvas,look,angle,{reader=false}={}){
     const index=elapsed<0?spot:Math.floor(phase);
     const zoom=index<0||index>=photos.length?0:elapsed<0?1:ease((phase-index)*3.9)*ease((1-phase+index)*3.9);
     ctx.globalAlpha=(1-ease(words*2))*(1-zoom);
-    if(ctx.globalAlpha)hanging(ctx,poses,zoom?index:-1,i=>ease((formed-.77+i*.12)/.23));
+    if(ctx.globalAlpha)hanging(ctx,poses,zoom?index:-1,i=>ease((formed-.77+i*.12)/.23),elapsed<0?(tree.lifted>=0?tree.lifted:marked):-1);
     ctx.globalAlpha=1;
     if(zoom){
       const hook=poses[index];
       const where=elapsed<0?large:pose(hook,center,zoom,hook.angle);
       if(elapsed<0)shade(1);
+      else where.opacity=hook.opacity+(1-hook.opacity)*zoom;
       ctx.save();
       ctx.shadowColor='rgba(2,14,27,'+zoom*.75+')';
       ctx.shadowBlur=26*zoom*ratio;
@@ -352,7 +362,17 @@ export async function cardArt(canvas,look,angle,{reader=false}={}){
     if(inscription!==words){tree.inscription(words);inscription=words;}
   }
   const controls={
-    layout,paint,
+    layout,paint,fill:tree.fill,
+    mark(index,bring=false){
+      if(index===marked&&!bring)return;
+      marked=index;
+      tree.editingTree(index>=0);
+      // Work a little closer on a small screen. The canvas remains the only
+      // hit surface and uses its transformed bounds for every pointer.
+      canvas.classList.toggle('placing',index>=0&&vertical);
+      if(bring)tree.face(index);
+      if(center&&marked>=0)paint(0);
+    },
     view(index,animate){
       const turn=animate&&index>=0&&front>=0&&index!==front&&focus>.8;
       previous=turn?front:-1;
@@ -373,7 +393,9 @@ export async function cardArt(canvas,look,angle,{reader=false}={}){
     },
     get angle(){return tree.angle;},
     attach(stage){
-      stage.decorate(photos.length,writing?.locketSize??1,photos.length?hanging:null,tree.angle);
+      const stamps=hanging;
+      const paint=(ctx,hooks,lifted)=>stamps(ctx,hooks,-1,undefined,lifted);
+      stage.decorate(photos.length,writing?.locketSize??1,photos.length?paint:null,tree.angle,writing?.mounts);
     },
     turn(dx,rate){
       tree.turn(-5*dx/((vertical?1008:925)*ratio),rate);
@@ -416,7 +438,7 @@ export async function cardArt(canvas,look,angle,{reader=false}={}){
       const factor=span/(vertical?1008:925);
       const mounts=poses.map(at=>({
         left:cx+factor*(at.left-center.left),top:top+.085*span+factor*(at.top-center.top),
-        size:at.size*factor,angle:at.angle,
+        size:at.size*factor,angle:at.angle,opacity:at.opacity,
       }));
       const skyLayer=p=>{
         if(!vertical){
@@ -454,7 +476,9 @@ export async function cardArt(canvas,look,angle,{reader=false}={}){
       paint(0);
     },
     collapse(){
+      if(marked>=0)controls.crop?.(-1);
       select(-1);
+      tree.compose();
       // Saving during a transition should always give the selected, fully settled frame.
       letteringProgress=Number(lightsOnly);
       paint(0);
@@ -463,7 +487,8 @@ export async function cardArt(canvas,look,angle,{reader=false}={}){
       // Imports decode one by one while the last composition keeps playing.
       // Publish the photo list and its attachment points together.
       const changed=photos.length!==selected.length||photos.some((p,i)=>p!==selected[i])||
-        fields.locketSize!==writing?.locketSize;
+        fields.locketSize!==writing?.locketSize||
+        JSON.stringify(fields.mounts)!==JSON.stringify(writing?.mounts);
       photos=selected.slice();writing=fields;select(-1);
       if(changed)arrange();
       tree.tune(fields.tune??0);
@@ -489,24 +514,28 @@ export async function cardArt(canvas,look,angle,{reader=false}={}){
     grab(x,y){
       x/=ratio;y/=ratio;
       if(lightsOnly||letteringProgress>0)return;
-      const padding=22*canvas.width/(Math.max(1,canvas.clientWidth)*ratio);
+      const padding=20*canvas.width/(Math.max(1,canvas.getBoundingClientRect().width)*ratio);
       if(spot>=0&&hitPhoto([large],0,x,y,0)<0){select(-1);paint(0);return;}
       const index=spot!==-1?spot:hitPhoto(poses,-1,x,y,padding);
       const target=photos[index];
       if(!target)return;
+      const hold=spot===-1?tree.gripPhoto(index):null;
       const {x:startX,y:startY,side,photo}=target;
       const pixels=side/(ratio*.74*(spot===index?large:poses[index]).size);
       return {
         index,
+        get hanging(){return !!hold;},
+        release(cancel){return hold?.end(cancel);},
         tap(){select(spot===index?-1:index);paint(0);},
         move(dx,dy){
+          if(hold){hold.move(dx/ratio,dy/ratio);paint(0);return;}
           target.x=clamp(startX-dx*pixels,photo.width-side);
           target.y=clamp(startY-dy*pixels,photo.height-side);
           paint(0);
         },
       };
     },
-    dispose(){select(-1);for(const layer of layers)layer.width=layer.height=1;},
+    dispose(){select(-1);canvas.classList.remove('placing');for(const layer of layers)layer.width=layer.height=1;},
   };
   // A decrypted letter is already playable with the particle tree. Let the
   // local paper, branches and ink arrive independently on a slow connection.

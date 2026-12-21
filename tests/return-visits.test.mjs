@@ -8,6 +8,7 @@ import {GAME_DATE} from '../src/data/calendar.js';
 import {calendarModel} from '../src/ui/calendar-props.js';
 import {roomCameraBounds,roomSwipe} from '../src/services/room-camera.js';
 import {pendingVisits,visitLinks} from '../src/ui/return-visits.js';
+import {navigationPanel} from '../src/ui/navigation.js';
 import {journalPanel} from '../src/ui/notebook.js';
 import {puzzlePanel} from '../src/ui/workbench.js';
 import {renderScreen} from '../src/ui/puzzles/screen.js';
@@ -29,6 +30,10 @@ test('only an earned item is marked, and the link survives reload only until pic
   s=normalizeState({...save,solved:[...save.solved,'cloud','birthdayLock','wordlock']});
   assert.deepEqual(s.solved,['cloud','paper']);
   assert.deepEqual(pendingVisits(s).map(v=>v.id),['cloud','paper']);
+  const route=navigationPanel({state:s}).html;
+  assert.match(route,/data-action="revisit" data-id="paper"/);
+  assert.match(route,/data-action="revisit" data-id="cloud"/);
+  assert.equal((route.match(/class="room-route-stop /g)??[]).length,8);
   const html=journalPanel(s,'clues').html;
   assert.ok(html.indexOf(CLUES.paper[1])<html.indexOf(CLUES.cloud[1]));
   const linked=journalPanel(s,'clues',{clue:'cloud'}).html;
@@ -36,6 +41,7 @@ test('only an earned item is marked, and the link survives reload only until pic
   assert.match(puzzlePanel('calibration',{state:s}).html,/data-action="revisit" data-id="cloud"/);
   s=pickup(pickup(s,'mirror'),'transparency');
   assert.equal(visitLinks(pendingVisits(s)),'');
+  assert.doesNotMatch(navigationPanel({state:s}).html,/data-action="revisit"/);
   for(const id of MAIN_IDS)assert.ok(CLUES[id],id);
 });
 

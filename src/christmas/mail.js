@@ -40,9 +40,20 @@ async function thumbnail({photo,x,y,side},limit){
   throw Error('这张照片没法放进二维码。');
 }
 
+// In-app browsers may keep the previous self-contained reader for a long
+// time. Version the public shell only. The entire letter stays after #.
+function readerURL(){
+  const url=new URL('letter.html',location.href);
+  const version=new URL(import.meta.url).searchParams.get('v');
+  if(/^\d+$/.test(version))url.searchParams.set('v',version);
+  return url.href;
+}
+
 async function address(card,photos){
-  const base=new URL('letter.html',location.href).href;
-  const plain=base+letterCode({...card,layout:card.layout?.filter(Boolean)});
+  const base=readerURL();
+  const layout=card.layout?.filter(Boolean);
+  const mounts=card.fields.mounts?.filter((_,i)=>card.layout?.[i]);
+  const plain=base+letterCode({...card,layout,fields:{...card.fields,mounts}});
   if(!photos.length)return plain;
   const budget=Math.min(680,Math.floor((1180-plain.length)*.75)-10);
   if(budget<100*photos.length)throw Error('这次笔迹比较多。');
@@ -51,7 +62,9 @@ async function address(card,photos){
 }
 
 function paintCode(canvas,url,landscape,look,due){
-  const qr=QrCode.encodeText(url,url.length<850?QrCode.Ecc.MEDIUM:QrCode.Ecc.LOW);
+  // A short HD address leaves room for more error correction after a chat
+  // compresses the saved image. Keep long in-fragment thumbnails less dense.
+  const qr=QrCode.encodeText(url,due?QrCode.Ecc.QUARTILE:url.length<850?QrCode.Ecc.MEDIUM:QrCode.Ecc.LOW);
   const ctx=canvas.getContext('2d');
   const size=960;
   ctx.fillStyle='#fffcf2';
@@ -96,7 +109,7 @@ export function createMail(send,save,showPicture){
   const stamp=$('stamp'),status=$('mail-status'),preview=$('test-code'),mark=$('postmark');
   const policy=$('photo-policy'),manual=$('link-fallback'),native=$('share-native');
   const seal=$('seal-photos'),recall=$('take-back'),route=$('mailbox');
-  const base=new URL('letter.html',location.href).href;
+  const base=readerURL();
   const canvas=document.createElement('canvas');
   const wechat=/MicroMessenger/i.test(navigator.userAgent);
   let link='',ticket=0,show,job,confirm=0;

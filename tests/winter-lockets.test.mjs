@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {treeModel} from '../src/christmas/tree.js';
-import {pins,sizes,hangPhotos,pose,hitPhoto,glass,closeup,glassCenter,zoomPhoto,fullPhoto,rimRadius} from '../src/christmas/lockets.js';
+import {pins,sizes,fillMounts,pictureAngle,pinNear,wirePoint,hangPhotos,pose,hitPhoto,glass,closeup,glassCenter,zoomPhoto,fullPhoto,rimRadius} from '../src/christmas/lockets.js';
 import {readLetter} from '../src/christmas/letter-code.js';
 
 function middle({left,top,size,angle=0}){
@@ -14,7 +14,7 @@ function project(wire,count,span=321,a=0,level=1,sway=0){
   const projected=pins[count].map(along=>{
     const p=wire[Math.round(wire.length*along)];
     const depth=p.x*Math.sin(a)+p.z*Math.cos(a);
-    return {along,depth,
+    return {along,depth,x:p.x,z:p.z,
       screenX:span*(.5+(p.x*Math.cos(a)-p.z*Math.sin(a))*(1+depth*.37)),
       screenY:span*(p.y+depth*(.17-p.y*.075))};
   });
@@ -34,7 +34,9 @@ test('the attachment tracks each wire through a full rotation on both tree densi
           const [x,y]=middle(hook);
           assert.ok(hook.top>.125&&hook.top+hook.size<.94);
           assert.ok(x>hook.size/2&&x<1-hook.size/2);
-          assert.equal(hitPhoto(hooks,-1,x,y,.075),i);
+          if(hook.opacity>=.18)assert.equal(hitPhoto(hooks,-1,x,y,.075),i);
+          else assert.notEqual(hitPhoto(hooks,-1,x,y,.075),i);
+          if(hook.depth<-.03)assert.equal(hook.opacity,0);
           for(const other of hooks.slice(i+1)){
             const [u,v]=middle(other);
             assert.ok(Math.hypot(x-u,y-v)>.387*(hook.size+other.size),[compact,shape,count,j,i]);
@@ -91,7 +93,8 @@ test('small pendants open to the full short side without clipping the rim',()=>{
     for(const [i,hook] of hooks.entries()){
       assert.ok(hook.size<32);
       const [x,y]=middle(hook);
-      assert.equal(hitPhoto(hooks,-1,x+20,y,23),i);
+      if(hook.opacity>=.18)assert.equal(hitPhoto(hooks,-1,x+20,y,23),i);
+      else assert.equal(hitPhoto([hook],-1,x,y,23),-1);
     }
   }
 });
@@ -104,4 +107,62 @@ test('zoom stays anchored and cannot pan outside the circular print',()=>{
   assert.ok(Math.hypot(edge.x,edge.y)+1/edge.zoom<=1+1e-8);
   assert.equal(edge.zoom,5);
   assert.deepEqual(zoomPhoto(edge,anchor,anchor,.1),fullPhoto);
+});
+
+function spin(wire,angle){
+  const sin=Math.sin(angle),cos=Math.cos(angle);
+  for(const p of wire){
+    p.depth=p.x*sin+p.z*cos;
+    p.screenX=.5+(p.x*cos-p.z*sin)*(1+p.depth*.37);
+    p.screenY=p.y+p.depth*(.17-p.y*.075);
+  }
+}
+
+test('new slots find a clear branch and enlarged frames never cross in a full turn',()=>{
+  for(const shape of [0,1,2,3,4]){
+    const {wire}=treeModel(false,shape),small=treeModel(true,shape).wire;
+    for(const angle of [0,.8,2.8,4.6]){
+      spin(wire,angle);
+      const slots=fillMounts(wire,Array(6).fill(null),0,.5,0,1,1,0);
+      const anchors=slots.map(m=>wirePoint(wire,m.pin));
+      const levels=slots.map((_,i)=>i%3);
+      assert.ok(hangPhotos(anchors,1,2,1,0).every(p=>p.opacity>.8));
+      spin(small,angle);
+      assert.ok(hangPhotos(slots.map(m=>wirePoint(small,m.pin)),1,levels,1,0).every(p=>p.opacity>.8));
+      const extra=fillMounts(wire,[slots[0],slots[1],null],2,.5,0,1,1,0);
+      assert.deepEqual(extra.slice(0,2),slots.slice(0,2));
+      const restored=fillMounts(wire,[slots[1],{...slots[1],level:2}],1,.5,0,1,1,0);
+      assert.equal(restored[0],slots[1]);
+      assert.notEqual(restored[1].pin,restored[0].pin);
+      assert.equal(restored[1].level,2);
+      assert.equal(pinNear(wire,slots,2,3,4,1,1,0),null);
+      const pin=pinNear(wire,slots,2,.5,.61,1,1,0,1);
+      assert.ok(pin&&wirePoint(wire,pin).depth>0);
+      assert.ok(slots.every((m,i)=>i===2||Math.abs(pin-m.pin)>=18));
+      const still=pictureAngle(anchors,levels,angle+Math.PI,1,0);
+      spin(wire,still);
+      assert.ok(hangPhotos(anchors,1,levels,1,0).every(p=>p.opacity>.98));
+      assert.equal(pictureAngle(anchors,levels,still,1,0),still);
+      anchors[2]=wirePoint(wire,pin);
+      for(let j=0;j<72;j++){
+        spin(wire,angle+j*Math.PI/36);
+        const visible=hangPhotos(anchors,1,levels,j/8,Math.sin(j)*3).filter(p=>p.opacity>0);
+        for(const [i,p] of visible.entries()){
+          const [x,y]=middle(p);
+          for(const q of visible.slice(i+1)){
+            const [u,v]=middle(q);
+            assert.ok(Math.hypot(x-u,y-v)>.43*(p.size+q.size));
+          }
+        }
+      }
+    }
+  }
+});
+
+test('only the front locket receives a tap when two glasses meet',()=>{
+  const one={x:.1,z:.2,screenX:.6,screenY:.6,along:.55,depth:.2};
+  const [a,b]=hangPhotos([one,{...one,depth:.22,along:.6}],320,[1,1],0,0);
+  assert.equal(a.opacity,0);
+  assert.equal(b.opacity,1);
+  assert.equal(hitPhoto([a,b],-1,...middle(a),22),1);
 });

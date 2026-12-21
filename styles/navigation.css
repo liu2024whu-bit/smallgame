@@ -27,6 +27,8 @@
   .route-current .route-peek { border-color:#8ba47b; box-shadow:0 0 0 4px #fffdf5,0 0 0 5px #93a181,1px 4px 12px #6f4e2830; }.route-current .route-place { color:#4d704a; }.route-current .route-place>.icon { opacity:1; color:#7e9667; }
   .route-closed .route-peek { border-color:#dad2bf; background:#f1f0e5; }.route-closed .route-place { color:#8f987f; }
   .room-route-stop:hover .route-peek { translate:0 -2px; border-color:#a0b391; }.room-route-stop:hover .route-scene { opacity:1; }
+  .room-folio .visit-links {margin:16px auto;}
+  .room-folio .visit-links button {min-height:46px;}
   .navigation-whisper { text-align:center; color:#68785e; font-size:16px; line-height:1.9; margin:26px 0 20px; }
   .navigation-objects { display:flex; justify-content:center; align-items:center; flex-wrap:wrap; gap:8px 16px; padding-top:17px; border-top:1px solid #dcdfd0; font-size:13px; color:#8d967e; }
   .navigation-objects .text-button { font-size:15px;min-height:42px; }.navigation-objects .icon { width:13px; height:13px; margin-left:5px; }

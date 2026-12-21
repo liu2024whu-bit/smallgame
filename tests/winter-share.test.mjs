@@ -136,6 +136,24 @@ test('a mixed letter preserves art order, crop positions and size without publis
   assert.throws(()=>letterCode({...card,layout,fields:{...fields,locketSize:3}}));
 });
 
+test('pins and sizes stay with their slots in the fragment and HD envelope',async()=>{
+  const layout=[2,0,4,0],mounts=[100,381,622,875].map((pin,i)=>({pin,level:i%3}));
+  const mixed={...card,fields:{...fields,mounts},layout};
+  const hash=letterCode(mixed);
+  assert.match(hash,/^#5/);
+  assert.deepEqual(readLetter(hash).fields.mounts,mounts);
+  assert.deepEqual(readLetter(hash).layout,layout);
+  const {body,secret}=await sealParcel(mixed,[square,square]);
+  const opened=await openParcel(await body.arrayBuffer(),secret);
+  assert.deepEqual(opened.fields.mounts,mounts);
+  assert.deepEqual(opened.layout,layout);
+  for(const bad of [{pin:876,level:0},{pin:99,level:0},{pin:300,level:3},{pin:200.1,level:1}]){
+    assert.throws(()=>letterCode({...mixed,fields:{mounts:[bad,...mounts.slice(1)]}}));
+  }
+  assert.throws(()=>letterCode({...mixed,layout:layout.slice(1)}));
+  assert.throws(()=>readLetter(hash.slice(0,-2)));
+});
+
 test('messaging links preserve the last key character, the host boundary and the seven day cutoff',()=>{
   const now=1700000000000,expires=now+7*86400000,slug='snowy-letter-3';
   const key='a'.repeat(42)+'_';

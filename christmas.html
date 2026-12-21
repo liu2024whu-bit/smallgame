@@ -12,10 +12,10 @@
   <link rel="preload" href="assets/illustrations/winter-trimmings.webp" as="image">
   <link rel="preload" href="assets/illustrations/snow-lettering.webp" as="image">
   <link rel="preload" href="assets/fonts/great-vibes-winter.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="styles/base.css?v=326">
-  <link rel="stylesheet" href="styles/christmas.css?v=326">
-  <link rel="stylesheet" href="styles/card.css?v=326">
-  <script type="module" id="winter-game" src="src/packed/winter.js?v=326"></script>
+  <link rel="stylesheet" href="styles/base.css?v=327">
+  <link rel="stylesheet" href="styles/christmas.css?v=327">
+  <link rel="stylesheet" href="styles/card.css?v=327">
+  <script type="module" id="winter-game" src="src/packed/winter.js?v=327"></script>
   <script>
     // The page can paint before the module graph arrives. Honour the last
     // deliberate press once, including on a slow first visit from the room.
@@ -125,7 +125,7 @@
   </dialog>
   <dialog id="post" aria-labelledby="post-title">
     <div class="card-view">
-      <canvas id="card-preview" width="1920" height="1080" aria-label="雪夜贺卡预览，左右拖动转树，点挂件放大后可拖动取景"></canvas>
+      <canvas id="card-preview" width="1920" height="1080" aria-label="雪夜贺卡预览，拖相框换位置，拖空处转树，点相框可以取景或调大小"></canvas>
     </div>
     <div class="card-panel">
       <header>
@@ -161,6 +161,7 @@
         </div>
         <div id="post-photos" class="card-page" hidden>
           <div class="station-row" id="mount-controls">
+            <span id="which-mount" hidden></span>
             <label for="locket-count">数量</label><select id="locket-count"></select>
             <div class="card-format" id="locket-size" role="group" aria-label="挂件大小">
               <button aria-pressed="false">迷你</button><button aria-pressed="true">小巧</button><button aria-pressed="false">经典</button>
@@ -179,6 +180,7 @@
           <div id="crop-control" hidden>
             <label for="crop-zoom">取景</label>
             <input type="range" id="crop-zoom" min="100" max="320" step="2" value="100">
+            <button id="locate">挪位置</button>
             <button id="crop-done">挂好</button>
           </div>
           <p id="privacy" role="status"></p>

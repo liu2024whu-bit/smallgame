@@ -6,7 +6,7 @@
 
 圣诞特别篇从首页直接进入。窗边有橘猫，白桦林里有两只鹿，湖边的雪人身旁还停着一只小鸟。「紫藤星河」里，手指拂过树枝，灯光会一圈圈漾开。银河和涟漪也能单独搭配，画面会带到贺卡和导出图里。「灯火人间」里，轻点树旁的夜空，就能放飞一盏随风飘起的纸灯。[「彩糖礼花」](https://liu2024whu-bit.github.io/smallgame/christmas.html#fireworks)里，轻点夜空就有一朵烟花，树上的灯也会跟着亮。四只铃铛排好后，花火和乐曲一起收尾。九套雪景可以轮换，树形、灯色、挂饰、树顶、远景、夜空、落雪和转速也能单独调整。自选搭配留在「我的雪夜」，可保存无界面的 PNG。松枝一层层舒展，灯光从雪地一路绕上树梢。三种水彩松树各有姿态。「缎带」的灯光盘旋而上，「星尘」的枝梢由点点微光织成。树顶的光点会聚成星星、弯月、冰晶或爱心。「赏景」可以重看，随时可拖动转树，轻点树身翻看照片，点夜空放烟花或纸灯。照片下的四枚小铃铛系着不同颜色的蝴蝶结，可以直接拖进乐句，再拖动或用左右方向键换位。支持鼠标、触屏、键盘和减少动态效果，无需摄像头。特别篇的进度只留在当前浏览器，与小屋的多份进度及其备份分开。
 
-在「布置雪夜」里可以搭配灯串、流萤、风向和星屑。双旋、潮汐和轻绕星轨可搭配冰晶、花瓣和散景。选「写贺卡」，可以写祝福、选旋律、画灯画或挂照片。「照片挂件」与「布置雪夜」挂饰栏的「照片」共用同一份草稿。可混搭最多六枚照片与画片，选迷你、小巧或经典尺寸。[转动挂着六幅画的树](https://liu2024whu-bit.github.io/smallgame/letter.html#4AgAACAMBAAUBAQACAAAuAAAAAAABBgABBAUDBgkAADrmnb7mnp3ovbvovbvkuIDmmYPvvIwK6JeP5Zyo6Zuq6YeM55qE5bCP55S75bCx6Zyy5LqG6IS444CCAAAAXA)。点小相框可以放大、换图或取下。调低数量后，收起的照片不进入导出和分享，刷新会清空草稿。
+在「布置雪夜」里可以搭配灯串、流萤、风向和星屑。双旋、潮汐和轻绕星轨可搭配冰晶、花瓣和散景。选「写贺卡」，可以写祝福、选旋律、画灯画或挂照片。「照片挂件」与「布置雪夜」挂饰栏的「照片」共用同一份草稿。可以混搭最多六枚照片与画片。拖相框换挂点，拖空处转树。点小图可单独调大小，选「挪位置」时树会停下来，方便找一处空枝。[转动挂着六幅画的树](https://liu2024whu-bit.github.io/smallgame/letter.html#5AgAACAMBAAUBAQACAAAuAAAAAAABBgABBAUDBgkI4wD8BcEKcwqQB0UAADrmnb7mnp3ovbvovbvkuIDmmYPvvIwK6JeP5Zyo6Zuq6YeM55qE5bCP55S75bCx6Zyy5LqG6IS444CCAAAAaA)。点小相框可以放大、换图或取下。挂点和各自的大小会随信一起寄出，旧版来信也可以拆开。调低数量后，收起的照片不进入导出和分享，刷新会清空草稿。
 
 「链接与二维码」可预览和分享同一封信。[分享步骤和操作图解](https://liu2024whu-bit.github.io/smallgame/guide.html#christmas)里有一封可以拆开的示例信。二维码使用 [Project Nayuki 的 QR Code generator](https://www.nayuki.io/page/qr-code-generator-library)，MIT 许可和版本见 [src/vendor/qrcodegen.js](src/vendor/qrcodegen.js)。
 
