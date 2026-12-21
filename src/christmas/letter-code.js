@@ -52,7 +52,7 @@ function sketch(strokes){
   throw Error('笔迹有些密，试试少画几笔。');
 }
 
-export function letterCode({look,angle=0,bells=false,moving=true,fields,lamp='',drawing=null,album=0,sign=0,prints=[],layout}){
+export function letterCode({look,angle=0,bells=false,moving=true,fields,lamp='',drawing=null,album=0,sign=0,prints=[],layout,photoFirst=false}){
   const {heading=0,tint=0,face=0}=fields;
   const style=restoreLook(look);
   ensure(prints.length<=maxLockets&&(!prints.length||!album));
@@ -65,7 +65,7 @@ export function letterCode({look,angle=0,bells=false,moving=true,fields,lamp='',
   ensure(Array.isArray(slots)&&slots.length<=maxLockets&&(!custom||!album));
   if(prints.length)ensure(slots.filter(v=>!v).length===prints.length);
   const extra=details.reduce((packed,k,i)=>packed+(style[k]<<(2*i)),0);
-  const bytes=[Number(bells)+2*Number(moving)+16*index(fields.tune??0,3),Math.round(angle/turn*256)&255,
+  const bytes=[Number(bells)+2*Number(moving)+16*index(fields.tune??0,3)+(photoFirst?64:0),Math.round(angle/turn*256)&255,
     ...parts.map(key=>style[key]),...(extra||custom?[extra]:[]),index(heading,HEADINGS.length),index(tint,TINTS.length),
     index(face,3),index(sign,SIGNS.length),index(album,ALBUMS.length)];
   if(custom){
@@ -99,11 +99,12 @@ export function readLetter(hash){
   ensure(bytes[length]*256+bytes[length+1]===length);
   let pos=0;
   const take=(max=256)=>index(bytes[pos++],max);
-  const flags=take(48),angle=take()*turn/256;
+  const flags=take(112),angle=take()*turn/256;
+  ensure((flags&63)<48);
   const look=Object.fromEntries(parts.map(k=>[k,take(OPTIONS[k].length-1)]));
   const extra=hash[1]!=='2'?take():0;
   details.forEach((key,i)=>{look[key]=index(extra>>(2*i)&3,OPTIONS[key].length-1);});
-  const fields={heading:take(HEADINGS.length),tint:take(TINTS.length),face:take(3),tune:flags>>4};
+  const fields={heading:take(HEADINGS.length),tint:take(TINTS.length),face:take(3),tune:(flags>>4)&3};
   const sign=take(SIGNS.length),album=take(ALBUMS.length);
   let count=(flags>>2)&3,layout;
   if(hash[1]==='4'||hash[1]==='5'){
@@ -143,7 +144,8 @@ export function readLetter(hash){
     ensure(n>0&&pos+n*2<=length&&strokes.length<160);
     strokes.push(Array.from({length:n},()=>[take()/255,take()/255]));
   }
-  return {look,angle,fields,sign,album,layout,prints,lamp,drawing:strokes.length?strokes:null,bells:!!(flags&1),moving:!!(flags&2)};
+  return {look,angle,fields,sign,album,layout,prints,lamp,drawing:strokes.length?strokes:null,
+    bells:!!(flags&1),moving:!!(flags&2),photoFirst:!!(flags&64)};
 }
 
 // A single lossy frame, no container metadata, animation or large decode surfaces.

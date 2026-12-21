@@ -98,11 +98,13 @@ test('one to six crops and a styled letter open as one envelope',async()=>{
   const look=restoreLook(LOOKS[7]);
   for(const n of [1,2,3,4,5,6]){
     const prints=Array(n).fill(square);
-    const {body,secret}=await sealParcel({...card,look},prints);
+    const photoFirst=n>3,tune=n%3;
+    const {body,secret}=await sealParcel({...card,look,fields:{...card.fields,tune},photoFirst},prints);
     const opened=await openParcel(await body.arrayBuffer(),secret);
     assert.equal(opened.high,true);
+    assert.equal(opened.photoFirst,photoFirst);
     assert.deepEqual(opened.look,look);
-    assert.deepEqual(opened.fields,fields);
+    assert.deepEqual(opened.fields,{...fields,tune});
     assert.deepEqual(opened.prints,prints);
     assert.deepEqual(opened.prints.map(imageSize),Array(n).fill(32));
   }

@@ -18,7 +18,9 @@ function returnGhost(gesture) {
 export function pointerSession(root, handlers) {
   const controller = new AbortController();
   const options = { signal: controller.signal };
-  let gesture,pending;
+  // Sample bookkeeping is private. Rings, cranks and pet strokes each use
+  // their own previous point to integrate movement between events.
+  let gesture,pending,sampleX,sampleY;
   // Browser text/image drags must not take over an explicit puzzle gesture.
   root.addEventListener('dragstart',event=>{if(gesture)event.preventDefault();},options);
   function clear(current,cancelled){
@@ -31,7 +33,7 @@ export function pointerSession(root, handlers) {
       if(!current.dragging)return;
       // Coalesced touch moves often stop a frame short. Re-sample absolute
       // positions only, never repeat incremental turns or cancelled gestures.
-      if(!cancelled&&handlers.sampleRelease&&(current.lastX!==event.clientX||current.lastY!==event.clientY)){
+      if(!cancelled&&handlers.sampleRelease&&(sampleX!==event.clientX||sampleY!==event.clientY)){
         handlers.move?.(current,event);
       }
       handlers.end?.(current,event,cancelled);
@@ -72,7 +74,7 @@ export function pointerSession(root, handlers) {
       root.classList.add('is-dragging');
       handlers.start?.(gesture, event);
     }
-    gesture.lastX=event.clientX;gesture.lastY=event.clientY;
+    sampleX=event.clientX;sampleY=event.clientY;
     handlers.move?.(gesture, event);
   }, { ...options, passive: false });
   window.addEventListener('pointerup', event => { if (gesture?.pointer === event.pointerId) finish(event); }, options);

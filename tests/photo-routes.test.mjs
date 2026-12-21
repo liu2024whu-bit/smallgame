@@ -3,8 +3,31 @@ import assert from 'node:assert/strict';
 import {mixedPhotos} from '../src/christmas/photo-input.js';
 import {splitMail,joinMail,firstCard,letterPart} from '../src/christmas/routes.js';
 import {receiveParcel} from '../src/christmas/parcel.js';
+import {download} from '../src/christmas/direct.js';
 import {screenTabTravel,SCREEN_CARRIER_GRIPS,SCREEN_PAPER} from '../src/data/screen.js';
 import {QrCode} from '../src/vendor/qrcodegen.js';
+
+test('a short response resumes at the first unread byte, or a full reply replaces it',async()=>{
+ const packet=Uint8Array.from({length:300},(_,i)=>i%256),progress=[];
+ const transfer=download();
+ const read=(bytes,status=200,headers={})=>transfer.read(new Response(bytes,{status,headers}),()=>{},value=>progress.push(value));
+ const partial=async()=>{
+  await assert.rejects(read(packet.slice(0,90),200,{'Content-Length':'300'}),/连上/);
+  assert.equal(transfer.offset,90);
+ };
+ await partial();
+ assert.match(progress[0],/30%/);
+ const result=await read(packet.slice(90),206,{'Content-Range':'bytes 90-299/300'});
+ assert.deepEqual(new Uint8Array(result),packet);
+ assert.equal(transfer.offset,0);
+ await partial();
+ assert.deepEqual(new Uint8Array(await read(packet)),packet);
+ await partial();
+ await assert.rejects(read(packet.slice(91),206,{'Content-Range':'bytes 91-299/300'}),/没收全/);
+ assert.equal(transfer.offset,0);
+ await assert.rejects(read(packet,200,{'Content-Length':'99999999'}),/没收全/);
+ assert.equal(transfer.offset,0);
+});
 
 test('one scan preserves both addresses, uses the earlier expiry and rejects malformed mail',async()=>{
  const key='A'.repeat(43),deadline=Math.floor(Date.now()/1000)+86400;

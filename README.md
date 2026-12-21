@@ -6,13 +6,13 @@
 
 圣诞特别篇从首页直接进入。窗边有橘猫，白桦林里有两只鹿，湖边的雪人身旁还停着一只小鸟。「紫藤星河」里，手指拂过树枝，灯光会一圈圈漾开。银河和涟漪也能单独搭配，画面会带到贺卡和导出图里。「灯火人间」里，轻点树旁的夜空，就能放飞一盏随风飘起的纸灯。[「彩糖礼花」](https://liu2024whu-bit.github.io/smallgame/christmas.html#fireworks)里，轻点夜空就有一朵烟花，树上的灯也会跟着亮。四只铃铛排好后，花火和乐曲一起收尾。九套雪景可以轮换，树形、灯色、挂饰、树顶、远景、夜空、落雪和转速也能单独调整。自选搭配留在「我的雪夜」，可保存无界面的 PNG。松枝一层层舒展，灯光从雪地一路绕上树梢。三种水彩松树各有姿态。「缎带」的灯光盘旋而上，「星尘」的枝梢由点点微光织成。树顶的光点会聚成星星、弯月、冰晶或爱心。「赏景」可以重看，随时可拖动转树，轻点树身翻看照片，点夜空放烟花或纸灯。照片下的四枚小铃铛系着不同颜色的蝴蝶结，可以直接拖进乐句，再拖动或用左右方向键换位。支持鼠标、触屏、键盘和减少动态效果，无需摄像头。特别篇的进度只留在当前浏览器，与小屋的多份进度及其备份分开。
 
-在「布置雪夜」里可以搭配灯串、流萤、风向和星屑。双旋、潮汐和轻绕星轨可搭配冰晶、花瓣和散景。选「写贺卡」，可以写祝福、选旋律、画灯画或挂照片。「照片挂件」与「布置雪夜」挂饰栏的「照片」共用同一份草稿。可以混搭最多六枚照片与画片。拖相框换挂点，拖空处转树。点小图可单独调大小，选「挪位置」时树会停下来，方便找一处空枝。[转动挂着六幅画的树](https://liu2024whu-bit.github.io/smallgame/letter.html#5AgAACAMBAAUBAQACAAAuAAAAAAABBgABBAUDBgkI4wD8BcEKcwqQB0UAADrmnb7mnp3ovbvovbvkuIDmmYPvvIwK6JeP5Zyo6Zuq6YeM55qE5bCP55S75bCx6Zyy5LqG6IS444CCAAAAaA)。点小相框可以放大、换图或取下。挂点和各自的大小会随信一起寄出，旧版来信也可以拆开。调低数量后，收起的照片不进入导出和分享，刷新会清空草稿。
+在「布置雪夜」里可以搭配灯串、流萤、风向和星屑。双旋、潮汐和轻绕星轨可搭配冰晶、花瓣和散景。选「写贺卡」，可以写祝福、选旋律、画灯画或挂照片。「照片挂件」与「布置雪夜」挂饰栏的「照片」共用同一份草稿。可以混搭最多六枚照片与画片。拖相框换挂点，拖空处转树。点小图可单独调大小，选「挪位置」时树会停下来，方便找一处空枝。[转动挂着六幅画的树](https://liu2024whu-bit.github.io/smallgame/letter.html#5AgAACAMBAAUBAgACAAAuAAAAAAABBgABBAUDBgkI4wD8BcEKcwqQB0UAADrmnb7mnp3ovbvovbvkuIDmmYPvvIwK6JeP5Zyo6Zuq6YeM55qE5bCP55S75bCx6Zyy5LqG6IS444CCAAAAaA)。点小相框可以放大、换图或取下。挂点和各自的大小会随信一起寄出，旧版来信也可以拆开。调低数量后，收起的照片不进入导出和分享，刷新会清空草稿。
 
 「链接与二维码」可预览和分享同一封信。[分享步骤和操作图解](https://liu2024whu-bit.github.io/smallgame/guide.html#christmas)里有一封可以拆开的示例信。二维码使用 [Project Nayuki 的 QR Code generator](https://www.nayuki.io/page/qr-code-generator-library)，MIT 许可和版本见 [src/vendor/qrcodegen.js](src/vendor/qrcodegen.js)。
 
 - 普通来信和随信小图均在本机生成，内容放在 [URL 片段](https://developer.mozilla.org/en-US/docs/Web/URI/Reference/Fragment) 中，无需访问临时信箱。拿到完整链接的人都可以读信和转发，无法撤回。
 - 高清来信需手动确认。浏览器对一至六张取景图重新编码，单张最长边 1440 像素，原文件和文件名不会上传。照片与信件通过 [Web Crypto](https://developer.mozilla.org/en-US/docs/Web/API/SubtleCrypto/encrypt) 在本机加密，临时服务只接收密文。完整链接或二维码含有读信所需信息，请只发给预期收件人。
-- 高清信有效期 7 天，单封密文上限 2.3 MB。默认「微信 · 自动取信」经确认后将同一份本地加密的信件寄到 [transfr.one](https://transfr.one/) 和 [temp.md](https://temp.md/docs/)，不可收回。微信内打开双信箱链接时，两边同时取信，先通过解密校验的照片就挂上松枝。其他浏览器优先直取，遇到延迟或失败再尝试备用信箱。若只寄到一处，界面会说明。旧的单信箱链接继续可用。
+- 高清信有效期 7 天，单封密文上限 2.3 MB。默认「微信 · 自动取信」经确认后将同一份本地加密的信件寄到 [transfr.one](https://transfr.one/) 和 [temp.md](https://temp.md/docs/)，不可收回。微信内打开双信箱链接时，两边同时取信，第一份通过校验的来信会直接打开自选照片，轻点就回到树上。寄信时可取消「打开先看大图」。同页重连时，支持分段读取的直取信箱可从中断处续传，未收全的密文仅暂留内存。其他浏览器优先直取，遇到延迟或失败再尝试备用信箱。若只寄到一处，界面会说明。旧的单信箱链接继续可用。
 - 密钥保留在完整链接的片段中。请仅向收信人分享链接和二维码。[看看照片挂上树的样子](https://liu2024whu-bit.github.io/smallgame/letter.html#3AgAACAMBAAUBAQACAAAuAQAAAAEAADHnqpflj7DkuIrlj4jokL3kuobkuIDlsYLpm6rjgIIK5bCP54uX6L-Y5rKh6YaS44CCAAAASg)。轻点小挂件就能看大图，左右滑动可以换一张。双指或鼠标滚轮能继续放大到 5 倍。轻点看全，再点回到树上。插画还在路上时，照片和灯光已经可以互动。可另选「可收回 · temp.md」，在寄信窗口关闭前收回。temp.md 的密文可公开访问，到期后另有 [7 天恢复期](https://temp.md/privacy/)。收信页只接受指定沙箱窗口发回的密文。
 - 「原信箱 · Sites」沿用每个 UTC 日 48 封的额度。旧链接仍走原来的信箱，若有一方连不上，可换信箱重新寄出。网络不稳定时，可直接发本地生成的「微信长图」，祝福和照片放在同一幅竖版雪景里，或存一份带照片的离线 HTML。
 

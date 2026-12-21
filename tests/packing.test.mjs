@@ -1,6 +1,27 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {packing} from '../src/puzzles/packing.js';
+import {packing, pieceTiles, fitsPiece} from '../src/puzzles/packing.js';
+
+import {packingDrop, nearestWood} from '../src/ui/interactions/packing.js';
+
+test('the rim catches slight slips without moving a piece past an obstruction', () => {
+  const box = {left:100, top:50, right:300, bottom:210, width:200};
+  const grip = {grabColumn:0, grabRow:0, u:.5, v:.5, turn:0};
+  assert.deepEqual(packingDrop(box, grip, 96, 46), {column:0, row:0, turn:0});
+  assert.deepEqual(packingDrop(box, {...grip, grabColumn:3}, 304, 214), {column:1, row:3, turn:0});
+  assert.equal(packingDrop(box, grip, 66, 60), null);
+  assert.equal(fitsPiece(packing.create().placed, 0, packingDrop(box, grip, 304, 60)), false);
+  const occupied = packing.move(packing.create(), {type:'cell', index:0});
+  assert.equal(fitsPiece(occupied.placed, 1, packingDrop(box, grip, 96, 60)), false);
+});
+
+test('a grip beside a miniature follows the nearest painted cell, even after turning', () => {
+  assert.equal(nearestWood(pieceTiles(0), 3.5, 1.08).column, 3);
+  for (let turn = 0; turn < 4; turn++) {
+    const tiles = pieceTiles(1, turn);
+    for (const tile of tiles) assert.equal(nearestWood(tiles, tile.column + .5, tile.row + .5), tile);
+  }
+});
 
 test('tapping the selected piece keeps its rotation before placement and after pickup', () => {
   const rotated = packing.move(packing.create(), {type:'rotate'});

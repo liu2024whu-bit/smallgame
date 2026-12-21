@@ -2,7 +2,7 @@ import { HEADINGS, TINTS, ALBUMS } from './stationery.js';
 import { printScene } from './print.js';
 import { loadOrnaments } from './ornaments.js';
 import { createTree } from './tree.js';
-import { pose, hitPhoto, closeup, glass, rimRadius } from './lockets.js';
+import { pose, hitPhoto, closeup, glass, rimRadius, unturn } from './lockets.js';
 import { CAROL_BEAT } from './sound.js';
 import { winterArt } from './sky-paper.js';
 import { createSky } from './sky.js';
@@ -145,15 +145,20 @@ function mountOnNight(img){
   return mount;
 }
 
-function framePhoto(ctx,{photo,x,y,side},rim,hook,angle,opening=0){
+function orientGlass(ctx,hook){
+  ctx.rotate(hook.angle??0);
+  ctx.transform(hook.flat??1,hook.tilt??0,0,1,0,0);
+}
+
+function framePhoto(ctx,{photo,x,y,side},rim,hook,opening=0){
   const {left,top,size}=hook;
   const alpha=hook.opacity??1;
   if(!alpha)return;
   ctx.save();
   ctx.globalAlpha*=alpha;
   ctx.translate(left,top);
-  ctx.rotate(angle);
   ctx.scale(size,size);
+  orientGlass(ctx,hook);
   // The ribbon recedes as the pendant opens. Keep the original circular crop.
   if(opening){
     ctx.beginPath();
@@ -172,41 +177,78 @@ function framePhoto(ctx,{photo,x,y,side},rim,hook,angle,opening=0){
   ctx.restore();
 }
 
-// Cache the small glass and rim together. The editor, large viewer and
-// full-size exports keep using the original crop.
+// Cache the glass and rim as one piece. Only a small, shared tile needs
+// a mask, never the whole stage. The open viewer uses the original crop.
 function hangingPictures(photos,rim){
   const stamps=[];
+  let tile;
+  function hang(ctx,at,plate){
+    ctx.save();
+    orientGlass(ctx,at);
+    ctx.drawImage(plate,-.5,0,1,1);
+    // A little shade falls across the far edge of the glass. Keep the
+    // centre clear when a picture faces the viewer.
+    const side=at.side;
+    if(Math.abs(side)>.08){
+      ctx.beginPath();
+      ctx.arc(0,.576,glass,0,2*Math.PI);
+      const shade=ctx.createLinearGradient(-.366*Math.sign(side),0,.366*Math.sign(side),0);
+      shade.addColorStop(0,'#fff3cb30');
+      shade.addColorStop(.4,'#112c4820');
+      shade.addColorStop(1,'#12234798');
+      ctx.globalAlpha*=side*side*.82;
+      ctx.fillStyle=shade;
+      ctx.fill();
+    }
+    ctx.restore();
+  }
   return (ctx,hooks,skip=-1,fade=()=>1,marked=-1)=>{
-    hooks.forEach((at,i)=>{
-      if(i===skip||!at.opacity)return;
+    const order=hooks.map((_,i)=>i).sort((a,b)=>hooks[a].depth-hooks[b].depth);
+    for(const i of order){
+      const at=hooks[i];
+      if(i===skip||!at.opacity)continue;
       const {x,y,side}=photos[i];
       let stamp=stamps[i];
-      if(!stamp||stamp.x!==x||stamp.y!==y||stamp.side!==side){
+      const n=at.size*ctx.getTransform().a>190?384:192;
+      if(!stamp||stamp.x!==x||stamp.y!==y||stamp.side!==side||stamp.plate.width<n){
         const plate=document.createElement('canvas');
-        plate.width=plate.height=192;
-        framePhoto(plate.getContext('2d'),photos[i],rim,{left:95,top:0,size:192},0);
+        plate.width=plate.height=n;
+        framePhoto(plate.getContext('2d'),photos[i],rim,{left:n/2,top:0,size:n});
         stamp=stamps[i]={x,y,side,plate};
       }
       ctx.save();
       ctx.globalAlpha*=at.opacity*fade(i);
       ctx.translate(at.left,at.top);
-      ctx.rotate(at.angle);
+      ctx.scale(at.size,at.size);
       if(marked===i){
-        const light=ctx.createRadialGradient(0,.57*at.size,.33*at.size,0,.57*at.size,at.size);
+        const light=ctx.createRadialGradient(0,.57,.33,0,.57,1);
         light.addColorStop(0,'#ffe090c9');light.addColorStop(.47,'#ffcb765e');light.addColorStop(1,'#ffc96400');
         ctx.fillStyle=light;
-        ctx.fillRect(-at.size,-.43*at.size,at.size*2,at.size*2);
+        ctx.fillRect(-1,-.43,2,2);
       }
-      ctx.drawImage(stamp.plate,-95/192*at.size,0,at.size,at.size);
+      if(!at.fringe||marked===i)hang(ctx,at,stamp.plate);
+      else{
+        tile??=document.createElement('canvas').getContext('2d');
+        if(tile.canvas.width<1.5*n||tile.canvas.height<1.25*n){
+          tile.canvas.width=1.5*n;tile.canvas.height=1.25*n;
+        }
+        tile.save();
+        tile.clearRect(0,0,1.5*n,1.25*n);
+        tile.setTransform(n,0,0,n,.75*n,.125*n);
+        hang(tile,at,stamp.plate);
+        at.fringe(tile);
+        tile.restore();
+        ctx.drawImage(tile.canvas,0,0,1.5*n,1.25*n,-.75,-.125,1.5,1.25);
+      }
       ctx.restore();
-    });
+    }
   };
 }
 
 // Coordinates stay in a 1920 × 1080 design space. All painters, including
 // the light particles and the ink, render at the chosen backing resolution.
 // Only the tree, sky and pendants change each frame.
-export async function cardArt(canvas,look,angle,{reader=false}={}){
+export async function cardArt(canvas,look,angle,{reader=false,animateEditor=false}={}){
   let landscape,rim,skyPaper=[];
   const layers=Array.from({length:4},()=>document.createElement('canvas'));
   const [back,lights,sky,text]=layers;
@@ -291,11 +333,12 @@ export async function cardArt(canvas,look,angle,{reader=false}={}){
       top:hook.top+(large.top-hook.top)*open,
       size:hook.size+(large.size-hook.size)*open,
       angle:hook.angle*(1-open),opacity:hook.opacity+(1-hook.opacity)*open,
+      ...unturn(hook,open),
     };
     // Crossfade inside one mount when paging through photos. Only the
     // first and last tap should take the frame to and from the branch.
     if(previous>=0){
-      framePhoto(ctx,photos[previous],rim,at,at.angle,open);
+      framePhoto(ctx,photos[previous],rim,at,open);
       ctx.globalAlpha=ease(blend);
     }
     let source=photos[front];
@@ -304,7 +347,7 @@ export async function cardArt(canvas,look,angle,{reader=false}={}){
       const half=(side-side/lens.zoom)/2,scale=side*glass/.74;
       source={photo,side:side/lens.zoom,x:x+half+scale*lens.x,y:y+half+scale*lens.y};
     }
-    framePhoto(ctx,source,rim,at,at.angle,open);
+    framePhoto(ctx,source,rim,at,open);
   }
   function studioPendants(elapsed,formed,words){
     const duration=(greeting-grown)/Math.max(1,photos.length);
@@ -322,7 +365,7 @@ export async function cardArt(canvas,look,angle,{reader=false}={}){
       ctx.save();
       ctx.shadowColor='rgba(2,14,27,'+zoom*.75+')';
       ctx.shadowBlur=26*zoom*ratio;
-      framePhoto(ctx,photos[index],rim,where,where.angle,elapsed<0?1:0);
+      framePhoto(ctx,photos[index],rim,where,elapsed<0?1:0);
       ctx.restore();
     }
   }
@@ -370,7 +413,7 @@ export async function cardArt(canvas,look,angle,{reader=false}={}){
       // Work a little closer on a small screen. The canvas remains the only
       // hit surface and uses its transformed bounds for every pointer.
       canvas.classList.toggle('placing',index>=0&&vertical);
-      if(bring)tree.face(index);
+      if(bring)tree.face(index,animateEditor);
       if(center&&marked>=0)paint(0);
     },
     view(index,animate){
@@ -378,6 +421,10 @@ export async function cardArt(canvas,look,angle,{reader=false}={}){
       previous=turn?front:-1;
       blend=turn?0:1;
       chosen=index;
+      if(reader){
+        tree.editingTree(index>=0);
+        if(index>=0)tree.face(index,animate);
+      }
       if(index>=0)front=index;
       lens=null;
       if(!animate)focus=Number(index>=0);
@@ -397,9 +444,10 @@ export async function cardArt(canvas,look,angle,{reader=false}={}){
       const paint=(ctx,hooks,lifted)=>stamps(ctx,hooks,-1,undefined,lifted);
       stage.decorate(photos.length,writing?.locketSize??1,photos.length?paint:null,tree.angle,writing?.mounts);
     },
-    turn(dx,rate){
-      tree.turn(-5*dx/((vertical?1008:925)*ratio),rate);
-      paint(0);
+    turn(dx,animate){
+      tree.turn(-5*dx/((vertical?1008:925)*ratio),animate);
+      // The preview clock already draws the next frame during animation.
+      if(!animate)paint(0);
     },
     reveal(show,animate){
       opening=show;
@@ -413,7 +461,7 @@ export async function cardArt(canvas,look,angle,{reader=false}={}){
       const w=canvas.width/ratio,h=canvas.height/ratio;
       const lights=ctx=>tree.print(ctx,Number(glowing));
       return printScene(w,h,edge,p=>landscapeOn(p,w,h),[layer=>night.print(layer,Number(glowing)),lights],p=>{
-        if(!glowing)photos.forEach((photo,i)=>framePhoto(p,photo,rim,poses[i],poses[i].angle));
+        if(!glowing)hanging(p,poses);
         lettering(p,fields,vertical,look);
       });
     },
@@ -437,8 +485,9 @@ export async function cardArt(canvas,look,angle,{reader=false}={}){
       const w=1080,h=1920,span=1176,cx=600,top=766;
       const factor=span/(vertical?1008:925);
       const mounts=poses.map(at=>({
+        ...at,
         left:cx+factor*(at.left-center.left),top:top+.085*span+factor*(at.top-center.top),
-        size:at.size*factor,angle:at.angle,opacity:at.opacity,
+        size:at.size*factor,
       }));
       const skyLayer=p=>{
         if(!vertical){
@@ -464,7 +513,7 @@ export async function cardArt(canvas,look,angle,{reader=false}={}){
         }
       };
       return printScene(w,h,compact?2560:3840,p=>landscapeOn(p,w,h,true),[skyLayer,branches],p=>{
-        photos.forEach((photo,i)=>framePhoto(p,photo,rim,mounts[i],mounts[i].angle));
+        hanging(p,mounts);
         lettering(p,fields,true,look);
       });
     },

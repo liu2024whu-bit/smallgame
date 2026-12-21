@@ -1,5 +1,6 @@
 import { budAt, rise } from './growth.js';
 import { artwork } from './ornaments.js';
+import { glassCenter } from './lockets.js';
 
 const goldenAngle=Math.PI*(3-Math.sqrt(5));
 const height=.855;
@@ -40,6 +41,25 @@ export function trunkHeight(progress){
 }
 
 const branches=makeBranches();
+// Both the canopy and foreground needles use this exact painted sprig.
+// Its local origin is the joint on the trunk, not the end of the shoot.
+function sprig(brush,part,unit,ox,oy,alpha,relative=false){
+  const {b,x,y,thickness}=part;
+  const right=rise(.5+x/(thickness*1.28)),across=unit*thickness/Math.hypot(x,y);
+  for(let side=-1;side<=1;side+=2){
+    const weight=side>0?right:1-right;
+    if(!weight)continue;
+    const dx=-y*side*across,dy=x*side*across;
+    if(relative){
+      brush.save();
+      brush.transform(unit*x-.3*dx,unit*y-.3*dy,dx,dy,ox,oy);
+    }else brush.setTransform(unit*x-.3*dx,unit*y-.3*dy,dx,dy,ox,oy);
+    brush.globalAlpha=alpha*weight;
+    brush.drawImage(artwork.fir[b.frost],-.027,-.42,1.065,1);
+    if(relative)brush.restore();
+  }
+}
+
 export function createFir(){
   const layer=document.createElement('canvas');
   const ctx=layer.getContext('2d');
@@ -70,6 +90,8 @@ export function createFir(){
       const radius=(b.width+.009+round*.016*taper)*(1-narrow*(.49-.24*f*f)
         +round*((1+2.18*(1-f)**2)*(1-.35*Math.max(0,(f-.7)/.3)**2)-1));
       const facing=Math.sin(a),depth=facing*radius;
+      part.depth=depth*opened;
+      part.joint=Math.max(.945-h,b.base+(1-opened)*.062);
       const wind=breeze+.65*Math.sin(time*1.9+b.base*6+b.angle);
       part.front=rise(.5+facing*1.9);
       part.x=radius*(Math.cos(a)*(1+depth*.37)+.018*wind);
@@ -80,25 +102,12 @@ export function createFir(){
     // Keep the tiers in a stable order. A branch crosses the side of the tree
     // by fading between the far and near layers, never popping over a neighbour.
     ctx.save();
-    for(let near=0;near<=1;near++)for(const {b,opened,front,x,y,thickness,opacity} of tips){
+    for(let near=0;near<=1;near++)for(const part of tips){
+      const {opened,front,opacity,joint}=part;
       if(!opened)continue;
       const alpha=opacity*(near?front:1-front);
       if(!alpha)continue;
-      const joint=Math.max(.945-h,b.base+(1-opened)*.062);
-      const length=Math.hypot(x,y);
-      const unit=span*opened;
-      // The snow sits on the upper face. Blend both sides as the tip turns
-      // towards the viewer, keeping the stem anchored to the same joint.
-      const right=rise(.5+x/(thickness*1.28));
-      for(let side=-1;side<=1;side+=2){
-        const weight=side>0?right:1-right;
-        if(!weight)continue;
-        const across=unit*side*thickness/length;
-        const dx=-y*across,dy=x*across;
-        ctx.setTransform(unit*x-.3*dx,unit*y-.3*dy,dx,dy,span*.5,span*joint);
-        ctx.globalAlpha=alpha*weight;
-        ctx.drawImage(artwork.fir[b.frost],-.027,-.42,1.065,1);
-      }
+      sprig(ctx,part,span*opened,span*.5,span*joint,alpha);
     }
     ctx.restore();
     // Cool shade on the needles; the cream of the paper still shows through.
@@ -135,5 +144,32 @@ export function createFir(){
     out.restore();
     return opacity;
   }
-  return {reshape,paint};
+  // Project the lens onto each *finite* shoot. Only cover it where the
+  // needles are closer to the eye. The cutout is in units of one locket,
+  // so the very same silhouette survives a portrait or 4K print.
+  function fringe(at,cx,top,scale,foliage){
+    if(!foliage||!at.opacity||!scale)return null;
+    const c=glassCenter(at),u=(c.x-cx)/scale,v=(c.y-top)/scale,r=at.size/scale;
+    const veil=foliage*(.16+.84*rise((.98-at.flat)/.56));
+    let overlaps;
+    for(const part of tips){
+      const {opened,depth,joint,x,y,thickness}=part;
+      if(!opened||depth<at.depth-.003)continue;
+      const t=Math.max(0,Math.min(1,(u*x+(v-joint)*y)/((x*x+y*y)*opened)));
+      const d2=(u-t*x*opened)**2+(v-joint-t*y*opened)**2;
+      const reach=thickness*opened*.74+r*.53;
+      if(d2>=reach*reach)continue;
+      const alpha=veil*part.opacity*rise((t*depth-at.depth+.003)/.036)*rise((1-d2/(reach*reach))*3);
+      if(alpha<.008)continue;
+      (overlaps??=[]).push({part,alpha});
+    }
+    if(!overlaps)return null;
+    const ox=(cx-at.left)/at.size,oy=(top-at.top)/at.size;
+    return brush=>{
+      brush.globalCompositeOperation='destination-out';
+      for(const {part,alpha} of overlaps)
+        sprig(brush,part,part.opened/r,ox,oy+part.joint/r,alpha,true);
+    };
+  }
+  return {reshape,paint,fringe};
 }

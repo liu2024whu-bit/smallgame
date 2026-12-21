@@ -151,7 +151,7 @@ export function createPostcard(dialog,pauseScene,stage){
     }else if(!art.enlarged){
       const dx=e.clientX-drag.last;
       drag.last=e.clientX;
-      art.turn(dx*drag.ratio,autoplay?Math.max(-2,Math.min(2,-dx*.11)):0);
+      if(dx)art.turn(dx*drag.ratio,autoplay);
     }
   }
   function cancelDrag(){
@@ -421,7 +421,7 @@ export function createPostcard(dialog,pauseScene,stage){
       dialog.showModal();
       pauseScene(true);
       try {
-        const painter=await cardArt(canvas,look,angle);
+        const painter=await cardArt(canvas,look,angle,{animateEditor:moving});
         if(active!==session){painter.dispose();return;}
         art=painter;
         art.crop=lockets.select;

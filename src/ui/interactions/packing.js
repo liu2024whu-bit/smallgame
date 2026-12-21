@@ -5,6 +5,30 @@ import { announce } from '../dom.js';
 import { pointerSession, dragGhost } from './pointer.js';
 import { motionAllowed } from '../../services/motion.js';
 
+// Only the narrow wooden rim forgives a missed release. Never search for
+// a free slot: collisions and the orientation of the picture still matter.
+export function packingDrop(box, grip, x, y) {
+  const step = box.width / PACK_COLS;
+  const edge = Math.min(12, step * .22);
+  const axis = (point, start, end, count, cell, fraction) => {
+    if (point < start - edge || point > end + edge) return null;
+    const index = Math.round((point - start) / ((end - start) / count) - fraction);
+    return Math.max(0, Math.min(count - 1, index)) - cell;
+  };
+  const column = axis(x, box.left, box.right, PACK_COLS, grip.grabColumn, grip.u);
+  const row = axis(y, box.top, box.bottom, PACK_ROWS, grip.grabRow, grip.v);
+  return row === null || column === null ? null : {row, column, turn: grip.turn};
+}
+
+export function nearestWood(tiles, x, y) {
+  let nearest, distance = Infinity;
+  for (const tile of tiles) {
+    const d = (tile.column + .5 - x) ** 2 + (tile.row + .5 - y) ** 2;
+    if (d < distance) { nearest = tile; distance = d; }
+  }
+  return nearest;
+}
+
 export function bindPacking(root, progress, move) {
   const board = root.querySelector('.packing-grid');
   if (!board) return () => {};
@@ -13,18 +37,14 @@ export function bindPacking(root, progress, move) {
   const clear = () => {cells.forEach(cell => cell.classList.remove('drop-valid', 'drop-invalid', 'drag-source'));root.querySelectorAll('[data-pack-rack]').forEach(el=>el.classList.remove('drag-source'));};
   const update = (gesture, event) => {
     const box = board.getBoundingClientRect();
-    const first = cells[0].getBoundingClientRect();
-    const next = cells[1].getBoundingClientRect();
-    const step = next.left - first.left;
-    const column = Math.round((event.clientX-first.left)/step-gesture.grabColumn-gesture.u);
-    const row = Math.round((event.clientY-first.top)/step-gesture.grabRow-gesture.v);
-    gesture.inside = event.clientX >= box.left && event.clientX <= box.right && event.clientY >= box.top && event.clientY <= box.bottom;
-    gesture.position = { row, column, turn: gesture.turn };
-    gesture.valid = gesture.inside && fitsPiece(progress.placed, gesture.id, gesture.position);
+    const step = box.width / PACK_COLS;
+    gesture.position = packingDrop(box, gesture, event.clientX, event.clientY);
+    gesture.valid = !!gesture.position && fitsPiece(progress.placed, gesture.id, gesture.position);
     clear();
     if(gesture.fromBoard)cells.filter(cell => Number(cell.dataset.packId) === gesture.id).forEach(cell => cell.classList.add('drag-source'));
     else gesture.source.classList.add('drag-source');
-    for (const tile of pieceTiles(gesture.id, gesture.turn)) {
+    if (gesture.position) for (const tile of pieceTiles(gesture.id, gesture.turn)) {
+      const {row, column} = gesture.position;
       const r = tile.row + row, c = tile.column + column;
       if (r >= 0 && r < PACK_ROWS && c >= 0 && c < PACK_COLS) cells[r * PACK_COLS + c].classList.add(gesture.valid ? 'drop-valid' : 'drop-invalid');
     }
@@ -42,15 +62,23 @@ export function bindPacking(root, progress, move) {
       if(position&&!source.hasAttribute('data-pack-cell'))return null;
       const index = Number(source.dataset.packCell);
       const turn = visiblePackingTurn(progress,id);
-      let grabRow = source.hasAttribute('data-pack-cell') ? Math.floor(index / PACK_COLS) - position.row : 0;
-      let grabColumn = source.hasAttribute('data-pack-cell') ? index % PACK_COLS - position.column : 0;
-      const hit=event.target.closest('.mini-filled'),mini=hit?.parentElement;
-      if(hit&&mini){const columns=Number(mini.style.getPropertyValue('--mini-cols')),cell=[...mini.children].indexOf(hit);grabRow=Math.floor(cell/columns);grabColumn=cell%columns;}
-      const grabbed=pieceTiles(id,turn).find(tile=>tile.row===grabRow&&tile.column===grabColumn)??pieceTiles(id,turn)[0];
-      grabRow=grabbed.row;grabColumn=grabbed.column;
-      const grabPrint = grabbed.print;
-      const rect=(source.hasAttribute('data-pack-cell')?source:hit)?.getBoundingClientRect();
-      return { id, source, turn, grabRow, grabColumn, grabPrint, fromBoard: source.hasAttribute('data-pack-cell'),u:rect?gripFraction(event.clientX,rect.left,rect.width):.5,v:rect?gripFraction(event.clientY,rect.top,rect.height):.5 };
+      const fromBoard = source.hasAttribute('data-pack-cell');
+      const tiles = pieceTiles(id, turn);
+      const hit = fromBoard ? source : event.target.closest('.mini-filled');
+      const rect = hit?.getBoundingClientRect();
+      let grabbed;
+      if (fromBoard) {
+        grabbed = tiles.find(t => t.row + position.row === Math.floor(index / PACK_COLS) && t.column + position.column === index % PACK_COLS);
+      } else {
+        // On a narrow rack a fingertip easily lands in the gap beside a tile.
+        const mini = source.querySelector('.piece-mini');
+        const first = mini.firstElementChild.getBoundingClientRect();
+        grabbed = nearestWood(tiles, (event.clientX - first.left) / first.width, (event.clientY - first.top) / first.height);
+      }
+      if (!grabbed) return null;
+      return {id, source, turn, fromBoard, grabRow:grabbed.row, grabColumn:grabbed.column, grabPrint:grabbed.print,
+        u:rect ? gripFraction(event.clientX, rect.left, rect.width) : .5,
+        v:rect ? gripFraction(event.clientY, rect.top, rect.height) : .5};
     },
     start(gesture) { gesture.ghost = dragGhost(miniature(pieceTiles(gesture.id, gesture.turn)), 'packing-ghost'); },
     move: update,
@@ -69,8 +97,14 @@ export function bindPacking(root, progress, move) {
     end(gesture, event, cancelled) {
       if (cancelled) return;
       if (event.clientX !== gesture.last.clientX || event.clientY !== gesture.last.clientY) update(gesture, event);
-      if (gesture.valid) {const placed=progress.placed.map((p,id)=>id===gesture.id?gesture.position:p);move({type:'drop',id:gesture.id,...gesture.position});if(placed.every(Boolean)&&!pictureFits(placed))announce('都放下了，画似乎还没接上。');}
-      else if (!gesture.inside && gesture.fromBoard) move({ type: 'unplace', id: gesture.id });
+      if (gesture.valid) {
+        const previous = progress.placed[gesture.id];
+        const {row, column, turn} = gesture.position;
+        if (progress.selected === gesture.id && previous && previous.row === row && previous.column === column && previous.turn === turn) return;
+        const placed = progress.placed.map((p, id) => id === gesture.id ? gesture.position : p);
+        move({type:'drop', id:gesture.id, ...gesture.position});
+        if (placed.every(Boolean) && !pictureFits(placed)) announce('都放下了，画似乎还没接上。');
+      } else if (!gesture.position && gesture.fromBoard) move({ type: 'unplace', id: gesture.id });
       else { gesture.returnToSource=true;announce('这儿有点挤。'); if (motionAllowed()) board.animate([{ translate: '-2px' }, { translate: '2px' }, { translate: '0' }], { duration: 170 }); }
     },
     clear,

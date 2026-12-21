@@ -5,6 +5,20 @@ import {treeModel} from '../src/christmas/tree.js';
 import {pins,sizes,fillMounts,pictureAngle,pinNear,wirePoint,hangPhotos,pose,hitPhoto,glass,closeup,glassCenter,zoomPhoto,fullPhoto,rimRadius} from '../src/christmas/lockets.js';
 import {readLetter} from '../src/christmas/letter-code.js';
 
+test('side views tilt in opposite directions and only the projected glass responds',()=>{
+ const at=a=>hangPhotos([{screenX:120,screenY:30,x:Math.sin(a),depth:Math.cos(a),distance:1,along:.4}],1000,2,0,0)[0];
+ const side=at(1.22),other=at(-1.22),face=at(0);
+ assert.ok(side.size<face.size&&side.flat<.55&&face.flat===1);
+ assert.ok(side.tilt<0&&other.tilt===-side.tilt);
+ const {x,y}=glassCenter(side);
+ assert.equal(hitPhoto([side],-1,x,y,0),0);
+ assert.equal(hitPhoto([side],-1,x+side.size*.32,y,0),-1);
+ assert.equal(hitPhoto([at(Math.PI)],-1,x,y,100),-1);
+ const full=pose(side,closeup(390,844),1,side.angle);
+ assert.equal(full.flat,1);
+ assert.ok(!full.tilt&&!full.side);
+});
+
 function middle({left,top,size,angle=0}){
   const {x,y}=glassCenter({left,top,size,angle});
   return [x,y];

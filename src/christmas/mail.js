@@ -125,6 +125,7 @@ export function createMail(send,save,showPicture){
     manual.value='';manual.hidden=true;
     preview.removeAttribute('href');
     $('mail-route').hidden=true;
+    $('opening-view').hidden=true;
     $('share-tools').hidden=preview.hidden=true;
     stamp.removeAttribute('src');stamp.hidden=true;
     $('high-preview').hidden=true;
@@ -203,7 +204,7 @@ export function createMail(send,save,showPicture){
         if(parcel?.expires<=Date.now())parcel=null;
         const direct=route.value==='direct'||route.value==='auto';
         policy.textContent={
-          auto:'信和取景图在本机加密后，寄到 transfr.one 和 temp.md。在微信里会同时取信，先到哪封就拆哪封。完整链接或二维码可读 7 天，寄出后不能收回。temp.md 另有 7 天恢复期。',
+          auto:'信和取景图在本机加密，寄到 transfr.one 和 temp.md。微信会自动取信。完整链接或二维码可读 7 天，寄出后不能收回。temp.md 另有 7 天恢复期。',
           window:'信和取景图在本机加密，密文存入 temp.md。7 天内可读，平台另留 7 天恢复期。更在意收信顺畅的话，可以选「微信 · 自动取信」。',
           direct:'信和取景图在本机加密，密文存入 transfr.one。拿到完整链接或二维码的人都能读信，有效期 7 天，寄出后不能收回。',
           original:'信和取景图在本机加密，密文存入原信箱。完整链接或二维码可读 7 天。部分网络可能打不开这个信箱。'
@@ -216,6 +217,7 @@ export function createMail(send,save,showPicture){
           strip.hidden=false;
           mark.textContent='照片还没寄出';
           $('mail-route').hidden=false;
+          $('opening-view').hidden=false;
           seal.hidden=false;
           seal.onclick=()=>show(2,true);
           return;
@@ -225,7 +227,7 @@ export function createMail(send,save,showPicture){
           modes.forEach(name=>$(name).disabled=true);
           job=new AbortController();
           try{
-            const sent=await sendParcel(card,photos,job.signal,route.value);
+            const sent=await sendParcel({...card,photoFirst:$('photo-first').checked},photos,job.signal,route.value);
             if(id!==ticket){if(sent.cancel)recallParcel(sent).catch(()=>{});return;}
             parcel=sent;
           }catch(error){
@@ -256,7 +258,8 @@ export function createMail(send,save,showPicture){
           const name={auto:'微信自动取信',window:'可收回信箱',direct:'手机直取',original:'原信箱'}[parcel.service];
           policy.textContent='信里有 '+photos.length+' 张照片。'+name+' · '+due+' 前可以拆信。';
           if(!parcel.cancel){
-            status.textContent=(parcel.single?'这次只寄到了一个信箱。':'')+'扫一下，照片就在树上。链接可以转发，寄出后不能收回。';
+            const first=$('photo-first').checked?'扫码先看大图，轻点照片就能回到树下。':'扫一下，照片就在树上。';
+            status.textContent=(parcel.single?'这次只寄到了一个信箱。':'')+first+'链接可以转发，寄出后不能收回。';
             return;
           }
           recall.hidden=false;

@@ -148,11 +148,11 @@ export async function sendParcel(card,photos,signal,service='window'){
   check(validId.test(id)&&/^[0-9a-f]{32}$/.test(cancel)&&Number.isSafeInteger(expires));
   return {hash:'#p'+id+secret,id,cancel,expires,service:'original'};
 }
-export async function receiveParcel(hash,onProgress){
+export async function receiveParcel(hash,onProgress,transfer){
   available();
-  if(hash.startsWith('#m'))return receiveBoth(hash,openParcel,onProgress);
+  if(hash.startsWith('#m'))return receiveBoth(hash,openParcel,onProgress,transfer);
   if(hash.startsWith('#w'))return receiveDelivery(hash,openParcel,onProgress);
-  if(hash.startsWith('#d'))return receiveDirect(hash,openParcel,onProgress);
+  if(hash.startsWith('#d'))return receiveDirect(hash,openParcel,onProgress,{transfer});
   const id=hash.slice(2,40);
   check(hash.startsWith('#p')&&hash.length===83&&validId.test(id));
   const {buffer,expires}=await request('/p/'+id);

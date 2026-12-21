@@ -1,4 +1,5 @@
 import { letterPart } from './routes.js';
+import { download } from './direct.js';
 import { bindPhotos,mixedPhotos } from './photo-input.js';
 import { receiveParcel, PostError } from './parcel.js';
 import { readLetter } from './letter-code.js';
@@ -32,7 +33,7 @@ function display(card,art,prints){
   const lights=drawing||lightSign(sign)||lamp||'平安喜乐';
   const animated=()=>moving&&!quiet.matches;
   const greeting=fields.recipient?'给 '+fields.recipient:HEADINGS[fields.heading][0];
-  const ornaments=photos.length?bindPhotos(canvas,art,photos,animated,high):null;
+  const ornaments=photos.length?bindPhotos(canvas,art,photos,animated,high,caption):null;
   let opened=false;
   function tick(now){
     if(!last||now-last>=32){
@@ -59,7 +60,7 @@ function display(card,art,prints){
   }
   function caption(){
     envelope.setAttribute('aria-pressed',opened);
-    seal.textContent=opened?'再看一眼圣诞树':fields.cover||'轻点雪夜，拆开来信';
+    seal.textContent=opened?'再看一眼圣诞树':fields.cover||(canvas.classList.contains('inspect')?'拆开来信':'轻点雪夜，拆开来信');
     $('letter-words').textContent=opened?[greeting,fields.wish,fields.signature].filter(Boolean).join('。'):greeting;
     $('reply').hidden=!opened;
   }
@@ -83,6 +84,7 @@ function display(card,art,prints){
   };
   orient();caption();label();
   if(ornaments)$('album').hidden=false;
+  if(high&&card.photoFirst)ornaments?.showFirst();
   $('retry').hidden=true;
   envelope.disabled=false;
   $('listen').hidden=false;
@@ -99,9 +101,11 @@ async function unpackPhotos({prints,album,high,layout}){
     const photo=new Image();
     const url=URL.createObjectURL(new Blob([bytes],{type:high?'image/jpeg':'image/webp'}));
     try{
-      const loaded=typeof photo.decode==='function'?null:new Promise((resolve,reject)=>{photo.onload=resolve;photo.onerror=reject;});
+      const loaded=new Promise((resolve,reject)=>{photo.onload=resolve;photo.onerror=reject;});
       photo.src=url;
-      await (loaded||photo.decode());
+      await loaded;
+      // Some embedded browsers reject decode() even for a loaded JPEG.
+      if(photo.decode)await photo.decode().catch(()=>{});
       return {photo,side:photo.naturalWidth,x:0,y:0};
     }finally{URL.revokeObjectURL(url);}
   }));
@@ -116,8 +120,8 @@ function retry(message,resume){
   // Older WeChat views can resume without an online event. Do not loop
   // while a user reads the page, or reload the page shell over a weak link.
   const controller=new AbortController(),{signal}=controller;
-  const again=()=>{
-    if(document.hidden||signal.aborted)return;
+  const again=event=>{
+    if(document.hidden||signal.aborted||event?.type!=='click'&&navigator.onLine===false)return;
     controller.abort();
     button.hidden=true;
     recover.hidden=$('reply').hidden=true;
@@ -156,13 +160,14 @@ recover.onsubmit=event=>{
   history.replaceState(null,'',location.pathname+location.search+part);
   location.reload();
 };
-async function deliver(){
+async function deliver(transfer=download()){
   let card;
   const hash=letterPart(location.hash);
   try{
     if(/^#(?:w|p|d|m)/.test(hash)){
       seal.textContent='正在拆开装照片的信封…';
-      card=await receiveParcel(hash,text=>{seal.textContent=text;});
+      card=await receiveParcel(hash,text=>{seal.textContent=text;},transfer);
+      transfer.clear();
       guardExpiry(card.expires);
     }else card=readLetter(hash);
     document.body.style.setProperty('--winter','url("'+SCENES[card.look.scene]+'")');
@@ -175,7 +180,7 @@ async function deliver(){
     recover.hidden=false;
     if(!hash)seal.textContent='信封到了，信还在链接里。';
     else if(text.includes('到期')||!card&&!(error instanceof PostError))seal.textContent=text;
-    else retry(text,!card&&/^#[wdpm]/.test(hash)&&!/(少了|没收全|收回)/.test(text)?deliver:null);
+    else retry(text,!card&&/^#[wdpm]/.test(hash)&&!/(少了|没收全|收回)/.test(text)?()=>deliver(transfer):null);
     $('reply').hidden=false;
   }
 }

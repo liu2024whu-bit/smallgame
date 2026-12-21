@@ -398,6 +398,8 @@ body #send:not(:has(#test-code[href])) :is(#share-tools,#test-code){display:none
 #mail-route{display:flex;align-items:center;justify-content:space-between;gap:8px;color:#455f54;margin-top:5px;font-size:16px}
 #mail-route select{max-width:66%;min-height:40px;padding:4px 10px;color:#405c50;font:inherit;border:0;border-bottom:1px dotted #9d9c7d;background:transparent;cursor:pointer}
 #mail-route option{color:#405c50;background:#fffdf5}
+#opening-view{display:flex;align-items:center;gap:8px;min-height:40px;cursor:pointer;color:#405c50}
+#photo-first{accent-color:var(--pine);width:17px;height:17px;margin:0}
 @media(max-width:365px){
  #mail-route{font-size:15px}
  #mail-route select{padding:4px}

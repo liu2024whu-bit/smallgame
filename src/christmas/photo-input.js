@@ -19,7 +19,7 @@ export function mixedPhotos({fields,layout},prints,load,update){
 }
 
 // The seal still opens the letter. Only the glass handles photo gestures.
-export function bindPhotos(canvas,art,photos,animated,high){
+export function bindPhotos(canvas,art,photos,animated,high,caption){
   let count=photos.length;
   const $=id=>document.getElementById(id);
   const album=$('album'),earlier=$('earlier'),later=$('later');
@@ -46,10 +46,10 @@ export function bindPhotos(canvas,art,photos,animated,high){
     art.view(selected,false);
     if(selected>=0&&view.zoom>1)art.magnify(view);
   }
-  function choose(index){
+  function choose(index,animate=animated()){
     reset();
     selected=index;
-    art.view(index,animated());
+    art.view(index,animate);
     label();
   }
   function label(){
@@ -60,6 +60,7 @@ export function bindPhotos(canvas,art,photos,animated,high){
     $('where').textContent=focused?'第 '+(index+1)+' 张，共 '+count+' 张，已放大':'';
     canvas.classList.toggle('inspect',focused);
     canvas.title=focused?'按住或滚动鼠标，看看细节':'';
+    caption();
   }
   function step(direction){
     choose(selected<0?(direction===1?0:count-1):(selected+direction+count)%count);
@@ -122,7 +123,7 @@ export function bindPhotos(canvas,art,photos,animated,high){
     if(selected<0&&moved>5){
       const dx=e.clientX-start.last;
       start.last=e.clientX;
-      art.turn(dx*canvas.width/start.rect.width,animated()?Math.max(-2,Math.min(2,-dx*.11)):0);
+      if(dx)art.turn(dx*canvas.width/start.rect.width,animated());
       skip=true;
     }else if(start.held)inspect(zoomPhoto(fullPhoto,pos,pos,3.25));
     else if(start.view.zoom>1&&moved>4){
@@ -164,10 +165,8 @@ export function bindPhotos(canvas,art,photos,animated,high){
     inspect(zoomPhoto(view,pos,pos,Math.exp(-delta*.0025)));
   },{passive:false});
   canvas.oncontextmenu=e=>{if(selected>=0)e.preventDefault();};
-  album.onclick=()=>{
-    const first=high?photos.findIndex(p=>!p.artId):0;
-    choose(selected<0?Math.max(0,first):-1);
-  };
+  const firstPhoto=()=>high?Math.max(0,photos.findIndex(p=>!p.artId)):0;
+  album.onclick=()=>choose(selected<0?firstPhoto():-1);
   earlier.onclick=()=>step(-1);
   later.onclick=()=>step(1);
   document.addEventListener('keydown',e=>{
@@ -183,6 +182,7 @@ export function bindPhotos(canvas,art,photos,animated,high){
     }
   });
   return {
+    showFirst(){choose(firstPhoto(),false);},
     update(next){
       if(down>=0)down=next.indexOf(photos[down]);
       if(selected>=0)selected=next.indexOf(photos[selected]);

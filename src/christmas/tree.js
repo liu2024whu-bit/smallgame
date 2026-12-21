@@ -267,7 +267,8 @@ export function createTree(canvas,stage,{moving,manual=false}){
   const strands=[null,glow('#ffe7c8',true),glow('#ffaf56'),glow('#9edfff')];
   const grain=(mode,x,y,span,opacity,t)=>flurry(ctx,mode,x,y,span,opacity,t);
   const crownLight=createCrown(stamp);
-  let sway=0,brushX=0,brushY=0,brushed=-1;
+  let sway=0,swingRate=0,stroke=0,brushX=0,brushY=0,brushed=-1;
+  function rest(){sway=swingRate=stroke=0;}
   let echo=null,flash=null;
   function trace(x,y){
     brushX=x;brushY=y;brushed=time;
@@ -410,7 +411,7 @@ export function createTree(canvas,stage,{moving,manual=false}){
     }
   }
   let mounts=[],pinsOnWire=[],plan=[],levels=[],paintPhotos=null;
-  let held=null,pauseUntil=-1,editing=false;
+  let held=null,pauseUntil=-1,editing=false,seek;
   function decorate(count,level,painter,turn,slots){
     if(turn!==undefined){angle=turn;velocity=0;pauseUntil=count?time+.65:-1;}
     plan=slots?.length===count?slots.slice():defaultMounts(count,level);
@@ -428,6 +429,7 @@ export function createTree(canvas,stage,{moving,manual=false}){
   // only on release. An interrupted drag restores the exact former light.
   function gripPhoto(index){
     if(!mounts[index]||held)return;
+    seek=null;
     const start=glassCenter(mounts[index]),origin=plan[index];
     let pending=null;
     const grip={
@@ -456,19 +458,24 @@ export function createTree(canvas,stage,{moving,manual=false}){
     return grip;
   }
   function editingTree(on){
+    if(!on)seek=null;
     if(editing&&!on)pauseUntil=time+.85;
     editing=on;
   }
   function compose(){
+    seek=null;
     const target=pictureAngle(pinsOnWire,levels,angle,time,sway);
     if(target!==angle){angle=target;velocity=0;pauseUntil=time+1.5;}
   }
-  function face(index){
+  function face(index,animate=false){
+    seek=null;
     const p=pinsOnWire[index];
-    if(!p||mounts[index]?.opacity>.92)return;
+    if(!p||mounts[index]?.opacity>.92&&mounts[index]?.flat>.76)return;
     const delta=Math.PI/2-Math.atan2(p.z,p.x)-angle;
-    angle+=Math.atan2(Math.sin(delta),Math.cos(delta));
-    velocity=sway=0;
+    const arc=Math.atan2(Math.sin(delta),Math.cos(delta));
+    velocity=0;
+    if(animate)seek={from:angle,arc,start:time,duration:.23+.18*Math.abs(arc)};
+    else{angle+=arc;rest();}
     pauseUntil=time+1.5;
   }
   function draw(){
@@ -606,11 +613,14 @@ export function createTree(canvas,stage,{moving,manual=false}){
       if(p.strand&&(manual||plan.length)){
         p.depth=depth;
         p.distance=morph===1&&bud===1?p.orbit:Math.hypot(u,w);
+        p.side=(u*cos-w*sin)/Math.max(.001,p.distance);
+        p.height=v;
       }
       p.screenX=px;
       p.screenY=py;
       if(p.hook){
         p.hook.x=px;p.hook.y=py;p.hook.depth=depth;p.hook.fade=fade;
+        p.hook.facing=depth/Math.max(.001,p.orbit);
         p.hook.open=growing?rise((progress-p.bud-.032)/.092):1;
       }
       if(growing&&!rewinding&&p.strand&&bud<1){
@@ -692,26 +702,32 @@ export function createTree(canvas,stage,{moving,manual=false}){
     }
     if(pinsOnWire.length){
       mounts=hangPhotos(pinsOnWire,scale,levels,time,sway);
+      for(const at of mounts)at.fringe=fir.fringe(at,cx,top,scale,foliage);
     }
     if(style.ornament!==4&&mix<1&&heart<1&&trim){
       ctx.globalCompositeOperation='source-over';
       for(const hook of pendants){
-        if(!hook.fade||hook.depth<-.014)continue;
+        if(!hook.fade||hook.facing<=-.07)continue;
+        const size=scale*hook.size*(1+hook.depth*.37)*rise(unfurl)*hook.open;
+        if(!size)continue;
         let cover=1;
         for(const at of mounts){
-          const gap=Math.hypot(hook.x-at.left,hook.y-at.top)-at.size*.59-hook.size*scale*.47;
+          const c=glassCenter(at);
+          const gap=Math.hypot(hook.x-c.x,hook.y+size*.374-c.y)-at.size*.42-size*.47;
           cover=Math.min(cover,1-at.opacity*(1-rise(gap/(scale*.035))));
         }
         if(!cover)continue;
-        const pendant=artwork.trims[4+(style.ornament===5?hook.ornament:style.ornament)];
+        const kind=style.ornament===5?hook.ornament:style.ornament;
+        const pendant=artwork.trims[4+kind];
         if(!pendant)continue;
-        const size=scale*hook.size*(1+hook.depth*.37)*rise(unfurl)*hook.open;
-        const opacity=rise((hook.depth+.014)*13)*clear*hook.fade*cover;
-        if(!size||!opacity)continue;
-        const swing=.062*Math.sin(time*1.7+hook.phase)-sway*.095;
+        const front=clamp(hook.facing);
+        const opacity=rise((hook.facing+.07)/.46)*clear*hook.fade*cover;
+        if(!opacity)continue;
+        const swing=(.055*Math.sin(time*1.7+hook.phase)-sway*.083)*(.25+.75*front);
         ctx.save();
         ctx.translate(hook.x,hook.y);
         ctx.rotate(swing);
+        if(kind===1||kind===2)ctx.scale(.32+.68*front,1);
         if(bare<1){
           stamp(shadow,0,size*.54,size*1.43,opacity*.42*(1-bare));
           stamp(pendant,0,size*.374,size,opacity*.96*(1-bare));
@@ -772,7 +788,26 @@ export function createTree(canvas,stage,{moving,manual=false}){
       const breeze=style.wind===1?-.8:style.wind===2?.8:0;
       wind+=(breeze-wind)*(1-Math.exp(-dt*2));
       drift+=wind*dt*height/width;
-      sway+=(velocity-sway)*(1-Math.exp(-dt*6));
+      // Turning a hidden picture towards the reader follows the shortest
+      // arc. A touch can take over at the currently visible position.
+      if(seek){
+        const step=(time-seek.start)/seek.duration;
+        const next=seek.from+seek.arc*rise(step);
+        stroke+=next-angle;
+        angle=next;
+        if(step>=1)seek=null;
+      }
+      // React to motion in tree space. Several touch events in one frame
+      // add up to the same impulse as a single mouse move. A damped
+      // pendulum coasts briefly past vertical when the branch stops.
+      if(dt>0){
+        const speed=Math.max(-4,Math.min(4,stroke/dt+(drag?0:velocity)));
+        stroke=0;
+        const u=sway-speed,b=(swingRate+8*u)/11;
+        const cos=Math.cos(dt*11),sin=Math.sin(dt*11),decay=Math.exp(-8*dt);
+        sway=speed+decay*(u*cos+b*sin);
+        swingRate=decay*(swingRate*cos-(11*u+8*b)*sin);
+      }
       morph=clamp(morph+dt*1.55);
       retint=clamp(retint+dt*2.25);
       unfurl=clamp(unfurl+dt*3);
@@ -814,7 +849,12 @@ export function createTree(canvas,stage,{moving,manual=false}){
     print,trails,decorate,fill,gripPhoto,face,editingTree,compose,
     get mounts(){return mounts;},
     get lifted(){return held?.moving?held.index:-1;},
-    turn(delta,rate){angle+=delta;sway=rate;},
+    turn(delta,animate){
+      seek=null;
+      angle+=delta;
+      pauseUntil=time+.38;
+      if(animate)stroke+=delta;else rest();
+    },
     layout(rect,look,startAngle,w=canvas.width,h=canvas.height){
       width=w;height=h;
       position(rect);
@@ -825,7 +865,7 @@ export function createTree(canvas,stage,{moving,manual=false}){
       wordScale=grove?scale*.83:scale;
       dress(look);
       angle=startAngle;
-      time=1;pauseUntil=-1;
+      time=1;pauseUntil=-1;seek=null;rest();
     },
     tune(id){tune=id;},
     tint(id){ink=glow(TINTS[id]||INKS[style.palette],true);},
@@ -866,7 +906,7 @@ export function createTree(canvas,stage,{moving,manual=false}){
       unfurl=morph=retint=1;
       spread=Number(open);
       burst=-10;
-      sway=0;brushed=-1;
+      rest();brushed=-1;
       dust.reset();
       compose();
       draw();
@@ -892,7 +932,7 @@ export function createTree(canvas,stage,{moving,manual=false}){
       if(!last)spread=Number(opened);
       if(!complete||!animate){burst=-10;song=-10;}
       if(!animate||opened){
-        sway=velocity=0;brushed=-1;echo=null;flash=null;
+        velocity=0;rest();brushed=-1;echo=null;flash=null;
         dust.reset();
       }
       moving=animate;open=opened;lit=complete;
@@ -922,6 +962,7 @@ export function createTree(canvas,stage,{moving,manual=false}){
       const dt=Math.max(8,now-drag.time);
       const rate=Math.max(-4,Math.min(4,1000*delta/dt));
       velocity+=(rate-velocity)*(1-Math.exp(-dt/38));
+      if(moving)stroke+=delta;
       angle+=delta;drag={x,time:now};request();
     },
     release(cancelled=false){

@@ -1,6 +1,6 @@
 // A single fragment carries both public addresses and a single read key.
 // Keep the two existing envelopes readable when only one deposit succeeds.
-import {postDirect,parseDirect,receiveDirect} from './direct.js';
+import {postDirect,parseDirect,receiveDirect,download} from './direct.js';
 import {PostError,publish,parseDelivery,receiveDelivery,withdraw} from './delivery.js';
 
 // WeChat may add a sharing suffix or drop the fragment on an intermediate
@@ -52,7 +52,7 @@ export async function postBoth(body,secret,signal){
 export function firstCard(primary,alternate,delay=1250){
   const controller=new AbortController();
   const signal=controller.signal;
-  let started=false,timer,start;
+  let started=false,timer,start,offline;
   const other=new Promise((resolve,reject)=>{
     start=()=>{
       if(started||signal.aborted)return;
@@ -64,24 +64,32 @@ export function firstCard(primary,alternate,delay=1250){
   });
   const first=Promise.resolve().then(()=>primary(signal)).catch(error=>{start();throw error;});
   return new Promise((resolve,reject)=>{
+    // Do not miss a quick Wi-Fi to cellular switch while an iframe is
+    // waiting for its timeout. The reader will re-arm on reconnection.
+    offline=()=>reject(new PostError('信号断了，等网络好些再试试。'));
+    globalThis.addEventListener?.('offline',offline,{once:true});
     let failures=0;
     const failed=()=>{
       if(++failures===2)reject(new PostError('信还没取到，等网络好些再来看看。'));
     };
     first.then(resolve,failed);
     other.then(resolve,failed);
-  }).finally(()=>{clearTimeout(timer);controller.abort();});
+  }).finally(()=>{
+    globalThis.removeEventListener?.('offline',offline);
+    clearTimeout(timer);
+    controller.abort();
+  });
 }
 
-export async function receiveBoth(hash,open,onProgress){
+export async function receiveBoth(hash,open,onProgress,transfer=download()){
   const {direct,backup}=splitMail(hash);
   // WebViews sometimes leave a cross-origin request pending until timeout.
   // Give either mailbox the chance to deliver the very first photo.
   const wechat=/MicroMessenger/i.test(globalThis.navigator?.userAgent||'');
   const read=(delay,timeout)=>firstCard(
-    signal=>receiveDirect(direct,open,null,signal,timeout),
+    signal=>receiveDirect(direct,open,text=>{if(!signal.aborted)onProgress?.(text);},{signal,timeout,transfer}),
     signal=>{
-      if(delay)onProgress?.('照片还在路上，正从另一边取信…');
+      if(delay&&!transfer.offset)onProgress?.('照片还在路上，正从另一边取信…');
       return receiveDelivery(backup,open,null,signal,timeout);
     },delay
   );

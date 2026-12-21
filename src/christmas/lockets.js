@@ -24,11 +24,17 @@ function width(span,level,count){
 }
 function project(p,base,time,sway){
   const {screenX,screenY,depth=0,along}=p;
-  const angle=.061*Math.sin(time*1.7+along*39)-sway*.095;
+  const front=Math.min(1,Math.max(-1,facing(p)));
+  const side=p.side??Math.sign(p.x)*Math.sqrt(1-front*front);
+  // The glass hangs from the wire on a short, loose ribbon. Project the
+  // tangent of the wire across the glass. The bow stays on the same pin.
+  const flat=Math.sqrt(.0256+.9744*Math.max(0,front)**1.6);
+  const tilt=-side*(.17-.075*(p.height??p.y??.5))/(1+depth*.37);
+  const angle=(.05*Math.sin(time*1.7+along*39)-sway*.083)*(.25+.75*flat);
   const size=base*(1+depth*.37);
-  const visible=Number.isFinite(screenY);
-  return {left:screenX,top:visible?screenY:0,angle,depth,size,
-    opacity:visible?rise((facing(p)+.07)/.41):0};
+  const visible=Number.isFinite(screenY)&&Number.isFinite(screenX);
+  return {left:visible?screenX:0,top:visible?screenY:0,angle,depth,size,flat,tilt,side,
+    opacity:visible?rise((front+.045)/.36):0};
 }
 export function hangPhotos(points,span,level,time,sway){
   const poses=points.map((p,i)=>project(p,width(span,level[i]??level,points.length),time,sway));
@@ -55,10 +61,10 @@ export function pictureAngle(points,levels,angle,time,sway){
     const sin=Math.sin(a),cos=Math.cos(a);
     const projection=points.map(p=>{
       const depth=p.x*sin+p.z*cos;
-      return {x:p.x,z:p.z,along:p.along,depth,
+      return {x:p.x,y:p.y,z:p.z,along:p.along,depth,
         screenX:(p.x*cos-p.z*sin)*(1+.37*depth),screenY:p.y+depth*(.17-.075*p.y)};
     });
-    return hangPhotos(projection,1,levels,time,sway).reduce((sum,p)=>sum+p.opacity,0);
+    return hangPhotos(projection,1,levels,time,sway).reduce((sum,p)=>sum+p.opacity*(.94+.06*rise(p.flat/.82)),0);
   };
   let best=angle,score=evaluate(angle);
   for(let i=1;i<=48&&score<points.length-.005;i++){
@@ -158,21 +164,34 @@ export function pose(hook,center,progress,swing){
     top:hook.top+(center.top+center.size*.13-hook.top)*progress,
     left:hook.left+(center.left-hook.left)*progress,
     angle:swing*(1-progress),
+    ...unturn(hook,progress),
   };
+}
+
+// Lift a locket out from under the needles and turn it towards the reader.
+export function unturn(hook,opening){
+  const remaining=1-opening;
+  return {flat:1-remaining*(1-(hook.flat??1)),tilt:(hook.tilt||0)*remaining,side:(hook.side||0)*remaining};
 }
 
 // Honour actual glass bounds first. Expand small touch targets only in the
 // empty space around them, without stealing a tap from a nearer photograph.
 export function hitPhoto(poses,selected,x,y,padding){
-  let index=-1,nearest=Infinity;
+  let index=-1,nearest=Infinity,inside=false;
   for(let i=0;i<poses.length;i++){
-    if((poses[i].opacity??1)<.18)continue;
-    const {size}=poses[i],point=glassCenter(poses[i]);
-    const distance=Math.hypot(x-point.x,y-point.y);
-    if(i===selected&&distance<=size*.427)return i;
-    if(distance<=Math.max(size*.49,padding)&&distance<nearest){
+    const at=poses[i];
+    if((at.opacity??1)<.18)continue;
+    const {size,angle=0,flat=1,tilt=0}=at,point=glassCenter(at);
+    const dx=x-point.x,dy=y-point.y,cos=Math.cos(angle),sin=Math.sin(angle);
+    const u=(dx*cos+dy*sin)/flat,v=dy*cos-dx*sin-tilt*u;
+    const distance=Math.hypot(dx,dy),local=Math.hypot(u,v);
+    const onGlass=local<=size*.427;
+    if(i===selected&&onGlass)return i;
+    if(inside&&!onGlass)continue;
+    if((onGlass&&!inside)||(local<=size*.49||distance<=padding)&&distance<nearest){
       index=i;
       nearest=distance;
+      inside=onGlass;
     }
   }
   return index;
