@@ -1,17 +1,21 @@
-// Coordinates in tree widths. The pin sits above the centre of the glass.
-// Spacing follows the taper of the branches, even on the slender tree.
-const positions=[
-  [],
-  [[-.033,.483]],
-  [[-.067,.384],[.105,.63]],
-  [[-.043,.336],[.134,.532],[-.137,.72]],
+// Each value is a distance along the actual wire. The points are projected
+// once by the tree, including the transition between different silhouettes.
+export const pins=[
+  [],[.457],[.251,.635],[.237,.411,.663],[.237,.411,.663,.851],
+  [.105,.343,.515,.689,.865],[.109,.245,.401,.563,.723,.865],
 ];
-const prints=[[],[[0,.49]],[[-.088,.371],[.11,.645]],[[-.066,.303],[.144,.526],[-.135,.721]]];
-export function hangPhotos(count,cx,top,span,narrow,{vertical=true,print=false}={}){
-  const size=span*(print?[0,.125,.115,.11]:[0,.098,.092,.088])[count]*(vertical?1:.96);
-  return (print?prints:positions)[count].map(([x,y])=>({
-    left:cx+x*span*(narrow?.83:1),top:top+y*span-.576*size,size,
-  }));
+export const maxLockets=pins.length-1;
+export const sizes=[.041,.062,.09];
+
+export function hangPhotos(points,span,level,time,sway){
+  const base=span*sizes[level]*(points.length===6?.74:points.length===5?.88:1);
+  return points.map(({screenX,screenY,depth,along})=>{
+    const angle=.061*Math.sin(time*1.7+along*39)-sway*.095;
+    // A thin wash on the distant boughs still leaves every locket readable.
+    const size=base*(1+depth*.37);
+    const opacity=Number.isFinite(screenY)?Math.min(1,.91+depth*.8):0;
+    return {left:screenX,top:opacity?screenY:0,angle,depth,size,opacity};
+  });
 }
 
 // Keep the actual glass centred. A slim band of the embossed rim remains
@@ -54,6 +58,7 @@ export function pose(hook,center,progress,swing){
 export function hitPhoto(poses,selected,x,y,padding){
   let index=-1,nearest=Infinity;
   for(let i=0;i<poses.length;i++){
+    if(poses[i].opacity===0)continue;
     const {size}=poses[i],point=glassCenter(poses[i]);
     const distance=Math.hypot(x-point.x,y-point.y);
     if(i===selected&&distance<=size*.427)return i;

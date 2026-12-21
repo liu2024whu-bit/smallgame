@@ -144,7 +144,7 @@ export function createAtelier({tree,sky,note,refresh}){
     if(!preset)custom=previousCustom&&Object.keys(look).every(k=>look[k]===previousCustom[k])?previousCustom:look;
     $('look').textContent=preset?LOOKS[look.palette].name:'我的雪夜';
     $('look').ariaLabel=$('look').textContent+'，换下一套搭配';
-    for(const button of $('options').querySelectorAll('button')){
+    for(const button of $('options').querySelectorAll('button[data-part]')){
       button.setAttribute('aria-pressed',look[button.dataset.part]===Number(button.value));
     }
     $('revert').disabled=custom===previousCustom&&Object.keys(look).every(k=>look[k]===original[k]);
@@ -198,6 +198,15 @@ export function createAtelier({tree,sky,note,refresh}){
         };
         choices.append(button);
       });
+      if(part==='ornament'){
+        const photos=document.createElement('button');
+        photos.id='dress-photos';
+        photos.textContent='照片';
+        photos.title=photos.ariaLabel='照片挂件';
+        photos.setAttribute('aria-haspopup','dialog');
+        photos.setAttribute('aria-controls','post');
+        choices.append(photos);
+      }
       row.append(choices);
       $('options').append(row);
     }

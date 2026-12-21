@@ -12,10 +12,10 @@
   <link rel="preload" href="assets/illustrations/winter-trimmings.webp" as="image">
   <link rel="preload" href="assets/illustrations/snow-lettering.webp" as="image">
   <link rel="preload" href="assets/fonts/great-vibes-winter.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="styles/base.css?v=325">
-  <link rel="stylesheet" href="styles/christmas.css?v=325">
-  <link rel="stylesheet" href="styles/card.css?v=325">
-  <script type="module" id="winter-game" src="src/packed/winter.js?v=325"></script>
+  <link rel="stylesheet" href="styles/base.css?v=326">
+  <link rel="stylesheet" href="styles/christmas.css?v=326">
+  <link rel="stylesheet" href="styles/card.css?v=326">
+  <script type="module" id="winter-game" src="src/packed/winter.js?v=326"></script>
   <script>
     // The page can paint before the module graph arrives. Honour the last
     // deliberate press once, including on a slow first visit from the room.
@@ -125,7 +125,7 @@
   </dialog>
   <dialog id="post" aria-labelledby="post-title">
     <div class="card-view">
-      <canvas id="card-preview" width="1920" height="1080" aria-label="雪夜贺卡预览，点照片放大，拖动取景"></canvas>
+      <canvas id="card-preview" width="1920" height="1080" aria-label="雪夜贺卡预览，左右拖动转树，点挂件放大后可拖动取景"></canvas>
     </div>
     <div class="card-panel">
       <header>
@@ -135,6 +135,7 @@
       <fieldset id="card-fields">
         <div class="stationery-tabs" role="group" aria-label="贺卡内容">
           <button id="edit-words" aria-pressed="true" aria-controls="post-words">写祝福</button>
+          <button id="edit-photos" aria-pressed="false" aria-controls="post-photos">照片挂件</button>
           <button id="edit-style" aria-pressed="false" aria-controls="post-style">封面与灯画</button>
         </div>
         <div id="post-words" class="card-page">
@@ -151,24 +152,36 @@
         </div>
         <div class="card-line"><label for="wish">祝福</label><button id="suggest">换一句</button></div>
         <textarea id="wish" maxlength="48" rows="2" autocomplete="off" placeholder="有句话，想趁下雪说给你听。"></textarea>
-        <div class="card-line" id="ornaments">
-          <button id="add-photo">＋ 挂照片</button>
-          <input hidden multiple type="file" id="photo-files" accept="image/png,image/jpeg,image/webp">
-          <div id="lockets"></div>
-        </div>
-        <div id="crop-control" hidden>
-          <label for="crop-zoom">取景</label>
-          <input type="range" id="crop-zoom" min="100" max="240" step="2" value="100">
-          <button id="unhook">取下</button>
-          <button id="crop-done">挂好</button>
-        </div>
-        <p id="privacy">最多三张。草稿只在本页，刷新就会清空。</p>
         <div class="card-line">
           <label id="spark-words">树灯拼成<input id="spark-text" maxlength="4" placeholder="平安喜乐" autocomplete="off"></label>
           <button id="spark-pen" aria-haspopup="dialog" aria-controls="ink-pad">手绘</button>
           <button id="spark-toggle" aria-pressed="false">点亮</button>
           <label id="chime-option"><input id="with-chimes" type="checkbox">铃声</label>
         </div>
+        </div>
+        <div id="post-photos" class="card-page" hidden>
+          <div class="station-row" id="mount-controls">
+            <label for="locket-count">数量</label><select id="locket-count"></select>
+            <div class="card-format" id="locket-size" role="group" aria-label="挂件大小">
+              <button aria-pressed="false">迷你</button><button aria-pressed="true">小巧</button><button aria-pressed="false">经典</button>
+            </div>
+          </div>
+          <div id="lockets" role="group" aria-label="树上的挂件"></div>
+          <div class="card-line" id="ornaments">
+            <button id="add-photo">＋ 选照片</button>
+            <input hidden multiple type="file" id="photo-files" accept="image/png,image/jpeg,image/webp">
+            <select id="miniatures" aria-label="选画片">
+              <option value="0">添一组画片</option><option value="1">小屋一日</option>
+              <option value="2">林间漫游</option><option value="3">烛光甜点</option>
+            </select>
+            <button id="unhook" hidden>取下</button>
+          </div>
+          <div id="crop-control" hidden>
+            <label for="crop-zoom">取景</label>
+            <input type="range" id="crop-zoom" min="100" max="320" step="2" value="100">
+            <button id="crop-done">挂好</button>
+          </div>
+          <p id="privacy" role="status"></p>
         </div>
         <div id="post-style" class="card-page" hidden>
           <label class="station-row">拆信前的小字<input id="invitation" maxlength="16" placeholder="轻点雪夜，拆开来信" autocomplete="off"></label>
@@ -177,11 +190,7 @@
           </div>
           <div class="station-row"><span>墨色</span><div id="light-tints" role="group" aria-label="灯画和落款的颜色"></div></div>
           <div id="signs" role="group" aria-label="星光图案"></div>
-          <div class="station-row"><label for="miniatures">画片</label><select id="miniatures">
-            <option value="0">不挂</option><option value="1">小屋一日</option>
-            <option value="2">林间漫游</option><option value="3">烛光甜点</option>
-          </select>
-          <label for="tune">旋律</label><select id="tune">
+          <div class="station-row"><label for="tune">旋律</label><select id="tune">
             <option value="0">铃儿响</option><option value="1">初雪</option><option value="2">月光</option>
           </select></div>
           <p id="sample-note">选一幅灯画，就能看见拆信时的样子。</p>

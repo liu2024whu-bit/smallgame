@@ -19,6 +19,7 @@ export function bindTree(button,tree,actions){
     if(press||!e.isPrimary||e.button!==0)return;
     tap=null;
     press={id:e.pointerId,x:e.clientX,y:e.clientY,touch:e.pointerType==='touch',axis:null,rang:false,last:e.clientX};
+    press.photo=tree.photoAt(press.x,press.y,press.touch?23:15);
     button.setPointerCapture(e.pointerId);
     tree.grab(e.clientX);
   };
@@ -61,6 +62,7 @@ export function bindTree(button,tree,actions){
   },true);
   function activate(pointer){
     tap=null;
+    if(pointer?.photo>=0){actions.photo(pointer.photo);return;}
     if(!actions.editing&&(!pointer||tree.contains(pointer.x,pointer.y,pointer.touch))){
       actions.open();
     }else if(pointer){

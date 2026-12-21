@@ -82,7 +82,14 @@ function display({fields,lamp,drawing,sign,moving,bells:sound},art,photos){
   addEventListener('pageshow',resume);
 }
 
-async function unpackPhotos({prints,album,high}){
+async function unpackPhotos({prints,album,high,layout}){
+  if(layout){
+    const [art,photos]=await Promise.all([
+      albumPhotos(0,layout.filter(Boolean)),
+      unpackPhotos({prints,album:0,high}),
+    ]);
+    return layout.map(id=>id?art.shift():photos.shift()).filter(Boolean);
+  }
   if(!prints.length)return albumPhotos(album);
   return Promise.all(prints.map(async bytes=>{
     const photo=new Image();
@@ -147,7 +154,7 @@ const recover=$('restore-letter');
 recover.onsubmit=event=>{
   event.preventDefault();
   const input=$('letter-link'),part=letterPart(input.value.trim());
-  if(!/^#[23wpdm][A-Za-z0-9._-]{34,2016}$/.test(part)){
+  if(!/^#[234wpdm][A-Za-z0-9._-]{34,2016}$/.test(part)){
     seal.textContent='还少了一截，链接里要有 # 和后面那串字。';
     input.select();
     return;

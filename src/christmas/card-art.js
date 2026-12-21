@@ -2,7 +2,7 @@ import { HEADINGS, TINTS, ALBUMS } from './stationery.js';
 import { printScene } from './print.js';
 import { loadOrnaments } from './ornaments.js';
 import { createTree } from './tree.js';
-import { hangPhotos, pose, hitPhoto, closeup, glass, rimRadius } from './lockets.js';
+import { pose, hitPhoto, closeup, glass, rimRadius } from './lockets.js';
 import { CAROL_BEAT } from './sound.js';
 import { winterArt } from './sky-paper.js';
 import { createSky } from './sky.js';
@@ -21,8 +21,9 @@ async function image(src){
   return img;
 }
 
-export async function albumPhotos(id){
-  return Promise.all(ALBUMS[id].map(async name=>{
+export async function albumPhotos(id,ids=ALBUMS[id].map((_,i)=>(id-1)*3+i+1)){
+  return Promise.all(ids.map(async artId=>{
+    const name=ALBUMS.flat()[artId-1];
     const photo=await image('assets/scenes/'+name+'.webp');
     // Compose for the circular locket. Each crop follows the painted subject,
     // from the sleeping puppy to the snowman at the very edge of the lake.
@@ -34,7 +35,7 @@ export async function albumPhotos(id){
       'party-preparation-table':[.54,.148,.29],birthday:[.492,.596,.32],
     }[name]||[.5,.5,1];
     const side=Math.min(photo.width,photo.height)*zoom;
-    return {photo,side,x:clamp(u*photo.width-side/2,photo.width-side),y:clamp(v*photo.height-side/2,photo.height-side)};
+    return {artId,photo,side,x:clamp(u*photo.width-side/2,photo.width-side),y:clamp(v*photo.height-side/2,photo.height-side)};
   }));
 }
 
@@ -168,6 +169,31 @@ function framePhoto(ctx,{photo,x,y,side},rim,hook,angle,opening=0){
   ctx.restore();
 }
 
+// Cache the small glass and rim together. The editor, large viewer and
+// full-size exports keep using the original crop.
+function hangingPictures(photos,rim){
+  const stamps=[];
+  return (ctx,hooks,skip=-1,fade=()=>1)=>{
+    hooks.forEach((at,i)=>{
+      if(i===skip||!at.opacity)return;
+      const {x,y,side}=photos[i];
+      let stamp=stamps[i];
+      if(!stamp||stamp.x!==x||stamp.y!==y||stamp.side!==side){
+        const plate=document.createElement('canvas');
+        plate.width=plate.height=192;
+        framePhoto(plate.getContext('2d'),photos[i],rim,{left:95,top:0,size:192},0);
+        stamp=stamps[i]={x,y,side,plate};
+      }
+      ctx.save();
+      ctx.globalAlpha*=at.opacity*fade(i);
+      ctx.translate(at.left,at.top);
+      ctx.rotate(at.angle);
+      ctx.drawImage(stamp.plate,-95/192*at.size,0,at.size,at.size);
+      ctx.restore();
+    });
+  };
+}
+
 // Coordinates stay in a 1920 × 1080 design space. All painters, including
 // the light particles and the ink, render at the chosen backing resolution.
 // Only the tree, sky and pendants change each frame.
@@ -179,11 +205,11 @@ export async function cardArt(canvas,look,angle,{reader=false}={}){
   const night=createSky(sky,{manual:true});
   const ctx=canvas.getContext('2d',{alpha:false});
   const paper=back.getContext('2d'),ink=text.getContext('2d');
-  let vertical,hooks,center,time=0,photos=[],spot=-1,lightsOnly=false,inscription;
+  let vertical,center,hanging,photos=[],spot=-1,lightsOnly=false,inscription;
   let chosen=-1,front=-1,previous=-1,focus=0,blend=1,lens=null,poses=[],large;
   function arrange(){
-    const span=vertical?1008:925;
-    hooks=hangPhotos(photos.length,center.left,center.top-.085*span,span,look.shape===1,{vertical});
+    hanging=hangingPictures(photos,rim);
+    tree.decorate(photos.length,writing?.locketSize??2);
   }
   function select(index){
     if(index===spot)return;
@@ -203,6 +229,7 @@ export async function cardArt(canvas,look,angle,{reader=false}={}){
   }
   const ease=n=>.5-.5*Math.cos(Math.PI*clamp(n,1));
   function layout(portrait,edge=1920){
+    if(center)angle=tree.angle;
     vertical=portrait;
     const w=vertical?1080:1920,h=vertical?1920:1080;
     ratio=edge/1920;
@@ -244,11 +271,8 @@ export async function cardArt(canvas,look,angle,{reader=false}={}){
     if(!focus&&chosen<0)front=-1;
     if(!focus||blend===1)previous=-1;
     const open=ease(focus);
-    poses=hooks.map((hook,i)=>({...hook,angle:.044*Math.sin(time*1.65+i*2)}));
     ctx.globalAlpha=1-ease(words*2);
-    poses.forEach((at,i)=>{
-      if(i!==front&&ctx.globalAlpha)framePhoto(ctx,photos[i],rim,at,at.angle);
-    });
+    if(ctx.globalAlpha)hanging(ctx,poses,front);
     ctx.globalAlpha=1;
     if(front<0)return;
     shade(open);
@@ -278,16 +302,12 @@ export async function cardArt(canvas,look,angle,{reader=false}={}){
     const phase=(elapsed-grown)/duration;
     const index=elapsed<0?spot:Math.floor(phase);
     const zoom=index<0||index>=photos.length?0:elapsed<0?1:ease((phase-index)*3.9)*ease((1-phase+index)*3.9);
-    photos.forEach((photo,i)=>{
-      if(i===index&&zoom)return;
-      ctx.globalAlpha=ease((formed-.77+i*.12)/.23)*(1-ease(words*2))*(1-zoom);
-      if(ctx.globalAlpha)framePhoto(ctx,photo,rim,hooks[i],.042*Math.sin(time*1.65+i*2));
-      ctx.globalAlpha=1;
-    });
+    ctx.globalAlpha=(1-ease(words*2))*(1-zoom);
+    if(ctx.globalAlpha)hanging(ctx,poses,zoom?index:-1,i=>ease((formed-.77+i*.12)/.23));
+    ctx.globalAlpha=1;
     if(zoom){
-      const hook=hooks[index];
-      const swing=.042*Math.sin(time*1.65+index*2);
-      const where=elapsed<0?large:pose(hook,center,zoom,swing);
+      const hook=poses[index];
+      const where=elapsed<0?large:pose(hook,center,zoom,hook.angle);
       if(elapsed<0)shade(1);
       ctx.save();
       ctx.shadowColor='rgba(2,14,27,'+zoom*.75+')';
@@ -299,7 +319,6 @@ export async function cardArt(canvas,look,angle,{reader=false}={}){
   // Six beats to light the tree, then fourteen for the pictures or heart.
   const grown=6*CAROL_BEAT, greeting=20*CAROL_BEAT;
   function paint(delta,elapsed=-1){
-    time+=delta;
     if(reveal!==Number(opening)){
       reveal=clamp(reveal+delta*(opening?1:-1)/.93,1);
       typeset();
@@ -310,6 +329,7 @@ export async function cardArt(canvas,look,angle,{reader=false}={}){
     const pulse=!photos.length&&elapsed>=grown&&elapsed<greeting
       ?(elapsed-grown)*4.6/(greeting-grown):-1;
     tree.paint(delta,words,pulse,formed,elapsed);
+    poses=tree.mounts;
     if(look.sky)night.paint(delta,words,elapsed);
     ctx.drawImage(back,0,0);
     ctx.drawImage(sky,0,0);
@@ -352,6 +372,13 @@ export async function cardArt(canvas,look,angle,{reader=false}={}){
       if(!queued)paint(0);
     },
     get angle(){return tree.angle;},
+    attach(stage){
+      stage.decorate(photos.length,writing?.locketSize??1,photos.length?hanging:null,tree.angle);
+    },
+    turn(dx,rate){
+      tree.turn(-5*dx/((vertical?1008:925)*ratio),rate);
+      paint(0);
+    },
     reveal(show,animate){
       opening=show;
       if(!animate){reveal=Number(show);typeset();}
@@ -364,7 +391,7 @@ export async function cardArt(canvas,look,angle,{reader=false}={}){
       const w=canvas.width/ratio,h=canvas.height/ratio;
       const lights=ctx=>tree.print(ctx,Number(glowing));
       return printScene(w,h,edge,p=>landscapeOn(p,w,h),[layer=>night.print(layer,Number(glowing)),lights],p=>{
-        if(!glowing)photos.forEach((photo,i)=>framePhoto(p,photo,rim,hooks[i],.042*Math.sin(time*1.65+i*2)));
+        if(!glowing)photos.forEach((photo,i)=>framePhoto(p,photo,rim,poses[i],poses[i].angle));
         lettering(p,fields,vertical,look);
       });
     },
@@ -379,7 +406,7 @@ export async function cardArt(canvas,look,angle,{reader=false}={}){
       brush.save();
       tree.print(brush,0);
       brush.restore();
-      photos.forEach((photo,i)=>framePhoto(brush,photo,rim,hooks[i],.042*Math.sin(time*1.65+i*2)));
+      hanging(brush,poses);
       return sprig;
     },
     // One continuous portrait, including when the editor is landscape.
@@ -387,7 +414,10 @@ export async function cardArt(canvas,look,angle,{reader=false}={}){
     photoLetter(fields,compact=false){
       const w=1080,h=1920,span=1176,cx=600,top=766;
       const factor=span/(vertical?1008:925);
-      const mounts=hangPhotos(photos.length,cx,top,span,look.shape===1,{print:true});
+      const mounts=poses.map(at=>({
+        left:cx+factor*(at.left-center.left),top:top+.085*span+factor*(at.top-center.top),
+        size:at.size*factor,angle:at.angle,
+      }));
       const skyLayer=p=>{
         if(!vertical){
           p.translate(w*.5,0);
@@ -412,7 +442,7 @@ export async function cardArt(canvas,look,angle,{reader=false}={}){
         }
       };
       return printScene(w,h,compact?2560:3840,p=>landscapeOn(p,w,h,true),[skyLayer,branches],p=>{
-        photos.forEach((photo,i)=>framePhoto(p,photo,rim,mounts[i],.024*Math.sin(time*1.65+i*2)));
+        photos.forEach((photo,i)=>framePhoto(p,photo,rim,mounts[i],mounts[i].angle));
         lettering(p,fields,true,look);
       });
     },
@@ -432,8 +462,10 @@ export async function cardArt(canvas,look,angle,{reader=false}={}){
     write(fields,selected){
       // Imports decode one by one while the last composition keeps playing.
       // Publish the photo list and its attachment points together.
-      photos=selected.slice();select(-1);arrange();
-      writing=fields;
+      const changed=photos.length!==selected.length||photos.some((p,i)=>p!==selected[i])||
+        fields.locketSize!==writing?.locketSize;
+      photos=selected.slice();writing=fields;select(-1);
+      if(changed)arrange();
       tree.tune(fields.tune??0);
       typeset();
       paint(0);
@@ -458,13 +490,12 @@ export async function cardArt(canvas,look,angle,{reader=false}={}){
       x/=ratio;y/=ratio;
       if(lightsOnly||letteringProgress>0)return;
       const padding=22*canvas.width/(Math.max(1,canvas.clientWidth)*ratio);
-      const points=hooks.map((h,i)=>({...h,angle:.042*Math.sin(time*1.65+i*2)}));
       if(spot>=0&&hitPhoto([large],0,x,y,0)<0){select(-1);paint(0);return;}
-      const index=spot!==-1?spot:hitPhoto(points,-1,x,y,padding);
+      const index=spot!==-1?spot:hitPhoto(poses,-1,x,y,padding);
       const target=photos[index];
       if(!target)return;
       const {x:startX,y:startY,side,photo}=target;
-      const pixels=side/(ratio*.74*(spot===index?large:hooks[index]).size);
+      const pixels=side/(ratio*.74*(spot===index?large:poses[index]).size);
       return {
         index,
         tap(){select(spot===index?-1:index);paint(0);},
@@ -482,6 +513,7 @@ export async function cardArt(canvas,look,angle,{reader=false}={}){
   function update(task,redraw){
     return task.then(()=>{
       if(!reader||!center)return;
+      arrange();
       redraw?.(vertical?1080:1920,vertical?1920:1080);
       paint(0);
     });

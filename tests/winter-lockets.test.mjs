@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {hangPhotos,pose,hitPhoto,glass,closeup,glassCenter,zoomPhoto,fullPhoto,rimRadius} from '../src/christmas/lockets.js';
+import {treeModel} from '../src/christmas/tree.js';
+import {pins,sizes,hangPhotos,pose,hitPhoto,glass,closeup,glassCenter,zoomPhoto,fullPhoto,rimRadius} from '../src/christmas/lockets.js';
 import {readLetter} from '../src/christmas/letter-code.js';
 
 function middle({left,top,size,angle=0}){
@@ -9,26 +10,46 @@ function middle({left,top,size,angle=0}){
   return [x,y];
 }
 
-test('one, two and three lockets stay inside the tree, clear of star, trunk and each other',()=>{
-  for(const count of [1,2,3])for(const narrow of [false,true]){
-    for(const options of [{vertical:true},{vertical:false},{print:true}]){
-      const hooks=hangPhotos(count,.5,0,1,narrow,options);
-      assert.equal(hooks.length,count);
-      for(const [i,hook] of hooks.entries()){
-        const [x,y]=middle(hook);
-        assert.ok(hook.top>.125&&hook.top+hook.size<.93);
-        assert.ok(x>hook.size/2&&x<1-hook.size/2);
-        for(const other of hooks.slice(i+1)){
-          const [u,v]=middle(other);
-          assert.ok(Math.hypot(x-u,y-v)>.418*(hook.size+other.size));
+function project(wire,count,span=321,a=0,level=1,sway=0){
+  const projected=pins[count].map(along=>{
+    const p=wire[Math.round(wire.length*along)];
+    const depth=p.x*Math.sin(a)+p.z*Math.cos(a);
+    return {along,depth,
+      screenX:span*(.5+(p.x*Math.cos(a)-p.z*Math.sin(a))*(1+depth*.37)),
+      screenY:span*(p.y+depth*(.17-p.y*.075))};
+  });
+  return hangPhotos(projected,span,level,1,sway);
+}
+
+test('the attachment tracks each wire through a full rotation on both tree densities',()=>{
+  for(const compact of [false,true])for(const shape of [0,1,2,3,4]){
+    const {wire}=treeModel(compact,shape);
+    for(let count=1;count<=6;count++){
+      const first=project(wire,count,1)[0],opposite=project(wire,count,1,Math.PI)[0];
+      assert.notEqual(first.left,opposite.left);
+      for(let j=0;j<96;j++){
+        const hooks=project(wire,count,1,j*Math.PI/48,2,Math.sin(j)*3);
+        assert.equal(hooks.length,count);
+        for(const [i,hook] of hooks.entries()){
+          const [x,y]=middle(hook);
+          assert.ok(hook.top>.125&&hook.top+hook.size<.94);
+          assert.ok(x>hook.size/2&&x<1-hook.size/2);
+          assert.equal(hitPhoto(hooks,-1,x,y,.075),i);
+          for(const other of hooks.slice(i+1)){
+            const [u,v]=middle(other);
+            assert.ok(Math.hypot(x-u,y-v)>.387*(hook.size+other.size),[compact,shape,count,j,i]);
+          }
         }
       }
     }
   }
+  const {wire}=treeModel(false);
+  const widths=sizes.map((_,level)=>project(wire,1,1,0,level)[0].size);
+  assert.ok(widths[0]<widths[1]&&widths[1]<widths[2]&&widths[0]<widths[2]/2);
 });
 
 test('touch follows the glass, with priority for the frontmost photo during overlap',()=>{
-  const hooks=hangPhotos(3,145,0,250,true);
+  const hooks=project(treeModel(true,1).wire,3,250);
   const center={left:145,top:21.25,size:190};
   for(const selected of [0,1,2])for(const swing of [-.042,0,.042]){
     for(const lift of [0,.35,.7,1]){
@@ -66,7 +87,7 @@ test('small pendants open to the full short side without clipping the rim',()=>{
     assert.ok(2*rimRadius*frame.size<Math.min(width,height));
   }
   for(const count of [1,2,3]){
-    const hooks=hangPhotos(count,170,0,321,false);
+    const hooks=project(treeModel(false).wire,count,321);
     for(const [i,hook] of hooks.entries()){
       assert.ok(hook.size<32);
       const [x,y]=middle(hook);

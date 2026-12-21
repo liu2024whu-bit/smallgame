@@ -1,3 +1,4 @@
+import { pins, hangPhotos, hitPhoto } from './lockets.js';
 import { TINTS } from './stationery.js';
 import { chimeLights } from './sound.js';
 import { makeStarfield } from './starfield.js';
@@ -125,8 +126,8 @@ function branch(p,shape){
   p.y=y;
 }
 
-function treeModel(small){
-  const points=[],pendants=[];
+export function treeModel(small,shape=0){
+  const points=[],pendants=[],wire=[];
   // Rebuild the same arrangement on the card and in the movie.
   let n=43923;
   const random=()=>((n=Math.imul(n,1664525)+1013904223>>>0)/4294967296);
@@ -173,6 +174,7 @@ function treeModel(small){
     const y=.11+.733*f+(.01+.016*f)*Math.sin(loop)+.012*Math.cos(1.31*a)+(random()-.5)*.006;
     const p=add(a,r,y,random()<.75?3:4,.006+random()*.009,true);
     p.along=f;
+    wire.push(p);
     p.bulb=i%Math.round(count/125)===0;
     p.bud=.205+.55*(1-f);
     // Place a pendant at each low point; skip the tip and the snow line.
@@ -186,7 +188,8 @@ function treeModel(small){
     const f=Math.sqrt(random()),a=random()*TAU;
     add(a,.021+.33*f,.08+.807*f,i%4===0?5:i%3===0?4:3,.014+random()*.023).bud=.106+.53*(1-f)+random()*.04;
   }
-  return {points,pendants};
+  if(shape)for(const p of points)branch(p,shape);
+  return {points,pendants,wire};
 }
 
 // Sample the ink once. The same lights that form the branches settle onto the strokes.
@@ -237,7 +240,7 @@ export function createTree(canvas,stage,{moving,manual=false}){
   let paper=artwork.fir.length?1:0;
   let ctx=canvas.getContext('2d');
   const compact=!manual&&matchMedia('(max-width: 900px), (pointer:coarse)').matches;
-  const {points,pendants}=treeModel(compact),flake=glow('#d7f3ff');
+  const {points,pendants,wire}=treeModel(compact),flake=glow('#d7f3ff');
   const style={shape:0,palette:0,ornament:0,topper:0,snow:1,speed:1,scene:0};
   const rotation=[0,.11,.42];
   let paints=palette(style.palette),sparkle=paints.sparkle;
@@ -405,6 +408,17 @@ export function createTree(canvas,stage,{moving,manual=false}){
       }else stamp(warm?sparkle:flake,x,y,f.size*(front?1.66:.83),dim*twinkle*faint);
     }
   }
+  let mounts=[],pinsOnWire=[],sizeLevel=1,paintPhotos=null;
+  function decorate(count,level,painter,turn){
+    if(turn!==undefined){angle=turn;velocity=0;}
+    for(const p of pinsOnWire)p.pinned=false;
+    pinsOnWire=pins[count].map(f=>wire[Math.round(f*wire.length)]);
+    for(const p of pinsOnWire)p.pinned=true;
+    sizeLevel=level;
+    paintPhotos=painter;
+    mounts=[];
+    request();
+  }
   function draw(){
     ctx.clearRect(0,0,width,height);
     const cos=Math.cos(angle),sin=Math.sin(angle);
@@ -537,6 +551,7 @@ export function createTree(canvas,stage,{moving,manual=false}){
       const drift=spread*twinkle*.012;
       const px=cx+scale*(x+(p.ex-x)*mix+(p.hx*throb-x)*heart+drift);
       const py=top+scale*(y+(p.ey-y)*mix+(p.hy-y)*heart+drift);
+      if(p.pinned)p.depth=depth;
       p.screenX=px;
       p.screenY=py;
       if(p.hook){
@@ -620,14 +635,23 @@ export function createTree(canvas,stage,{moving,manual=false}){
         ctx.drawImage(sparkle,px-size*.07,py-size,size*.14,size*2);
       }
     }
+    if(pinsOnWire.length){
+      mounts=hangPhotos(pinsOnWire,scale,sizeLevel,time,sway);
+    }
     if(style.ornament!==4&&mix<1&&heart<1&&trim){
       ctx.globalCompositeOperation='source-over';
       for(const hook of pendants){
         if(!hook.fade||hook.depth<-.014)continue;
+        let cover=1;
+        for(const at of mounts){
+          const gap=Math.hypot(hook.x-at.left,hook.y-at.top)-at.size*.59-hook.size*scale*.47;
+          cover=Math.min(cover,rise(gap/(scale*.035)));
+        }
+        if(!cover)continue;
         const pendant=artwork.trims[4+(style.ornament===5?hook.ornament:style.ornament)];
         if(!pendant)continue;
         const size=scale*hook.size*(1+hook.depth*.37)*rise(unfurl)*hook.open;
-        const opacity=rise((hook.depth+.014)*13)*clear*hook.fade;
+        const opacity=rise((hook.depth+.014)*13)*clear*hook.fade*cover;
         if(!size||!opacity)continue;
         const swing=.062*Math.sin(time*1.7+hook.phase)-sway*.095;
         ctx.save();
@@ -644,6 +668,13 @@ export function createTree(canvas,stage,{moving,manual=false}){
         ctx.restore();
       }
       ctx.globalCompositeOperation='lighter';
+    }
+    if(paintPhotos&&clear){
+      ctx.save();
+      ctx.globalCompositeOperation='source-over';
+      ctx.globalAlpha=clear;
+      paintPhotos(ctx,mounts);
+      ctx.restore();
     }
     dust.draw(false,sparkle,flake,grain);
     dust.release(time,scale,sparkle,flake,moving?clear:0,grain);
@@ -724,7 +755,9 @@ export function createTree(canvas,stage,{moving,manual=false}){
     return shots;
   }
   if(manual)return {
-    print,trails,
+    print,trails,decorate,
+    get mounts(){return mounts;},
+    turn(delta,rate){angle+=delta;sway=rate;},
     layout(rect,look,startAngle,w=canvas.width,h=canvas.height){
       width=w;height=h;
       position(rect);
@@ -766,7 +799,8 @@ export function createTree(canvas,stage,{moving,manual=false}){
   });
   resize();
   return {
-    style:dress,grow,ready,print,
+    style:dress,grow,ready,print,decorate,
+    photoAt(x,y,pad){return open?-1:hitPhoto(mounts,-1,x,y,pad);},
     welcome(x,y){if(progress<CROWN_AT-.4)arrival={x,y};},
     finishTransitions(){
       completeGrowth();

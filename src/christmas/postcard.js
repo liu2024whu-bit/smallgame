@@ -4,7 +4,8 @@ import { SCENES } from './looks.js';
 import { keepNextTap } from './touch.js';
 import { createPen } from './hand-light.js';
 import { createChimes } from './sound.js';
-import { cardArt, readPhoto, albumPhotos } from './card-art.js';
+import { createLockets } from './locket-editor.js';
+import { cardArt } from './card-art.js';
 import { createMail } from './mail.js';
 import { HEADINGS,SIGNS,lightSign } from './stationery.js';
 import { MOVIE_MS, recordMovie, supportsMovie } from './movie.js';
@@ -17,15 +18,17 @@ const wishes=[
   '圣诞快乐。\n明年也一起挂彩灯吧。',
 ];
 
-export function createPostcard(dialog,pauseScene){
+export function createPostcard(dialog,pauseScene,stage){
   const $=id=>dialog.querySelector('#'+id);
   const canvas=$('card-preview'),message=$('post-message'),link=$('file-link');
   const quality=printOptions($('card-quality'));
   const movie=supportsMovie();
   const bells=createChimes();
-  const photos=[];
-  let look,album=0,miniatures=[],sign=0,pattern=null,tint=0;
-  const mounts=()=>album?miniatures:photos;
+  let look,sign=0,pattern=null,tint=0;
+  const lockets=createLockets({
+    $,canvas,lock,artist:()=>art,session:()=>session,openPage:()=>page('photos'),
+    paint(){if(lit)illuminate(false);write();},
+  });
   let session,art,job,drag,frame,last,autoplay,started;
   let vertical=matchMedia('(orientation:portrait)').matches;
   let wishIndex=0;
@@ -73,6 +76,7 @@ export function createPostcard(dialog,pauseScene){
       signature:$('signature').value.trim(),
       cover:$('invitation').value.trim(),
       heading:Number($('inscription').value),face:Number($('script-kind').value),tint,
+      locketSize:lockets.level,
       tune:Number($('tune').value),
       wish:lines.length>4?lines.join(' '):wish,
     };
@@ -117,7 +121,7 @@ export function createPostcard(dialog,pauseScene){
   function write(){
     clearFile();
     if(lit)art.inscription(lampText(),true,autoplay);
-    art?.write(fields(),mounts());
+    art?.write(fields(),lockets.visible());
     status();
   }
   function orient(portrait){
@@ -127,102 +131,36 @@ export function createPostcard(dialog,pauseScene){
     art.layout(portrait);
     write();
   }
-  function showCrop(index){
-    const target=album?null:photos[index];
-    $('crop-control').hidden=!target;
-    $('unhook').onclick=target?()=>{
-      if(photos[index]!==target)return;
-      photos.splice(index,1);thumbnails();write();
-    }:null;
-    if(target)$('crop-zoom').value=Math.round(100*Math.min(target.photo.width,target.photo.height)/target.side);
-    [...$('lockets').children].forEach((node,i)=>node.classList.toggle('active',index===i));
-  }
-  function updateCrop(i){
-    const {photo,x,y,side}=photos[i];
-    const thumb=$('lockets').children[i].firstElementChild;
-    const ctx=thumb.getContext('2d');
-    ctx.clearRect(0,0,96,96);
-    ctx.drawImage(photo,x,y,side,side,0,0,96,96);
-  }
-  $('crop-zoom').oninput=e=>{
-    art.zoom(Number(e.target.value)/100);clearFile();status();
-    photos.forEach((_,i)=>updateCrop(i));
-  };
-  $('crop-done').onclick=()=>art.done();
-  function thumbnails(){
-    $('lockets').replaceChildren();
-    photos.forEach((_,i)=>{
-      const choose=document.createElement('button');
-      choose.ariaLabel=choose.title='调整第'+(i+1)+'张照片';
-      const thumb=document.createElement('canvas');
-      thumb.width=thumb.height=96;
-      choose.append(thumb);
-      choose.onclick=()=>{
-        if(lit)illuminate(false);
-        art.focusPhoto(i);
-        $('crop-control').scrollIntoView({block:'nearest'});
-      };
-      $('lockets').append(choose);
-      updateCrop(i);
-    });
-    $('add-photo').disabled=photos.length===3;
-    $('lockets').hidden=!!album;
-    canvas.classList.toggle('adjust',mounts().length>0);
-    $('miniatures').options[0].textContent=photos.length?'我的照片':'不挂';
-    $('sample-note').textContent=album?'点画片可以凑近看，分享时也会一起寄出。':'选一幅灯画，就能看见拆信时的样子。';
-    $('privacy').textContent=album?'画片可在「封面与灯画」里换下。':photos.length?'点小相框，可以调取景，也可以取下照片。':'最多三张，刷新后草稿会清空。';
-  }
-  $('photo-files').onchange=async event=>{
-    const files=Array.from(event.target.files);
-    event.target.value='';
-    if(!files.length)return;
-    const active=session,original=photos.length;
-    lock(true);
-    const limit=3-photos.length;
-    let issue=files.length>limit?'树上最多挂三张照片。':'';
-    message.textContent='正在装裱照片…';
-    for(const file of files.slice(0,limit)){
-      try {
-        const photo=await readPhoto(file);
-        if(active!==session)return;
-        photos.push(photo);
-      }catch(error){
-        issue=error.name==='Error'?error.message:'没能读出这张照片，换一张试试？';
-      }
-      if(active!==session)return;
-    }
-    if(original!==photos.length){
-      album=0;miniatures=[];$('miniatures').value='0';
-      if(lit)illuminate(false);
-    }
-    thumbnails();write();lock(false);
-    if(issue)message.textContent=issue;
-  };
+  $('crop-zoom').addEventListener('input',()=>{clearFile();status();});
   canvas.onpointerdown=e=>{
     if(!art||drag||$('card-fields').disabled||e.button!==0)return;
     const rect=canvas.getBoundingClientRect();
     const ratio=canvas.width/rect.width;
     const grip=art.grab((e.clientX-rect.left)*ratio,(e.clientY-rect.top)*ratio);
-    if(!grip)return;
-    drag={grip,moved:false,id:e.pointerId,x:e.clientX,y:e.clientY,ratio};
+    if(!grip&&(lit||art.enlarged||!lockets.count))return;
+    drag={grip,editing:grip&&lockets.editable,moved:false,id:e.pointerId,x:e.clientX,y:e.clientY,last:e.clientX,ratio};
     canvas.setPointerCapture(e.pointerId);
   };
   canvas.onpointermove=e=>{
     if(e.pointerId!==drag?.id)return;
     if(!drag.moved&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<4)return;
-    if(album)return;
     drag.moved=true;
     clearFile();status();
-    drag.grip.move((e.clientX-drag.x)*drag.ratio,(e.clientY-drag.y)*drag.ratio);
-    updateCrop(drag.grip.index);
+    if(drag.editing){
+      drag.grip.move((e.clientX-drag.x)*drag.ratio,(e.clientY-drag.y)*drag.ratio);
+      lockets.update(drag.grip.index);
+    }else if(!art.enlarged){
+      const dx=e.clientX-drag.last;
+      drag.last=e.clientX;
+      art.turn(dx*drag.ratio,autoplay?Math.max(-2,Math.min(2,-dx*.11)):0);
+    }
   };
   canvas.onpointerup=e=>{
-    if(e.pointerId===drag?.id&&!drag.moved)drag.grip.tap();
+    if(e.pointerId===drag?.id&&!drag.moved)drag.grip?.tap();
   };
   canvas.onlostpointercapture=()=>{drag=null;};
   keepNextTap(canvas,()=>drag?.moved);
 
-  $('add-photo').onclick=()=>$('photo-files').click();
   $('vertical').onclick=()=>orient(true);
   $('horizontal').onclick=()=>orient(false);
   $('suggest').onclick=()=>{
@@ -234,25 +172,28 @@ export function createPostcard(dialog,pauseScene){
     selectDrawing(null);
     customLamp='';
     setSign(0);setTint(0);
-    album=0;miniatures=[];
     $('tune').value=$('miniatures').value=$('inscription').value=$('script-kind').value='0';
     $('invitation').value='';
     $('recipient').placeholder=HEADINGS[0][0];
-    photos.length=0;
+    lockets.reset();
     if(lit)illuminate(false);
-    thumbnails();write();
+    write();
   };
   for(const id of ['wish','recipient','signature','invitation'])$(id).oninput=write;
   field.oninput=()=>{selectDrawing(null);setSign(0);write();};
-  function page(style){
-    $('post-words').hidden=style;
-    $('post-style').hidden=!style;
-    $('edit-words').setAttribute('aria-pressed',!style);
-    $('edit-style').setAttribute('aria-pressed',style);
+  const pages=['words','photos','style'];
+  function page(current){
+    for(const name of pages){
+      $('post-'+name).hidden=name!==current;
+      $('edit-'+name).setAttribute('aria-pressed',String(name===current));
+    }
     $('card-fields').scrollTop=0;
   }
-  $('edit-words').onclick=()=>page(false);
-  $('edit-style').onclick=()=>page(true);
+  for(const name of pages)$('edit-'+name).onclick=()=>{
+    if(art.enlarged)art.done();
+    if(name==='photos'&&lit)illuminate(false);
+    page(name);
+  };
   HEADINGS.forEach(([text],id)=>$('inscription').add(new Option(text,id)));
   $('inscription').onchange=()=>{
     $('recipient').placeholder=HEADINGS[Number($('inscription').value)][0];
@@ -295,22 +236,6 @@ export function createPostcard(dialog,pauseScene){
     illuminate(true,autoplay);write();
   });
   choices('light-tints',['随树','蜜金','冰蓝','樱粉'],id=>{setTint(id);write();});
-  $('miniatures').onchange=async()=>{
-    const id=Number($('miniatures').value);
-    const active=session;
-    lock(true);
-    try{
-      const next=await albumPhotos(id);
-      if(active!==session)return;
-      miniatures=next;album=id;
-      if(lit)illuminate(false,autoplay);
-      thumbnails();write();
-    }catch{
-      if(active!==session)return;
-      $('miniatures').value=String(album);
-      message.textContent='画片还没到，稍后再试试看。';
-    }finally{if(active===session)lock(false);}
-  };
   function dimensions(){
     const edge=quality(),short=edge*9/16;
     return vertical?short+' × '+edge:edge+' × '+short;
@@ -344,8 +269,10 @@ export function createPostcard(dialog,pauseScene){
     bells.stop();
     art.collapse();
     cancelAnimationFrame(frame);frame=0;
-    mail({look,angle:art.angle,fields:fields(),lamp:sign||drawing?'':lampText(),album,sign,
-      drawing:sign?null:drawing,moving:autoplay,bells:$('with-chimes').checked},album?[]:photos,art.preview);
+    const mounted=lockets.visible();
+    const layout=mounted.map(p=>p.artId||0);
+    mail({look,angle:art.angle,fields:fields(),lamp:sign||drawing?'':lampText(),layout,sign,
+      drawing:sign?null:drawing,moving:autoplay,bells:$('with-chimes').checked},mounted.filter(p=>!p.artId),art.preview);
   };
   send.addEventListener('close',()=>{
     last=0;
@@ -454,15 +381,16 @@ export function createPostcard(dialog,pauseScene){
     cancelAnimationFrame(frame);
     frame=0;
     clearFile();
+    art?.attach(stage);
     art?.dispose();art=null;
     canvas.width=canvas.height=1;
     pauseScene(false);
   };
   return {
-    async open(chosen,angle,moving,sound){
+    async open(chosen,angle,moving,sound,{photos,index}){
       const active=session={};
       look=chosen;
-      page(false);
+      page(photos?'photos':'words');
       $('with-chimes').checked=sound;
       canvas.hidden=true;
       lock(true);
@@ -475,10 +403,11 @@ export function createPostcard(dialog,pauseScene){
         const painter=await cardArt(canvas,look,angle);
         if(active!==session){painter.dispose();return;}
         art=painter;
-        art.crop=showCrop;
+        art.crop=lockets.select;
         if(lit)illuminate(false);
-        thumbnails();
+        lockets.render();
         orient(vertical);
+        if(index>=0)art.focusPhoto(index);
         canvas.hidden=false;
         lock(false);
         autoplay=moving;last=0;

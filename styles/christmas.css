@@ -124,6 +124,8 @@ body:not(.open) .verse {letter-spacing:.09em;margin-top:1em}
 .palette button::before {content:'';width:clamp(17px,1.45vw,24px);aspect-ratio:1;border-radius:54% 49% 48% 53%;background:var(--gem);box-shadow:inset 0 0 0 1px #53432928}
 .palette button[aria-pressed=true]::before {outline:1px solid #506850;outline-offset:3px}
 .row button.sample::after {content:'';width:clamp(26px,2vw,33px);aspect-ratio:1;background:url('../assets/illustrations/winter-trimmings.webp') var(--x) var(--y) /400% 200% no-repeat;filter:drop-shadow(0 1px 1px #60472e38)}
+#atelier #dress-photos {padding-inline:0;color:#765230;border-radius:6px;background:#f5e7cc77;box-shadow:inset 0 0 0 1px #b4945b5e}
+#atelier #dress-photos:hover {background:#eddfba}
 .row.ornament button:not(.sample),.row.sky button {font-size:.92em}
 @media(max-width:370px),(orientation:landscape) and (max-width:795px){
   #atelier .row.sky button {font-size:13px}

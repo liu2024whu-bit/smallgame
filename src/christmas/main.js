@@ -68,19 +68,23 @@ function celebrate(){
   }).catch(()=>{}).finally(()=>{if(delivery===letter)finishDelivery();});
 }
 let postcard;
-$('write').onclick=async()=>{
+$('write').onclick=()=>write();
+$('options').addEventListener('click',e=>{
+  if(e.target.closest('#dress-photos')&&!$('write').disabled)write({photos:true});
+});
+async function write({photos=false,index=-1}={}){
   finishDelivery();
   $('write').disabled=true;
   $('write').textContent='铺开中…';
   try {
     if(!postcard){
       const {createPostcard}=await import('./postcard.js');
-      postcard=createPostcard(post,paused=>{tree.pause(paused);sky.pause(paused);});
+      postcard=createPostcard(post,paused=>{tree.pause(paused);sky.pause(paused);},tree);
     }
     $('write').disabled=false;
     audio.stop();
     $('write').textContent='写贺卡';
-    await postcard.open(atelier.look,tree.angle,moving,state.sound);
+    await postcard.open(atelier.look,tree.angle,moving,state.sound,{photos,index});
   } catch {
     $('write').textContent='重试贺卡';
   } finally { $('write').disabled=false; }
@@ -248,6 +252,7 @@ document.addEventListener('keydown',e=>{
 });
 
 bindTree($('tree'),tree,{
+  photo:index=>write({photos:true,index}),
   open(){
     if(inTune(state.order))read();
     else spread(true);

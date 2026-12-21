@@ -42,7 +42,7 @@ async function thumbnail({photo,x,y,side},limit){
 
 async function address(card,photos){
   const base=new URL('letter.html',location.href).href;
-  const plain=base+letterCode(card);
+  const plain=base+letterCode({...card,layout:card.layout?.filter(Boolean)});
   if(!photos.length)return plain;
   const budget=Math.min(680,Math.floor((1180-plain.length)*.75)-10);
   if(budget<100*photos.length)throw Error('这次笔迹比较多。');
@@ -184,7 +184,7 @@ export function createMail(send,save,showPicture){
       const id=++ticket;
       clear();
       modes.forEach((name,i)=>$(name).setAttribute('aria-pressed',i===mode));
-      if(mode===0)policy.textContent='只寄雪景、灯画和祝福，照片留在这里。';
+      if(mode===0)policy.textContent='照片留在这里，选好的画片会跟信一起走。';
       if(mode===1)policy.textContent='小图随链接和二维码一起发出，不经信箱，没有期限，也不能收回。';
       if(mode===2){
         if(parcel?.expires<=Date.now())parcel=null;

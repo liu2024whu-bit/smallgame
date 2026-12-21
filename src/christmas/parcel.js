@@ -3,6 +3,7 @@
 import { letterCode,readLetter } from './letter-code.js';
 import { postBoth,receiveBoth } from './routes.js';
 import { postDirect,receiveDirect } from './direct.js';
+import { maxLockets } from './lockets.js';
 import { publish,receiveDelivery,withdraw,PostError,PACKET_LIMIT as ceiling } from './delivery.js';
 export { PostError };
 const POST='https://snowfall-post-w7k9.liu2024whu.chatgpt.site';
@@ -24,10 +25,10 @@ function fromKey(key){
 
 // Redraw only the chosen crop. New pixels discard source metadata, filenames,
 // transparent edges and the corners outside the circular photo mount.
-export async function printPhoto({photo,x,y,side}){
+export async function printPhoto({photo,x,y,side},{limit=750000}={}){
   const c=document.createElement('canvas');
   const context=c.getContext('2d',{alpha:false});
-  for(const [edge,quality] of [[maxEdge,.92],[maxEdge,.86],[1280,.84],[1080,.81],[900,.8],[768,.78]]){
+  for(const [edge,quality] of [[maxEdge,.92],[maxEdge,.86],[1280,.84],[1080,.81],[900,.8],[768,.78],[640,.74]]){
     const n=c.width=c.height=Math.max(1,Math.min(edge,Math.round(side)));
     context.fillStyle='#fff3d9';
     context.fillRect(0,0,n,n);
@@ -37,7 +38,7 @@ export async function printPhoto({photo,x,y,side}){
     context.drawImage(photo,x,y,side,side,0,0,n,n);
     context.restore();
     const file=await new Promise(ready=>c.toBlob(ready,'image/jpeg',quality));
-    if(file?.type==='image/jpeg'&&file.size<750000){
+    if(file?.type==='image/jpeg'&&file.size<limit){
       c.width=c.height=1;
       return new Uint8Array(await file.arrayBuffer());
     }
@@ -69,7 +70,8 @@ export function imageSize(data){
 export async function sealParcel(card,images){
   available();
   const text=utf8.encode(letterCode(card));
-  check(images.length>=1&&images.length<=3&&!card.album&&!card.prints?.length);
+  check(images.length>=1&&images.length<=maxLockets&&!card.album&&!card.prints?.length);
+  if(card.layout)check(card.layout.filter(v=>!v).length===images.length);
   const header=new Uint8Array(3+images.length*4);
   const view=new DataView(header.buffer);
   view.setUint16(0,text.length);header[2]=images.length;
@@ -92,9 +94,10 @@ export async function openParcel(buffer,secret){
     cipher,bytes.subarray(16)).catch(()=>{check(false);});
   const view=new DataView(data),n=view.getUint8(2),start=3+n*4;
   let pos=start+view.getUint16(0);
-  check(n&&n<=3&&pos<=data.byteLength);
+  check(n&&n<=maxLockets&&pos<=data.byteLength);
   const card=readLetter(new TextDecoder().decode(data.slice(start,pos)));
   check(!card.album&&!card.prints.length);
+  if(card.layout)check(card.layout.filter(v=>!v).length===n);
   for(let i=0;i<n;i++){
     const length=view.getUint32(3+i*4);
     check(pos+length<=data.byteLength);
@@ -131,9 +134,10 @@ async function request(path,body,signal){
 export async function sendParcel(card,photos,signal,service='window'){
   available();
   const images=[];
+  const limit=Math.min(750000,Math.floor((ceiling-4096)/photos.length));
   for(const photo of photos){
     if(signal.aborted)throw new DOMException('Aborted','AbortError');
-    images.push(await printPhoto(photo));
+    images.push(await printPhoto(photo,{limit}));
   }
   const {body,secret}=await sealParcel(card,images);
   if(service==='auto')return postBoth(body,secret,signal);

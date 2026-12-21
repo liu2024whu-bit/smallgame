@@ -94,9 +94,9 @@ test('all four light controls travel together, and printed winter codes stay rea
 
 // 32 px solid navy JPEG, generated locally for this test.
 const square=Uint8Array.from(Buffer.from('/9j/4AAQSkZJRgABAgAAAQABAAD//gAPTGF2YzYzLjEuMTAwAP/bAEMACAQEBAQEBQUFBQUFBgYGBgYGBgYGBgYGBgcHBwgICAcHBwYGBwcICAgICQkJCAgICAkJCgoKDAwLCw4ODhERFP/EAE0AAQEAAAAAAAAAAAAAAAAAAAAHAQEBAQAAAAAAAAAAAAAAAAAABAYQAQAAAAAAAAAAAAAAAAAAAAARAQAAAAAAAAAAAAAAAAAAAAD/wAARCAAgACADASIAAhEAAxEA/9oADAMBAAIRAxEAPwCHAN+kAAAAAAf/2Q==','base64'));
-test('one to three crops and a styled letter open as one envelope',async()=>{
+test('one to six crops and a styled letter open as one envelope',async()=>{
   const look=restoreLook(LOOKS[7]);
-  for(const n of [1,2,3]){
+  for(const n of [1,2,3,4,5,6]){
     const prints=Array(n).fill(square);
     const {body,secret}=await sealParcel({...card,look},prints);
     const opened=await openParcel(await body.arrayBuffer(),secret);
@@ -110,10 +110,30 @@ test('one to three crops and a styled letter open as one envelope',async()=>{
 
 test('envelopes reject absent or excess photos, mixed albums and incomplete JPEG headers',async()=>{
   await assert.rejects(sealParcel(card,[]));
-  await assert.rejects(sealParcel(card,Array(4).fill(square)));
+  await assert.rejects(sealParcel(card,Array(7).fill(square)));
   await assert.rejects(sealParcel({...card,album:2},[square]));
   await assert.rejects(sealParcel(card,[square.slice(0,26)]));
   assert.throws(()=>imageSize(new Uint8Array(750000)));
+});
+
+test('a mixed letter preserves art order, crop positions and size without publishing other pictures',async()=>{
+  const layout=[2,0,6,0,8,1];
+  for(const locketSize of [0,1,2]){
+    const mixed={...card,fields:{...fields,locketSize},layout};
+    const hash=letterCode(mixed);
+    assert.match(hash,/^#4/);
+    assert.deepEqual(readLetter(hash).layout,layout);
+    assert.equal(readLetter(hash).fields.locketSize,locketSize);
+    const {body,secret}=await sealParcel(mixed,[square,square]);
+    const letter=await openParcel(await body.arrayBuffer(),secret);
+    assert.deepEqual(letter.layout,layout);
+    assert.deepEqual(letter.prints,[square,square]);
+    await assert.rejects(sealParcel(mixed,[square]));
+  }
+  for(const invalid of [[10],[-1],[1,2,3,4,5,6,7]]){
+    assert.throws(()=>letterCode({...card,layout:invalid}));
+  }
+  assert.throws(()=>letterCode({...card,layout,fields:{...fields,locketSize:3}}));
 });
 
 test('messaging links preserve the last key character, the host boundary and the seven day cutoff',()=>{

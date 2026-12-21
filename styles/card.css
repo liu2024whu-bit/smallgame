@@ -68,17 +68,45 @@ body:has(#post[open]) {overflow:hidden}
 #post input:not([type=checkbox]):focus,#wish:focus {border-color:var(--pine)}
 #post input::placeholder,#wish::placeholder {color:#77796e;opacity:1}
 #wish {margin:-6px 0 4px}
-#ornaments {margin:10px 0 1px}
+#post-photos {gap:15px}
+#post-photos .card-format button {padding-inline:10px;font-size:16px}
+#ornaments {gap:8px}
+#post-photos select {min-width:0;color:var(--pine);font:16px var(--font-note);height:42px;border:1px solid #b9bca4;border-radius:5px;background:#fffef7;padding:0 5px}
+#ornaments #miniatures {flex:1}
+#ornaments #add-photo:has(+ input + #miniatures[hidden]){width:100%}
+#post #ornaments button {white-space:nowrap}
+#post-photos #privacy {text-wrap:pretty;line-height:1.7}
+#post-photos #crop-control {justify-content:flex-end}
+#post-photos #add-photo:disabled {opacity:.55}
+#post #post-photos .card-line,#post #mount-controls{margin:0}
+#post #post-photos #privacy {min-height:3.1em}
+#post-photos #lockets {gap:clamp(3px,.6vw,9px)}
+#post-photos #lockets button {width:46px}
+#post #ornaments #unhook {padding-inline:3px}
+#lockets button[aria-pressed=true] canvas {box-shadow:0 1px 8px #79632e55}
+#post-photos #lockets button canvas {height:auto}
+#post #post-photos #ornaments select {max-width:65%}
+@media(orientation:portrait) and (max-width:1000px),(max-width:540px){
+  #post[open]:has(#edit-photos[aria-pressed=true]){grid-template-rows:minmax(0,1fr) min(62dvh,404px)}
+  #post #card-fields #post-photos {gap:5px}
+  #post #post-photos #privacy {font-size:13px;line-height:1.45;min-height:0}
+}
+@media(orientation:landscape) and (max-height:480px){
+  #post #post-photos #privacy{min-height:0}
+}
 #add-photo,#film-card,#cancel-film {
   border:1px solid #c9c9b6;background:#fffef7;color:var(--pine);border-radius:3px 6px 4px 5px;
   box-shadow:0 1px 0 #b5af9626;padding-inline:13px;
 }
 #add-photo:hover,#film-card:hover,#cancel-film:hover {background:#edf0e3;border-color:#99a58b}
-#lockets {gap:5px}
+#lockets {gap:4px;justify-content:flex-start;min-width:0;border-block:1px solid #baab823d;padding:10px 0}
+#lockets button {flex-shrink:1;min-width:0}
+#lockets button canvas {max-width:100%;aspect-ratio:1;transition:transform .2s}
+#lockets button:is(:hover,[aria-pressed=true]) canvas{transform:translateY(-2px)}
 #lockets button {width:44px;padding:0;position:relative}
 #lockets canvas {width:39px;height:39px;object-fit:cover;border:2px solid #fffef7;box-shadow:0 1px 3px #76654447}
 #lockets button:hover canvas{border-color:#bf9762}
-#crop-control #unhook{padding-inline:4px;color:#875542;background:transparent}
+#ornaments #unhook{padding-inline:4px;color:#875542;background:transparent}
 #crop-control button{white-space:nowrap}
 #privacy,#post-message,#file-link {font:13px/1.65 var(--font-ui);margin:0;color:var(--pencil);text-wrap:pretty}
 #privacy {text-wrap:balance;margin-bottom:5px}
@@ -108,7 +136,6 @@ body:has(#post[open]) {overflow:hidden}
 #post-style{gap:12px}
 #post-style #invitation{font-size:16px;min-width:0}
 #post-style select{font:16px var(--font-note);min-height:41px;color:#395645;border-radius:6px;padding:4px;border:1px solid #b9bca4;background:#faf9f1;max-width:100%}
-#post-style select#miniatures{min-width:32%}
 #light-tints,#signs{display:flex;align-items:center;gap:5px}
 #signs{display:grid;grid-template-columns:repeat(3,1fr)}
 #signs button,#light-tints button{font-size:15px;color:#4c604f;border-radius:4px 8px 4px 7px;min-width:0;min-height:41px;padding:0 7px;border:1px solid #c9c4ad99}
@@ -326,9 +353,23 @@ body #send:not(:has(#test-code[href])) :is(#share-tools,#test-code){display:none
 #crop-control input{min-width:0;flex:1;padding:0;min-height:34px;accent-color:#456958}
 #crop-control button{font-size:16px;color:var(--pine);padding-inline:10px;min-height:38px;background:#e4ecdd;border-radius:6px}
 #lockets canvas{border-radius:50%}
-#lockets button.active canvas{outline:2px solid var(--pine);outline-offset:1px}
-#post-words:has(#crop-control:not([hidden])) #ornaments{margin:3px 0 0}
-#post-words:has(#crop-control:not([hidden])) #privacy{display:none}
+#lockets button[aria-pressed=true] canvas{outline:2px solid var(--pine);outline-offset:1px}
+@media(max-height:740px),(max-width:1000px){
+  #post-photos{gap:6px}
+  #lockets {padding:4px 0}
+  #post-photos select {height:38px}
+  #post-photos .card-format button{padding-inline:7px}
+  .stationery-tabs{justify-content:space-between;gap:4px}
+  .stationery-tabs button{white-space:nowrap;letter-spacing:0;padding-inline:2px}
+}
+@media(orientation:landscape) and (max-height:470px){
+  #post-photos{gap:2px}
+  #post-photos #privacy {line-height:1.35}
+  #lockets {padding:1px 0}
+}
+@media(prefers-reduced-motion:reduce){
+  #lockets button canvas{transition:none}
+}
 
 #high-preview{width:min(100%,46dvh);aspect-ratio:1;pointer-events:none}
 #high-preview canvas{width:100%;height:auto;display:block;

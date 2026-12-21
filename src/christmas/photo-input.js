@@ -5,7 +5,11 @@ export function bindPhotos(canvas,art,count,animated){
   const $=id=>document.getElementById(id);
   const album=$('album'),earlier=$('earlier'),later=$('later');
   const fingers=new Map();
-  let selected=-1,view=fullPhoto,start,skip=false,timer=0;
+  let selected=-1,view=fullPhoto,start,skip=false,timer=0,down=-1;
+  function pick(e,rect){
+    const scale=canvas.width/rect.width;
+    return art.pick((e.clientX-rect.left)*scale,(e.clientY-rect.top)*canvas.height/rect.height,23*scale);
+  }
 
   function inspect(next){
     view=next;
@@ -54,7 +58,8 @@ export function bindPhotos(canvas,art,count,animated){
     if(e.button!==0||album.hidden||fingers.size>=2)return;
     if(!fingers.size){
       skip=false;
-      start={view,x:e.clientX,y:e.clientY,rect:canvas.getBoundingClientRect()};
+      start={view,x:e.clientX,y:e.clientY,last:e.clientX,rect:canvas.getBoundingClientRect()};
+      down=pick(e,start.rect);
     }
     const pos=point(e,start.rect);
     fingers.set(e.pointerId,pos);
@@ -88,7 +93,12 @@ export function bindPhotos(canvas,art,count,animated){
     }
     const moved=Math.hypot(e.clientX-start.x,e.clientY-start.y);
     if(moved>8)clearTimeout(timer);
-    if(start.held)inspect(zoomPhoto(fullPhoto,pos,pos,3.25));
+    if(selected<0&&moved>5){
+      const dx=e.clientX-start.last;
+      start.last=e.clientX;
+      art.turn(dx*canvas.width/start.rect.width,animated()?Math.max(-2,Math.min(2,-dx*.11)):0);
+      skip=true;
+    }else if(start.held)inspect(zoomPhoto(fullPhoto,pos,pos,3.25));
     else if(start.view.zoom>1&&moved>4){
       skip=true;
       inspect(zoomPhoto(start.view,start.pos,pos,1));
@@ -100,8 +110,8 @@ export function bindPhotos(canvas,art,count,animated){
       else choose(-1);
       return true;
     }
-    const rect=canvas.getBoundingClientRect(),scale=canvas.width/rect.width;
-    const index=art.pick((e.clientX-rect.left)*scale,(e.clientY-rect.top)*canvas.height/rect.height,23*scale);
+    // Resolve a moving locket where the finger first touched the branch.
+    const index=down>=0?down:pick(e,canvas.getBoundingClientRect());
     if(index<0)return false;
     choose(index);
     return true;
@@ -109,7 +119,7 @@ export function bindPhotos(canvas,art,count,animated){
   canvas.onpointerup=e=>{
     if(!fingers.delete(e.pointerId)||fingers.size)return;
     const dx=e.clientX-start.x,dy=e.clientY-start.y;
-    const swipe=!skip&&start.view.zoom===1&&count>1&&Math.abs(dx)>32&&Math.abs(dx)>Math.abs(dy)*1.25;
+    const swipe=selected>=0&&!skip&&start.view.zoom===1&&count>1&&Math.abs(dx)>32&&Math.abs(dx)>Math.abs(dy)*1.25;
     if(Math.hypot(dx,dy)>12)skip=true;
     cancel();
     if(swipe)step(-Math.sign(dx));
