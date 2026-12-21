@@ -18,6 +18,12 @@ export const LOOKS = [
     rhythm:2, trail:2, spark:3, garland:2},
 ].map(preset=>({...LIGHTING,...preset}));
 
+// A shared view is a preview. The saved scene belongs to the visitor.
+export function invitationLook(hash){
+  const palette=hash==='#fireworks'?6:hash==='#lanterns'?8:null;
+  return palette===null?null:restoreLook(LOOKS[palette]);
+}
+
 // Warm highlights remain legible even on the glacial and aurora backgrounds.
 export const INKS=['#ffe3a4','#c3eaff','#ffd2d9','#ead5ff','#ffcea3','#ffe1a2','#ffdfa4','#bcf8ef','#ffd29c'];
 

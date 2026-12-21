@@ -1,6 +1,6 @@
 import { LANTERN_SKY } from './sky-paper.js';
 import { printOptions,printScene,encodePrint } from './print.js';
-import { INKS, LOOKS, OPTIONS, SCENES, isPreset, nextLook, restoreAtelier, restoreLook } from './looks.js';
+import { INKS, LOOKS, OPTIONS, SCENES, invitationLook, isPreset, nextLook, restoreAtelier, restoreLook } from './looks.js';
 
 const $=id=>document.getElementById(id);
 const key='smallgame:public:christmas:look:v1';
@@ -53,9 +53,8 @@ export function createAtelier({tree,sky,note,refresh}){
   let data;
   try {data=JSON.parse(localStorage.getItem(key));} catch { /* Keep the scene in memory. */ }
   let {current:look,custom}=restoreAtelier(data);
-  const invitation=location.hash;
-  if(invitation==='#lanterns')look=restoreLook(LOOKS.find(item=>item.sky===LANTERN_SKY));
-  if(invitation==='#fireworks')look=restoreLook(LOOKS.find(item=>item.palette===6));
+  let personal=look,invitation=invitationLook(location.hash);
+  if(invitation)look=invitation;
   const line=$('first-line'),ordinary=line.textContent;
   let original=look,previousCustom=custom,editing=false,watching=false;
   let group=0,animating=true;
@@ -150,7 +149,9 @@ export function createAtelier({tree,sky,note,refresh}){
     }
     $('revert').disabled=custom===previousCustom&&Object.keys(look).every(k=>look[k]===original[k]);
     if(quiet)return;
-    if(['#lanterns','#fireworks'].includes(invitation)&&location.hash===invitation){
+    personal=look;
+    if(invitation){
+      invitation=null;
       // After the first edit a reload should restore the player's own choice.
       try{history.replaceState(history.state,'',location.pathname+location.search);}catch{}
     }
@@ -244,6 +245,16 @@ export function createAtelier({tree,sky,note,refresh}){
   apply(look,true);
   return {
     firework,
+    get invited(){return !!invitation;},
+    followLink(hash){
+      const next=invitationLook(hash);
+      if(!next&&!invitation)return false;
+      invitation=next;
+      apply(invitation??personal,true);
+      original=look;previousCustom=custom;
+      $('revert').disabled=true;
+      return true;
+    },
     get look(){return {...look};},
     get editing(){return editing;},
     render(open,moving){

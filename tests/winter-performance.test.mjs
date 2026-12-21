@@ -1,9 +1,20 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createFireworks} from '../src/christmas/fireworks.js';
+import {invitationLook,LOOKS} from '../src/christmas/looks.js';
 import {CAROL_BEAT} from '../src/christmas/sound.js';
 import {alongRail} from '../src/ui/interactions/pull-range.js';
 import {firstCard} from '../src/christmas/routes.js';
+
+test('direct views do not change saved presets or treat unrelated fragments as invitations',()=>{
+  const preview=invitationLook('#fireworks');
+  assert.equal(preview.sky,3);
+  preview.sky=0;
+  assert.equal(LOOKS[6].sky,3);
+  assert.equal(invitationLook('#lanterns').sky,5);
+  assert.equal(invitationLook(''),null);
+  assert.equal(invitationLook('#unknown'),null);
+});
 
 test('short overshoots count along the rail but not across it',()=>{
   const rect={left:10,top:30,right:440,bottom:350};

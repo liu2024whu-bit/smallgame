@@ -258,6 +258,13 @@ bindTree($('tree'),tree,{
     if(!atelier.editing&&!inTune(state.order))cue('note',direction>0?2:1);
   },
 });
+// Following a second invitation in this tab changes only the fragment.
+if(atelier.invited)state.opened=false;
+addEventListener('hashchange',()=>{
+  if(!atelier.followLink(location.hash))return;
+  state.opened=false;
+  showScene();
+});
 showOrder();showScene();
 tree.grow();
 
