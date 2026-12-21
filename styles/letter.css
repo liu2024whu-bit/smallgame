@@ -44,58 +44,18 @@ nav :is(a,button):hover{color:var(--cream)}
  main{padding-right:84px}
 }
 
-
-#viewer{position:fixed;width:100vw;height:100vh;height:100dvh;max-width:none;max-height:none;border:0;margin:0;
- background:radial-gradient(ellipse at 50% 55%,#375367bd,#091729fa 80%);color:#fff4d4;
- padding:max(10px,env(safe-area-inset-top)) 12px max(10px,env(safe-area-inset-bottom))}
-#viewer[open]::before{content:'';position:absolute;inset:0;z-index:-1;pointer-events:none;
-  background:url('../assets/illustrations/winter-mist.webp') 50% 28% / max(142vw,110vh) auto no-repeat;opacity:.16}
-#viewer[open]{isolation:isolate;overflow:hidden;display:grid;grid-template-rows:auto minmax(0,1fr) auto;align-items:center;justify-items:center;gap:9px}
-#viewer::backdrop{background:#0a182adb;backdrop-filter:blur(9px)}
-#viewer button{min-height:46px;min-width:52px;font:18px var(--font-note);color:inherit;padding-inline:16px;border:1px solid #e9ddbc50;border-radius:30px;background:#fffded08}
-#viewer header{display:flex;align-items:center;justify-content:space-between;gap:12px;width:min(94vw,1020px)}
-#photo-heading{font:clamp(18px,4.5vw,27px)/1.4 var(--font-note);letter-spacing:.07em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#back-to-letter{flex:none}
-#lightbox{height:100%;width:100%;display:grid;place-items:center;touch-action:pan-y pinch-zoom;cursor:zoom-in;overflow:auto}
-#lightbox img{width:min(90vw,76vh,1100px);width:min(90vw,76dvh,1100px);border-radius:50%;box-shadow:0 0 0 2px #e6c596,0 0 0 7px #82674670,0 14px 52px #0005;user-select:none}
-#lightbox.near{display:block;cursor:zoom-out;touch-action:auto}
-#lightbox.near img{width:max(142vw,100vh);width:max(142vw,100dvh);max-width:none}
-#viewer footer{display:flex;align-items:center;gap:21px;font:17px var(--font-note)}
-#viewer footer button{font:27px Georgia}
-@media(orientation:landscape) and (max-height:580px){
- #viewer[open]{display:flex;justify-content:center}
- #viewer header{position:absolute;inset:10px 12px auto;width:auto;justify-content:flex-end;z-index:1;pointer-events:none}
- #photo-heading{display:none}
- #viewer #back-to-letter{font-size:15px;padding:0 8px;pointer-events:auto}
- #lightbox img{width:min(87vh,65vw);width:min(87dvh,65vw)}
- #lightbox.near img{width:135vw}
- #viewer footer{display:contents}
- #where{position:absolute;bottom:12px;right:25px}
- #earlier,#later{position:absolute;top:50%;transform:translateY(-50%)}
- #earlier{left:12px}#later{right:12px}
-}
-@media(prefers-reduced-motion:no-preference){
- #lightbox img{animation:unfold .28s ease-out}
-}
-
-#early:not([hidden])+#open-letter{display:none}
-#early{width:min(100%,710px);max-height:100%;overflow:auto;text-align:center;align-self:center;padding:18px 0}
-#early h1{font:clamp(25px,4vw,40px)/1.5 var(--font-note);letter-spacing:.08em;overflow-wrap:anywhere}
-#early-photos{display:flex;gap:5%;justify-content:center;align-items:center;margin:clamp(15px,4vh,42px) 3%}
-#early-photos button{width:min(29%,38vh);padding:0;border-radius:50%}
-#early-photos button:only-child{width:min(76%,44vh)}
-#early-photos canvas{width:100%;border-radius:50%;box-shadow:0 0 0 2px #fee4a0a6,0 0 0 6px #e9cc891a,0 9px 25px #0004}
-#early-wish{white-space:pre-line;overflow-wrap:anywhere;line-height:1.9;color:#fff6eb;padding:0 10%;font-size:clamp(18px,2vw,22px)}
-#early-note{font-size:15px;letter-spacing:.05em;color:#d8e2dc}
 #open-letter:disabled #seal{font-size:clamp(17px,2.2vmin,22px);max-width:19em;padding-inline:1em}
-#viewer[open]{z-index:3}
-#viewer:not([open]){display:none}
+.with-photos{touch-action:pan-y pinch-zoom;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.with-photos.inspect{touch-action:pinch-zoom;cursor:zoom-in}
+#album{min-width:5em;font-family:var(--font-note);font-size:17px;color:#ffebc3}
+#album[aria-expanded=true]{text-shadow:0 0 10px #ffe3aa7a}
+#earlier,#later{min-width:44px;font:26px/1 Georgia;color:#ffe6b9}
 @media(max-width:404px){
  nav{gap:2px}
- nav :is(a,button){padding:0 9px}
+ nav :is(a,button){padding:0 7px}
 }
-@media(orientation:landscape) and (max-height:530px){#early{padding-inline:11%}}
-@supports not (height:1dvh){
- #viewer{height:100vh}#lightbox img{width:min(92vw,70vh,1100px)}
- #lightbox.near img{width:max(142vw,100vh)}
+@media(orientation:landscape) and (max-height:530px){
+ #album{min-width:60px;font-size:15px}
+ nav{top:max(5px,env(safe-area-inset-top));gap:0}
+ #earlier,#later{line-height:40px}
 }

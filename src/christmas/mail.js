@@ -169,11 +169,11 @@ export function createMail(send,save,showPicture){
     status.textContent='长按小卡也可以保存，发原图更容易扫到。';
     if(wechat)stamp.scrollIntoView({block:'nearest'});
   };
-  return (card,photos)=>{
+  return (card,photos,previewTree)=>{
     const scene=new Image();
     scene.src=SCENES[card.look.scene];
     send.style.setProperty('--mail-scene',`url("${scene.src}")`);
-    let parcel;
+    let parcel,sprig;
     route.value='auto';
     $('photo-choice').hidden=!photos.length;
     modes.forEach(name=>$(name).disabled=false);
@@ -198,15 +198,8 @@ export function createMail(send,save,showPicture){
         seal.textContent=direct?'加密寄出 · 不可收回':'加密并生成高清来信';
         if(!parcel&&!generate){
           const strip=$('high-preview');
-          strip.replaceChildren();
-          for(const {photo,x,y,side} of photos){
-            const preview=document.createElement('canvas');
-            preview.width=preview.height=216;
-            const brush=preview.getContext('2d');
-            brush.beginPath();brush.arc(108,108,106,0,Math.PI*2);brush.clip();
-            brush.drawImage(photo,x,y,side,side,0,0,216,216);
-            strip.append(preview);
-          }
+          sprig??=previewTree();
+          strip.replaceChildren(sprig);
           strip.hidden=false;
           mark.textContent='照片还没寄出';
           $('mail-route').hidden=false;
@@ -250,7 +243,7 @@ export function createMail(send,save,showPicture){
           const name={auto:'微信自动取信',window:'可收回信箱',direct:'手机直取',original:'原信箱'}[parcel.service];
           policy.textContent='信里有 '+photos.length+' 张照片。'+name+' · '+due+' 前可以拆信。';
           if(!parcel.cancel){
-            status.textContent=(parcel.single?'这次只寄到了一个信箱。':'')+'扫码或打开链接就能看大图。链接可以转发，寄出后不能收回。';
+            status.textContent=(parcel.single?'这次只寄到了一个信箱。':'')+'扫一下，照片就在树上。链接可以转发，寄出后不能收回。';
             return;
           }
           recall.hidden=false;

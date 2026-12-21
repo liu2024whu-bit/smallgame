@@ -284,9 +284,9 @@ body #send:not(:has(#test-code[href])) :is(#share-tools,#test-code){display:none
 #share-tools #copy-link:hover{background:#547457}
 .mail-local{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px}
 .mail-local button{gap:7px;min-height:44px}
-#photo-sheet{color:#fff3d6;background:#142941;border:none;max-width:min(96vw,580px);width:100%;max-height:96dvh;overflow:auto;margin:auto;padding:0;overscroll-behavior:contain}
+#photo-sheet{color:#fff3d6;background:#142941;border:none;max-width:min(96vw,580px);width:min(96vw,max(270px,calc((96dvh - 46px)*.5625)));max-height:96dvh;overflow:auto;margin:auto;padding:0;overscroll-behavior:contain}
 #photo-sheet::backdrop{background:#071631d6}
-#photo-sheet header{display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;background:#102641f5;font:14px/1.6 var(--font-ui);padding-inline:8px}
+#photo-sheet header{display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;background:#102641f5;font:clamp(12px,3.3vw,14px)/1.5 var(--font-ui);padding-inline:8px}
 #photo-sheet :is(a,button){display:grid;align-items:center;min-width:52px;min-height:46px;text-align:center;color:#ffe9ba;text-decoration:none;font-size:16px}
 #photo-sheet img{display:block;width:100%;height:auto;max-height:none;user-select:auto;-webkit-user-select:auto;-webkit-touch-callout:default}
 #save-letter::before{content:'';display:block;width:24px;aspect-ratio:1;background:url('../assets/illustrations/motifs.webp') 66.667% 100% /400% 300% no-repeat}
@@ -330,15 +330,16 @@ body #send:not(:has(#test-code[href])) :is(#share-tools,#test-code){display:none
 #post-words:has(#crop-control:not([hidden])) #ornaments{margin:3px 0 0}
 #post-words:has(#crop-control:not([hidden])) #privacy{display:none}
 
-#high-preview{display:flex;justify-content:center;align-items:center;gap:4%;width:100%;padding:9px 0 4px}
-#high-preview canvas{width:min(28%,11dvh);border-radius:100%;box-shadow:0 0 0 2px #e5c58c,0 0 0 5px #ffda882b,0 4px 14px #0003}
-#high-preview canvas:first-child:nth-last-child(1){width:min(58%,20dvh)}
-.mail-art:has(#high-preview:not([hidden])){gap:2px}
+#high-preview{width:min(100%,46dvh);aspect-ratio:1;pointer-events:none}
+#high-preview canvas{width:100%;height:auto;display:block;
+  mask-image:radial-gradient(ellipse closest-side,#000 88%,transparent);
+  -webkit-mask-image:radial-gradient(ellipse closest-side,#000 88%,transparent)}
+.mail-art:has(#high-preview:not([hidden])){gap:2px;background-position:65% bottom;
+  background-size:cover,auto 165%;background-repeat:no-repeat;background-color:#142b44}
 #send #postmark{margin-top:4px}
 @media(orientation:portrait) and (max-width:600px){
- #high-preview canvas{width:min(24%,10dvh)}
- #high-preview canvas:first-child:nth-last-child(1){width:min(38%,15dvh)}
- #send .mail-art:has(#high-preview:not([hidden])){padding-top:38px}
+ #high-preview{width:min(62vw,24dvh)}
+ #send .mail-art:has(#high-preview:not([hidden])){padding-top:4px}
  #send .mail-art #stamp{width:min(60vw,27dvh)}
  #send #test-code{min-height:38px}
 }

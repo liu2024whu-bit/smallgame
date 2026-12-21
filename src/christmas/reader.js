@@ -16,75 +16,104 @@ function stop(){
   frame=last=0;
   bells.stop();
 }
-// The close-up shows exactly the circular crop the sender chose. It also
-// gives a keyboard and touch alternative to targeting the little ornaments.
-function gallery(photos,resume,caption){
-  const title=$('photo-heading');
-  if(title)title.textContent=caption;
-  const dialog=$('viewer'),stage=$('lightbox'),multiple=photos.length>1;
-  let current=0,from;
-  function show(index){
-    current=(index+photos.length)%photos.length;
-    stage.classList.remove('near');
-    stage.scrollTop=stage.scrollLeft=0;
-    const img=photos[current].photo;
-    img.alt='信里的第 '+(current+1)+' 张照片';
-    img.draggable=false;
-    stage.replaceChildren(img);
-    $('where').textContent=(current+1)+' / '+photos.length;
+// The picture, its target and the close-up all use the same moving locket.
+// Keeping these gestures on the canvas also leaves the seal free to open the letter.
+function bindPhotos(art,photos,animated){
+  const album=$('album'),earlier=$('earlier'),later=$('later');
+  const count=photos.length;
+  const previous=()=>step(-1),next=()=>step(1);
+  let selected=-1,zoom=false,drag,skip=false;
+  function choose(index,detail=false){
+    release();
+    selected=index;zoom=detail;
+    art.view(index,detail,animated());
+    const focused=index>=0;
+    earlier.hidden=later.hidden=!focused||count===1;
+    album.textContent=!focused?'看照片':detail?'收起':'看细节';
+    album.setAttribute('aria-expanded',focused);
+    $('where').textContent=focused?'第 '+(index+1)+' 张，共 '+count+' 张'+(detail?'，已放大':''):'';
+    canvas.classList.toggle('inspect',detail);
+    canvas.title=detail?'按住照片，挪一挪就能看细节':'';
   }
-  $('earlier').hidden=$('later').hidden=!multiple;
-  $('earlier').onclick=()=>show(current-1);
-  $('later').onclick=()=>show(current+1);
-  $('back-to-letter').onclick=()=>{
-    if(typeof dialog.close==='function')dialog.close();
-    else{dialog.removeAttribute('open');resume();}
-  };
-  dialog.onclose=resume;
-  dialog.onkeydown=e=>{
-    if(e.key==='ArrowLeft')show(current-1);
-    if(e.key==='ArrowRight')show(current+1);
-  };
-  stage.onpointerdown=e=>{
-    from=e.isPrimary?{x:e.clientX,y:e.clientY,id:e.pointerId,top:stage.scrollTop,left:stage.scrollLeft}:null;
-    if(from&&e.pointerType==='mouse')stage.setPointerCapture(e.pointerId);
-  };
-  stage.onpointermove=e=>{
-    if(e.pointerType!=='mouse'||e.pointerId!==from?.id||!stage.classList.contains('near'))return;
-    stage.scrollTop=from.top+from.y-e.clientY;
-    stage.scrollLeft=from.left+from.x-e.clientX;
-  };
-  stage.onpointercancel=()=>{from=null;};
-  stage.onpointerup=e=>{
-    if(e.pointerId!==from?.id)return;
-    const dx=e.clientX-from.x,dy=e.clientY-from.y;
-    from=null;
-    if(multiple&&!stage.classList.contains('near')&&Math.abs(dx)>35&&Math.abs(dx)>Math.abs(dy)){
-      show(current-Math.sign(dx));return;
+  function step(direction){
+    choose(selected<0?(direction===1?0:count-1):(selected+direction+count)%count,zoom);
+  }
+  function point(e){
+    const rect=canvas.getBoundingClientRect(),scale=canvas.width/rect.width;
+    return [(e.clientX-rect.left)*scale,(e.clientY-rect.top)*canvas.height/rect.height,22*scale];
+  }
+  function release(){
+    if(!drag)return;
+    clearTimeout(drag.timer);
+    if(drag.held)art.magnify();
+    drag=null;
+  }
+  canvas.classList.add('with-photos');
+  canvas.onpointerdown=e=>{
+    release();
+    if(e.button!==0||!e.isPrimary||album.hidden)return;
+    skip=false;
+    drag={x:e.clientX,y:e.clientY,id:e.pointerId};
+    if(zoom&&art.pick(...point(e))===selected){
+      drag.timer=setTimeout(()=>{
+        skip=drag.held=true;
+        const [x,y]=point(e);
+        art.magnify(x,y,animated());
+      },340);
     }
-    if(Math.hypot(dx,dy)<7){
-      const box=stage.firstElementChild.getBoundingClientRect();
-      const x=(e.clientX-box.left)/box.width,y=(e.clientY-box.top)/box.height;
-      if(stage.classList.toggle('near')){
-        // Centre the spot that was touched, including on a wide phone.
-        stage.scrollLeft=stage.scrollWidth*x-stage.clientWidth/2;
-        stage.scrollTop=stage.scrollHeight*y-stage.clientHeight/2;
-      }else stage.scrollLeft=stage.scrollTop=0;
+    canvas.setPointerCapture(e.pointerId);
+  };
+  canvas.onpointermove=e=>{
+    if(drag?.id!==e.pointerId)return;
+    if(drag.held){
+      const [x,y]=point(e);
+      art.magnify(x,y,animated());
     }
+    else if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>9)clearTimeout(drag.timer);
   };
-  const view=index=>{
-    stop();show(index);
-    if(typeof dialog.showModal==='function')dialog.showModal();
-    else dialog.setAttribute('open','');
+  canvas.onpointerup=e=>{
+    if(drag?.id!==e.pointerId)return;
+    const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+    if(!drag.held&&Math.hypot(dx,dy)>12){
+      skip=true;
+      if(count>1&&Math.abs(dx)>32&&Math.abs(dx)>Math.abs(dy)*1.25)step(-Math.sign(dx));
+    }
+    release();
   };
-  $('album').hidden=false;
-  $('album').onclick=()=>view(current);
-  return view;
+  canvas.onlostpointercapture=canvas.onpointercancel=release;
+  canvas.oncontextmenu=e=>{if(zoom)e.preventDefault();};
+  album.onclick=()=>zoom?choose(-1):selected<0?choose(0):choose(selected,true);
+  earlier.onclick=previous;later.onclick=next;
+  document.addEventListener('keydown',e=>{
+    if(album.hidden||e.altKey||e.metaKey||e.ctrlKey)return;
+    if(e.key==='Escape'&&selected!==-1){choose(-1);album.focus();}
+    else if(['ArrowRight','ArrowLeft'].includes(e.key)){
+      e.preventDefault();
+      step(e.key==='ArrowRight'?1:-1);
+    }
+  });
+  return {
+    toggle(opened){
+      release();
+      album.hidden=opened;
+      if(selected!==-1)choose(-1);
+    },
+    settle(){release();art.view(selected,zoom,false);},
+    tap(e){
+      if(skip){skip=false;return true;}
+      const index=art.pick(...point(e));
+      if(index<0&&selected<0)return false;
+      if(zoom||index===selected)choose(-1);
+      else choose(index);
+      return true;
+    },
+  };
 }
-function display({fields,lamp,drawing,sign,moving,bells:sound},art,photos,view){
+function display({fields,lamp,drawing,sign,moving,bells:sound},art,photos){
   const lights=drawing||lightSign(sign)||lamp||'平安喜乐';
   const animated=()=>moving&&!quiet.matches;
   const greeting=fields.recipient?'给 '+fields.recipient:HEADINGS[fields.heading][0];
+  const ornaments=photos.length?bindPhotos(art,photos,animated):null;
   let opened=false;
   function tick(now){
     if(!last||now-last>=32){
@@ -95,9 +124,9 @@ function display({fields,lamp,drawing,sign,moving,bells:sound},art,photos,view){
   }
   function resume(){
     stop();
-    if(document.hidden||$('viewer').open)return;
+    if(document.hidden)return;
     if(animated())frame=requestAnimationFrame(tick);
-    else{art.reveal(opened,false);art.inscription(lights,opened);}
+    else{ornaments?.settle();art.reveal(opened,false);art.inscription(lights,opened);}
   }
   function orient(){
     // Recompose around the tree on rotation. No tiny letterboxed landscape on a phone.
@@ -106,6 +135,7 @@ function display({fields,lamp,drawing,sign,moving,bells:sound},art,photos,view){
     art.reveal(opened,false);
     art.write(fields,photos);
     art.inscription(lights,opened);
+    ornaments?.settle();
     resume();
   }
   function caption(){
@@ -124,22 +154,16 @@ function display({fields,lamp,drawing,sign,moving,bells:sound},art,photos,view){
   }
   $('listen').onclick=()=>{sound=!sound;label();chime();};
   envelope.onclick=e=>{
-    if(!opened&&photos.length&&e.target===canvas&&e.detail){
-      const rect=canvas.getBoundingClientRect();
-      const viewing=art.enlarged;
-      const grip=art.grab((e.clientX-rect.left)*canvas.width/rect.width,(e.clientY-rect.top)*canvas.height/rect.height);
-      if(grip){if(view)view(grip.index);else grip.tap();return;}
-      if(viewing)return;
-    }
+    if(!opened&&e.target===canvas&&e.detail&&ornaments?.tap(e))return;
     opened=!opened;
+    ornaments?.toggle(opened);
     art.reveal(opened,animated());
     art.inscription(lights,opened,animated());
     if(opened)chime();else bells.stop();
     caption();
   };
   orient();caption();label();
-  $('early').hidden=true;
-  $('early-photos').replaceChildren();
+  if(ornaments)$('album').hidden=false;
   $('retry').hidden=true;
   envelope.disabled=false;
   $('listen').hidden=false;
@@ -148,7 +172,6 @@ function display({fields,lamp,drawing,sign,moving,bells:sound},art,photos,view){
   document.addEventListener('visibilitychange',resume);
   addEventListener('pagehide',stop);
   addEventListener('pageshow',resume);
-  return resume;
 }
 
 async function unpackPhotos({prints,album,high}){
@@ -165,27 +188,6 @@ async function unpackPhotos({prints,album,high}){
   }));
 }
 
-function earlyLetter(card,photos){
-  const strip=$('early-photos');
-  let resume;
-  const caption=card.fields.recipient?'给 '+card.fields.recipient:HEADINGS[card.fields.heading][0];
-  const view=gallery(photos,()=>resume?.(),caption);
-  $('early-heading').textContent=caption;
-  for(const [i,{photo}] of photos.entries()){
-    const peek=document.createElement('button');
-    const miniature=document.createElement('canvas');
-    miniature.width=miniature.height=400;
-    miniature.getContext('2d').drawImage(photo,0,0,400,400);
-    peek.setAttribute('aria-label','看第 '+(i+1)+' 张照片');
-    peek.append(miniature);
-    peek.onclick=()=>view(i);
-    strip.append(peek);
-  }
-  $('early').hidden=false;
-  $('early-note').textContent='照片先到了，轻点就能看。';
-  $('early-wish').textContent=[card.fields.wish,card.fields.signature].filter(Boolean).join('\n');
-  return {view,ready(fn){resume=fn;}};
-}
 function retry(message,resume){
   const button=$('retry');
   button.hidden=false;
@@ -247,7 +249,7 @@ recover.onsubmit=event=>{
   location.reload();
 };
 async function deliver(){
-  let card,early;
+  let card;
   const hash=letterPart(location.hash);
   try{
     if(/^#(?:w|p|d|m)/.test(hash)){
@@ -255,33 +257,17 @@ async function deliver(){
       card=await receiveParcel(hash,text=>{seal.textContent=text;});
       guardExpiry(card.expires);
     }else card=readLetter(hash);
-    const photos=await unpackPhotos(card);
-    // Show the decrypted JPEG before starting any optional artwork downloads.
-    // The viewer stays on the chosen photo when the tree finishes loading.
-    if(card.high){
-      early=earlyLetter(card,photos);
-      early.view(0);
-    }
     document.body.style.setProperty('--winter','url("'+SCENES[card.look.scene]+'")');
-    const art=await cardArt(canvas,card.look,card.angle);
-    const viewer=early?.view;
-    let resume;
-    resume=display(card,art,photos,viewer);
-    early?.ready(resume);
+    const [art,photos]=await Promise.all([
+      cardArt(canvas,card.look,card.angle,{reader:true}),unpackPhotos(card),
+    ]);
+    display(card,art,photos);
   }catch(error){
-    if(early){
-      seal.textContent='雪景还没载好。';
-      $('early-note').textContent='轻点小相框，就能看到大图。';
-      $('retry').textContent='再看雪景';
-      $('retry').hidden=false;
-      $('retry').onclick=()=>location.reload();
-    }else{
-      const text=error instanceof PostError?error.message:card?'雪景还没载好，稍后再试试。':'这封信没收全，试试再扫一次，或打开完整链接。';
-      recover.hidden=false;
-      if(!hash)seal.textContent='信封到了，信还在链接里。';
-      else if(text.includes('到期')||!card&&!(error instanceof PostError))seal.textContent=text;
-      else retry(text,!card&&/^#[wdpm]/.test(hash)&&!/(少了|没收全|收回)/.test(text)?deliver:null);
-    }
+    const text=error instanceof PostError?error.message:card?'雪景还没载好，稍后再试试。':'这封信没收全，试试再扫一次，或打开完整链接。';
+    recover.hidden=false;
+    if(!hash)seal.textContent='信封到了，信还在链接里。';
+    else if(text.includes('到期')||!card&&!(error instanceof PostError))seal.textContent=text;
+    else retry(text,!card&&/^#[wdpm]/.test(hash)&&!/(少了|没收全|收回)/.test(text)?deliver:null);
     $('reply').hidden=false;
   }
 }

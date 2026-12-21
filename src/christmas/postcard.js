@@ -345,7 +345,7 @@ export function createPostcard(dialog,pauseScene){
     art.collapse();
     cancelAnimationFrame(frame);frame=0;
     mail({look,angle:art.angle,fields:fields(),lamp:sign||drawing?'':lampText(),album,sign,
-      drawing:sign?null:drawing,moving:autoplay,bells:$('with-chimes').checked},album?[]:photos);
+      drawing:sign?null:drawing,moving:autoplay,bells:$('with-chimes').checked},album?[]:photos,art.preview);
   };
   send.addEventListener('close',()=>{
     last=0;

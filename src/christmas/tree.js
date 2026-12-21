@@ -745,6 +745,7 @@ export function createTree(canvas,stage,{moving,manual=false}){
       letters=handmade?inkTargets(words,points.length):sampleLetters(words,points.length);
     },
     paint(dt,amount=0,pulse=-10,formed=1,elapsed=-1){
+      if(artwork.fir.length)paper=1;
       song=elapsed;
       if(formed<1)dustStart=time;
       progress=formed;

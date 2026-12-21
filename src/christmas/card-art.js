@@ -2,6 +2,7 @@ import { HEADINGS, TINTS, ALBUMS } from './stationery.js';
 import { printScene } from './print.js';
 import { loadOrnaments } from './ornaments.js';
 import { createTree } from './tree.js';
+import { hangPhotos, pose, hitPhoto } from './lockets.js';
 import { CAROL_BEAT } from './sound.js';
 import { winterArt } from './sky-paper.js';
 import { createSky } from './sky.js';
@@ -157,18 +158,15 @@ function framePhoto(ctx,{photo,x,y,side},rim,hook,angle){
   ctx.fillRect(-.37,.206,.74,.74);
   ctx.drawImage(photo,x,y,side,side,-.37,.206,.74,.74);
   ctx.restore();
-  ctx.drawImage(rim,-.492,0,1,1);
+  if(rim)ctx.drawImage(rim,-.492,0,1,1);
   ctx.restore();
 }
 
 // Coordinates stay in a 1920 × 1080 design space. All painters, including
 // the light particles and the ink, render at the chosen backing resolution.
 // Only the tree, sky and pendants change each frame.
-export async function cardArt(canvas,look,angle){
-  const [landscape,frame,skyPaper]=await Promise.all([
-    image(SCENES[look.scene]),image('assets/illustrations/christmas-locket.webp'),winterArt(look.sky),prepareInk(),loadOrnaments(),
-  ]);
-  const rim=mountOnNight(frame);
+export async function cardArt(canvas,look,angle,{reader=false}={}){
+  let landscape,rim,skyPaper=[];
   const layers=Array.from({length:4},()=>document.createElement('canvas'));
   const [back,lights,sky,text]=layers;
   const tree=createTree(lights,null,{manual:true,moving:true});
@@ -176,6 +174,12 @@ export async function cardArt(canvas,look,angle){
   const ctx=canvas.getContext('2d',{alpha:false});
   const paper=back.getContext('2d'),ink=text.getContext('2d');
   let vertical,hooks,center,time=0,photos=[],spot=-1,lightsOnly=false,inscription;
+  const lift=[0,0,0],detail=[0,0,0];
+  let chosen=-1,close=false,lens=null,poses=[];
+  function arrange(){
+    const span=vertical?1008:925;
+    hooks=hangPhotos(photos.length,center.left,center.top-.085*span,span,look.shape===1,{vertical});
+  }
   function select(index){
     if(index===spot)return;
     spot=index;
@@ -206,22 +210,75 @@ export async function cardArt(canvas,look,angle){
     center={left:cx,top:top+.085*span,size:.76*span};
     tree.layout({left:cx-span/2,top,width:span,height:span},look,angle,w,h);
     night.layout(look.sky,w,h,look.wind,skyPaper);
-    const narrow=look.shape===1?.76:1;
-    hooks=[[-.05,.232],[.138,.432],[-.138,.613]].map(([dx,dy])=>({
-      left:cx+dx*narrow*span,top:top+dy*span,size:span*(vertical?.247:.23),
-    }));
+    arrange();
     landscapeOn(paper,w,h);
     typeset();
   }
-  function landscapeOn(paper,w,h){
-    const width=w*(vertical?1.17:1),height=width*landscape.naturalHeight/landscape.naturalWidth;
+  function landscapeOn(paper,w,h,portrait=vertical){
     paper.fillStyle='#1c3658';
     paper.fillRect(0,0,w,h);
+    if(!landscape)return;
+    const width=w*(portrait?1.17:1),height=width*landscape.naturalHeight/landscape.naturalWidth;
     paper.drawImage(landscape,0,h-height,width,height);
     const fade=paper.createLinearGradient(0,h-height,0,h-height*.75);
     fade.addColorStop(0,'#1c3658');fade.addColorStop(1,'#1c365800');
     paper.fillStyle=fade;
     paper.fillRect(0,h-height-1,w,height*.26);
+  }
+  function drawPendants(delta,words){
+    const step=delta/.33;
+    poses=hooks.map((hook,i)=>{
+      const active=i===chosen;
+      lift[i]=clamp(lift[i]+(active?step:-step),1);
+      detail[i]=clamp(detail[i]+(active&&close?step:-step),1);
+      return pose(hook,center,ease(lift[i]),ease(detail[i]),.042*Math.sin(time*1.65+i*2));
+    });
+    const focus=Math.max(...detail);
+    function draw(i){
+      const at=poses[i];
+      ctx.globalAlpha=(1-ease(words*2))*(1-ease(focus-detail[i]));
+      if(!ctx.globalAlpha)return;
+      ctx.save();
+      ctx.shadowColor='#02132173';
+      ctx.shadowOffsetY=ratio*(4+5*lift[i]);
+      ctx.shadowBlur=ratio*(8+14*lift[i]);
+      let source=photos[i];
+      if(lens&&i===chosen){
+        const {x,y,side,photo}=source;
+        // Zoom around the pressed point inside the round crop. Even near
+        // the edge, the sampled circle stays inside the sender's glass.
+        const zoom=Math.max(1,Math.min(3.5,side/(.74*at.size*ratio)*1.5));
+        const inset=side*(1-1/zoom);
+        source={photo,side:side/zoom,x:x+inset*(.5+lens.x),y:y+inset*(.5+lens.y)};
+      }
+      framePhoto(ctx,source,rim,at,at.angle);
+      ctx.restore();
+    }
+    const front=chosen<0?detail.indexOf(focus):chosen;
+    poses.forEach((_,i)=>{if(i!==front)draw(i);});
+    if(poses[front])draw(front);
+  }
+  function studioPendants(elapsed,formed,words){
+    const duration=(greeting-grown)/Math.max(1,photos.length);
+    const phase=(elapsed-grown)/duration;
+    const index=elapsed<0?spot:Math.floor(phase);
+    const zoom=index<0||index>=photos.length?0:elapsed<0?1:ease((phase-index)*3.9)*ease((1-phase+index)*3.9);
+    photos.forEach((photo,i)=>{
+      if(i===index&&zoom)return;
+      ctx.globalAlpha=ease((formed-.77+i*.12)/.23)*(1-ease(words*2))*(1-zoom);
+      if(ctx.globalAlpha)framePhoto(ctx,photo,rim,hooks[i],.042*Math.sin(time*1.65+i*2));
+      ctx.globalAlpha=1;
+    });
+    if(zoom){
+      const hook=hooks[index];
+      const swing=.042*Math.sin(time*1.65+index*2);
+      const where=elapsed<0?center:pose(hook,center,zoom,zoom,swing);
+      ctx.save();
+      ctx.shadowColor='rgba(2,14,27,'+zoom*.75+')';
+      ctx.shadowBlur=26*zoom*ratio;
+      framePhoto(ctx,photos[index],rim,where,where.angle||0);
+      ctx.restore();
+    }
   }
   // Six beats to light the tree, then fourteen for the pictures or heart.
   const grown=6*CAROL_BEAT, greeting=20*CAROL_BEAT;
@@ -243,29 +300,8 @@ export async function cardArt(canvas,look,angle){
     ctx.drawImage(lights,0,0);
     ctx.save();
     ctx.scale(ratio,ratio);
-    const duration=(greeting-grown)/Math.max(1,photos.length);
-    const phase=(elapsed-grown)/duration;
-    const index=elapsed<0?spot:Math.floor(phase);
-    const zoom=index<0||index>=photos.length?0:elapsed<0?1:ease((phase-index)*3.9)*ease((1-phase+index)*3.9);
-    photos.forEach((photo,i)=>{
-      if(i===index&&zoom)return;
-      ctx.globalAlpha=ease((formed-.77+i*.12)/.23)*(1-ease(words*2))*(1-zoom);
-      if(ctx.globalAlpha)framePhoto(ctx,photo,rim,hooks[i],.042*Math.sin(time*1.65+i*2));
-      ctx.globalAlpha=1;
-    });
-    if(zoom){
-      const hook=hooks[index];
-      const where={
-        left:hook.left+(center.left-hook.left)*zoom,
-        top:hook.top+(center.top-hook.top)*zoom,
-        size:hook.size+(center.size-hook.size)*zoom,
-      };
-      ctx.save();
-      ctx.shadowColor='rgba(2,14,27,'+zoom*.75+')';
-      ctx.shadowBlur=26*zoom*ratio;
-      framePhoto(ctx,photos[index],rim,where,.042*Math.sin(time*1.65+index*2)*(1-zoom));
-      ctx.restore();
-    }
+    if(reader)drawPendants(delta,words);
+    else studioPendants(elapsed,formed,words);
     ctx.restore();
     ctx.drawImage(text,0,0);
   }
@@ -274,6 +310,27 @@ export async function cardArt(canvas,look,angle){
   }
   const controls={
     layout,paint,
+    view(index,zoom,animate){
+      chosen=index;close=zoom;lens=null;
+      if(!animate){
+        lift.fill(0);detail.fill(0);
+        if(index>=0){lift[index]=1;detail[index]=Number(zoom);}
+      }
+      paint(0);
+    },
+    pick(x,y,padding){
+      return hitPhoto(poses,chosen,x/ratio,y/ratio,padding/ratio);
+    },
+    magnify(x,y,queued=false){
+      lens=null;
+      if(x!=null&&detail[chosen]===1){
+        const {left,top,size}=poses[chosen];
+        const u=(x/ratio-left)/size,v=(y/ratio-top)/size-.576;
+        const length=Math.max(.74,Math.hypot(u,v)*.74/.366);
+        lens={x:u/length,y:v/length};
+      }
+      if(!queued)paint(0);
+    },
     get angle(){return tree.angle;},
     reveal(show,animate){
       opening=show;
@@ -291,38 +348,53 @@ export async function cardArt(canvas,look,angle){
         lettering(p,fields,vertical,look);
       });
     },
-    // A single photo message for chats with no access to the interactive page.
-    // The same locket mask is essential here: the square corners aren't shared.
+    // A branch-to-base view for the envelope. The mail scene supplies the
+    // sky, so the snow and lights have no rectangular photograph behind them.
+    preview(){
+      const sprig=document.createElement('canvas'),span=vertical?1008:925;
+      sprig.width=sprig.height=768;
+      const brush=sprig.getContext('2d');
+      brush.scale(768/span,768/span);
+      brush.translate(span/2-center.left,.085*span-center.top);
+      brush.save();
+      tree.print(brush,0);
+      brush.restore();
+      photos.forEach((photo,i)=>framePhoto(brush,photo,rim,hooks[i],.042*Math.sin(time*1.65+i*2)));
+      return sprig;
+    },
+    // One continuous portrait, including when the editor is landscape.
+    // Reproject the lit tree at the same angle without resizing the editor.
     photoLetter(fields,compact=false){
-      const edge=compact?1920:2560;
-      const cover=controls.print(edge,fields,false);
-      const page=document.createElement('canvas');
-      try{
-        const width=edge*9/16,top=Math.round(cover.height*width/cover.width);
-        const row=Math.round(width*1.18),gap=Math.round(width*.096);
-        page.width=width;page.height=top+row*photos.length+gap*2;
-        const p=page.getContext('2d',{alpha:false});
-        p.imageSmoothingQuality='high';
-        const ink=INKS[look.palette];
-        p.save();p.translate(0,top);
-        landscapeOn(p,width,page.height-top);
-        for(const [i,photo] of photos.entries()){
-          p.save();p.translate(0,i*row+gap);
-          const x=width*.5,y=row*.57;
-          const glow=p.createRadialGradient(x,y,row*.39,x,y,row*.68);
-          glow.addColorStop(0,ink+'20');glow.addColorStop(1,ink+'00');
-          p.fillStyle=glow;p.fillRect(0,-row*.13,width,row*1.4);
-          framePhoto(p,photo,rim,{left:x,top:0,size:row*.97},0);
-          p.restore();
+      const w=1080,h=1920,span=1176,cx=600,top=766;
+      const factor=span/(vertical?1008:925);
+      const mounts=hangPhotos(photos.length,cx,top,span,look.shape===1,{print:true});
+      const skyLayer=p=>{
+        if(!vertical){
+          p.translate(w*.5,0);
+          p.scale(h/w,h/w);
+          p.translate(-h*.5,0);
         }
+        night.print(p,0);
+      };
+      const branches=p=>{
+        p.save();
+        p.translate(cx,top+.085*span);
+        p.scale(factor,factor);
+        p.translate(-center.left,-center.top);
+        tree.print(p,0);
         p.restore();
-        p.drawImage(cover,0,0,width,top);
-        const veil=p.createLinearGradient(0,top-gap,0,top+gap);
-        veil.addColorStop(0,'#1c365800');veil.addColorStop(.49,'#1c3658');
-        veil.addColorStop(.52,'#1c3658');veil.addColorStop(1,'#1c365800');
-        p.fillStyle=veil;p.fillRect(0,top-gap,width,gap*2);
-        return page;
-      }finally{cover.width=cover.height=1;}
+        // Feather the falling flakes at the upper edge of a landscape view.
+        if(!vertical){
+          const snow=p.createLinearGradient(0,480,0,top);
+          snow.addColorStop(0,'transparent');snow.addColorStop(1,'black');
+          p.globalCompositeOperation='destination-in';
+          p.fillStyle=snow;p.fillRect(0,0,w,h);
+        }
+      };
+      return printScene(w,h,compact?2560:3840,p=>landscapeOn(p,w,h,true),[skyLayer,branches],p=>{
+        photos.forEach((photo,i)=>framePhoto(p,photo,rim,mounts[i],.024*Math.sin(time*1.65+i*2)));
+        lettering(p,fields,true,look);
+      });
     },
     inscription(words,show=false,animate=false){
       select(-1);
@@ -338,7 +410,9 @@ export async function cardArt(canvas,look,angle){
       paint(0);
     },
     write(fields,selected){
-      photos=selected;select(-1);
+      // Imports decode one by one while the last composition keeps playing.
+      // Publish the photo list and its attachment points together.
+      photos=selected.slice();select(-1);arrange();
       writing=fields;
       tree.tune(fields.tune??0);
       typeset();
@@ -363,9 +437,10 @@ export async function cardArt(canvas,look,angle){
     grab(x,y){
       x/=ratio;y/=ratio;
       if(lightsOnly||letteringProgress>0)return;
-      const near=hook=>Math.hypot(hook.left-x,hook.top+.576*hook.size-y)<.5*hook.size;
-      if(spot!==-1&&!near(center)){select(-1);paint(0);return;}
-      const index=spot!==-1?spot:photos.findIndex((_,i)=>near(hooks[i]));
+      const padding=22*canvas.width/(Math.max(1,canvas.clientWidth)*ratio);
+      const points=hooks.map((h,i)=>({...h,angle:.042*Math.sin(time*1.65+i*2)}));
+      if(spot>=0&&hitPhoto([{...center,angle:0}],0,x,y,0)<0){select(-1);paint(0);return;}
+      const index=spot!==-1?spot:hitPhoto(points,-1,x,y,padding);
       const target=photos[index];
       if(!target)return;
       const {x:startX,y:startY,side,photo}=target;
@@ -382,5 +457,26 @@ export async function cardArt(canvas,look,angle){
     },
     dispose(){select(-1);for(const layer of layers)layer.width=layer.height=1;},
   };
+  // A decrypted letter is already playable with the particle tree. Let the
+  // local paper, branches and ink arrive independently on a slow connection.
+  function update(task,redraw){
+    return task.then(()=>{
+      if(!reader||!center)return;
+      redraw?.(vertical?1080:1920,vertical?1920:1080);
+      paint(0);
+    });
+  }
+  const art=[
+    update(image(SCENES[look.scene]).then(img=>{landscape=img;}),(w,h)=>landscapeOn(paper,w,h)),
+    update(image('assets/illustrations/christmas-locket.webp').then(img=>{rim=mountOnNight(img);})),
+    update(winterArt(look.sky).then(images=>{skyPaper=images;}),(w,h)=>night.layout(look.sky,w,h,look.wind,skyPaper)),
+    update(prepareInk(),typeset),update(loadOrnaments()),
+  ];
+  if(reader){
+    let timer;
+    const ready=Promise.allSettled(art);
+    await Promise.race([ready,new Promise(resolve=>{timer=setTimeout(resolve,280);})]);
+    clearTimeout(timer);
+  }else await Promise.all(art);
   return controls;
 }
