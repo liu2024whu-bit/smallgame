@@ -68,13 +68,15 @@ async function packet(response){
   return new Blob(chunks).arrayBuffer();
 }
 
-export async function receiveDirect(hash,open,onProgress,signal){
+export async function receiveDirect(hash,open,onProgress,signal,timeout=12000){
   const {expires,id,key}=parseDirect(hash);
   const read=ms=>request('/'+id+'/snow.bin?raw=1',{},packet,ms,signal);
   let buffer;
-  try{buffer=await read(12000);}
+  try{buffer=await read(timeout);}
   catch(error){
-    if(signal?.aborted||error.message!==offline||globalThis.navigator?.onLine===false)throw error;
+    // A paired envelope retries both routes together. A blocked origin must
+    // not hold the reader here for two consecutive timeouts.
+    if(signal||error.message!==offline||globalThis.navigator?.onLine===false)throw error;
     onProgress?.('信封还在路上，再等一会儿…');
     buffer=await read(24000);
   }

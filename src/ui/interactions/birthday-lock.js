@@ -1,3 +1,4 @@
+import {alongRail} from './pull-range.js';
 import {pointerSession} from './pointer.js';
 import {decoderStage,decoderPaperOffset,decoderMirrorPoint,DECODER_WORLD,DECODER_MIRROR,DECODER_PRINT} from '../../data/birthday-lock.js';
 import {paintDecoderPaper,paintDecoderMirror} from '../birthday-papers.js';
@@ -48,7 +49,10 @@ export function bindBirthdayLock(root,p,{move,changeView,feedback=()=>{},view={}
    if(g.kind==='latch'){g.amount=Math.max(0,Math.min(1,p.opened?-dy/90:-dx/55));model.querySelector('[data-decoder-arm]').style.transform=`rotateY(${-Math.max(p.opened?112:0,g.amount*75)}deg)`;}
   },
   end(g,e,cancelled){
-   if(cancelled||!inside(e))return;
+   if(cancelled)return;
+   const onRail=g.kind==='wheel'||g.kind==='latch';
+   const valid=onRail?alongRail(g,e,viewport.getBoundingClientRect(),g.kind==='wheel'||p.opened):inside(e);
+   if(!valid)return;
    if(g.kind==='paper'&&g.offset)move({type:'paper-slide',offset:g.offset});
    if(g.kind==='mirror'&&g.position)move({type:'mirror-slide',position:g.position});
    if(g.kind==='wheel'&&g.value!==undefined)move({type:'set',index:g.index,value:g.value});

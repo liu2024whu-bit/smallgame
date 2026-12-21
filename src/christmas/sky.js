@@ -1,8 +1,8 @@
 import { LANTERN_SKY, winterArt, createLanterns, skyWash } from './sky-paper.js';
+import { createFireworks } from './fireworks.js';
 import { starRiver } from './galaxy.js';
 
-const TAU=Math.PI*2;
-const {sin,cos,random}=Math;
+const {sin,cos}=Math;
 
 // One soft swatch per colour. The curtains and pinpricks use the same
 // textures at every scale, without a blur pass over the entire scene.
@@ -34,15 +34,6 @@ function curtain(ctx,brush,t,layer){
   }
 }
 
-function flare(x,y,color,age=0,accent=color){
-  const sparks=Array.from({length:68},(_,i)=>{
-    const angle=TAU*(i+random()*.5)/68;
-    const speed=.85+.19*random()-(i%2?0:random()*.66);
-    return {dx:cos(angle)*speed,dy:sin(angle)*speed,seed:random(),inner:speed<.79};
-  });
-  return {x,y,color,accent,age,sparks};
-}
-
 export function createSky(canvas,{manual=false}={}){
   let paused=false;
   let ctx=canvas.getContext('2d');
@@ -57,33 +48,13 @@ export function createSky(canvas,{manual=false}={}){
   const glow=['#f1bf74','#e8999d','#97c5db','#c0a4d7'].map(color=>
     swatch([[0,'#ffffff'],[.13,'#fffbdd'],[.24,color+'db'],[.46,color+'44'],[1,color+'00']]));
   const milkyWay=starRiver(swatch,glow);
-  const lanterns=createLanterns(glow);
+  const lanterns=createLanterns(glow),show=createFireworks(swatch);
   let width,height,span,mode=-1,moving=false,frame=0,last=0,time=0;
   let breeze=0,wind=0,started=0,art=[],ready=Promise.resolve();
-  let shells=[],next=0,serial=0;
 
   function dot(color,x,y,size,alpha){
     ctx.globalAlpha=alpha;
     ctx.drawImage(color,x-size/2,y-size/2,size,size);
-  }
-  function fireworks({age,x,y,color,accent,sparks}){
-    const f=age/2.65;
-    const reach=span*(1-(1-f)**4);
-    const fall=span*f*f*.6;
-    const fade=(1-f)**1.4;
-    dot(color,x,y,span*1.8,.26*fade);
-    dot(color,x,y,span*.7,Math.max(0,1-6*f));
-    for(const {dx,dy,seed,inner} of sparks){
-      const size=(5+seed*8)*Math.max(.79,span/160);
-      const a=.76+.23*sin(23*seed+age*12);
-      const ember=inner?accent:color;
-      for(let i=0;i<7;i++){
-        const past=Math.max(0,f-i*(.007+.006*seed));
-        const r=i?span*(1-(1-past)**4):reach;
-        const px=x+r*dx+span*past*past*.09,py=y+r*dy+(i?span*past*past*.6:fall)*(.79+.42*seed);
-        dot(ember,px,py,i?size*.57:size,fade*a*(i?(7-i)*.104:1));
-      }
-    }
   }
   function meteors(){
     for(let i=0;i<6;i++){
@@ -102,17 +73,16 @@ export function createSky(canvas,{manual=false}={}){
       }
     }
   }
-  let inscription=0,chorus=-10;
+  let inscription=0,chorus=-1,movieTime=-1;
   function draw(writing=inscription){
     ctx.clearRect(0,0,width,height);
     ctx.globalCompositeOperation='lighter';
     skyWash(ctx,art[0],width,height,mode);
+    const t=manual?movieTime:chorus<0?-1:time-chorus;
+    const bloom=manual?writing:Math.max(0,Math.min(1,(t-.48)/1.04,(5-t)/1.25));
     if(mode===LANTERN_SKY){
-      const t=time-chorus;
-      const bloom=manual?writing:Math.max(0,Math.min(1,(t-.48)/1.04,(5-t)/1.25));
       lanterns.draw(ctx,art[1],width,height,time-started,dot,wind,moving,manual,bloom);
-    }
-    else if(mode===1){
+    }else if(mode===1){
       loom.clearRect(0,0,fabric.width,fabric.height);
       curtain(loom,silk,time,1);
       curtain(loom,veil,time,0);
@@ -122,11 +92,11 @@ export function createSky(canvas,{manual=false}={}){
       ctx.restore();
     }else if(mode===2)meteors();
     else if(mode===4)milkyWay(ctx,width,height,time,dot);
-    for(const shell of shells)fireworks(shell);
+    if(mode===3||show.active)show.draw(width,height,time-started,dot,wind,manual,bloom,mode===3,t);
     ctx.globalAlpha=1;
   }
   function queue(){
-    if(!manual&&!paused&&!frame && !document.hidden && moving && (mode||shells.length))
+    if(!manual&&!paused&&!frame && !document.hidden && moving && (mode||show.active))
       frame=requestAnimationFrame(tick);
   }
   function tick(now){
@@ -137,33 +107,28 @@ export function createSky(canvas,{manual=false}={}){
     advance(dt);
     queue();
   }
-  function advance(dt,writing=0){
+  function advance(dt,writing=0,elapsed=-1){
+    movieTime=elapsed;
     inscription=writing;
     time+=dt;
     wind+=(breeze-wind)*(1-Math.exp(-dt*2));
-    for(const shell of shells)shell.age+=dt;
-    shells=shells.filter(shell=>shell.age<2.65);
-    if(mode===3 && time>=next){
-      const u=height>width ? (serial%2===0 ? .09 : .91) : (serial%2===0 ? .51+.06*random() : .82+.10*random());
-      shells.push(flare(u*width,(.15+.21*random())*height,glow[serial++%glow.length],0,glow[0]));
-      next=time+1.6+random()*.55;
-    }
     draw();
   }
   function set(value,animate,direction=0,pictures){
     breeze=[0,-.64,.64][direction]??0;
     if(!animate||mode!==value)wind=breeze;
-    if(value===mode&&animate===moving&&(mode||moving||!shells.length)){
+    if(value===mode&&animate===moving&&(mode||moving||!show.active)){
       if(!moving)draw();
       return;
     }
     cancelAnimationFrame(frame);
     frame=last=0;
-    if(!animate||mode!==value)chorus=-10;
+    if(!animate||mode!==value)chorus=-1;
+    if(!animate&&mode===value)show.clear();
     if(mode!==value){
       art=pictures||[];
       started=time;
-      lanterns.clear();
+      lanterns.clear();show.clear();
       if(!pictures)ready=winterArt(value).then(pictures=>{
         if(mode!==value)return;
         art=pictures;
@@ -171,24 +136,18 @@ export function createSky(canvas,{manual=false}={}){
       });
     }
     mode=value;moving=animate;
-    shells=mode===3 ? [flare(width*.84,height*.26,glow[0],.59),
-      flare(width*.41,height*.22,glow[2],.95)] : [];
-    next=time+1.25;
     draw();queue();
   }
   function burst(x,y){
-    if(mode===LANTERN_SKY){
-      lanterns.release(x/width,y/height,time-started,moving);
-      draw();queue();return;
-    }
-    shells=moving?shells.slice(-4):[];
-    shells.push(flare(x,y,glow[serial++%glow.length],moving?.08:.63,glow[2]));
+    let tone;
+    if(mode===LANTERN_SKY)lanterns.release(x/width,y/height,time-started,moving);
+    else tone=show.release(x/width,y/height,time-started,moving);
     draw();queue();
+    return tone;
   }
   function resize(){
     const dpr=Math.min(devicePixelRatio||1,innerWidth<960?2:1.65);
     const w=innerWidth,h=innerHeight;
-    for(const shell of shells){shell.x*=w/width;shell.y*=h/height;}
     width=w;height=h;
     span=Math.min(190,width*.185,height*.205);
     canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);

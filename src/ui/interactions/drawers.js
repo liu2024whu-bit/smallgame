@@ -1,3 +1,4 @@
+import {alongRail} from './pull-range.js';
 import {pointerSession} from './pointer.js';
 import {drawerEnabled} from '../../puzzles/drawers.js';
 import {DRAWER_TRAVEL,REAR_TRAVEL} from '../../data/drawer-apparatus.js';
@@ -48,7 +49,7 @@ export function bindDrawers(root,p,{move,changeView,feedback=()=>{},solved=false
    const open=[...p.open];open[g.index]=visible;paintDrawerPose(model,open);
   },
   end(g,e,cancelled){
-   const b=model.closest('.drawer-viewport').getBoundingClientRect(),inside=e&&e.clientX>=b.left&&e.clientX<=b.right&&e.clientY>=b.top&&e.clientY<=b.bottom;
+   const b=model.closest('.drawer-viewport').getBoundingClientRect(),inside=alongRail(g,e,b,!back);
    if(cancelled||!inside||g.amount===undefined||Math.abs(g.amount-p.open[g.index])<.5)return;
    committing=toggle(g.index);if(committing)preview=false;
   },

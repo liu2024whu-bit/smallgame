@@ -190,7 +190,7 @@ export function createMail(send,save,showPicture){
         if(parcel?.expires<=Date.now())parcel=null;
         const direct=route.value==='direct'||route.value==='auto';
         policy.textContent={
-          auto:'信和取景图在本机加密后，寄到 transfr.one 和 temp.md。若一边慢了，另一边会接着送。完整链接或二维码可读 7 天，寄出后不能收回。temp.md 另有 7 天恢复期。',
+          auto:'信和取景图在本机加密后，寄到 transfr.one 和 temp.md。在微信里会同时取信，先到哪封就拆哪封。完整链接或二维码可读 7 天，寄出后不能收回。temp.md 另有 7 天恢复期。',
           window:'信和取景图在本机加密，密文存入 temp.md。7 天内可读，平台另留 7 天恢复期。更在意收信顺畅的话，可以选「微信 · 自动取信」。',
           direct:'信和取景图在本机加密，密文存入 transfr.one。拿到完整链接或二维码的人都能读信，有效期 7 天，寄出后不能收回。',
           original:'信和取景图在本机加密，密文存入原信箱。完整链接或二维码可读 7 天。部分网络可能打不开这个信箱。'

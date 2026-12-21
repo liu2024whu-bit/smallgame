@@ -17,6 +17,7 @@ export function bindCloud(root,progress,{move,changeView,solved,feedback=()=>{}}
  },{signal});
  let handle;
  const winding=pointerSession(root,{
+  sampleRelease:true,
   pick(event){
    const source=event.target.closest('[data-cloud-handle]');
    if(!source||source.disabled||source.closest('[inert]')||!owns||solved)return null;

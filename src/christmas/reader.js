@@ -186,14 +186,27 @@ function earlyLetter(card,photos){
   $('early-wish').textContent=[card.fields.wish,card.fields.signature].filter(Boolean).join('\n');
   return {view,ready(fn){resume=fn;}};
 }
-function retry(message){
+function retry(message,resume){
   const button=$('retry');
   button.hidden=false;
   button.onclick=()=>location.reload();
-  if(!navigator.onLine){
-    seal.textContent='网络断开了，连上后会再试一次。';
-    addEventListener('online',()=>location.reload(),{once:true});
-  }else seal.textContent=message;
+  seal.textContent=navigator.onLine===false?'网络断开了，连上后会再试一次。':message;
+  if(!resume)return;
+  // Older WeChat views can resume without an online event. Do not loop
+  // while a user reads the page, or reload the page shell over a weak link.
+  const controller=new AbortController(),{signal}=controller;
+  const again=()=>{
+    if(document.hidden||signal.aborted)return;
+    controller.abort();
+    button.hidden=true;
+    recover.hidden=$('reply').hidden=true;
+    resume();
+  };
+  button.textContent='再取一次';
+  button.onclick=again;
+  addEventListener('online',again,{signal});
+  document.addEventListener('visibilitychange',again,{signal});
+  addEventListener('pageshow',event=>{if(event.persisted)again();},{signal});
 }
 function guardExpiry(expires){
   let timer;
@@ -205,7 +218,7 @@ function guardExpiry(expires){
     if(left<=0){stop();location.reload();return;}
     timer=setTimeout(arm,Math.min(left+300,7*86400000));
   }
-  addEventListener('pageshow',e=>{if(e.persisted)location.reload();});
+  addEventListener('pageshow',e=>{if(e.persisted)arm();});
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)arm();});
   arm();
 }
@@ -214,7 +227,11 @@ function guardExpiry(expires){
 function letterPart(input){
   const start=input.indexOf('#');
   if(start===-1)return '';
-  return input.slice(start).split(/[?&\s]/,1)[0];
+  try{
+    // Decode the fragment only. The read key never belongs in a query.
+    const part=input.slice(start+1).split(/[?&\s]/,1)[0];
+    return '#'+decodeURIComponent(part).replace(/^#/,'').split(/[?&\s]/,1)[0];
+  }catch{return '';}
 }
 const recover=$('restore-letter');
 recover.onsubmit=event=>{
@@ -263,7 +280,7 @@ async function deliver(){
       recover.hidden=false;
       if(!hash)seal.textContent='信封到了，信还在链接里。';
       else if(text.includes('到期')||!card&&!(error instanceof PostError))seal.textContent=text;
-      else retry(text);
+      else retry(text,!card&&/^#[wdpm]/.test(hash)&&!/(少了|没收全|收回)/.test(text)?deliver:null);
     }
     $('reply').hidden=false;
   }

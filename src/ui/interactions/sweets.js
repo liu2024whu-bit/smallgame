@@ -1,3 +1,4 @@
+import {alongRail} from './pull-range.js';
 import {pointerSession} from './pointer.js';
 import {SWEETS_GRID} from '../../data/sweets.js';
 import {sweetsFit} from '../../puzzles/sweets.js';
@@ -41,7 +42,7 @@ export function bindSweets(root,p,{move,changeView,solved=false}){
   start(g){g.start=local(g.x,g.y);g.origin=p.cuts[g.index];g.preview=[...p.cuts];},
   move(g,event){const pt=local(event.clientX,event.clientY),axis=g.index?0:1,step=SWEETS_GRID[g.index?2:3]/8;g.preview[g.index]=Math.max(1,Math.min(7,g.origin+(pt[axis]-g.start[axis])/step));g.value=Math.round(g.preview[g.index]);paintSweetsCords(model,g.preview);},
   end(g,event,cancelled){
-   const b=world.parentElement.getBoundingClientRect(),inside=event?.clientX>=b.left&&event.clientX<=b.right&&event.clientY>=b.top&&event.clientY<=b.bottom;
+   const b=world.parentElement.getBoundingClientRect(),inside=alongRail(g,event,b,g.index===0);
    if(!cancelled&&inside&&g.value!==undefined&&g.value!==p.cuts[g.index]){move({type:'cut',index:g.index,value:g.value});return;}
    putBack();
   },

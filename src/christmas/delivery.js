@@ -82,14 +82,17 @@ function frameRead(slug,timeout,signal){
   return new Promise((resolve,reject)=>{
     const frame=document.createElement('iframe');
     frame.hidden=true;
+    frame.loading='eager';
     frame.title='读取加密来信';
     frame.sandbox='allow-scripts';
     frame.referrerPolicy='no-referrer';
     frame.setAttribute('credentialless','');
-    let wait;
+    let wait,settled=false;
     const stop=()=>end(new PostError(network));
     const timer=setTimeout(()=>end(new PostError('这封信还在路上，稍后可以重新打开。')),timeout);
     function end(error,buffer){
+      if(settled)return;
+      settled=true;
       clearTimeout(timer);clearTimeout(wait);
       signal?.removeEventListener('abort',stop);
       window.removeEventListener('message',receive);
@@ -113,16 +116,16 @@ function frameRead(slug,timeout,signal){
     window.addEventListener('message',receive);
     frame.onerror=()=>end(new PostError(network));
     // A revoked page returns the host's default page without a packet.
-    frame.onload=()=>{if(frame.isConnected)wait=setTimeout(()=>end(new MissingLetter('没能取到这封信，可能已被收回，或网络暂时不通。')),900);};
+    frame.onload=()=>{if(frame.isConnected)wait=setTimeout(()=>end(new MissingLetter('没能取到这封信，可能已被收回，或网络暂时不通。')),2200);};
     frame.src='https://'+slug+'.temp.md/';
     document.body.append(frame);
   });
 }
 
-export async function receiveDelivery(hash,open,onProgress,signal){
+export async function receiveDelivery(hash,open,onProgress,signal,timeout=13500){
   const {slug,key,expires}=parseDelivery(hash);
   let buffer;
-  try{buffer=await frameRead(slug,signal?13500:22000,signal);}
+  try{buffer=await frameRead(slug,signal?timeout:22000,signal);}
   catch(error){
     if(signal||error instanceof MissingLetter||!navigator.onLine||Date.now()>=expires)throw error;
     onProgress?.('信还没到，再等一会儿…');

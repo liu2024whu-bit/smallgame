@@ -32,11 +32,13 @@ export const calendarMotion={
   });
   if(p.attempts>old.p.attempts&&!p.opened)animate(model.querySelector('.calendar-pull'),[{translate:'0 0'},{translate:'0 4px'},{translate:'0 0'}],{duration:240});
   if(old.camera!==world.dataset.sourceCamera){const r=world.parentElement.getBoundingClientRect();animate(world,[{transform:`translate(${old.box.left-r.left}px,${old.box.top-r.top}px) scale(${old.box.width/1536})`},{transform:world.style.transform}],{duration:410});}
-  const blocking=old.camera!==world.dataset.sourceCamera||closed(old.p)!==closed(p);
+  const drawerMoving=closed(old.p)!==closed(p);
+  const blocking=old.camera!==world.dataset.sourceCamera||drawerMoving;
   if(!animations.length)return;
-  if(blocking)model.dataset.calendarBusy='true';
+  if(blocking)model.dataset.calendarBusy=drawerMoving?'drawer':'camera';
   // Turning a page must not disable the independent number wheels below it.
-  const selector=blocking?'.calendar-workbench button':old.note!==model.dataset.calendarNoteState?'.calendar-tabs button':'.calendar-stamp-place';
+  const selector=drawerMoving?'.calendar-workbench button':
+    blocking?'.calendar-workbench button:not([data-calendar-wheel])':old.note!==model.dataset.calendarNoteState?'.calendar-tabs button':'.calendar-stamp-place';
   const controls=[...root.querySelectorAll(selector)].map(el=>[el,el.disabled]);controls.forEach(([el])=>el.disabled=true);
   Promise.allSettled(animations.map(a=>a.finished)).then(()=>{ghosts.forEach(el=>el.remove());if(!model.isConnected)return;delete model.dataset.calendarBusy;controls.forEach(([el,disabled])=>el.disabled=disabled);if(old.held!=='true'&&model.dataset.calendarHeld==='true')model.querySelector('[data-calendar-stamp]')?.focus({preventScroll:true});});
  },

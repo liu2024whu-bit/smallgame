@@ -14,6 +14,7 @@ export function bindCloudGap(root,p,{move,solved,feedback=()=>{}}){
   const index=Number(tab.dataset.gapTab),value=e.key==='Home'?0:e.key==='End'?3:clip(p.values[index]+step);move({type:'set-slide',index,value});
  },{signal:controller.signal});
  const stop=pointerSession(root,{
+  sampleRelease:true,
   pick(e){const source=e.target.closest('[data-gap-tab]');return source&&!source.disabled&&!source.closest('[inert]')&&!solved&&model.querySelector('[data-gap-paper]').dataset.ready==='true'?{source,index:Number(source.dataset.gapTab)}:null;},
   start(g){model.closest('.gap-world').getAnimations({subtree:true}).forEach(a=>a.finish());finishGapPose(model);g.scale=model.getBoundingClientRect().width/1536;g.notch=p.values[g.index];},
   move(g,e){g.next=[...p.values];g.next[g.index]=clip(p.values[g.index]+(e.clientY-g.y)/g.scale/GAP_STEP);paintGapPose(model,g.next);const notch=Math.round(g.next[g.index]);if(notch!==g.notch){feedback('detent');g.notch=notch;}},

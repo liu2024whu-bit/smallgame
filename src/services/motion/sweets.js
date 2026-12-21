@@ -29,11 +29,14 @@ export const sweetsMotion={
    });
   }
   const nextBox=world.getBoundingClientRect();
-  if(old.camera!==world.dataset.sourceCamera||Math.abs(old.box.width-nextBox.width)>1){
+  const movingCamera=old.camera!==world.dataset.sourceCamera||Math.abs(old.box.width-nextBox.width)>1;
+  if(movingCamera){
    const box=world.parentElement.getBoundingClientRect();
    animations.push(world.animate([{transform:`translate(${old.box.left-box.left}px,${old.box.top-box.top}px) scale(${old.box.width/1536})`},{transform:world.style.transform}],{duration:360,easing:ease}));
   }
-  if(!animations.length)return;
+  // Only a camera move or a serving changes the coordinate system.
+  // The next nudge can start from the cord's current painted position.
+  if(!animations.length||(!movingCamera&&p.served===old.p.served))return;
   m.dataset.sweetsBusy='true';const controls=[...m.querySelectorAll('button')].map(el=>[el,el.disabled]);controls.forEach(([el])=>el.disabled=true);
   const finish=root.querySelector('.completion-note');if(finish)finish.style.visibility='hidden';
   Promise.allSettled(animations.map(a=>a.finished)).then(()=>{if(!m.isConnected)return;delete m.dataset.sweetsBusy;controls.forEach(([el,disabled])=>el.disabled=disabled);if(finish)finish.style.removeProperty('visibility');m.dispatchEvent(new Event('sweets-settled'));});

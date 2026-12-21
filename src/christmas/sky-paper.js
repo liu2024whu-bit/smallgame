@@ -19,7 +19,7 @@ function illustration(file){
 
 export function winterArt(mode){
   return Promise.all([
-    [0,2,4,LANTERN_SKY].includes(mode)?illustration('assets/illustrations/winter-mist.webp'):null,
+    [0,2,3,4,LANTERN_SKY].includes(mode)?illustration('assets/illustrations/winter-mist.webp'):null,
     mode===LANTERN_SKY?illustration('assets/illustrations/winter-lanterns.webp'):null,
   ]);
 }

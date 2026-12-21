@@ -1,3 +1,4 @@
+import {alongRail} from './pull-range.js';
 import {ribbonGeometry,RIBBON_WORLD} from '../../data/ribbons.js';
 import {ribbonFree} from '../../puzzles/ribbons.js';
 import {paintRibbonPull} from '../ribbon-props.js';
@@ -31,7 +32,7 @@ export function bindRibbons(root,progress,{move,changeView,solved=false,feedback
   start(g){g.scale=world.getBoundingClientRect().width/RIBBON_WORLD[0];},
   move(g,event){g.distance=((event.clientX-g.x)*g.direction[0]+(event.clientY-g.y)*g.direction[1])/g.scale;paintRibbonPull(model,p,g.index,Math.max(-5,Math.min(g.free?140:8,g.distance)));},
   end(g,event,cancelled){
-   const b=world.parentElement.getBoundingClientRect(),inside=event?.clientX>=b.left&&event.clientX<=b.right&&event.clientY>=b.top&&event.clientY<=b.bottom;
+   const b=world.parentElement.getBoundingClientRect(),inside=alongRail(g,event,b,!!g.direction[1]);
    if(cancelled||!inside||g.distance<24){restore(g.index);return;}
    if(g.free){move({type:'pull',index:g.index});return;}
    status.textContent='折边还压着呢。';feedback('stop');restore(g.index);

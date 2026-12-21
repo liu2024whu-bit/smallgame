@@ -33,7 +33,7 @@ export async function postBoth(body,secret,signal){
 
 // Prefer one direct read. Start the alternative after a short head start,
 // or immediately on failure. Only a decoded, authenticated card may win.
-export function firstCard(primary,alternate,delay=1550){
+export function firstCard(primary,alternate,delay=1250){
   const controller=new AbortController();
   const signal=controller.signal;
   let started=false,timer,start;
@@ -43,7 +43,8 @@ export function firstCard(primary,alternate,delay=1550){
       started=true;
       Promise.resolve().then(()=>alternate(signal)).then(resolve,reject);
     };
-    timer=setTimeout(start,delay);
+    if(delay===0)start();
+    else timer=setTimeout(start,delay);
   });
   const first=Promise.resolve().then(()=>primary(signal)).catch(error=>{start();throw error;});
   return new Promise((resolve,reject)=>{
@@ -56,13 +57,24 @@ export function firstCard(primary,alternate,delay=1550){
   }).finally(()=>{clearTimeout(timer);controller.abort();});
 }
 
-export function receiveBoth(hash,open,onProgress){
+export async function receiveBoth(hash,open,onProgress){
   const {direct,backup}=splitMail(hash);
-  return firstCard(
-    signal=>receiveDirect(direct,open,null,signal),
+  // WebViews sometimes leave a cross-origin request pending until timeout.
+  // Give either mailbox the chance to deliver the very first photo.
+  const wechat=/MicroMessenger/i.test(globalThis.navigator?.userAgent||'');
+  const read=(delay,timeout)=>firstCard(
+    signal=>receiveDirect(direct,open,null,signal,timeout),
     signal=>{
-      onProgress?.('照片还在路上，正从另一边取信…');
-      return receiveDelivery(backup,open,null,signal);
-    }
+      if(delay)onProgress?.('照片还在路上，正从另一边取信…');
+      return receiveDelivery(backup,open,null,signal,timeout);
+    },delay
   );
+  try{return await read(wechat?0:1250,12500);}
+  catch(error){
+    if(globalThis.navigator?.onLine===false)throw error;
+    onProgress?.('刚才没接上，再等一会儿…');
+    await new Promise(resolve=>setTimeout(resolve,850));
+    splitMail(hash); // Recheck the lifetime after a suspended browser resumes.
+    return read(0,24000);
+  }
 }

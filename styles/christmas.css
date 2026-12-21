@@ -25,7 +25,7 @@ button[aria-busy=true] {cursor:progress;opacity:.7}
 #landscape {overflow:hidden;background:var(--sky)}
 #landscape img {position:absolute;inset:auto auto 0 0;width:100%;max-width:none;height:auto;mask-image:linear-gradient(transparent,black 22%)}
 body:not(.watching) #sky {mask-image:linear-gradient(90deg,#000a,black 55%)}
-body.sky-lanterns:not(.watching) #sky {mask-image:linear-gradient(90deg,black 14%,#0006 28% 40%,black 51%)}
+body.sky-fireworks:not(.watching) #sky,body.sky-lanterns:not(.watching) #sky {mask-image:linear-gradient(90deg,black 14%,#0006 28% 40%,black 51%)}
 
 .winter-nav {position:absolute;inset:max(12px,env(safe-area-inset-top)) max(3vw,env(safe-area-inset-right)) auto max(3vw,env(safe-area-inset-left));display:flex;align-items:center;gap:clamp(3px,1vw,16px);font:16px var(--font-note);color:#f1f0e3;z-index:2}
 .winter-nav a:first-child {margin-right:auto;gap:10px}
@@ -149,7 +149,7 @@ body:not(.open) .verse {letter-spacing:.09em;margin-top:1em}
 main::before {content:'';position:absolute;pointer-events:none;inset:0;background:radial-gradient(ellipse 40% 49% at 20% 35%,#031834bb 0%,transparent 95%)}
 body.open main::before {background:linear-gradient(90deg,#031b35cc,transparent 55%)}
 @media (orientation:landscape) {
-  body.sky-lanterns:not(.open):not(.editing) main::before {background:radial-gradient(ellipse 24% 44% at 33% 36%,#0318349c,transparent)}
+  body:is(.sky-lanterns,.sky-fireworks):not(.open):not(.editing) main::before {background:radial-gradient(ellipse 24% 44% at 33% 36%,#0318349c,transparent)}
 }
 .open .verse {margin:.6em 0 1em}
 #photos {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:min(4dvh,2.3vw);width:min(47vw,75dvh,750px)}
@@ -277,7 +277,7 @@ body.open main::before {background:linear-gradient(90deg,#031b35cc,transparent 5
 @media (orientation:portrait) {
   #landscape img {width:108%}
   body:not(.watching) #sky {mask-image:linear-gradient(#0004,black 52%)}
-  body.sky-lanterns:not(.watching) #sky {mask-image:radial-gradient(ellipse 40% 29% at 50% 25%,#0003,#000b 76%,black)}
+  body:is(.sky-lanterns,.sky-fireworks):not(.watching) #sky {mask-image:radial-gradient(ellipse 40% 29% at 50% 25%,#0003,#000b 76%,black)}
   body:not(.open) .stage {width:83%;margin:14px 0 0 17%;height:min(51dvh,94vw)}
   body.editing:not(.open) .stage {margin-top:56px}
   body:not(.open) .stage #chooser {top:auto;bottom:calc(100% + 9px);margin-right:20.5%;color:#fff0ca;text-shadow:inherit}

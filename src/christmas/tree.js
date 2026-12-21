@@ -264,7 +264,7 @@ export function createTree(canvas,stage,{moving,manual=false}){
   const grain=(mode,x,y,span,opacity,t)=>flurry(ctx,mode,x,y,span,opacity,t);
   const crownLight=createCrown(stamp);
   let sway=0,brushX=0,brushY=0,brushed=-1;
-  let echo=null;
+  let echo=null,flash=null;
   function trace(x,y){
     brushX=x;brushY=y;brushed=time;
     if(style.rhythm!==4||!scale)return;
@@ -432,6 +432,8 @@ export function createTree(canvas,stage,{moving,manual=false}){
     const live=ring&&echo&&time-echo.at<2.28;
     const waveX=live?cx+scale*echo.u:cx,waveY=top+scale*(live?echo.v:.06);
     const ripple=(live?time-echo.at:time%3.2)*(live?.59:.44);
+    // A spark catches the glass on the nearer edge of the fir first.
+    const flashAge=flash&&moving?time-flash.at:2;
     const snowCount=snowfall[style.snow];
     const glint=paints.reflected;
     ctx.globalCompositeOperation='lighter';
@@ -592,6 +594,10 @@ export function createTree(canvas,stage,{moving,manual=false}){
         }
         let music=0;
         for(const note of notes)music+=note.power*rise(1-Math.abs(v-note.height)*7);
+        if(flashAge<1.45){
+          const distance=Math.hypot(px/width-flash.x,(py/height-flash.y)*height/width);
+          sweep+=rise(1-Math.abs(flashAge-distance*.87-.09)*3.7)*2.4;
+        }
         const lift=sweep*.52+music;
         const specular=clear*brightness*fade*(ring?.76:1);
         if(bulb){
@@ -793,7 +799,7 @@ export function createTree(canvas,stage,{moving,manual=false}){
       if(!last)spread=Number(opened);
       if(!complete||!animate){burst=-10;song=-10;}
       if(!animate||opened){
-        sway=velocity=0;brushed=-1;echo=null;
+        sway=velocity=0;brushed=-1;echo=null;flash=null;
         dust.reset();
       }
       moving=animate;open=opened;lit=complete;
@@ -803,6 +809,9 @@ export function createTree(canvas,stage,{moving,manual=false}){
     },
     celebrate(){completeGrowth();if(moving){song=time;burst=time+(spread ? .6 : -.3);}},
     turn(amount){completeGrowth();velocity=0;angle+=amount;request();},
+    reflect(x,y){
+      if(moving&&!open)flash={at:time,x:x/width,y:y/height};
+    },
     brush(x,y){
       if(!moving||open||drag)return;
       trace(x,y);
