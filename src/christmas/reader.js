@@ -1,3 +1,4 @@
+import { bindPhotos } from './photo-input.js';
 import { receiveParcel, PostError } from './parcel.js';
 import { readLetter } from './letter-code.js';
 import { cardArt,albumPhotos } from './card-art.js';
@@ -16,104 +17,11 @@ function stop(){
   frame=last=0;
   bells.stop();
 }
-// The picture, its target and the close-up all use the same moving locket.
-// Keeping these gestures on the canvas also leaves the seal free to open the letter.
-function bindPhotos(art,photos,animated){
-  const album=$('album'),earlier=$('earlier'),later=$('later');
-  const count=photos.length;
-  const previous=()=>step(-1),next=()=>step(1);
-  let selected=-1,zoom=false,drag,skip=false;
-  function choose(index,detail=false){
-    release();
-    selected=index;zoom=detail;
-    art.view(index,detail,animated());
-    const focused=index>=0;
-    earlier.hidden=later.hidden=!focused||count===1;
-    album.textContent=!focused?'看照片':detail?'收起':'看细节';
-    album.setAttribute('aria-expanded',focused);
-    $('where').textContent=focused?'第 '+(index+1)+' 张，共 '+count+' 张'+(detail?'，已放大':''):'';
-    canvas.classList.toggle('inspect',detail);
-    canvas.title=detail?'按住照片，挪一挪就能看细节':'';
-  }
-  function step(direction){
-    choose(selected<0?(direction===1?0:count-1):(selected+direction+count)%count,zoom);
-  }
-  function point(e){
-    const rect=canvas.getBoundingClientRect(),scale=canvas.width/rect.width;
-    return [(e.clientX-rect.left)*scale,(e.clientY-rect.top)*canvas.height/rect.height,22*scale];
-  }
-  function release(){
-    if(!drag)return;
-    clearTimeout(drag.timer);
-    if(drag.held)art.magnify();
-    drag=null;
-  }
-  canvas.classList.add('with-photos');
-  canvas.onpointerdown=e=>{
-    release();
-    if(e.button!==0||!e.isPrimary||album.hidden)return;
-    skip=false;
-    drag={x:e.clientX,y:e.clientY,id:e.pointerId};
-    if(zoom&&art.pick(...point(e))===selected){
-      drag.timer=setTimeout(()=>{
-        skip=drag.held=true;
-        const [x,y]=point(e);
-        art.magnify(x,y,animated());
-      },340);
-    }
-    canvas.setPointerCapture(e.pointerId);
-  };
-  canvas.onpointermove=e=>{
-    if(drag?.id!==e.pointerId)return;
-    if(drag.held){
-      const [x,y]=point(e);
-      art.magnify(x,y,animated());
-    }
-    else if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>9)clearTimeout(drag.timer);
-  };
-  canvas.onpointerup=e=>{
-    if(drag?.id!==e.pointerId)return;
-    const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
-    if(!drag.held&&Math.hypot(dx,dy)>12){
-      skip=true;
-      if(count>1&&Math.abs(dx)>32&&Math.abs(dx)>Math.abs(dy)*1.25)step(-Math.sign(dx));
-    }
-    release();
-  };
-  canvas.onlostpointercapture=canvas.onpointercancel=release;
-  canvas.oncontextmenu=e=>{if(zoom)e.preventDefault();};
-  album.onclick=()=>zoom?choose(-1):selected<0?choose(0):choose(selected,true);
-  earlier.onclick=previous;later.onclick=next;
-  document.addEventListener('keydown',e=>{
-    if(album.hidden||e.altKey||e.metaKey||e.ctrlKey)return;
-    if(e.key==='Escape'&&selected!==-1){choose(-1);album.focus();}
-    else if(['ArrowRight','ArrowLeft'].includes(e.key)){
-      e.preventDefault();
-      step(e.key==='ArrowRight'?1:-1);
-    }
-  });
-  return {
-    toggle(opened){
-      release();
-      album.hidden=opened;
-      if(selected!==-1)choose(-1);
-    },
-    settle(){release();art.view(selected,zoom,false);},
-    tap(e){
-      if(skip){skip=false;return true;}
-      const index=art.pick(...point(e));
-      if(index<0&&selected<0)return false;
-      if(zoom||index===selected)choose(-1);
-      else choose(index);
-      return true;
-    },
-  };
-}
 function display({fields,lamp,drawing,sign,moving,bells:sound},art,photos){
   const lights=drawing||lightSign(sign)||lamp||'平安喜乐';
   const animated=()=>moving&&!quiet.matches;
   const greeting=fields.recipient?'给 '+fields.recipient:HEADINGS[fields.heading][0];
-  const ornaments=photos.length?bindPhotos(art,photos,animated):null;
+  const ornaments=photos.length?bindPhotos(canvas,art,photos.length,animated):null;
   let opened=false;
   function tick(now){
     if(!last||now-last>=32){

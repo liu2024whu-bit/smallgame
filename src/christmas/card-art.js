@@ -2,7 +2,7 @@ import { HEADINGS, TINTS, ALBUMS } from './stationery.js';
 import { printScene } from './print.js';
 import { loadOrnaments } from './ornaments.js';
 import { createTree } from './tree.js';
-import { hangPhotos, pose, hitPhoto } from './lockets.js';
+import { hangPhotos, pose, hitPhoto, closeup, glass, rimRadius } from './lockets.js';
 import { CAROL_BEAT } from './sound.js';
 import { winterArt } from './sky-paper.js';
 import { createSky } from './sky.js';
@@ -144,15 +144,21 @@ function mountOnNight(img){
   return mount;
 }
 
-function framePhoto(ctx,{photo,x,y,side},rim,hook,angle){
+function framePhoto(ctx,{photo,x,y,side},rim,hook,angle,opening=0){
   const {left,top,size}=hook;
   ctx.save();
   ctx.translate(left,top);
   ctx.rotate(angle);
   ctx.scale(size,size);
+  // The ribbon recedes as the pendant opens. Keep the original circular crop.
+  if(opening){
+    ctx.beginPath();
+    ctx.arc(0,.576,.59-(.59-rimRadius)*opening,0,Math.PI*2);
+    ctx.clip();
+  }
   ctx.save();
   ctx.beginPath();
-  ctx.arc(0,.576,.366,0,2*Math.PI);
+  ctx.arc(0,.576,glass,0,2*Math.PI);
   ctx.clip();
   ctx.fillStyle='#fff3d9';
   ctx.fillRect(-.37,.206,.74,.74);
@@ -174,8 +180,7 @@ export async function cardArt(canvas,look,angle,{reader=false}={}){
   const ctx=canvas.getContext('2d',{alpha:false});
   const paper=back.getContext('2d'),ink=text.getContext('2d');
   let vertical,hooks,center,time=0,photos=[],spot=-1,lightsOnly=false,inscription;
-  const lift=[0,0,0],detail=[0,0,0];
-  let chosen=-1,close=false,lens=null,poses=[];
+  let chosen=-1,front=-1,previous=-1,focus=0,blend=1,lens=null,poses=[],large;
   function arrange(){
     const span=vertical?1008:925;
     hooks=hangPhotos(photos.length,center.left,center.top-.085*span,span,look.shape===1,{vertical});
@@ -208,6 +213,7 @@ export async function cardArt(canvas,look,angle,{reader=false}={}){
     const span=vertical?1008:925;
     const cx=w*(vertical?.60:.71),top=h*(vertical?.969:.931)-.925*span;
     center={left:cx,top:top+.085*span,size:.76*span};
+    large=closeup(w,h);
     tree.layout({left:cx-span/2,top,width:span,height:span},look,angle,w,h);
     night.layout(look.sky,w,h,look.wind,skyPaper);
     arrange();
@@ -225,38 +231,47 @@ export async function cardArt(canvas,look,angle,{reader=false}={}){
     paper.fillStyle=fade;
     paper.fillRect(0,h-height-1,w,height*.26);
   }
+  function shade(amount){
+    ctx.save();
+    ctx.globalAlpha=amount*.59;
+    ctx.fillStyle='#06142a';
+    ctx.fillRect(0,0,canvas.width/ratio,canvas.height/ratio);
+    ctx.restore();
+  }
   function drawPendants(delta,words){
-    const step=delta/.33;
-    poses=hooks.map((hook,i)=>{
-      const active=i===chosen;
-      lift[i]=clamp(lift[i]+(active?step:-step),1);
-      detail[i]=clamp(detail[i]+(active&&close?step:-step),1);
-      return pose(hook,center,ease(lift[i]),ease(detail[i]),.042*Math.sin(time*1.65+i*2));
+    focus=clamp(focus+(chosen<0?-1:1)*delta/.36,1);
+    blend=clamp(blend+delta/.19,1);
+    if(!focus&&chosen<0)front=-1;
+    if(!focus||blend===1)previous=-1;
+    const open=ease(focus);
+    poses=hooks.map((hook,i)=>({...hook,angle:.044*Math.sin(time*1.65+i*2)}));
+    ctx.globalAlpha=1-ease(words*2);
+    poses.forEach((at,i)=>{
+      if(i!==front&&ctx.globalAlpha)framePhoto(ctx,photos[i],rim,at,at.angle);
     });
-    const focus=Math.max(...detail);
-    function draw(i){
-      const at=poses[i];
-      ctx.globalAlpha=(1-ease(words*2))*(1-ease(focus-detail[i]));
-      if(!ctx.globalAlpha)return;
-      ctx.save();
-      ctx.shadowColor='#02132173';
-      ctx.shadowOffsetY=ratio*(4+5*lift[i]);
-      ctx.shadowBlur=ratio*(8+14*lift[i]);
-      let source=photos[i];
-      if(lens&&i===chosen){
-        const {x,y,side,photo}=source;
-        // Zoom around the pressed point inside the round crop. Even near
-        // the edge, the sampled circle stays inside the sender's glass.
-        const zoom=Math.max(1,Math.min(3.5,side/(.74*at.size*ratio)*1.5));
-        const inset=side*(1-1/zoom);
-        source={photo,side:side/zoom,x:x+inset*(.5+lens.x),y:y+inset*(.5+lens.y)};
-      }
-      framePhoto(ctx,source,rim,at,at.angle);
-      ctx.restore();
+    ctx.globalAlpha=1;
+    if(front<0)return;
+    shade(open);
+    const hook=poses[front];
+    const at={
+      left:hook.left+(large.left-hook.left)*open,
+      top:hook.top+(large.top-hook.top)*open,
+      size:hook.size+(large.size-hook.size)*open,
+      angle:hook.angle*(1-open),
+    };
+    // Crossfade inside one mount when paging through photos. Only the
+    // first and last tap should take the frame to and from the branch.
+    if(previous>=0){
+      framePhoto(ctx,photos[previous],rim,at,at.angle,open);
+      ctx.globalAlpha=ease(blend);
     }
-    const front=chosen<0?detail.indexOf(focus):chosen;
-    poses.forEach((_,i)=>{if(i!==front)draw(i);});
-    if(poses[front])draw(front);
+    let source=photos[front];
+    if(lens&&front===chosen){
+      const {x,y,side,photo}=source;
+      const half=(side-side/lens.zoom)/2,scale=side*glass/.74;
+      source={photo,side:side/lens.zoom,x:x+half+scale*lens.x,y:y+half+scale*lens.y};
+    }
+    framePhoto(ctx,source,rim,at,at.angle,open);
   }
   function studioPendants(elapsed,formed,words){
     const duration=(greeting-grown)/Math.max(1,photos.length);
@@ -272,11 +287,12 @@ export async function cardArt(canvas,look,angle,{reader=false}={}){
     if(zoom){
       const hook=hooks[index];
       const swing=.042*Math.sin(time*1.65+index*2);
-      const where=elapsed<0?center:pose(hook,center,zoom,zoom,swing);
+      const where=elapsed<0?large:pose(hook,center,zoom,swing);
+      if(elapsed<0)shade(1);
       ctx.save();
       ctx.shadowColor='rgba(2,14,27,'+zoom*.75+')';
       ctx.shadowBlur=26*zoom*ratio;
-      framePhoto(ctx,photos[index],rim,where,where.angle||0);
+      framePhoto(ctx,photos[index],rim,where,where.angle,elapsed<0?1:0);
       ctx.restore();
     }
   }
@@ -298,37 +314,41 @@ export async function cardArt(canvas,look,angle,{reader=false}={}){
     ctx.drawImage(back,0,0);
     ctx.drawImage(sky,0,0);
     ctx.drawImage(lights,0,0);
+    const overlay=reader||spot>=0&&elapsed<0;
+    if(overlay){
+      ctx.save();
+      ctx.globalAlpha=reader?1-ease(focus*1.65)*(vertical?.48:1):0;
+      ctx.drawImage(text,0,0);
+      ctx.restore();
+    }
     ctx.save();
     ctx.scale(ratio,ratio);
     if(reader)drawPendants(delta,words);
     else studioPendants(elapsed,formed,words);
     ctx.restore();
-    ctx.drawImage(text,0,0);
+    if(!overlay)ctx.drawImage(text,0,0);
   }
   function prepareLights(words){
     if(inscription!==words){tree.inscription(words);inscription=words;}
   }
   const controls={
     layout,paint,
-    view(index,zoom,animate){
-      chosen=index;close=zoom;lens=null;
-      if(!animate){
-        lift.fill(0);detail.fill(0);
-        if(index>=0){lift[index]=1;detail[index]=Number(zoom);}
-      }
+    view(index,animate){
+      const turn=animate&&index>=0&&front>=0&&index!==front&&focus>.8;
+      previous=turn?front:-1;
+      blend=turn?0:1;
+      chosen=index;
+      if(index>=0)front=index;
+      lens=null;
+      if(!animate)focus=Number(index>=0);
       paint(0);
     },
     pick(x,y,padding){
-      return hitPhoto(poses,chosen,x/ratio,y/ratio,padding/ratio);
+      if(chosen>=0)return chosen;
+      return hitPhoto(poses,-1,x/ratio,y/ratio,padding/ratio);
     },
-    magnify(x,y,queued=false){
-      lens=null;
-      if(x!=null&&detail[chosen]===1){
-        const {left,top,size}=poses[chosen];
-        const u=(x/ratio-left)/size,v=(y/ratio-top)/size-.576;
-        const length=Math.max(.74,Math.hypot(u,v)*.74/.366);
-        lens={x:u/length,y:v/length};
-      }
+    magnify(view,queued=false){
+      lens=view.zoom>1?view:null;
       if(!queued)paint(0);
     },
     get angle(){return tree.angle;},
@@ -439,12 +459,12 @@ export async function cardArt(canvas,look,angle,{reader=false}={}){
       if(lightsOnly||letteringProgress>0)return;
       const padding=22*canvas.width/(Math.max(1,canvas.clientWidth)*ratio);
       const points=hooks.map((h,i)=>({...h,angle:.042*Math.sin(time*1.65+i*2)}));
-      if(spot>=0&&hitPhoto([{...center,angle:0}],0,x,y,0)<0){select(-1);paint(0);return;}
+      if(spot>=0&&hitPhoto([large],0,x,y,0)<0){select(-1);paint(0);return;}
       const index=spot!==-1?spot:hitPhoto(points,-1,x,y,padding);
       const target=photos[index];
       if(!target)return;
       const {x:startX,y:startY,side,photo}=target;
-      const pixels=side/(ratio*.74*(spot===index?center:hooks[index]).size);
+      const pixels=side/(ratio*.74*(spot===index?large:hooks[index]).size);
       return {
         index,
         tap(){select(spot===index?-1:index);paint(0);},

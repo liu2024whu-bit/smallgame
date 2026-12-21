@@ -13,7 +13,7 @@
 - 普通来信和随信小图均在本机生成，内容放在 [URL 片段](https://developer.mozilla.org/en-US/docs/Web/URI/Reference/Fragment) 中，无需访问临时信箱。拿到完整链接的人都可以读信和转发，无法撤回。
 - 高清来信需手动确认。浏览器对一至三张取景图重新编码，单张最长边 1440 像素，原文件和文件名不会上传。照片与信件通过 [Web Crypto](https://developer.mozilla.org/en-US/docs/Web/API/SubtleCrypto/encrypt) 在本机加密，临时服务只接收密文。完整链接或二维码含有读信所需信息，请只发给预期收件人。
 - 高清信有效期 7 天，单封密文上限 2.3 MB。默认「微信 · 自动取信」经确认后将同一份本地加密的信件寄到 [transfr.one](https://transfr.one/) 和 [temp.md](https://temp.md/docs/)，不可收回。微信内打开双信箱链接时，两边同时取信，先通过解密校验的照片就挂上松枝。其他浏览器优先直取，遇到延迟或失败再尝试备用信箱。若只寄到一处，界面会说明。旧的单信箱链接继续可用。
-- 密钥保留在完整链接的片段中。请仅向收信人分享链接和二维码。[看看照片挂上树的样子](https://liu2024whu-bit.github.io/smallgame/letter.html#3AgAACAMBAAUBAQACAAAuAQAAAAEAADHnqpflj7DkuIrlj4jokL3kuobkuIDlsYLpm6rjgIIK5bCP54uX6L-Y5rKh6YaS44CCAAAASg)。轻点一张照片就能凑近看，左右滑动可以换一张。选「看细节」后，按住照片慢慢移动，松手就回到原来的取景。插画还在路上时，照片和灯光已经可以互动。可另选「可收回 · temp.md」，在寄信窗口关闭前收回。temp.md 的密文可公开访问，到期后另有 [7 天恢复期](https://temp.md/privacy/)。收信页只接受指定沙箱窗口发回的密文。
+- 密钥保留在完整链接的片段中。请仅向收信人分享链接和二维码。[看看照片挂上树的样子](https://liu2024whu-bit.github.io/smallgame/letter.html#3AgAACAMBAAUBAQACAAAuAQAAAAEAADHnqpflj7DkuIrlj4jokL3kuobkuIDlsYLpm6rjgIIK5bCP54uX6L-Y5rKh6YaS44CCAAAASg)。轻点小挂件就能看大图，左右滑动可以换一张。双指或鼠标滚轮能继续放大到 5 倍。轻点看全，再点回到树上。插画还在路上时，照片和灯光已经可以互动。可另选「可收回 · temp.md」，在寄信窗口关闭前收回。temp.md 的密文可公开访问，到期后另有 [7 天恢复期](https://temp.md/privacy/)。收信页只接受指定沙箱窗口发回的密文。
 - 「原信箱 · Sites」沿用每个 UTC 日 48 封的额度。旧链接仍走原来的信箱，若有一方连不上，可换信箱重新寄出。网络不稳定时，可直接发本地生成的「微信长图」，祝福和照片放在同一幅竖版雪景里，或存一份带照片的离线 HTML。
 
 雪景、贺卡 PNG、离线信和短片可选 1920、2560 或 3840 像素长边。4K 短片支持 3840 × 2160 和 2160 × 3840。支持相应编码的浏览器优先用 WebCodecs 以每秒 25 帧生成 9.6 秒的 MP4，其他浏览器尝试实时录制 MP4 或 WebM。设备能力不足时可另选较低画质。

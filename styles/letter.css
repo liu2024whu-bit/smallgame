@@ -46,7 +46,9 @@ nav :is(a,button):hover{color:var(--cream)}
 
 #open-letter:disabled #seal{font-size:clamp(17px,2.2vmin,22px);max-width:19em;padding-inline:1em}
 .with-photos{touch-action:pan-y pinch-zoom;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
-.with-photos.inspect{touch-action:pinch-zoom;cursor:zoom-in}
+.with-photos.inspect{touch-action:none;cursor:zoom-in}
+.with-photos.panning{cursor:grab}
+.with-photos.panning:active{cursor:grabbing}
 #album{min-width:5em;font-family:var(--font-note);font-size:17px;color:#ffebc3}
 #album[aria-expanded=true]{text-shadow:0 0 10px #ffe3aa7a}
 #earlier,#later{min-width:44px;font:26px/1 Georgia;color:#ffe6b9}
