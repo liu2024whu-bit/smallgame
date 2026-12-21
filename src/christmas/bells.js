@@ -2,34 +2,6 @@ import { SCENE_ART } from '../data/assets.js';
 import { CARDS, inTune, ringBell, placeBell } from '../puzzles/christmas.js';
 import { bindBellOrder, bindPhotoBells } from './bell-order.js';
 
-// A handwritten note is always text, including names that resemble markup.
-export function createPaper({greeting,note,signature,reply,year=false,edition='Merry Christmas'}){
-  const paper=document.createElement('dialog');
-  paper.id='letter';
-  paper.classList.toggle('first-snow',year);
-  paper.setAttribute('aria-labelledby','greeting');
-  paper.innerHTML=`<article>
-    <button id="close" aria-label="收起信纸" autofocus>×</button>
-    <p class="edition" lang="en"></p>
-    <h2 id="greeting"></h2>
-    <div class="handwriting"></div>
-    <p class="postscript"></p>
-    <footer><button id="fold">收好这封信</button><button id="answer">我也写一封</button></footer>
-  </article>`;
-  paper.querySelector('.edition').textContent=edition;
-  paper.querySelector('#greeting').textContent=greeting;
-  for(const line of note.trim().split(/\n+/).filter(Boolean)){
-    const p=document.createElement('p');
-    p.textContent=line;
-    paper.querySelector('.handwriting').append(p);
-  }
-  paper.querySelector('.postscript').textContent=signature||'';
-  paper.querySelector('#answer').onclick=reply;
-  paper.querySelector('#close').onclick=paper.querySelector('#fold').onclick=()=>paper.close();
-  document.body.append(paper);
-  return paper;
-}
-
 // One set of prints, gestures and clues for the house and for mailed letters.
 // The caller decides whether this particular melody should ever be saved.
 export function bindBells(state,{finish,save=()=>{},cue,animated}){
@@ -53,10 +25,10 @@ export function bindBells(state,{finish,save=()=>{},cue,animated}){
     }
     $('clear').disabled=!order.length;
     const busy=order.length===CARDS.length&&!inTune(state.order);
-    $('feedback').textContent=busy?'听起来还差一点。换个顺序呢？':
+    $('feedback').textContent=busy?'好像有谁抢了半拍。换个顺序呢？':
       order.length>1?'左右拖能换位置，轻碰就能取下。':
       order.length?'第一声响了，接下来呢？':
-      state.flipped.length?'照片下的铃铛，轻碰或拖过来都行。':'照片背后，露出了一点字迹。';
+      state.flipped.length?'照片底下的铃铛，也能拖到这里。':'照片背面，好像写了几句话。';
     $('notice').textContent=(order.length?order.join('、')+'。':'')+$('feedback').textContent;
   }
   function flip(card){

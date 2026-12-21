@@ -8,7 +8,8 @@ import { SCENES } from './looks.js';
 import { HEADINGS,lightSign,yearCard } from './stationery.js';
 import { midnightFrame,countdown } from './midnight.js';
 import { createChimes } from './sound.js';
-import { bindBells,createPaper } from './bells.js';
+import { bindBells } from './bells.js';
+import { createPaper,paperFields } from './paper.js';
 import { restoreWinter } from '../puzzles/christmas.js';
 
 const $=id=>document.getElementById(id);
@@ -68,7 +69,7 @@ function display(card,art,prints){
   }
   function resume(){
     stop();
-    if(document.hidden||game?.open)return;
+    if(document.hidden||game?.open||paper?.open)return;
     if(animated())frame=requestAnimationFrame(tick);
     else{
       if(elapsed>=0)playClock(countdown);
@@ -118,14 +119,14 @@ function display(card,art,prints){
   }
   function readNote(){
     if(!paper){
-      paper=createPaper({greeting,year,edition:HEADINGS[fields.heading][1],
-        note:card.note||fields.wish||HEADINGS[fields.heading][0],signature:fields.signature,
+      paper=createPaper({...paperFields(fields,card.note),
         reply(){location.href=respond;}});
+      paper.addEventListener('close',resume);
     }
     if(!opened)reveal(true);
     $('read-note').textContent='重读来信';
-    paper.showModal();
-    paper.scrollTop=0;
+    cancelAnimationFrame(frame);frame=last=0;
+    paper.present(animated());
   }
   function ring(){
     if(!game){

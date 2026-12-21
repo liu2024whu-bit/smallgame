@@ -1,0 +1,114 @@
+/* Stationery shared by the tree, the sender's proof and the recipient. */
+@font-face {
+  font-family:WinterPen;
+  src:url('../assets/fonts/winter-pen.woff2') format('woff2');
+  font-display:swap;
+}
+#letter,#souvenir {
+  --night-ink:#fff6dd;
+  --sheet-width:min(91vw,540px,max(390px,69dvh - 52px));
+  --air:max(13px,env(safe-area-inset-top),env(safe-area-inset-bottom));
+  position:fixed;inset:0;margin:auto;padding:0;border:0;overflow:visible;
+  width:var(--sheet-width);max-width:calc(100vw - 2 * var(--air));
+  background:transparent;box-shadow:none;max-height:calc(100dvh - 2 * var(--air));
+  color:var(--night-ink);text-shadow:none;font:17px/1.5 WinterPen,var(--font-note);
+}
+#letter[open],#souvenir[open]{display:flex;flex-direction:column;align-items:stretch;gap:12px}
+#letter::backdrop,#souvenir::backdrop{background:#03162db0;backdrop-filter:blur(6px)}
+#letter article {
+  overflow:auto;overscroll-behavior:contain;min-height:0;scrollbar-width:thin;
+  scrollbar-color:#95794b7a transparent;outline:none;border-radius:3px 5px 3px 4px;
+  background:#fff0d5;box-shadow:0 20px 62px #000c205c,0 2px 5px #0816274a;
+}
+#letter.first-snow article{background:#f9f4e9}
+.letter-page {
+  --ink:#413b32;--heading:#345948;--script:#935a2e;
+  color:var(--ink);box-sizing:border-box;position:relative;isolation:isolate;
+  background:#fff0d5;font:clamp(17px,min(4.79vw,2.68dvh),22px)/1.82 WinterPen,var(--font-note);
+  min-height:calc(var(--sheet-width)*1.25);
+  padding:calc(var(--sheet-width)*.096) 8.6% calc(var(--sheet-width)*.37);
+  overflow-wrap:anywhere;line-break:strict;text-align:left;user-select:text;-webkit-user-select:text;
+}
+.letter-page.midnight {
+  --ink:#293e50;--heading:#254e70;--script:#965c34;background:#f9f4e9;
+  padding-bottom:calc(var(--sheet-width)*.43);
+}
+.letter-page .vignette {
+  position:absolute;inset:0;width:100%;height:100%;max-height:none;max-width:none;
+  pointer-events:none;z-index:-1;box-shadow:none;animation:none;
+}
+.letter-page header{margin:0 0 1em;max-width:86%}
+.letter-page p{margin:0}
+.letter-page .edition{color:var(--script);font:1.4em/1.15 WinterScript,Georgia,serif;margin:0 0 .23em}
+.letter-page h2{margin:0;font:1.81em/1.18 var(--brush);color:var(--heading);letter-spacing:.06em}
+.letter-page .salutation{font-family:WinterPen,var(--font-note);font-size:1.48em;letter-spacing:.025em}
+.letter-page .handwriting{white-space:pre-wrap}
+.letter-page .handwriting p+p{margin-top:.52em}
+.letter-page .handwriting p{text-wrap:pretty}
+.letter-page.midnight .handwriting p{text-wrap:balance}
+.letter-page .handwriting p:empty{min-height:.84em}
+.letter-page .phrase{display:inline-block;max-width:100%;vertical-align:top}
+.letter-page .postscript:not(:empty){margin:1em 0 0;text-align:right;color:var(--heading)}
+#letter footer,#souvenir footer {
+  flex:none;display:flex;align-items:center;justify-content:center;gap:clamp(10px,4vw,27px);
+  font-size:clamp(15px,4vw,18px);
+}
+#letter button,#souvenir :is(button,a) {
+  display:inline-flex;align-items:center;justify-content:center;min-height:44px;
+  color:#f5eee2;gap:.45em;white-space:nowrap;padding:0 .25em;text-decoration:none;
+  text-shadow:0 1px 5px #001833;border-radius:3px;
+}
+#letter :is(#answer,#fold,#keep-note)::before {
+  display:block;content:'';width:1.38em;height:1.38em;
+  background:url('../assets/illustrations/motifs.webp') 33.333% 100% /400% 300% no-repeat;
+  filter:drop-shadow(0 2px 3px #040f2466);
+}
+#letter #answer::before{background:url('../assets/illustrations/winter-envelope.webp') center/contain no-repeat;width:1.55em}
+#letter #keep-note::before{background-position:33.333% 0;width:1.17em;height:1.17em}
+#letter button:is(:hover,:focus-visible),#souvenir :is(button,a):hover{color:#ffd78f}
+#letter button:disabled{opacity:.68}
+#souvenir footer a{color:#ffda92}
+#letter .paper-status:not(:empty){color:#fff4ce;text-align:center;font-size:15px;margin:0}
+#letter .paper-status:empty{display:none}
+#souvenir{width:min(94vw,580px);--air:max(12px,env(safe-area-inset-top),env(safe-area-inset-bottom))}
+#souvenir::backdrop{background:#041629eb}
+#souvenir figure{min-height:0;margin:0;overflow:auto;overscroll-behavior:contain}
+#souvenir img{display:block;max-width:100%;width:auto;max-height:calc(100dvh - 2 * var(--air) - 60px);margin:auto;-webkit-touch-callout:default;user-select:auto;-webkit-user-select:auto}
+#souvenir p{font-size:15px;margin:0}
+@media (min-width:500px) and (max-height:603px) and (orientation:landscape){
+  #letter{--sheet-width:min(85vw,738px);--air:max(7px,env(safe-area-inset-top),env(safe-area-inset-bottom))}
+  #letter .letter-page {
+    --side-view:1;min-height:calc(var(--sheet-width)*.425);font-size:clamp(15px,min(2.35vw,4.7dvh),19px);line-height:1.5;
+    padding:3.5% 31% 4% 6%;
+  }
+  #letter .letter-page header{margin-bottom:.66em;max-width:100%}
+  #letter .letter-page .edition{font-size:1.28em;margin-bottom:.15em}
+  #letter .letter-page h2{font-size:1.45em}
+  #letter .handwriting p+p{margin-top:.38em}
+  #letter[open]{gap:3px}
+}
+@media (max-width:364px){
+  #letter footer{gap:clamp(11px,4.2vw,16px)}
+  #letter button{padding:0;gap:.3em}
+  #letter #fold::before{width:1.22em;height:1.22em}
+}
+@media (prefers-reduced-motion:no-preference) {
+  #letter.arriving:not(.first-snow) .letter-page::after {
+    content:'';pointer-events:none;position:absolute;right:10.4%;top:calc(var(--sheet-width)*.199);
+    translate:50% -50%;width:17%;aspect-ratio:1;
+    background:radial-gradient(circle,#fffbd2 1%,#ffdd8188 20%,transparent 67%);
+    mix-blend-mode:screen;animation:starlight 1.6s .29s ease-out both;
+  }
+  #letter[open]:not(.quiet) article{animation:receive .38s cubic-bezier(.16,.73,.3,1) both}
+  #letter.arriving .handwriting,#letter.arriving .postscript{animation:ink .38s .13s ease-out both}
+  #letter.arriving footer{animation:ink .36s .25s ease-out both}
+  #letter button::before{transition:transform .2s}
+  #letter button:hover::before{transform:translateY(-2px) rotate(-7deg)}
+  #letter:not(.quiet)::backdrop{animation:ink .23s ease-out both}
+}
+@media (min-width:500px) and (max-height:603px) and (orientation:landscape){
+  #letter.arriving:not(.first-snow) .letter-page::after{display:none}
+}
+@keyframes starlight {0%,100%{opacity:0}26%{opacity:.8}61%{opacity:.18} 70% {opacity:.4}}
+@keyframes receive{from{opacity:0;transform:perspective(1100px) translateY(24px) rotateX(-8deg) rotate(-1deg)}to{opacity:1;transform:none}}
+@keyframes ink{from{opacity:0}to{opacity:1}}

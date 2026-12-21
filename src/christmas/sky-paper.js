@@ -4,6 +4,21 @@
 import {rise} from './growth.js';
 
 export const LANTERN_SKY=5;
+// One soft swatch per colour. The curtains and pinpricks use the same
+// textures at every scale, without a blur pass over the entire scene.
+export function swatch(colors,vertical=false){
+  const tile=document.createElement('canvas');
+  tile.width=vertical?2:64;
+  tile.height=vertical?256:64;
+  const ctx=tile.getContext('2d');
+  const gradient=vertical ? ctx.createLinearGradient(0,0,0,256)
+    : ctx.createRadialGradient(32,32,0,32,32,32);
+  for(const [offset,color] of colors)gradient.addColorStop(offset,color);
+  ctx.fillStyle=gradient;
+  ctx.fillRect(0,0,tile.width,tile.height);
+  return tile;
+}
+
 const drawings=new Map();
 function illustration(file){
   if(!drawings.has(file)){

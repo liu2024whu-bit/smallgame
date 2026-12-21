@@ -66,7 +66,7 @@ export function createFireworks(swatch){
     extra.push({x,y,start:time-(moving?.06:.65),kind:serial++%3});
     return (serial-1)%3;
   }
-  function draw(w,h,time,dot,wind,card,writing,automatic,score=-1,year=-1){
+  function draw(w,h,time,dot,wind,card,writing,automatic,score=-1,year=-1,stationery=false){
     const tall=h>w,clock=time+.78;
     const base=min(w,h)*(tall?.299:.187);
     const size=max(.69,min(w,h)/716);
@@ -135,6 +135,13 @@ export function createFireworks(swatch){
       if(t< -ascent||t>=tail)return;
       const [,x,y,px,py,radius,kind]=blooms[index];
       bloom(tall?px:x,tall?py:y,base*radius,kind,t,false,weight);
+    }
+    if(stationery){
+      // Two shells from the midnight show, scaled to the lakeshore on the paper.
+      const scale=min(h,w)*.315;
+      bloom(.69,.50,scale,0,1.56,true);
+      bloom(.445,.63,scale*.58,1,1.04,true);
+      return;
     }
     if(year>=0){
       // Leave the sky behind the numerals quiet. The first pair blooms

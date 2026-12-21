@@ -3,6 +3,7 @@ import { sendParcel,recallParcel,PostError } from './parcel.js';
 import { letterCode,noteLimit } from './letter-code.js';
 import { INKS,SCENES } from './looks.js';
 import { yearCard } from './stationery.js';
+import { createPaper,paperFields } from './paper.js';
 
 // Some browsers put a full colour profile into every tiny WebP. Copy only
 // the compressed square frame and rebuild the short standard container.
@@ -137,6 +138,7 @@ export function createMail(send,save,showPicture){
   const idle='拿到链接或二维码的人都能读信和转发。';
   function clear(typing=false){
     clearTimeout(pending);pending=null;
+    send.toggleAttribute('data-writing',typing);
     if(!typing)send.style.removeProperty('--draft-height');
     link='';
     job?.abort();job=null;
@@ -147,12 +149,12 @@ export function createMail(send,save,showPicture){
     preview.removeAttribute('href');
     $('mail-route').hidden=true;
     $('opening-view').hidden=true;
-    $('share-tools').hidden=preview.hidden=true;
+    $('share-tools').hidden=preview.hidden=!typing;
     stamp.removeAttribute('src');stamp.hidden=true;
     $('high-preview').hidden=true;
     $('high-preview').replaceChildren();
     mark.hidden=false;mark.textContent='正在盖邮戳…';
-    status.textContent='';
+    status.textContent=typing?'改好后，小卡会跟着更新。':'';
     for(const b of $('share-tools').children)b.disabled=true;
   }
   route.onchange=()=>show?.(2);
@@ -170,7 +172,7 @@ export function createMail(send,save,showPicture){
     if(send.open)return;
     ticket++;
     clear();show=null;
-    seal.onclick=recall.onclick=null;
+    seal.onclick=recall.onclick=$('proof').onclick=null;
   };
   modes.forEach((id,i)=>$(id).onclick=()=>show?.(i));
   $('copy-link').onclick=async()=>{
@@ -206,6 +208,10 @@ export function createMail(send,save,showPicture){
   };
   function compose(card,photos,previewTree){
     const year=yearCard(card.fields);
+    $('proof').onclick=()=>{
+      const paper=createPaper(paperFields(card.fields,note.value.trim()));
+      paper.present(card.moving);
+    };
     $('send-title').textContent=year?'寄一场烟花':'寄一场雪';
     $('direct-name').textContent=year?'倒数看烟花':'直接拆信';
     $('puzzle-name').textContent=year?'零点读信':'解铃读信';
@@ -283,6 +289,7 @@ export function createMail(send,save,showPicture){
         paintCode(canvas,url,scene,card.look,due,sealed,year);
         stamp.src=canvas.toDataURL('image/png');
         stamp.hidden=false;mark.hidden=true;
+        send.removeAttribute('data-writing');
         send.style.removeProperty('--draft-height');
         preview.href=link=url;
         $('share-tools').hidden=preview.hidden=false;
@@ -323,6 +330,8 @@ export function createMail(send,save,showPicture){
         }
       }catch{
         if(id!==ticket)return;
+        send.removeAttribute('data-writing');
+        $('share-tools').hidden=preview.hidden=true;
         mark.textContent=mode===1?'小图放不下，照片还在本机':'小卡没印好';
         send.style.removeProperty('--draft-height');
         status.textContent=sealed?'信里有点挤，少几笔灯画或换成高清来信试试。':mode===1?'这里可以改用高清分享，或存一份离线来信。':'可以再试一次，或存一份离线来信。';

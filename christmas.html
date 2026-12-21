@@ -11,12 +11,13 @@
   <link rel="preload" href="assets/illustrations/fir-boughs.webp" as="image">
   <link rel="preload" href="assets/illustrations/winter-trimmings.webp" as="image">
   <link rel="preload" href="assets/illustrations/snow-lettering.webp" as="image">
-  <link rel="preload" href="assets/fonts/great-vibes-winter.woff2?v=329" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="styles/base.css?v=329">
-  <link rel="stylesheet" href="styles/bells.css?v=329">
-  <link rel="stylesheet" href="styles/christmas.css?v=329">
-  <link rel="stylesheet" href="styles/card.css?v=329">
-  <script type="module" id="winter-game" src="src/packed/winter.js?v=329"></script>
+  <link rel="preload" href="assets/fonts/great-vibes-winter.woff2?v=330" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="styles/base.css?v=330">
+  <link rel="stylesheet" href="styles/bells.css?v=330">
+  <link rel="stylesheet" href="styles/paper.css?v=330">
+  <link rel="stylesheet" href="styles/christmas.css?v=330">
+  <link rel="stylesheet" href="styles/card.css?v=330">
+  <script type="module" id="winter-game" src="src/packed/winter.js?v=330"></script>
   <script>
     // The page can paint before the module graph arrives. Honour the last
     // deliberate press once, including on a slow first visit from the room.
@@ -230,8 +231,9 @@
           <label><input type="radio" name="opening" value="puzzle" id="bell-letter"><span id="puzzle-name">解铃读信</span></label>
         </div>
         <div id="note-page" hidden>
-          <label for="letter-note"><span id="note-caption">四声铃响过，才看得到这段话。</span><span id="note-count"></span></label>
-          <textarea id="letter-note" rows="3" maxlength="180" placeholder="留空时，信里就是贺卡上的祝福。" autocomplete="off"></textarea>
+          <div class="note-head"><label for="letter-note" id="note-caption">四声铃响过，才看得到这段话。</label><button id="proof" type="button" aria-haspopup="dialog">预览信纸</button></div>
+          <textarea id="letter-note" rows="4" maxlength="180" placeholder="留空时，信里就是贺卡上的祝福。" autocomplete="off" aria-describedby="note-count"></textarea>
+          <small id="note-count"></small>
         </div>
       </fieldset>
       <p id="send-intro">微信里点开链接，或扫一扫小卡，就能拆信。</p>

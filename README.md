@@ -4,7 +4,7 @@
 
 [开始游戏](https://liu2024whu-bit.github.io/smallgame/) · [圣诞夜](https://liu2024whu-bit.github.io/smallgame/christmas.html) · [跨年夜](https://liu2024whu-bit.github.io/smallgame/christmas.html#newyear) · [通关手册（含解法）](https://liu2024whu-bit.github.io/smallgame/guide.html)
 
-从首页进入《雪夜来信》，可以在圣诞夜与跨年夜之间切换。圣诞夜里，四枚铃铛藏着一封信。跨年时，湖边的烟花会和最后一声钟一起迎来 2027。两种贺卡各有一份草稿，写好后可在「链接与二维码」里选择「解铃读信」或「零点读信」，另写一封 180 字以内的信。拿到完整链接或二维码的人都能读信。
+从首页进入《雪夜来信》，可以在圣诞夜与跨年夜之间切换。圣诞夜里，四枚铃铛藏着一封信。跨年时，湖边的烟花会和最后一声钟一起迎来 2027。两种贺卡各有一份草稿，写好后可在「链接与二维码」里选择「解铃读信」或「零点读信」，另写一封 180 字以内的信。寄出前可以预览信纸。收信人可以把整封信连同插画存成一张 PNG。拿到完整链接或二维码的人都能读信。
 
 窗边有橘猫，白桦林里有两只鹿，湖边的雪人身旁还停着一只小鸟。「紫藤星河」里，手指拂过树枝，灯光会一圈圈漾开。银河和涟漪也能单独搭配，画面会带到贺卡和导出图里。「灯火人间」里，轻点树旁的夜空，就能放飞一盏随风飘起的纸灯。[「彩糖礼花」](https://liu2024whu-bit.github.io/smallgame/christmas.html#fireworks)里，轻点夜空就有一朵烟花，树上的灯也会跟着亮。四只铃铛排好后，花火和乐曲一起收尾。九套雪景可以轮换，树形、灯色、挂饰、树顶、远景、夜空、落雪和转速也能单独调整。自选搭配留在「我的雪夜」，可保存无界面的 PNG。松枝一层层舒展，灯光从雪地一路绕上树梢。三种水彩松树各有姿态。「缎带」的灯光盘旋而上，「星尘」的枝梢由点点微光织成。树顶的光点会聚成星星、弯月、冰晶或爱心。「赏景」可以重看，随时可拖动转树，轻点树身翻看照片，点夜空放烟花或纸灯。照片下的四枚小铃铛系着不同颜色的蝴蝶结，可以直接拖进乐句，再拖动或用左右方向键换位。支持鼠标、触屏、键盘和减少动态效果，无需摄像头。特别篇的进度只留在当前浏览器，与小屋的多份进度及其备份分开。
 
@@ -30,6 +30,6 @@
 
 五首内置音乐可离线播放，其他录音由唱片架标明的来源联网提供；角色权利属于各自作品权利人，网页为非商业游戏创作。
 
-圣诞特别篇随网页提供 [Ma Shan Zheng](https://github.com/google/fonts/tree/main/ofl/mashanzheng) 与 [Great Vibes](https://github.com/google/fonts/tree/main/ofl/greatvibes) 的 WOFF2 字体子集，分别用于中文祝词与英文花体。两款字体的 SIL OFL 1.1 许可随附于 [assets/fonts](assets/fonts)。
+圣诞特别篇随网页提供 [Ma Shan Zheng](https://github.com/google/fonts/tree/main/ofl/mashanzheng) 与 [Great Vibes](https://github.com/google/fonts/tree/main/ofl/greatvibes) 的 WOFF2 字体子集，分别用于中文祝词与英文花体。信纸正文采用[霞鹜文楷](https://github.com/lxgw/LxgwWenKai)的网页字形子集。三款字体的 SIL OFL 1.1 许可随附于 [assets/fonts](assets/fonts)。
 
 本地预览可使用 Node.js 22 及以上版本，在此目录运行 `npm run serve`。项目使用原生 ESM，无运行依赖。主页网址加 `?source` 可直接调试分模块源码。提交脚本或样式修改前，首次使用 `npm install` 安装开发工具，运行 `npm run pack:rooms` 更新 `src/packed/` 中的四个页面脚本和 `styles/rooms.css`，再用 `node tools/check.mjs` 和 `npm test` 检查。生成文件随源码一起提交，GitHub Pages 可直接托管。

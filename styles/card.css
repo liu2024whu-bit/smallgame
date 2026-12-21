@@ -304,6 +304,7 @@ body:has(#post[open]) {overflow:hidden}
 .mail-body{padding:20px 24px;align-self:center}
 #send header{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #bba87970;padding-bottom:8px}
 #send-title{font:26px/1.36 var(--font-note);color:var(--pine);letter-spacing:.09em}
+#send[data-writing] #share-tools{pointer-events:none;opacity:.56}
 #mail-close{font:26px Georgia;border:1px solid #beaf8e69;width:44px;border-radius:50%;color:#615e52}
 #send p{margin:8px 0}
 #send-intro{color:var(--pine)}
@@ -312,10 +313,15 @@ body:has(#post[open]) {overflow:hidden}
 #delivery-kind label{display:flex;align-items:center;gap:.35em;min-height:42px;color:#475d4f;cursor:pointer}
 #delivery-kind input{margin:0;accent-color:#47684d;width:16px;height:16px}
 #delivery-kind:disabled label{cursor:default}
-#note-page label{font:13px/1.55 var(--font-ui);min-height:32px;justify-content:space-between;color:#70654f}
-#note-count{white-space:nowrap;font-variant-numeric:tabular-nums}
-#letter-note{width:100%;display:block;color:#42392c;background:#f7edcf47;resize:vertical;max-height:32dvh;
-  border:1px solid #ccb99383;padding:6px 10px;border-radius:3px 6px;font:16px/1.65 var(--font-note);user-select:text}
+#note-page .note-head{display:flex;align-items:center;justify-content:space-between;gap:6px}
+#note-page label{font:13px/1.55 var(--font-ui);color:#655840;cursor:text}
+#proof{flex:none;gap:6px;color:#34573e;font:16px WinterPen,var(--font-note);padding-inline:2px}
+#proof::before{content:'';width:23px;height:20px;background:url('../assets/illustrations/winter-envelope.webp') center/contain no-repeat}
+#proof:hover{color:#8f522b}
+#note-count{display:block;margin:3px 0 -6px;text-align:right;color:#726657;font:13px/1.4 var(--font-ui);font-variant-numeric:tabular-nums}
+#letter-note{width:100%;display:block;color:#42392c;background:#f7edcf47;resize:vertical;max-height:34dvh;field-sizing:content;min-height:min(7.6em,32dvh);
+  border:1px solid #ccb99383;padding:9px 12px;border-radius:3px 6px;font:17px/1.68 WinterPen,var(--font-note);user-select:text}
+#letter-note:focus{outline:1px solid #9d8354;outline-offset:1px;background-color:#fff7e350}
 #send .privacy-note,#photo-policy{font:13px/1.7 var(--font-ui);color:#676a5a}
 #photo-choice{border-block:1px dashed #c7bc9d88;padding:6px 0}
 #mail-modes{display:flex;gap:4px;margin-top:3px}
@@ -326,7 +332,7 @@ body:has(#post[open]) {overflow:hidden}
 #postmark{font-size:17px;text-align:center;color:#fff3d4}
 #stamp{-webkit-touch-callout:default;user-select:auto;-webkit-user-select:auto}
 #link-fallback{user-select:text;-webkit-user-select:text}
-body #send:not(:has(#test-code[href])) :is(#share-tools,#test-code){display:none}
+body #send:not([data-writing]):not(:has(#test-code[href])) :is(#share-tools,#test-code){display:none}
 #share-tools{display:flex;flex-wrap:wrap;gap:7px;margin-top:17px}
 #share-tools button,.mail-local button{border:1px solid #b4b699;border-radius:5px 8px 5px 6px;padding:0 9px;color:var(--pine);font-size:16px;flex:1 0 auto}
 #share-tools button:hover,.mail-local button:hover,#mail-close:hover{background:#e2eadc;color:#385a48}

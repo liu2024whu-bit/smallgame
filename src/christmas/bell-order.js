@@ -117,7 +117,8 @@ export function bindPhotoBells(photos,score,{place}){
     block=false;
     const button=e.target.closest('.ring');
     if(e.button!==0||!button||!photos.contains(button))return;
-    grab={button,pointer:e.pointerId,x:e.clientX,y:e.clientY};
+    const end=slots.filter(slot=>!slot.disabled).length-Number(button.getAttribute('aria-pressed')==='true');
+    grab={button,end,pointer:e.pointerId,x:e.clientX,y:e.clientY};
     button.setPointerCapture(e.pointerId);
   },true);
   function track(e){
@@ -139,8 +140,11 @@ export function bindPhotoBells(photos,score,{place}){
     const box=score.getBoundingClientRect(),pad=e.pointerType==='touch'?22:10;
     const inside=e.clientY>=box.top-pad&&e.clientY<=box.bottom+pad&&e.clientX>=box.left-pad&&e.clientX<=box.right+pad;
     const index=inside?Math.max(0,Math.min(slots.length-1,Math.floor((e.clientX-box.left)*slots.length/box.width))):-1;
-    if(grab.index!==index)slots.forEach((slot,i)=>slot.toggleAttribute('data-landing',i===index));
-    grab.index=index;
+    // There are no silent slots. Show the actual landing place if a
+    // bell is carried past the end of the notes already in the tray.
+    const landing=Math.min(index,grab.end);
+    if(grab.index!==landing)slots.forEach((slot,i)=>slot.toggleAttribute('data-landing',i===landing));
+    grab.index=landing;
   }
   keepNextTap(photos,()=>grab?.ghost);
   photos.addEventListener('pointermove',track);

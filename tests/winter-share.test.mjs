@@ -4,7 +4,8 @@ import { parseDelivery,sealedPage } from '../src/christmas/delivery.js';
 import { imageSize,openParcel,sealParcel } from '../src/christmas/parcel.js';
 import assert from 'node:assert/strict';
 import { letterCode, readLetter } from '../src/christmas/letter-code.js';
-import { lightSign, SIGNS, yearCard,yearTitle } from '../src/christmas/stationery.js';
+import { paperFields } from '../src/christmas/paper.js';
+import { lightSign, SIGNS, yearCard,yearTitle,winterLetters } from '../src/christmas/stationery.js';
 import { LOOKS,restoreLook,newYearLook,yearRoute,nextLook,sameLook } from '../src/christmas/looks.js';
 import { letterPage } from '../src/christmas/night-letter.js';
 import { videoSettings } from '../src/christmas/frames.js';
@@ -220,4 +221,32 @@ test('a direct letter page hands only the encrypted packet to the game origin',a
   const large=Buffer.alloc(50003,37);
   assert.deepEqual(packet(await (await sealedPage(new Blob([large]))).text()),large);
   await assert.rejects(sealedPage(new Blob([new Uint8Array(2300001)])));
+});
+
+test('both illustrated guide invitations carry the same four lines or New Year note as the tree',()=>{
+  const guide=readFileSync(new URL('../guide.html',import.meta.url),'utf8');
+  for(const [i,occasion] of ['bells','newyear'].entries()){
+    const hash=guide.split('id="sample-'+occasion+'" href="letter.html')[1].split('"')[0];
+    const {fields,note,prints}=readLetter(hash);
+    assert.deepEqual(prints,[]);
+    assert.equal(note,winterLetters[i].note);
+    assert.equal(yearCard(fields),i===1);
+    assert.equal(paperFields(fields,note).greeting,winterLetters[i].greeting);
+  }
+  assert.deepEqual(winterLetters[0].note.split('\n'),[
+    '有时候想想，挺神奇的。',
+    '刚认识那会儿，哪会想到，这么多年以后，我有点什么事，还是想第一个跟你讲。',
+    '能相识这么久，很开心。',
+    '圣诞快乐呀。',
+  ]);
+});
+
+test('a preview, a sealed note and a blank insert keep the sender’s own text',()=>{
+  const cardFields={...fields,heading:yearTitle+1};
+  const {fields:delivered,note}=readLetter(letterCode({...card,fields:cardFields,note:'收到啦。'}));
+  assert.deepEqual(paperFields(delivered,note),paperFields(cardFields,'收到啦。'));
+  assert.equal(paperFields(delivered,'').note,fields.wish);
+  assert.equal(paperFields({...delivered,wish:''},'').note,'元旦快乐');
+  assert.equal(paperFields(delivered,note).greeting,'给 小熊');
+  assert.equal(paperFields(delivered,note).signature,'小鹿');
 });

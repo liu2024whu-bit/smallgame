@@ -1,24 +1,9 @@
-import { LANTERN_SKY, winterArt, createLanterns, skyWash } from './sky-paper.js';
+import { swatch, LANTERN_SKY, winterArt, createLanterns, skyWash } from './sky-paper.js';
 import { createFireworks } from './fireworks.js';
 import { starRiver } from './galaxy.js';
 import { midnightLight, midnightFrame, countdown as seconds } from './midnight.js';
 
 const {sin,cos}=Math;
-
-// One soft swatch per colour. The curtains and pinpricks use the same
-// textures at every scale, without a blur pass over the entire scene.
-function swatch(colors,vertical=false){
-  const tile=document.createElement('canvas');
-  tile.width=vertical?2:64;
-  tile.height=vertical?256:64;
-  const ctx=tile.getContext('2d');
-  const gradient=vertical ? ctx.createLinearGradient(0,0,0,256)
-    : ctx.createRadialGradient(32,32,0,32,32,32);
-  for(const [offset,color] of colors)gradient.addColorStop(offset,color);
-  ctx.fillStyle=gradient;
-  ctx.fillRect(0,0,tile.width,tile.height);
-  return tile;
-}
 
 // Draw on whole pixels before shearing the veil, so adjacent columns
 // don't create stripes when the screen scales to fractional CSS pixels.

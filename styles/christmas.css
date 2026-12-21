@@ -1,11 +1,11 @@
 @font-face {
   font-family:WinterBrush;
-  src:url('../assets/fonts/ma-shan-zheng-winter.woff2?v=329') format('woff2');
+  src:url('../assets/fonts/ma-shan-zheng-winter.woff2?v=330') format('woff2');
   font-display:swap;
 }
 @font-face {
   font-family:WinterScript;
-  src:url('../assets/fonts/great-vibes-winter.woff2?v=329') format('woff2');
+  src:url('../assets/fonts/great-vibes-winter.woff2?v=330') format('woff2');
   font-display:swap;
 }
 :root { --brush:WinterBrush,var(--font-note); color-scheme:dark; --gold:#ffe7b1; --ice:#dfebee; --sky:#1c3658; }

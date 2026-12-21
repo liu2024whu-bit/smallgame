@@ -4,7 +4,9 @@ import { createAtelier } from './atelier.js';
 import { createSky } from './sky.js';
 import { createTree } from './tree.js';
 import { createChimes } from './sound.js';
-import { bindBells,createPaper } from './bells.js';
+import { bindBells } from './bells.js';
+import { winterLetters } from './stationery.js';
+import { createPaper } from './paper.js';
 import { bindTree } from './tree-input.js';
 
 const $=id=>document.getElementById(id);
@@ -19,10 +21,6 @@ const tree=createTree($('lights'),document.querySelector('.stage'),{moving});
 const audio=createChimes();
 const sky=createSky($('sky'));
 const atelier=createAtelier({tree,sky,note:index=>cue('note',index),refresh:settings,leaveShow});
-const letters=[
-  {greeting:'圣诞快乐',note:'解开啦？\n提示我都想好了，就等你来问呢。\n那就留着下次用吧。\n能相识这么久，很开心。'},
-  {year:true,greeting:'新年快乐',edition:'Happy New Year',note:'希望你在 2027 年，有好多忍不住想讲给别人听的好消息。\n至于找谁讲嘛，我先排个队。\n元旦快乐呀。'},
-];
 let letter,arrived=false,yearRead=false;
 const finished=()=>atelier.newYear?arrived:inTune(state.order);
 const readBefore=()=>atelier.newYear?yearRead:state.delivered;
@@ -37,8 +35,9 @@ function sceneText(){
     else $(id).removeAttribute('aria-current');
   }
   $('again').textContent=year?'再倒数一次':'再玩一次';
+  letter?.close();
   letter?.remove();
-  letter=createPaper({...letters[Number(year)],reply(){letter.close();write({puzzle:true});}});
+  letter=createPaper({...winterLetters[Number(year)],reply(){letter.close();write({puzzle:true});}});
   postcard?.chooseSeason(year);
 }
 function leaveShow(){
@@ -186,8 +185,7 @@ function read(){
   if(atelier.newYear)yearRead=true;
   else {state.delivered=true;save();}
   $('read').textContent='重读来信';
-  letter.showModal();
-  letter.scrollTop=0;
+  letter.present(moving);
 }
 $('sound').onclick=()=>{
   state.sound=!state.sound;

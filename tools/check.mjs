@@ -24,9 +24,9 @@ for(const page of ['index.html','christmas.html','letter.html','guide.html']){
 }
 const packed=spawnSync(process.execPath,['tools/pack.mjs','--check'],{cwd:root,encoding:'utf8'});
 if(packed.status)throw Error(packed.stderr);
-const winter=await readFile(join(root,'styles/christmas.css'),'utf8');
+const winter=(await Promise.all(['christmas','bells','paper','letter','card'].map(file=>readFile(join(root,'styles',file+'.css'),'utf8')))).join('\n');
 for(const [,path] of winter.matchAll(/url\('([^']+)'\)/g))await access(resolve(root,'styles',path.split('?')[0]));
-for(const [file,name] of [['ma-shan-zheng-winter','ma-shan-zheng'],['great-vibes-winter','great-vibes'],['room-title','ma-shan-zheng']]){
+for(const [file,name] of [['ma-shan-zheng-winter','ma-shan-zheng'],['great-vibes-winter','great-vibes'],['room-title','ma-shan-zheng'],['winter-pen','wenkai']]){
  const bytes=await readFile(join(root,'assets/fonts',file+'.woff2'));
  if(bytes.toString('ascii',0,4)!=='wOF2'||bytes.readUInt32BE(8)!==bytes.length)throw Error('Invalid font: '+name);
  await access(join(root,'assets/fonts',name+'-OFL.txt'));

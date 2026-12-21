@@ -1,3 +1,9 @@
+// The public invitations and their matching guide examples share these texts.
+export const winterLetters=[
+  {greeting:'圣诞快乐',note:'有时候想想，挺神奇的。\n刚认识那会儿，哪会想到，这么多年以后，我有点什么事，还是想第一个跟你讲。\n能相识这么久，很开心。\n圣诞快乐呀。'},
+  {year:true,greeting:'新年快乐',edition:'Happy New Year',note:'希望你在 2027 年，有好多忍不住想讲给别人听的好消息。\n至于找谁讲嘛，我先排个队。\n元旦快乐呀。'},
+];
+
 // IDs are also used by links already in circulation. Add new choices at the end.
 export const HEADINGS=[
   ['圣诞快乐','Merry Christmas'],
