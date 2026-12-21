@@ -25,7 +25,7 @@ for(const page of ['index.html','christmas.html','letter.html','guide.html']){
 const packed=spawnSync(process.execPath,['tools/pack.mjs','--check'],{cwd:root,encoding:'utf8'});
 if(packed.status)throw Error(packed.stderr);
 const winter=await readFile(join(root,'styles/christmas.css'),'utf8');
-for(const [,path] of winter.matchAll(/url\('([^']+)'\)/g))await access(resolve(root,'styles',path));
+for(const [,path] of winter.matchAll(/url\('([^']+)'\)/g))await access(resolve(root,'styles',path.split('?')[0]));
 for(const [file,name] of [['ma-shan-zheng-winter','ma-shan-zheng'],['great-vibes-winter','great-vibes'],['room-title','ma-shan-zheng']]){
  const bytes=await readFile(join(root,'assets/fonts',file+'.woff2'));
  if(bytes.toString('ascii',0,4)!=='wOF2'||bytes.readUInt32BE(8)!==bytes.length)throw Error('Invalid font: '+name);

@@ -1,6 +1,7 @@
 import { LANTERN_SKY, winterArt, createLanterns, skyWash } from './sky-paper.js';
 import { createFireworks } from './fireworks.js';
 import { starRiver } from './galaxy.js';
+import { midnightLight, midnightFrame, countdown as seconds } from './midnight.js';
 
 const {sin,cos}=Math;
 
@@ -49,6 +50,8 @@ export function createSky(canvas,{manual=false}={}){
     swatch([[0,'#ffffff'],[.13,'#fffbdd'],[.24,color+'db'],[.46,color+'44'],[1,color+'00']]));
   const milkyWay=starRiver(swatch,glow);
   const lanterns=createLanterns(glow),show=createFireworks(swatch);
+  const countdown=midnightLight();
+  let clock=null;
   let width,height,span,mode=-1,moving=false,frame=0,last=0,time=0;
   let breeze=0,wind=0,started=0,art=[],ready=Promise.resolve();
 
@@ -92,22 +95,36 @@ export function createSky(canvas,{manual=false}={}){
       ctx.restore();
     }else if(mode===2)meteors();
     else if(mode===4)milkyWay(ctx,width,height,time,dot);
-    if(mode===3||show.active)show.draw(width,height,time-started,dot,wind,manual,bloom,mode===3,t);
+    const year=clock?.elapsed??-1;
+    if(mode===3||show.active||year>=0)show.draw(width,height,time-started,dot,wind,manual,bloom,mode===3,t,year);
+    if(year>=0&&(!manual||year<seconds))countdown(ctx,width,height,year,dot,glow,manual);
     ctx.globalAlpha=1;
   }
   function queue(){
-    if(!manual&&!paused&&!frame && !document.hidden && moving && (mode||show.active))
+    if(!manual&&!paused&&!frame && !document.hidden && moving && (mode||show.active||clock))
       frame=requestAnimationFrame(tick);
   }
   function tick(now){
     frame=0;
     if(last && now-last<30){queue();return;}
-    const dt=last?Math.min(.08,(now-last)/1000):0;
+    const diff=last?(now-last)/1000:0;
+    const dt=Math.min(.08,diff);
     last=now;
+    if(clock){
+      clock.elapsed+=Math.min(diff,.35);
+      chime();
+    }
     advance(dt);
     queue();
   }
-  function advance(dt,writing=0,elapsed=-1){
+  function chime(){
+    const {number}=midnightFrame(clock.elapsed);
+    if(number===clock.last)return;
+    clock.last=number;
+    clock.onChange(number);
+  }
+  function advance(dt,writing=0,elapsed=-1,year=-1){
+    if(manual)clock=year<0?null:{elapsed:year};
     movieTime=elapsed;
     inscription=writing;
     time+=dt;
@@ -116,6 +133,9 @@ export function createSky(canvas,{manual=false}={}){
   }
   function set(value,animate,direction=0,pictures){
     breeze=[0,-.64,.64][direction]??0;
+    if(!manual&&clock&&!animate&&clock.elapsed<seconds){
+      clock.elapsed=seconds+1.5;chime();
+    }
     if(!animate||mode!==value)wind=breeze;
     if(value===mode&&animate===moving&&(mode||moving||!show.active)){
       if(!moving)draw();
@@ -176,11 +196,17 @@ export function createSky(canvas,{manual=false}={}){
   });
   resize();
   return {set,burst,print,get ready(){return ready;},
+    midnight(onChange){
+      clock=onChange?{elapsed:moving?0:seconds+1.5,onChange}:null;
+      if(clock)chime();
+      last=0;draw();queue();
+    },
     celebrate(){if(moving)chorus=time;},
     pause(value){
-    paused=value;
-    cancelAnimationFrame(frame);
-    last=frame=0;
-    if(!value)queue();
-  }};
+      paused=value;
+      cancelAnimationFrame(frame);
+      last=frame=0;
+      if(!value)queue();
+    },
+  };
 }

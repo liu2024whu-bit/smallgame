@@ -2,6 +2,7 @@
 // positions in scene units so turning a phone doesn't cut a shell in half.
 import {visibility} from './sky-paper.js';
 import {CAROL_BEAT} from './sound.js';
+import {countdown} from './midnight.js';
 
 const {sin,cos,exp,PI,min,max}=Math;
 const tail=3.45,ascent=.74,period=10.8;
@@ -23,6 +24,12 @@ const blooms=[
 // the two last chimes, and let the tails finish after the last note.
 const measures=[[0,7],[4,0],[8,1],[12,6],[16,4],[20,2],[24,3],[28,7],[30,0]];
 const ending=30*CAROL_BEAT+tail;
+// Time, landscape centre, upright centre, radius and colour.
+const finale=[
+  [0,.115,.18,.085,.151,.82,0],[.16,.855,.242,.91,.139,1.06,1],
+  [1.42,.535,.138,.712,.435,.71,2],[2.57,.087,.452,.087,.46,.93,1],
+  [3.77,.913,.383,.913,.46,.78,0],[5.2,.41,.16,.41,.12,.56,2],
+];
 
 // A willow of paired gold and coral, a cool double peony, a ring of
 // little florets. Keep the variations fixed across frames and exports.
@@ -59,7 +66,7 @@ export function createFireworks(swatch){
     extra.push({x,y,start:time-(moving?.06:.65),kind:serial++%3});
     return (serial-1)%3;
   }
-  function draw(w,h,time,dot,wind,card,writing,automatic,score=-1){
+  function draw(w,h,time,dot,wind,card,writing,automatic,score=-1,year=-1){
     const tall=h>w,clock=time+.78;
     const base=min(w,h)*(tall?.299:.187);
     const size=max(.69,min(w,h)/716);
@@ -129,7 +136,20 @@ export function createFireworks(swatch){
       const [,x,y,px,py,radius,kind]=blooms[index];
       bloom(tall?px:x,tall?py:y,base*radius,kind,t,false,weight);
     }
-    if(automatic){
+    if(year>=0){
+      // Leave the sky behind the numerals quiet. The first pair blooms
+      // on midnight, the next cascades land on opposite sides of the year.
+      const local=year-countdown;
+      for(const [start,x,y,px,py,r,kind] of finale){
+        const at=local<0?local-start:(local-start+ascent+7.85)%7.85-ascent;
+        if(at>=-ascent&&at<tail){
+          // On a card the text sits high and the lights replace the tree.
+          // Keep the two opening shells just beyond the handwriting.
+          const edge=card&&start<.3;
+          bloom(tall?px:x,edge?(tall?.36:.21):tall?py:y,base*r*(tall?.739:.96),kind,at,edge,.9);
+        }
+      }
+    }else if(automatic){
       const playing=score>=0&&score<ending;
       const idle=playing?max(0,1-score*3,1-(ending-score)/1.5):1;
       if(idle>0)blooms.forEach(([start],index)=>{

@@ -1,22 +1,27 @@
-import { printOptions,encodePrint } from './print.js';
+import { printOptions,encodePrint,showPrint } from './print.js';
 import { foldLetter } from './night-letter.js';
 import { SCENES } from './looks.js';
 import { keepNextTap } from './touch.js';
 import { createPen } from './hand-light.js';
 import { createChimes } from './sound.js';
 import { createLockets } from './locket-editor.js';
+import { cropInput } from './crop-input.js';
 import { cardArt } from './card-art.js';
 import { createMail } from './mail.js';
-import { HEADINGS,SIGNS,lightSign } from './stationery.js';
+import { HEADINGS,SIGNS,lightSign,yearTitle } from './stationery.js';
 import { MOVIE_MS, recordMovie, supportsMovie } from './movie.js';
 
-const wishes=[
-  '今年的第一场雪，\n想和你一起看。',
-  '树上有一颗星星，\n是特意给你留的。',
-  '愿你每次推门回家，\n屋里都亮着一盏灯。',
+const greetings=[[
+  '窗外下没下雪呀？\n我这儿倒是下了，分你一点。',
+  '树顶的星星归你。\n最底下那块巧克力可得留给我。',
+  '圣诞快乐。\n今年的第一场雪，就从这儿下吧。',
   '下次见面，\n请你喝热可可。',
-  '圣诞快乐。\n明年也一起挂彩灯吧。',
-];
+],[
+  '新年的第一场烟花，\n给你留了个好位置。',
+  '今年也多见几次面吧。\n哪怕只够吃一顿早饭。',
+  '希望明年这时候，\n你正忙着挑哪件好事先讲。',
+  '元旦快乐。\n祝你睡到自然醒，醒来还有好消息。',
+]];
 
 export function createPostcard(dialog,pauseScene,stage){
   const $=id=>dialog.querySelector('#'+id);
@@ -31,7 +36,8 @@ export function createPostcard(dialog,pauseScene,stage){
   });
   let session,art,job,drag,frame,last,autoplay,started;
   let vertical=matchMedia('(orientation:portrait)').matches;
-  let wishIndex=0;
+  let year=false,wishIndex=0,wishes=greetings[0];
+  const drafts=new Map();
   $('wish').value=wishes[0];
   $('film-card').hidden=!movie;
   function status(){
@@ -62,6 +68,10 @@ export function createPostcard(dialog,pauseScene,stage){
   function download(blob,ext){
     if(!blob?.size)throw Error('没有存好，稍后再试一次吧。');
     clearFile();
+    if(ext==='png'&&/MicroMessenger/i.test(navigator.userAgent)){
+      showPrint(blob,'雪夜来信.png','雪夜贺卡');
+      return;
+    }
     link.href=URL.createObjectURL(blob);
     link.download='雪夜来信.'+ext;
     link.hidden=false;
@@ -81,7 +91,8 @@ export function createPostcard(dialog,pauseScene,stage){
       wish:lines.length>4?lines.join(' '):wish,
     };
   }
-  const field=$('spark-text'),placeholder=field.placeholder;
+  const field=$('spark-text');
+  let placeholder=field.placeholder;
   let drawing=null,customLamp='';
   const lampText=()=>pattern||drawing||field.value.trim()||placeholder;
   function selectDrawing(value){
@@ -131,23 +142,31 @@ export function createPostcard(dialog,pauseScene,stage){
     art.layout(portrait);
     write();
   }
-  $('crop-zoom').addEventListener('input',()=>{clearFile();status();});
+  const crop=cropInput(canvas,$('crop-zoom'),
+    ()=>art?.enlarged&&!$('card-fields').disabled&&lockets.editable,
+    ()=>{
+      lockets.refreshCrop();
+      if(!autoplay)art.paint(0);
+      if(link.href){clearFile();status();}
+    },()=>art.done());
+  canvas.parentElement.addEventListener('click',e=>{
+    if(e.target===canvas.parentElement&&art?.enlarged)art.done();
+  });
   canvas.onpointerdown=e=>{
-    if(!art||drag||$('card-fields').disabled||e.button!==0)return;
+    if(!art||drag||$('card-fields').disabled||e.button!==0||crop.begin(e))return;
     const rect=canvas.getBoundingClientRect();
     const ratio=canvas.width/rect.width;
     const grip=art.grab((e.clientX-rect.left)*ratio,(e.clientY-rect.top)*ratio);
     if(!grip&&(lit||art.enlarged||!lockets.count))return;
-    drag={grip,editing:grip&&lockets.editable,moved:false,id:e.pointerId,x:e.clientX,y:e.clientY,last:e.clientX,ratio};
+    drag={grip,moved:false,id:e.pointerId,x:e.clientX,y:e.clientY,last:e.clientX,ratio};
     canvas.setPointerCapture(e.pointerId);
   };
   function track(e){
     if(e.pointerId!==drag?.id)return;
     if(!drag.moved&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<4)return;
     if(!drag.moved){drag.moved=true;clearFile();status();}
-    if(drag.editing||drag.grip?.hanging){
+    if(drag.grip?.hanging){
       drag.grip.move((e.clientX-drag.x)*drag.ratio,(e.clientY-drag.y)*drag.ratio);
-      if(drag.editing)lockets.update(drag.grip.index);
     }else if(!art.enlarged){
       const dx=e.clientX-drag.last;
       drag.last=e.clientX;
@@ -155,6 +174,7 @@ export function createPostcard(dialog,pauseScene,stage){
     }
   }
   function cancelDrag(){
+    crop.cancel();
     if(!drag)return;
     const {grip}=drag;
     drag=null;
@@ -177,7 +197,7 @@ export function createPostcard(dialog,pauseScene,stage){
   };
   window.addEventListener('blur',cancelDrag);
   window.addEventListener('resize',cancelDrag);
-  keepNextTap(canvas,()=>drag?.moved);
+  keepNextTap(canvas,()=>drag?.moved||crop.moved);
 
   $('vertical').onclick=()=>orient(true);
   $('horizontal').onclick=()=>orient(false);
@@ -190,9 +210,12 @@ export function createPostcard(dialog,pauseScene,stage){
     selectDrawing(null);
     customLamp='';
     setSign(0);setTint(0);
-    $('tune').value=$('miniatures').value=$('inscription').value=$('script-kind').value='0';
+    $('tune').value=year?'3':'0';
+    $('inscription').value=year?String(yearTitle):'0';
+    $('miniatures').value=$('script-kind').value='0';
     $('invitation').value='';
-    $('recipient').placeholder=HEADINGS[0][0];
+    mail.reset();
+    $('recipient').placeholder=HEADINGS[Number($('inscription').value)][0];
     lockets.reset();
     if(lit)illuminate(false);
     write();
@@ -213,7 +236,15 @@ export function createPostcard(dialog,pauseScene,stage){
     if(name==='photos'&&lit)illuminate(false);
     page(name);
   };
-  HEADINGS.forEach(([text],id)=>$('inscription').add(new Option(text,id)));
+  function headings(){
+    $('inscription').replaceChildren();
+    HEADINGS.forEach(([text],id)=>{
+      if((id>=yearTitle)===year)$('inscription').add(new Option(text,id));
+    });
+    $('post-title').textContent=year?'写张新年贺卡':'写张圣诞贺卡';
+    $('invitation').placeholder=year?'一起倒数，等零点烟花':'轻点雪夜，拆开来信';
+  }
+  headings();
   $('inscription').onchange=()=>{
     $('recipient').placeholder=HEADINGS[Number($('inscription').value)][0];
     write();
@@ -267,22 +298,12 @@ export function createPostcard(dialog,pauseScene,stage){
   };
   $('save-card').onclick=()=>print(false);
   const send=document.getElementById('send');
-  const sheet=document.getElementById('photo-sheet');
-  const picture=sheet.querySelector('img'),downloadPhoto=sheet.querySelector('a');
-  sheet.querySelector('button').onclick=()=>sheet.close();
-  sheet.onclose=()=>{
-    const url=downloadPhoto.href;
-    picture.removeAttribute('src');downloadPhoto.removeAttribute('href');
-    setTimeout(()=>URL.revokeObjectURL(url),15000);
-  };
   const mail=createMail(send,()=>print(true),async()=>{
     const active=session;
     const encode=compact=>encodePrint(art.photoLetter(fields(),compact),'image/jpeg');
     const blob=await encode(false).catch(()=>encode(true));
     if(!send.open||!session||active!==session)return;
-    picture.src=downloadPhoto.href=URL.createObjectURL(blob);
-    downloadPhoto.hidden=/MicroMessenger/i.test(navigator.userAgent);
-    sheet.showModal();sheet.scrollTop=0;
+    showPrint(blob,'雪夜来信.jpg','贺卡和相框里的高清照片');
   });
   $('share-letter').onclick=()=>{
     bells.stop();
@@ -394,7 +415,10 @@ export function createPostcard(dialog,pauseScene,stage){
   document.addEventListener('visibilitychange',()=>{if(document.hidden)job?.abort();});
   $('cancel-film').onclick=()=>job?.abort();
   $('card-close').onclick=()=>dialog.close();
-  dialog.onclose=()=>{
+  dialog.onclose=finishSession;
+  function finishSession(){
+    // A queued close event can arrive after the next invitation opens.
+    if(!session||dialog.open)return;
     bells.stop();
     cancelDrag();session=null;
     job?.abort();job=null;
@@ -405,11 +429,45 @@ export function createPostcard(dialog,pauseScene,stage){
     art?.dispose();art=null;
     canvas.width=canvas.height=1;
     pauseScene(false);
-  };
+  }
+  // Keep both drafts in this tab only, including each set of photos.
+  // Explicitly switching nights must never send the other night's note.
+  function chooseSeason(next){
+    if(next!==year&&dialog.open){
+      if(send.open)send.close();
+      if(pad.open)pad.close();
+      dialog.close();
+    }
+    finishSession();
+    if(next===year)return;
+    const ids=['recipient','signature','wish','spark-text','invitation','inscription','tune','script-kind'];
+    drafts.set(year,{values:ids.map(id=>$(id).value),wishIndex,sign,drawing,tint,customLamp,
+      locks:lockets.snapshot(),mail:mail.draft(),attach:stage.arrangement()});
+    year=next;
+    wishes=greetings[Number(year)];
+    const draft=drafts.get(year);
+    headings();
+    const values=draft?.values??['','',wishes[0],'','',year?String(yearTitle):'0',year?'3':'0','0'];
+    ids.forEach((id,i)=>$(id).value=values[i]);
+    $('recipient').placeholder=HEADINGS[Number($('inscription').value)][0];
+    wishIndex=draft?.wishIndex??0;
+    placeholder=year?'2027':'平安喜乐';
+    selectDrawing(draft?.drawing??null);
+    customLamp=draft?.customLamp??'';
+    setSign(draft?.sign??0);setTint(draft?.tint??0);
+    lockets.restore(draft?.locks);
+    mail.restore(draft?.mail);
+    if(draft)draft.attach();
+    else stage.decorate(0,1,null);
+  }
   return {
+    chooseSeason,
     place:lockets.place,
-    async open(chosen,angle,moving,sound,{photos,index}){
+    async open(chosen,angle,moving,sound,{photos,index,puzzle,year}){
+      chooseSeason(year);
+      if(dialog.open)return;
       const active=session={};
+      if(puzzle)mail.asPuzzle();
       look=chosen;
       page(photos?'photos':'words');
       $('with-chimes').checked=sound;

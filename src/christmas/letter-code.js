@@ -52,7 +52,8 @@ function sketch(strokes){
   throw Error('笔迹有些密，试试少画几笔。');
 }
 
-export function letterCode({look,angle=0,bells=false,moving=true,fields,lamp='',drawing=null,album=0,sign=0,prints=[],layout,photoFirst=false}){
+export const noteLimit=180;
+export function letterCode({look,angle=0,bells=false,moving=true,fields,lamp='',drawing=null,album=0,sign=0,prints=[],layout,photoFirst=false,note}){
   const {heading=0,tint=0,face=0}=fields;
   const style=restoreLook(look);
   ensure(prints.length<=maxLockets&&(!prints.length||!album));
@@ -65,7 +66,7 @@ export function letterCode({look,angle=0,bells=false,moving=true,fields,lamp='',
   ensure(Array.isArray(slots)&&slots.length<=maxLockets&&(!custom||!album));
   if(prints.length)ensure(slots.filter(v=>!v).length===prints.length);
   const extra=details.reduce((packed,k,i)=>packed+(style[k]<<(2*i)),0);
-  const bytes=[Number(bells)+2*Number(moving)+16*index(fields.tune??0,3)+(photoFirst?64:0),Math.round(angle/turn*256)&255,
+  const bytes=[Number(bells)+2*Number(moving)+16*index(fields.tune??0,4)+(photoFirst?64:0),Math.round(angle/turn*256)&255,
     ...parts.map(key=>style[key]),...(extra||custom?[extra]:[]),index(heading,HEADINGS.length),index(tint,TINTS.length),
     index(face,3),index(sign,SIGNS.length),index(album,ALBUMS.length)];
   if(custom){
@@ -83,6 +84,14 @@ export function letterCode({look,angle=0,bells=false,moving=true,fields,lamp='',
     const b=utf8.encode(value);
     bytes.push(b.length,...b);
   }
+  // Only a puzzle letter carries this insert. The high flag keeps every
+  // older unsealed card byte-for-byte unchanged, including its photograph.
+  if(note!==undefined){
+    ensure(typeof note==='string'&&note.length<=noteLimit);
+    const text=utf8.encode(note);
+    bytes[0]|=128;
+    bytes.push(text.length>>8,text.length&255,...text);
+  }
   for(const b of prints){
     checkPrint(b);
     bytes.push(b.length>>8,b.length&255,...b);
@@ -90,6 +99,7 @@ export function letterCode({look,angle=0,bells=false,moving=true,fields,lamp='',
   bytes.push(...sketch(drawing));
   // A trailing length detects partial copies even at a pen lift.
   bytes.push(bytes.length>>8,bytes.length&255);
+  ensure(bytes.length<=1512);
   return (mounts?'#5':custom?'#4':extra?'#3':'#2')+btoa(String.fromCharCode(...bytes)).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'');
 }
 export function readLetter(hash){
@@ -99,8 +109,7 @@ export function readLetter(hash){
   ensure(bytes[length]*256+bytes[length+1]===length);
   let pos=0;
   const take=(max=256)=>index(bytes[pos++],max);
-  const flags=take(112),angle=take()*turn/256;
-  ensure((flags&63)<48);
+  const flags=take(),angle=take()*turn/256;
   const look=Object.fromEntries(parts.map(k=>[k,take(OPTIONS[k].length-1)]));
   const extra=hash[1]!=='2'?take():0;
   details.forEach((key,i)=>{look[key]=index(extra>>(2*i)&3,OPTIONS[key].length-1);});
@@ -128,6 +137,14 @@ export function readLetter(hash){
     ensure(pos<=length&&value.length<=max);
     if(name==='lamp')lamp=value;else fields[name]=value;
   }
+  let note;
+  if(flags&128){
+    const n=take()*256+take();
+    ensure(pos+n<=length&&n<=noteLimit*3);
+    note=text.decode(bytes.subarray(pos,pos+n));
+    ensure(note.length<=noteLimit);
+    pos+=n;
+  }
   const prints=[];
   for(let n=count;n;n--){
     const size=take()*256+take();
@@ -144,7 +161,7 @@ export function readLetter(hash){
     ensure(n>0&&pos+n*2<=length&&strokes.length<160);
     strokes.push(Array.from({length:n},()=>[take()/255,take()/255]));
   }
-  return {look,angle,fields,sign,album,layout,prints,lamp,drawing:strokes.length?strokes:null,
+  return {look,angle,fields,sign,album,layout,prints,lamp,note,drawing:strokes.length?strokes:null,
     bells:!!(flags&1),moving:!!(flags&2),photoFirst:!!(flags&64)};
 }
 

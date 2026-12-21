@@ -16,6 +16,15 @@ export function createLockets({$,canvas,paint,lock,session,artist,openPage}){
   const space=()=>maxLockets-count-draft.slice(count).filter(p=>!p.artId).length;
   const amount=$('locket-count'),sizes=$('locket-size'),row=$('lockets');
   const picker=$('photo-files'),add=$('add-photo'),menu=$('miniatures'),note=$('privacy');
+  // Fit the glass to the available short side. The export stays at its native size.
+  let room;
+  const fit=new ResizeObserver(entries=>{
+    room=entries.find(e=>e.target!==canvas)?.contentRect??room;
+    const side=Math.min(canvas.clientWidth,canvas.clientHeight);
+    if(side&&room)canvas.style.setProperty('--glass-scale',Math.max(1,Math.min(1.78,Math.min(room.width,room.height)/side)));
+  });
+  fit.observe(canvas.parentElement);
+  fit.observe(canvas);
   for(let i=0;i<=maxLockets;i++)amount.add(new Option(i?i+' 枚':'不挂',i));
 
   function showSizes(){
@@ -30,6 +39,7 @@ export function createLockets({$,canvas,paint,lock,session,artist,openPage}){
     const target=draft[index];
     if(target)openPage();
     const focused=!!target;
+    canvas.classList.toggle('framing',focused&&!placing);
     $('crop-control').hidden=!focused;
     $('unhook').hidden=!focused;
     amount.hidden=amount.previousElementSibling.hidden=focused;
@@ -52,7 +62,7 @@ export function createLockets({$,canvas,paint,lock,session,artist,openPage}){
     if(focused&&!preset)$('crop-zoom').value=Math.round(100*Math.min(target.photo.width,target.photo.height)/target.side);
     [...row.children].forEach((node,i)=>node.setAttribute('aria-pressed',String(index===i)));
     note.textContent=placing?'拖动发亮的小相框，它会在灯串上找个空位。':
-      focused?(preset?'这枚可以单独调大小，也可以换张照片。':'拖动大图能选取景范围。上方的大小只改这一枚。'):
+      focused?(preset?'这枚可以单独调大小，也可以换张照片。':'双指或滚轮调远近，拖一拖，看看哪一角最好看。'):
       draft.length>count?'还有 '+(draft.length-count)+' 枚收在草稿里，调回数量就能再看见。':
       count?'拖相框换位置，拖空处转树。点小图可单独调大小。':'最多六枚。可以从相册选，也可以先挑几幅小画。刷新后草稿会清空。';
   }
@@ -187,10 +197,6 @@ export function createLockets({$,canvas,paint,lock,session,artist,openPage}){
       };
     });
   };
-  $('crop-zoom').oninput=e=>{
-    artist().zoom(Number(e.target.value)/100);
-    update(index);
-  };
   $('locate').onclick=()=>artist().enlarged?position(index):artist().focusPhoto(index);
   $('crop-done').onclick=()=>{select(-1);artist().done();};
   $('unhook').onclick=()=>{
@@ -200,12 +206,20 @@ export function createLockets({$,canvas,paint,lock,session,artist,openPage}){
     refresh();
   };
   return {
-    visible,render,select,update,place,
+    visible,render,select,place,
+    snapshot:()=>({count,level,photos:draft.slice()}),
+    restore(value){
+      count=value?.count??0;
+      level=value?.level??1;
+      index=-1;
+      draft.splice(0,draft.length,...(value?.photos??[]));
+    },
+    refreshCrop(){update(index);},
     mounts:()=>visible().map(p=>p.mount),
     placed(i,mount){place(i,mount);paint();select(i,true);},
     get level(){return level;},
     get count(){return count;},
-    get editable(){return index>=0&&!draft[index].artId;},
+    get editable(){return index>=0&&!draft[index].artId?draft[index]:null;},
     reset(){count=0;level=1;draft.length=0;render();},
   };
 }

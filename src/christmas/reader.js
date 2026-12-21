@@ -5,8 +5,11 @@ import { receiveParcel, PostError } from './parcel.js';
 import { readLetter } from './letter-code.js';
 import { cardArt,albumPhotos } from './card-art.js';
 import { SCENES } from './looks.js';
-import { HEADINGS,lightSign } from './stationery.js';
+import { HEADINGS,lightSign,yearCard } from './stationery.js';
+import { midnightFrame,countdown } from './midnight.js';
 import { createChimes } from './sound.js';
+import { bindBells,createPaper } from './bells.js';
+import { restoreWinter } from '../puzzles/christmas.js';
 
 const $=id=>document.getElementById(id);
 const envelope=$('open-letter'),canvas=envelope.querySelector('canvas'),seal=$('seal');
@@ -30,13 +33,34 @@ function display(card,art,prints){
     art.write(fields,photos);
     ornaments.update(photos);
   }
-  const lights=drawing||lightSign(sign)||lamp||'平安喜乐';
+  const year=yearCard(fields);
+  const lights=drawing||lightSign(sign)||lamp||(year?'2027':'平安喜乐');
   const animated=()=>moving&&!quiet.matches;
   const greeting=fields.recipient?'给 '+fields.recipient:HEADINGS[fields.heading][0];
   const ornaments=photos.length?bindPhotos(canvas,art,photos,animated,high,caption):null;
-  let opened=false;
+  const insert=card.note!==undefined,puzzle=insert&&!year;
+  const respond='./christmas.html'+(year?'#write-newyear':puzzle?'#write-bells':'');
+  $('reply').href=respond;
+  let opened=false,solved=false,game,paper,gameState;
+  let elapsed=-1,number='';
+  function playClock(dt){
+    elapsed+=dt;
+    if(elapsed>=countdown){
+      elapsed=-1;
+      art.midnight(countdown);
+      reveal(true);
+      return;
+    }
+    const beat=midnightFrame(elapsed).number;
+    if(number!==beat){
+      number=beat;
+      if(sound&&bells.setEnabled(true))bells.clock(beat);
+    }
+    art.midnight(elapsed);
+  }
   function tick(now){
     if(!last||now-last>=32){
+      if(elapsed>=0)playClock(last?Math.min(.35,(now-last)/1000):0);
       art.paint(last?Math.min(.12,(now-last)/1000):0);
       last=now;
     }
@@ -44,9 +68,12 @@ function display(card,art,prints){
   }
   function resume(){
     stop();
-    if(document.hidden)return;
+    if(document.hidden||game?.open)return;
     if(animated())frame=requestAnimationFrame(tick);
-    else{ornaments?.settle();art.reveal(opened,false);art.inscription(lights,opened);}
+    else{
+      if(elapsed>=0)playClock(countdown);
+      ornaments?.settle();art.reveal(opened,false);art.inscription(lights,opened);
+    }
   }
   function orient(){
     // Recompose around the tree on rotation. No tiny letterboxed landscape on a phone.
@@ -61,8 +88,12 @@ function display(card,art,prints){
   function caption(){
     envelope.setAttribute('aria-pressed',opened);
     seal.textContent=opened?'再看一眼圣诞树':fields.cover||(canvas.classList.contains('inspect')?'拆开来信':'轻点雪夜，拆开来信');
+    if(puzzle&&!opened)seal.textContent=solved?'重读来信':fields.cover||'摇响四枚铃铛，拆开来信';
+    if(year)seal.textContent=elapsed>=0?'跳过倒数':opened?'再看一眼雪夜':fields.cover||(animated()?'一起倒数，等零点烟花':'拆开新年来信');
     $('letter-words').textContent=opened?[greeting,fields.wish,fields.signature].filter(Boolean).join('。'):greeting;
     $('reply').hidden=!opened;
+    $('read-note').hidden=!insert||!opened;
+    if(year&&insert)$('read-note').textContent=paper?'重读来信':'拆开来信';
   }
   function label(){
     $('listen').textContent=sound?'铃声开':'铃声关';
@@ -73,14 +104,78 @@ function display(card,art,prints){
     else bells.stop();
   }
   $('listen').onclick=()=>{sound=!sound;label();chime();};
-  envelope.onclick=e=>{
-    if(!opened&&e.target===canvas&&e.detail&&ornaments?.tap(e))return;
-    opened=!opened;
+  function reveal(value){
+    opened=value;
+    if(year){
+      if(!opened)art.midnight(-1);
+      else if(!animated())art.midnight(countdown+.88);
+    }
     ornaments?.toggle(opened);
     art.reveal(opened,animated());
     art.inscription(lights,opened,animated());
     if(opened)chime();else bells.stop();
     caption();
+  }
+  function readNote(){
+    if(!paper){
+      paper=createPaper({greeting,year,edition:HEADINGS[fields.heading][1],
+        note:card.note||fields.wish||HEADINGS[fields.heading][0],signature:fields.signature,
+        reply(){location.href=respond;}});
+    }
+    if(!opened)reveal(true);
+    $('read-note').textContent='重读来信';
+    paper.showModal();
+    paper.scrollTop=0;
+  }
+  function ring(){
+    if(!game){
+      const state=gameState=restoreWinter({});
+      game=document.createElement('dialog');
+      game.id='bell-game';
+      game.setAttribute('aria-labelledby','melody-title');
+      game.innerHTML=`<section>
+        <h2 id="melody-title">四枚铃铛</h2>
+        <div id="score" role="group" aria-label="响铃顺序，拖动或用左右键换位置"></div>
+        <p id="feedback" role="status"></p>
+        <div class="bell-actions"><button id="gather">回到树下</button><button id="clear">重新排</button></div>
+        <span class="sr-only" id="notice"></span>
+      </section><div id="photos" role="group" aria-label="四张可以翻看的照片"></div>`;
+      document.body.append(game);
+      const {showOrder}=bindBells(state,{
+        cue(action,index){if(sound&&bells.setEnabled(true))bells[action](index);},
+        animated,
+        finish(){
+          solved=true;
+          game.close();
+          resume();
+          readNote();
+        },
+      });
+      showOrder();
+      $('gather').onclick=()=>game.close();
+      game.onclose=()=>{state.opened=false;if(!solved)resume();};
+    }
+    stop();
+    ornaments?.settle();
+    gameState.opened=true;
+    game.showModal();
+    if(sound&&bells.setEnabled(true))bells.scatter();
+  }
+  $('read-note').onclick=readNote;
+  envelope.onclick=e=>{
+    if(elapsed>=0){playClock(countdown);return;}
+    if(!opened&&e.target===canvas&&e.detail&&ornaments?.tap(e))return;
+    if(year&&!opened&&animated()){
+      ornaments?.toggle(true);
+      elapsed=0;number='';last=0;
+      playClock(0);caption();
+      return;
+    }
+    if(puzzle&&!opened){
+      if(solved)readNote();else ring();
+      return;
+    }
+    reveal(!opened);
   };
   orient();caption();label();
   if(ornaments)$('album').hidden=false;

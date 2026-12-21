@@ -132,7 +132,7 @@ export function bindPhotoBells(photos,score,{place}){
       ghost.className='carried-bell';
       ghost.dataset.bell=button.id.slice(5);
       ghost.setAttribute('aria-hidden','true');
-      document.body.append(ghost);
+      (photos.closest('dialog')||document.body).append(ghost);
       grab.ghost=ghost;
     }
     grab.ghost.style.transform='translate3d('+e.clientX+'px,'+e.clientY+'px,0) rotate('+Math.max(-18,Math.min(18,dx*.09))+'deg)';

@@ -1,11 +1,10 @@
-import { SCENE_ART } from '../data/assets.js';
-import { CARDS, inTune, restoreWinter, ringBell, placeBell } from '../puzzles/christmas.js';
+import { CARDS, inTune, restoreWinter } from '../puzzles/christmas.js';
 import { LANTERN_SKY } from './sky-paper.js';
 import { createAtelier } from './atelier.js';
 import { createSky } from './sky.js';
 import { createTree } from './tree.js';
 import { createChimes } from './sound.js';
-import { bindBellOrder, bindPhotoBells } from './bell-order.js';
+import { bindBells,createPaper } from './bells.js';
 import { bindTree } from './tree-input.js';
 
 const $=id=>document.getElementById(id);
@@ -19,8 +18,49 @@ let moving=motionPreference??!reduced.matches;
 const tree=createTree($('lights'),document.querySelector('.stage'),{moving});
 const audio=createChimes();
 const sky=createSky($('sky'));
-const atelier=createAtelier({tree,sky,note:index=>cue('note',index),refresh:settings});
-const letter=$('letter');
+const atelier=createAtelier({tree,sky,note:index=>cue('note',index),refresh:settings,leaveShow});
+const letters=[
+  {greeting:'圣诞快乐',note:'解开啦？\n提示我都想好了，就等你来问呢。\n那就留着下次用吧。\n能相识这么久，很开心。'},
+  {year:true,greeting:'新年快乐',edition:'Happy New Year',note:'希望你在 2027 年，有好多忍不住想讲给别人听的好消息。\n至于找谁讲嘛，我先排个队。\n元旦快乐呀。'},
+];
+let letter,arrived=false,yearRead=false;
+const finished=()=>atelier.newYear?arrived:inTune(state.order);
+const readBefore=()=>atelier.newYear?yearRead:state.delivered;
+function sceneText(){
+  const year=atelier.newYear;
+  document.body.classList.toggle('new-year',year);
+  document.querySelector('.story .edition').textContent=year?'Happy New Year':'Merry Christmas';
+  $('second-line').textContent=year?'零点见，2027。':'有封信，藏在这棵树里。';
+  $('arrival-line').innerHTML=year?'<strong>2027</strong><br>第一封信，到了。':'最后一声铃响，<br>信从树梢飘了下来。';
+  for(const id of ['to-christmas','to-newyear']){
+    if((id==='to-newyear')===year)$(id).setAttribute('aria-current','page');
+    else $(id).removeAttribute('aria-current');
+  }
+  $('again').textContent=year?'再倒数一次':'再玩一次';
+  letter?.remove();
+  letter=createPaper({...letters[Number(year)],reply(){letter.close();write({puzzle:true});}});
+  postcard?.chooseSeason(year);
+}
+function leaveShow(){
+  audio.stop();
+  sky.midnight(null);
+  $('tree').inert=false;
+  showScene();
+}
+function startYear(){
+  atelier.showMidnight();
+  $('tree').inert=true;
+  sky.midnight(number=>{
+    const done=number==='2027';
+    $('notice').textContent=done?'2027，新年快乐。':number;
+    if(state.sound&&audio.setEnabled(true))audio.clock(number);
+    if(!done)return;
+    arrived=true;
+    $('open-year').hidden=false;
+    $('open-year').textContent=yearRead?'重读来信':'拆开来信';
+    tree.reflect(tree.crown.x,tree.crown.y);
+  });
+}
 const post=$('post');
 // A light envelope leaves the same tree the player was turning. Its
 // destination stays clickable throughout, including while the art decodes.
@@ -72,7 +112,7 @@ $('write').onclick=()=>write();
 $('options').addEventListener('click',e=>{
   if(e.target.closest('#dress-photos')&&!$('write').disabled)write({photos:true});
 });
-async function write({photos=false,index=-1}={}){
+async function write({photos=false,index=-1,puzzle=false}={}){
   finishDelivery();
   $('write').disabled=true;
   $('write').textContent='铺开中…';
@@ -84,12 +124,11 @@ async function write({photos=false,index=-1}={}){
     $('write').disabled=false;
     audio.stop();
     $('write').textContent='写贺卡';
-    await postcard.open(atelier.look,tree.angle,moving,state.sound,{photos,index});
+    await postcard.open(atelier.look,tree.angle,moving,state.sound,{photos,index,puzzle,year:atelier.newYear});
   } catch {
     $('write').textContent='重试贺卡';
   } finally { $('write').disabled=false; }
 };
-const names=order=>order.map(id=>CARDS.find(card=>card.id===id).name);
 const focus=id=>$(id).focus({preventScroll:true});
 
 function save(){
@@ -109,106 +148,31 @@ function settings(){
   $('motion').setAttribute('aria-pressed',moving);
   $('motion').textContent=moving?'动效开':'动效关';
   $('replay').textContent=state.sound?'再听一遍':'再看一遍';
-  $('replay').hidden=!state.sound&&!moving;
+  $('replay').hidden=atelier.newYear||!state.sound&&!moving;
   atelier.render(state.opened,moving);
   $('tree').ariaLabel=atelier.editing?'左右拖动或用方向键旋转，轻点'+(atelier.look.sky===LANTERN_SKY?'放灯':'放烟花'):
-    inTune(state.order)?'读圣诞来信，左右拖动或用方向键转动圣诞树':'轻点拨开星光，左右拖动或用方向键转动圣诞树';
-  tree.set({opened:state.opened,complete:inTune(state.order),animate:moving,editing:atelier.editing});
+    atelier.newYear?(arrived?'读新年来信':'开始跨年倒数'):inTune(state.order)?'读圣诞来信，左右拖动或用方向键转动圣诞树':'轻点拨开星光，左右拖动或用方向键转动圣诞树';
+  tree.set({opened:state.opened,complete:finished(),animate:moving,editing:atelier.editing});
 }
 function showScene(){
-  const complete=inTune(state.order);
+  const complete=finished();
   document.body.classList.toggle('open',state.opened);
   $('arrival').hidden=state.opened||complete;
   $('melody').hidden=$('photos').hidden=!state.opened;
   $('tree').hidden=state.opened;
   $('finish').hidden=$('encore').hidden=!complete;
-  $('read').textContent=state.delivered?'重读来信':'拆开来信';
-  $('unfold').textContent=state.order.length||state.flipped.length?'再看照片':'拨开星光';
+  $('read').textContent=readBefore()?'重读来信':'拆开来信';
+  $('unfold').textContent=atelier.newYear?(moving?'一起倒数':'看零点烟花'):state.order.length||state.flipped.length?'再看照片':'拨开星光';
   settings();
 }
-function showOrder(){
-  const order=names(state.order);
-  const buttons=$('score').children;
-  for(const [i,card] of CARDS.entries()){
-    const at=state.order.indexOf(card.id);
-    const ring=$('ring-'+card.id);
-    ring.setAttribute('aria-pressed',at!==-1);
-    ring.querySelector('small').textContent=at===-1?'摇铃':'第'+'一二三四'[at]+'声';
-    ring.ariaLabel=at===-1?card.name+'摇铃':'取下'+card.name+'的铃铛';
-    buttons[i].dataset.bell=state.order[i]??'';
-    buttons[i].disabled=!order[i];
-    buttons[i].textContent=order[i]??['Ⅰ','Ⅱ','Ⅲ','Ⅳ'][i];
-    buttons[i].ariaLabel='第'+(i+1)+'声'+(order[i]?'，取下'+order[i]:'，空');
-  }
-  $('clear').disabled=!order.length;
-  const busy=order.length===CARDS.length&&!inTune(state.order);
-  $('feedback').textContent=busy?'听起来还差一点。换个顺序呢？':
-    order.length>1?'左右拖能换位置，轻碰就能取下。':
-    order.length?'第一声响了，接下来呢？':
-    state.flipped.length?'照片下的铃铛，轻碰或拖过来都行。':'照片背后，露出了一点字迹。';
-  $('notice').textContent=(order.length?order.join('、')+'。':'')+$('feedback').textContent;
-}
-function flip(card){
-  const photo=$('photo-'+card.id), back=state.flipped.includes(card.id);
-  photo.setAttribute('aria-pressed',back);
-  photo.ariaLabel=card.name+(back?'，'+card.line+' 翻回正面':'，翻看背面');
-}
-function select(id){
-  const order=ringBell(state.order,id);
-  arrange(order,order.indexOf(id));
-}
-function arrange(order,note){
-  state.order=order;
-  if(inTune(order)){
-    state.opened=false;
+const {showOrder,reset}=bindBells(state,{
+  finish(){
     showScene();
     $('notice').textContent='四声铃响，树上落下来一封信。';
     focus('read');
     celebrate();
-  }else{
-    if(note>=0)cue('note',CARDS.findIndex(card=>card.id===order[note]));
-    showOrder();
-    if(note>=0&&moving){
-      const bell=$('score').children[note];
-      bell.animate([{transform:'translateY(-5px) rotate(-6deg)'},{transform:'translateY(1px) rotate(3deg)'},{transform:'none'}],{duration:360,easing:'ease-out'});
-    }
-  }
-  save();
-}
-
-for(const [i,card] of CARDS.entries()){
-  const print=document.createElement('div');
-  print.className='print';
-  print.dataset.bell=card.id;
-  print.innerHTML=`<button class="photo" id="photo-${card.id}"><img src="${SCENE_ART[card.id]}" loading="lazy" alt=""><span>${card.line}</span></button>
-    <button class="ring" id="ring-${card.id}">${card.name}<small></small></button>`;
-  $('photos').append(print);
-  flip(card);
-  $('photo-'+card.id).onclick=()=>{
-    state.flipped=state.flipped.includes(card.id)
-      ? state.flipped.filter(id=>id!==card.id) : [...state.flipped,card.id];
-    flip(card);showOrder();save();
-  };
-  $('ring-'+card.id).onclick=()=>select(card.id);
-  const slot=document.createElement('button');
-  slot.onclick=()=>{
-    if(!state.order[i])return;
-    const id=state.order[i];select(id);focus('ring-'+id);
-  };
-  $('score').append(slot);
-}
-bindPhotoBells($('photos'),$('score'),{
-  place(id,index){
-    const order=placeBell(state.order,id,index);
-    if(order!==state.order)arrange(order,order.indexOf(id));
   },
-});
-bindBellOrder($('score'),{
-  read:()=>state.order,
-  commit(order,to){
-    arrange(order,to);
-    if(state.opened)$('score').children[to].focus({preventScroll:true});
-  },
+  save,cue,animated:()=>moving,
 });
 
 function spread(open){
@@ -219,9 +183,11 @@ function spread(open){
 }
 function read(){
   finishDelivery();
-  state.delivered=true;save();
+  if(atelier.newYear)yearRead=true;
+  else {state.delivered=true;save();}
   $('read').textContent='重读来信';
   letter.showModal();
+  letter.scrollTop=0;
 }
 $('sound').onclick=()=>{
   state.sound=!state.sound;
@@ -231,19 +197,18 @@ $('sound').onclick=()=>{
 $('motion').onclick=()=>{
   moving=!moving;
   motionPreference=moving===reduced.matches?moving:null;
-  settings();save();
+  showScene();save();
 };
 reduced.addEventListener('change',e=>{
   moving=!e.matches;
   motionPreference=null;
-  settings();save();
+  showScene();save();
 });
-$('unfold').onclick=()=>spread(true);
+$('unfold').onclick=()=>atelier.newYear?startYear():spread(true);
 $('gather').onclick=()=>spread(false);
-$('clear').onclick=()=>{state.order=[];showOrder();save();focus('photo-'+CARDS[0].id);};
 $('read').onclick=read;
-$('close').onclick=$('fold').onclick=()=>letter.close();
-$('again').onclick=()=>{audio.stop();state.order=[];state.flipped=[];state.delivered=false;CARDS.forEach(flip);spread(true);};
+$('open-year').onclick=()=>{atelier.back();read();};
+$('again').onclick=()=>{if(atelier.newYear)return startYear();audio.stop();reset();spread(true);};
 $('replay').onclick=celebrate;
 document.addEventListener('visibilitychange',()=>{if(document.hidden)audio.stop();});
 window.addEventListener('pagehide',()=>audio.stop());
@@ -255,8 +220,8 @@ bindTree($('tree'),tree,{
   photo:index=>write({photos:true,index}),
   place:(index,mount)=>postcard.place(index,mount),
   open(){
-    if(inTune(state.order))read();
-    else spread(true);
+    if(finished())read();
+    else $('unfold').click();
   },
   get editing(){return atelier.editing;},
   burst:atelier.firework,
@@ -265,14 +230,19 @@ bindTree($('tree'),tree,{
   },
 });
 // Following a second invitation in this tab changes only the fragment.
-if(atelier.invited)state.opened=false;
+if(atelier.invited||atelier.newYear)state.opened=false;
 addEventListener('hashchange',()=>{
-  if(!atelier.followLink(location.hash))return;
-  state.opened=false;
-  showScene();
+  if(atelier.followLink(location.hash)){
+    finishDelivery();audio.stop();
+    state.opened=false;
+    sceneText();showScene();
+    tree.grow();
+  }
+  if(location.hash==='#write-bells'||location.hash==='#write-newyear')write({puzzle:true});
 });
-showOrder();showScene();
+sceneText();showOrder();showScene();
 tree.grow();
+if(location.hash==='#write-bells'||location.hash==='#write-newyear')write({puzzle:true});
 
 const title=document.querySelector('h1 img');
 title.decode().then(()=>{

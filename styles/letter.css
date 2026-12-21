@@ -1,13 +1,13 @@
 /* Keep this page independent of the game's styles and large typefaces. */
-:root{--font-note:KaiTi,STKaiti,FangSong,'Noto Serif SC',serif;--cream:#fff4d4}
+:root{--font-note:KaiTi,STKaiti,FangSong,'Noto Serif SC',serif;--cream:#fff4d4;--brush:WinterBrush,var(--font-note);--paper-grain:linear-gradient(20deg,#e1cca336,#fff7e629);--ice:#dce9ef;--gold:#ffe4ae}
 *{box-sizing:border-box}
 body,button,input{margin:0;font:inherit}
 body{font:16px/1.55 system-ui,sans-serif}
 button{color:inherit;border:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-@font-face{font-family:WinterBrush;src:url('../assets/fonts/ma-shan-zheng-winter.woff2') format('woff2');font-display:swap}
-@font-face{font-family:WinterScript;src:url('../assets/fonts/great-vibes-winter.woff2') format('woff2');font-display:swap}
+@font-face{font-family:WinterBrush;src:url('../assets/fonts/ma-shan-zheng-winter.woff2?v=329') format('woff2');font-display:swap}
+@font-face{font-family:WinterScript;src:url('../assets/fonts/great-vibes-winter.woff2?v=329') format('woff2');font-display:swap}
 body{background:#0e2038;color:#fff1cc;min-height:100vh;min-height:100dvh;display:grid;place-items:center}
 body::before{content:'';position:fixed;inset:-16px;z-index:-1;background:linear-gradient(#08172ac7,#1229459c 72%,#101d2ee0),var(--winter,none) center/cover;filter:blur(13px)}
 main{width:100%;height:100vh;height:100dvh;display:grid;grid-template-rows:minmax(0,1fr) auto;justify-items:center;
@@ -50,8 +50,47 @@ nav :is(a,button):hover{color:var(--cream)}
 .with-photos.panning{cursor:grab}
 .with-photos.panning:active{cursor:grabbing}
 #album{min-width:5em;font-family:var(--font-note);font-size:17px;color:#ffebc3}
+#read-note{color:#ffdf9b;border-bottom:1px solid #ffdf9b66;font-family:var(--font-note);font-size:17px}
 #album[aria-expanded=true]{text-shadow:0 0 10px #ffe3aa7a}
 #earlier,#later{min-width:44px;font:26px/1 Georgia;color:#ffe6b9}
+#bell-game{border:0;padding:18px 3vw;color:#ffefd6;font:17px/1.55 var(--font-note);background:transparent;
+ max-width:none;width:min(1050px,99vw);max-height:97dvh;margin:auto;overscroll-behavior:contain}
+#bell-game::backdrop{background:#05172ee3;backdrop-filter:blur(7px)}
+#bell-game[open]{display:grid;grid-template-columns:34% 1fr;align-items:center;gap:4%;justify-items:center}
+#bell-game section{width:100%;text-align:center}
+#bell-game h2{font:1.6em/1.4 var(--font-note);letter-spacing:.1em;margin:0 0 .6em}
+#bell-game p{margin:.75em 0}
+#bell-game #score{width:100%}
+#bell-game #photos{width:min(100%,92dvh);gap:clamp(10px,2vw,25px)}
+#bell-game button{min-height:44px;display:inline-flex;align-items:center;justify-content:center}
+#bell-game .photo{display:grid}
+#bell-game .ring{justify-content:space-between}
+#bell-game .ring small{color:#734429}
+#bell-game .bell-actions button{padding:0 13px;color:#ffe4ae}
+#bell-game .bell-actions button:disabled{opacity:.55}
+#bell-game .carried-bell{position:fixed}
+#bell-game .print{max-width:100%;min-width:0}
+#bell-game img{max-width:100%}
+#bell-game :is(.ring,.photo):focus-visible,#letter :focus-visible{outline:2px solid #628166}
+@media(orientation:portrait),(max-width:580px){
+ #bell-game[open]{display:flex;flex-direction:column;gap:18px;padding:12px 4vw 20px}
+ #bell-game #photos{width:min(88vw,61dvh,570px);gap:22px 12px}
+ #bell-game .photo{aspect-ratio:1.26}
+ #bell-game .photo span{padding:5px;font-size:clamp(14px,3.9vw,18px)}
+ #bell-game #score{width:min(90%,360px);margin:auto}
+ #bell-game p{font-size:15px;margin:.5em 0 0}
+ #bell-game h2{font-size:23px;margin:0 0 9px}
+}
+@media(orientation:landscape) and (max-height:500px){
+ #bell-game{padding-block:4px;font-size:14px}
+ #bell-game #photos{width:min(100%,100dvh);gap:10px}
+ #bell-game .photo span{padding:4px;line-height:1.4;font-size:14px}
+ #bell-game .ring{min-height:36px;font-size:14px}
+ #bell-game h2{margin:0 0 5px}
+}
+@media(prefers-reduced-motion:reduce){
+ #bell-game *,#letter[open]{animation:none;transition:none}
+}
 @media(max-width:404px){
  nav{gap:2px}
  nav :is(a,button){padding:0 7px}

@@ -4,14 +4,51 @@ import { parseDelivery,sealedPage } from '../src/christmas/delivery.js';
 import { imageSize,openParcel,sealParcel } from '../src/christmas/parcel.js';
 import assert from 'node:assert/strict';
 import { letterCode, readLetter } from '../src/christmas/letter-code.js';
-import { lightSign, SIGNS } from '../src/christmas/stationery.js';
-import { LOOKS, restoreLook } from '../src/christmas/looks.js';
+import { lightSign, SIGNS, yearCard,yearTitle } from '../src/christmas/stationery.js';
+import { LOOKS,restoreLook,newYearLook,yearRoute,nextLook,sameLook } from '../src/christmas/looks.js';
 import { letterPage } from '../src/christmas/night-letter.js';
 import { videoSettings } from '../src/christmas/frames.js';
 import { QrCode } from '../src/vendor/qrcodegen.js';
+import { midnightFrame } from '../src/christmas/midnight.js';
+import { chimeLights,openNotes } from '../src/christmas/sound.js';
 
 const fields={recipient:'小熊',wish:'一起看雪吧。\n❄️',signature:'小鹿',cover:'轻轻一碰',heading:2,tint:3,face:1,tune:2};
 const card={look:{...restoreLook(LOOKS[6]),rhythm:2,glow:2,fireflies:1,wind:2},fields,lamp:'岁岁平安',angle:-1.342,bells:true,moving:false};
+
+test('the inserted page is optional, bounded and independent of the cover',()=>{
+  assert.equal(readLetter(letterCode(card)).note,undefined);
+  for(const note of ['','给今天的你。\n<&>', '雪'.repeat(180)]){
+    const hash=letterCode({...card,note});
+    const copy=readLetter(hash);
+    assert.equal(copy.note,note);
+    assert.equal(copy.fields.wish,fields.wish);
+    assert.equal(copy.fields.cover,fields.cover);
+    assert.throws(()=>readLetter(hash.slice(0,-2)));
+  }
+  for(const note of [null,42,'雪'.repeat(181)])assert.throws(()=>letterCode({...card,note}));
+});
+
+test('New Year and the legacy warm wishes card remain distinct after sharing',()=>{
+  for(const heading of [0,3,yearTitle,yearTitle+1]){
+    const year=heading>=yearTitle;
+    const copy=readLetter(letterCode({...card,look:newYearLook,fields:{...fields,heading,tune:3},note:'元旦快乐'}));
+    assert.equal(yearCard(copy.fields),year);
+    assert.equal(copy.fields.heading,heading);
+    assert.equal(copy.fields.tune,3);
+    assert.equal(copy.note,'元旦快乐');
+    assert.deepEqual(copy.look,restoreLook(newYearLook));
+  }
+  assert.ok(yearRoute('#newyear')&&yearRoute('#write-newyear'));
+  assert.ok(!yearRoute('#write-bells')&&!yearRoute('#lanterns'));
+  const mine={...newYearLook,sky:1};
+  assert.ok(sameLook(nextLook(mine,mine,-1,true),newYearLook));
+  assert.ok(sameLook(nextLook(newYearLook,mine,1,true),mine));
+  assert.ok(sameLook(nextLook(LOOKS[0],null,-1,true),newYearLook));
+  assert.deepEqual([0,.99,1,1.99,2,2.99,3,60].map(t=>midnightFrame(t).number),['3','3','2','2','1','1','2027','2027']);
+  assert.equal(midnightFrame(-1),null);
+  assert.equal(openNotes[3].length,4);
+  for(let f=0;f<240;f++)for(const light of chimeLights(f/25,3))assert.ok(Number.isFinite(light.height));
+});
 
 test('the address carries only the chosen settings, even when the editor has photos',()=>{
   const hash=letterCode({...card,photoFiles:['not-a-link'],photos:[{name:'local-only'}],preview:true});
@@ -98,11 +135,12 @@ test('one to six crops and a styled letter open as one envelope',async()=>{
   const look=restoreLook(LOOKS[7]);
   for(const n of [1,2,3,4,5,6]){
     const prints=Array(n).fill(square);
-    const photoFirst=n>3,tune=n%3;
-    const {body,secret}=await sealParcel({...card,look,fields:{...card.fields,tune},photoFirst},prints);
+    const photoFirst=n>3,tune=n%4,note=n%2?'第一场雪。':undefined;
+    const {body,secret}=await sealParcel({...card,look,fields:{...card.fields,tune},photoFirst,note},prints);
     const opened=await openParcel(await body.arrayBuffer(),secret);
     assert.equal(opened.high,true);
     assert.equal(opened.photoFirst,photoFirst);
+    assert.equal(opened.note,note);
     assert.deepEqual(opened.look,look);
     assert.deepEqual(opened.fields,{...fields,tune});
     assert.deepEqual(opened.prints,prints);

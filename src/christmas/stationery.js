@@ -4,7 +4,11 @@ export const HEADINGS=[
   ['平安喜乐','Christmas Night'],
   ['冬日来信','Winter Wishes'],
   ['新年快乐','Warm Wishes'],
+  ['新年快乐','Happy New Year'],
+  ['元旦快乐','Happy New Year'],
 ];
+export const yearTitle=4;
+export const yearCard=fields=>fields.heading===yearTitle||fields.heading===yearTitle+1;
 export const TINTS=['','#ffe0a2','#b7ecff','#ffcbd4'];
 export const ALBUMS=[
   [],

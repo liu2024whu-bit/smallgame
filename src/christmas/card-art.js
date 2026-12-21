@@ -1,9 +1,10 @@
-import { HEADINGS, TINTS, ALBUMS } from './stationery.js';
+import { HEADINGS, TINTS, ALBUMS, yearCard } from './stationery.js';
 import { printScene } from './print.js';
 import { loadOrnaments } from './ornaments.js';
 import { createTree } from './tree.js';
-import { pose, hitPhoto, closeup, glass, rimRadius, unturn } from './lockets.js';
+import { pose, hitPhoto, closeup, glass, photoSpan, rimRadius, unturn } from './lockets.js';
 import { CAROL_BEAT } from './sound.js';
+import { countdown } from './midnight.js';
 import { winterArt } from './sky-paper.js';
 import { createSky } from './sky.js';
 import { INKS, SCENES } from './looks.js';
@@ -98,7 +99,7 @@ function lettering(ctx,{recipient,wish,signature,tint=0,heading:style=0,face=0},
   ctx.save();
   ctx.translate(x,y);
   ctx.rotate(-.045);
-  ctx.fillText(script,0,0,titleWidth*.8);
+  ctx.fillText(yearCard({heading:style})?script+'  2027':script,0,0,titleWidth*.8);
   ctx.restore();
   const heading=recipient?'给 '+recipient:title;
   const family=face?familyNote:recipient?serif:brushFont(heading);
@@ -170,8 +171,9 @@ function framePhoto(ctx,{photo,x,y,side},rim,hook,opening=0){
   ctx.arc(0,.576,glass,0,2*Math.PI);
   ctx.clip();
   ctx.fillStyle='#fff3d9';
-  ctx.fillRect(-.37,.206,.74,.74);
-  ctx.drawImage(photo,x,y,side,side,-.37,.206,.74,.74);
+  const dx=-photoSpan/2,dy=.576+dx;
+  ctx.fillRect(dx,dy,photoSpan,photoSpan);
+  ctx.drawImage(photo,x,y,side,side,dx,dy,photoSpan,photoSpan);
   ctx.restore();
   if(rim)ctx.drawImage(rim,-.492,0,1,1);
   ctx.restore();
@@ -268,7 +270,7 @@ export async function cardArt(canvas,look,angle,{reader=false,animateEditor=fals
     controls.crop?.(index);
   }
   let letteringProgress=0,tint=-1,ratio=1,writing;
-  let reveal=1,opening=true;
+  let reveal=1,opening=true,midnight=-1;
   function typeset(){
     ink.clearRect(0,0,canvas.width/ratio,canvas.height/ratio);
     if(!writing)return;
@@ -344,14 +346,14 @@ export async function cardArt(canvas,look,angle,{reader=false,animateEditor=fals
     let source=photos[front];
     if(lens&&front===chosen){
       const {x,y,side,photo}=source;
-      const half=(side-side/lens.zoom)/2,scale=side*glass/.74;
+      const half=(side-side/lens.zoom)/2,scale=side*glass/photoSpan;
       source={photo,side:side/lens.zoom,x:x+half+scale*lens.x,y:y+half+scale*lens.y};
     }
     framePhoto(ctx,source,rim,at,open);
   }
-  function studioPendants(elapsed,formed,words){
-    const duration=(greeting-grown)/Math.max(1,photos.length);
-    const phase=(elapsed-grown)/duration;
+  function studioPendants(elapsed,formed,words,from,to){
+    const duration=(to-from)/Math.max(1,photos.length);
+    const phase=(elapsed-from)/duration;
     const index=elapsed<0?spot:Math.floor(phase);
     const zoom=index<0||index>=photos.length?0:elapsed<0?1:ease((phase-index)*3.9)*ease((1-phase+index)*3.9);
     ctx.globalAlpha=(1-ease(words*2))*(1-zoom);
@@ -370,7 +372,7 @@ export async function cardArt(canvas,look,angle,{reader=false,animateEditor=fals
     }
   }
   // Six beats to light the tree, then fourteen for the pictures or heart.
-  const grown=6*CAROL_BEAT, greeting=20*CAROL_BEAT;
+  const grown=6*CAROL_BEAT;
   function paint(delta,elapsed=-1){
     if(reveal!==Number(opening)){
       reveal=clamp(reveal+delta*(opening?1:-1)/.93,1);
@@ -378,33 +380,42 @@ export async function cardArt(canvas,look,angle,{reader=false,animateEditor=fals
     }
     if(elapsed<0)letteringProgress=clamp(letteringProgress+delta*(lightsOnly?1:-1)/1.12,1);
     const formed=elapsed<0?1:clamp(elapsed/grown,1);
+    const newYear=writing&&yearCard(writing);
+    const greeting=(newYear&&photos.length?24:20)*CAROL_BEAT;
     const words=elapsed<0?ease(letteringProgress):ease((elapsed-greeting)/1.14)*ease((9.52-elapsed)/1.14);
-    const pulse=!photos.length&&elapsed>=grown&&elapsed<greeting
+    const pulse=!newYear&&!photos.length&&elapsed>=grown&&elapsed<greeting
       ?(elapsed-grown)*4.6/(greeting-grown):-1;
     tree.paint(delta,words,pulse,formed,elapsed);
     poses=tree.mounts;
-    if(look.sky)night.paint(delta,words,elapsed);
+    // The first three bars are the countdown. A photo gets the full
+    // foreground only after the numbers have dissolved.
+    const firstPhoto=newYear?countdown*4*CAROL_BEAT:grown;
+    if(midnight>=countdown)midnight+=delta;
+    const clock=elapsed>=0&&newYear?elapsed/(4*CAROL_BEAT):midnight;
+    const counting=clock>=0&&clock<countdown;
+    if(look.sky||newYear||clock>=0)night.paint(delta,words,elapsed,clock);
     ctx.drawImage(back,0,0);
     ctx.drawImage(sky,0,0);
     ctx.drawImage(lights,0,0);
     const overlay=reader||spot>=0&&elapsed<0;
     if(overlay){
       ctx.save();
-      ctx.globalAlpha=reader?1-ease(focus*1.65)*(vertical?.48:1):0;
+      ctx.globalAlpha=reader&&!counting?1-ease(focus*1.65)*(vertical?.48:1):0;
       ctx.drawImage(text,0,0);
       ctx.restore();
     }
     ctx.save();
     ctx.scale(ratio,ratio);
     if(reader)drawPendants(delta,words);
-    else studioPendants(elapsed,formed,words);
+    else studioPendants(elapsed,formed,words,firstPhoto,greeting);
     ctx.restore();
-    if(!overlay)ctx.drawImage(text,0,0);
+    if(!overlay&&!counting)ctx.drawImage(text,0,0);
   }
   function prepareLights(words){
     if(inscription!==words){tree.inscription(words);inscription=words;}
   }
   const controls={
+    midnight(value){midnight=value;},
     layout,paint,fill:tree.fill,
     mark(index,bring=false){
       if(index===marked&&!bring)return;
@@ -550,16 +561,6 @@ export async function cardArt(canvas,look,angle,{reader=false,animateEditor=fals
       select(index);paint(0);
     },
     done(){select(-1);paint(0);},
-    zoom(amount){
-      const target=photos[spot];
-      if(!target)return;
-      const {photo,side,x,y}=target;
-      const next=Math.min(photo.width,photo.height)/amount;
-      target.x=clamp(x+(side-next)/2,photo.width-next);
-      target.y=clamp(y+(side-next)/2,photo.height-next);
-      target.side=next;
-      paint(0);
-    },
     grab(x,y){
       x/=ratio;y/=ratio;
       if(lightsOnly||letteringProgress>0)return;
@@ -569,19 +570,12 @@ export async function cardArt(canvas,look,angle,{reader=false,animateEditor=fals
       const target=photos[index];
       if(!target)return;
       const hold=spot===-1?tree.gripPhoto(index):null;
-      const {x:startX,y:startY,side,photo}=target;
-      const pixels=side/(ratio*.74*(spot===index?large:poses[index]).size);
       return {
         index,
         get hanging(){return !!hold;},
         release(cancel){return hold?.end(cancel);},
         tap(){select(spot===index?-1:index);paint(0);},
-        move(dx,dy){
-          if(hold){hold.move(dx/ratio,dy/ratio);paint(0);return;}
-          target.x=clamp(startX-dx*pixels,photo.width-side);
-          target.y=clamp(startY-dy*pixels,photo.height-side);
-          paint(0);
-        },
+        move(dx,dy){hold.move(dx/ratio,dy/ratio);paint(0);},
       };
     },
     dispose(){select(-1);canvas.classList.remove('placing');for(const layer of layers)layer.width=layer.height=1;},

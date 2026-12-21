@@ -18,8 +18,11 @@ const songs=[carol,[
 ],[
   [C,C,G,12,9],[E,G,E,C],[F,F,9,G,F],[G,D],
   [E,E,G,11,12],[F,9,G,F],[G,D,E,G],[C,C],
+],[
+  [C,G],[F,9],[G,11],[C,12,G,E,G],
+  [F,9,12,9],[E,G,12,E],[G,D,9,G,D],[C,C],
 ]];
-export const openNotes=[[C,E,G,12],[G,E,D,E],[C,G,12,9]];
+export const openNotes=[[C,E,G,12],[G,E,D,E],[C,G,12,9],[12,G,9,12]];
 
 // Use the same rests and pitches for the moving pool of light and the bells.
 // Return the tail of the preceding note as well, so the glow never snaps off.
@@ -118,6 +121,10 @@ export function createChimes(output) {
   function opening(tune=0){
     play(chime=>openNotes[tune].forEach((pitch,i)=>chime(pitch,i*.19,.83-i*.08)));
   }
+  function clock(number,tune=3){
+    if(number==='2027')opening(tune);
+    else play(chime=>{chime(-5,.01,.27);chime([0,11,9,G][Number(number)],0,.72);});
+  }
 
   function celebrate(tune=0) {
     play(chime => {
@@ -132,5 +139,5 @@ export function createChimes(output) {
     });
   }
 
-  return { setEnabled, note, scatter, opening, celebrate, stop };
+  return { setEnabled, note, scatter, clock, opening, celebrate, stop };
 }

@@ -19,6 +19,10 @@ export const LOOKS = [
 ].map(preset=>({...LIGHTING,...preset}));
 
 // A shared view is a preview. The saved scene belongs to the visitor.
+export const newYearLook={...LOOKS[5],scene:2,sky:3,shape:4,snow:1,speed:1,
+  ornament:1,rhythm:2,topper:0,glow:0,fireflies:0,trail:1,spark:1};
+export const yearRoute=hash=>hash==='#newyear'||hash==='#write-newyear';
+export const sameLook=(a,b)=>Object.keys(OPTIONS).every(key=>a?.[key]===b?.[key]);
 export function invitationLook(hash){
   const palette=hash==='#fireworks'?6:hash==='#lanterns'?8:null;
   return palette===null?null:restoreLook(LOOKS[palette]);
@@ -75,8 +79,10 @@ export function restoreAtelier(saved){
   return {current,custom};
 }
 
-export function nextLook(current,custom,delta){
-  const count=LOOKS.length+(custom?1:0);
-  const index=isPreset(current)?current.palette:LOOKS.length;
-  return LOOKS[(index+delta+count)%count]??custom;
+export function nextLook(current,custom,delta,year=false){
+  const choices=LOOKS.slice();
+  if(year)choices.push(newYearLook);
+  if(custom&&!sameLook(choices.at(-1),custom))choices.push(custom);
+  const index=choices.findIndex(item=>sameLook(item,current));
+  return choices[(index+delta+choices.length)%choices.length];
 }

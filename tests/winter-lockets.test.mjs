@@ -2,8 +2,28 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {treeModel} from '../src/christmas/tree.js';
-import {pins,sizes,fillMounts,pictureAngle,pinNear,wirePoint,hangPhotos,pose,hitPhoto,glass,closeup,glassCenter,zoomPhoto,fullPhoto,rimRadius} from '../src/christmas/lockets.js';
+import {pins,sizes,fillMounts,pictureAngle,pinNear,wirePoint,hangPhotos,pose,hitPhoto,glass,closeup,glassCenter,zoomPhoto,fullPhoto,rimRadius,cropPhoto} from '../src/christmas/lockets.js';
 import {readLetter} from '../src/christmas/letter-code.js';
+
+test('a photo rises with its own branch and returns to full brightness',()=>{
+  const origin={screenX:45,screenY:50,x:0,z:.2,depth:.2,along:.5};
+  const alpha=hung=>hangPhotos([{...origin,hung}],240,1,0,0)[0].opacity;
+  assert.deepEqual([alpha(0),alpha(.25),alpha(1),alpha(undefined)],[0,.25,1,1]);
+});
+
+test('editor pinch, pan and slider keep the same source pixel and stay inside the original',()=>{
+  for(const [width,height] of [[3600,2400],[2400,3600],[900,900]]){
+    const side=Math.min(width,height),base={photo:{width,height},x:(width-side)/2,y:(height-side)/2,side};
+    const a={x:.14,y:-.12},b={x:-.06,y:.09};
+    const first=cropPhoto(base,a,b,2);
+    for(const axis of ['x','y'])assert.ok(Math.abs(first[axis]+(.5+b[axis])*first.side-base[axis]-(.5+a[axis])*side)<1e-7);
+    const last=cropPhoto({...base,...first},b,{x:b.x-.02,y:b.y},2);
+    assert.ok(Math.abs(last.x-first.x-.02*first.side)<1e-7);
+    const edge=cropPhoto(base,a,{x:3,y:-3},9);
+    assert.deepEqual(edge,{x:0,y:height-side/3.2,side:side/3.2});
+    assert.equal(cropPhoto(base,b,b,.5).side,side);
+  }
+});
 
 test('side views tilt in opposite directions and only the projected glass responds',()=>{
  const at=a=>hangPhotos([{screenX:120,screenY:30,x:Math.sin(a),depth:Math.cos(a),distance:1,along:.4}],1000,2,0,0)[0];

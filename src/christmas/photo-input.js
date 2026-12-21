@@ -144,7 +144,16 @@ export function bindPhotos(canvas,art,photos,animated,high,caption){
     return true;
   }
   canvas.onpointerup=e=>{
-    if(!fingers.delete(e.pointerId)||fingers.size)return;
+    if(!fingers.delete(e.pointerId))return;
+    if(fingers.size){
+      // Continue panning with the remaining finger, without turning a
+      // finished pinch into a swipe, a tap, or a jump to the original view.
+      const [pos]=fingers.values(),{rect}=start;
+      const radius=closeup(rect.width,rect.height).size*glass;
+      const x=rect.left+rect.width/2+pos.x*radius,y=rect.top+rect.height/2+pos.y*radius;
+      start={view,rect,pos,x,y,last:x};
+      return;
+    }
     const dx=e.clientX-start.x,dy=e.clientY-start.y;
     const swipe=selected>=0&&!skip&&start.view.zoom===1&&count>1&&Math.abs(dx)>32&&Math.abs(dx)>Math.abs(dy)*1.25;
     if(Math.hypot(dx,dy)>12)skip=true;
@@ -170,7 +179,7 @@ export function bindPhotos(canvas,art,photos,animated,high,caption){
   earlier.onclick=()=>step(-1);
   later.onclick=()=>step(1);
   document.addEventListener('keydown',e=>{
-    if(album.hidden||e.altKey||e.metaKey||e.ctrlKey)return;
+    if(album.hidden||e.altKey||e.metaKey||e.ctrlKey||document.querySelector('dialog[open]'))return;
     if(e.key==='Escape'&&selected!==-1){choose(-1);album.focus();}
     else if(['ArrowRight','ArrowLeft'].includes(e.key)){
       e.preventDefault();

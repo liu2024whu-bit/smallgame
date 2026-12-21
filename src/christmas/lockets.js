@@ -34,7 +34,7 @@ function project(p,base,time,sway){
   const size=base*(1+depth*.37);
   const visible=Number.isFinite(screenY)&&Number.isFinite(screenX);
   return {left:visible?screenX:0,top:visible?screenY:0,angle,depth,size,flat,tilt,side,
-    opacity:visible?rise((front+.045)/.36):0};
+    opacity:visible?rise((front+.045)/.36)*(p.hung??1):0};
 }
 export function hangPhotos(points,span,level,time,sway){
   const poses=points.map((p,i)=>project(p,width(span,level[i]??level,points.length),time,sway));
@@ -135,6 +135,7 @@ export function fillMounts(wire,plan,level,cx,top,span,time,sway){
 // Keep the actual glass centred. A slim band of the embossed rim remains
 // visible at reading size, with the bow on the branch outside the lens.
 export const glass=.366, rimRadius=.387;
+export const photoSpan=.74;
 export function closeup(width,height){
   const size=.975*Math.min(width,height)/(2*rimRadius);
   return {left:width/2,top:height/2-.576*size,size,angle:0};
@@ -155,6 +156,17 @@ export function zoomPhoto(start,from,to,factor){
   const y=start.y+from.y/start.zoom-to.y/zoom;
   const scale=Math.max(1,Math.hypot(x,y)/(1-1/zoom));
   return {x:x/scale,y:y/scale,zoom};
+}
+
+// The editor can move around the whole original, unlike the reader, which
+// only receives the crop. Keep the source pixel under the two fingertips.
+export function cropPhoto(start,from,to,zoom){
+  const {photo,side}=start;
+  const level=Math.max(100,Math.min(320,Math.round(zoom*50)*2));
+  const next=Math.min(photo.width,photo.height)*100/level;
+  const offset=(key,extent)=>Math.max(0,Math.min(extent-next,
+    start[key]+(.5+from[key])*side-(.5+to[key])*next));
+  return {side:next,x:offset('x',photo.width),y:offset('y',photo.height)};
 }
 
 // Short films keep the inscription and star in view during each close-up.

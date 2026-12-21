@@ -1,7 +1,8 @@
 import { QrCode } from '../vendor/qrcodegen.js';
 import { sendParcel,recallParcel,PostError } from './parcel.js';
-import { letterCode } from './letter-code.js';
+import { letterCode,noteLimit } from './letter-code.js';
 import { INKS,SCENES } from './looks.js';
+import { yearCard } from './stationery.js';
 
 // Some browsers put a full colour profile into every tiny WebP. Copy only
 // the compressed square frame and rebuild the short standard container.
@@ -61,7 +62,7 @@ async function address(card,photos){
   return base+letterCode({...card,prints});
 }
 
-function paintCode(canvas,url,landscape,look,due){
+function paintCode(canvas,url,landscape,look,due,puzzle,year){
   // A short HD address leaves room for more error correction after a chat
   // compresses the saved image. Keep long in-fragment thumbnails less dense.
   const qr=QrCode.encodeText(url,due?QrCode.Ecc.QUARTILE:url.length<850?QrCode.Ecc.MEDIUM:QrCode.Ecc.LOW);
@@ -82,10 +83,10 @@ function paintCode(canvas,url,landscape,look,due){
   ctx.fillStyle=INKS[look.palette];
   ctx.textAlign='center';
   ctx.font='68px WinterScript, Georgia, serif';
-  ctx.fillText('Winter Wishes',size/2,88);
+  ctx.fillText(year?'Happy New Year':'Winter Wishes',size/2,88);
   ctx.fillStyle='#fff9e4';
   ctx.font='80px WinterBrush, KaiTi, serif';
-  ctx.fillText('雪 夜 来 信',size/2,186);
+  ctx.fillText(year?'新 年 快 乐':'雪 夜 来 信',size/2,186);
 
   const unit=Math.floor(788/(qr.size+8)),span=qr.size*unit;
   const x=Math.round((size-span)/2),y=Math.round(726-span/2);
@@ -94,7 +95,8 @@ function paintCode(canvas,url,landscape,look,due){
     if(qr.getModule(i,j))ctx.fillRect(x+i*unit,y+j*unit,unit,unit);
   ctx.fillStyle='#475c56';
   ctx.font='38px KaiTi, STKaiti, serif';
-  ctx.fillText(due?'扫一扫拆信  ·  '+due+' 前有效':'扫一扫，拆开这封信',size/2,1150);
+  const caption=year?'扫一扫，一起倒数到 2027':puzzle?'四声铃响，拆开来信':'扫一扫，拆开这封信';
+  ctx.fillText(due?(year?'跨年烟花':puzzle?'解铃读信':'扫一扫拆信')+'  ·  '+due+' 前有效':caption,size/2,1150);
 }
 
 
@@ -109,6 +111,23 @@ export function createMail(send,save,showPicture){
   const stamp=$('stamp'),status=$('mail-status'),preview=$('test-code'),mark=$('postmark');
   const policy=$('photo-policy'),manual=$('link-fallback'),native=$('share-native');
   const seal=$('seal-photos'),recall=$('take-back'),route=$('mailbox');
+  const kind=$('delivery-kind'),puzzle=$('bell-letter'),note=$('letter-note');
+  let modeId=0,pending;
+  function stationery(){
+    $('note-page').hidden=!puzzle.checked;
+    $('note-count').textContent=note.value.length+' / '+noteLimit;
+    $('save-letter').hidden=puzzle.checked;
+    $('send-intro').hidden=puzzle.checked||!$('photo-choice').hidden;
+  }
+  kind.onchange=e=>{if(e.target.type==='radio')show?.(modeId);};
+  note.oninput=()=>{
+    stationery();
+    if(modeId===2)return;
+    // Retire the previous QR as soon as the ink changes.
+    if(!pending)send.style.setProperty('--draft-height',send.querySelector('.mail-art').offsetHeight+'px');
+    ticket++;clear(true);
+    pending=setTimeout(()=>show?.(modeId),320);
+  };
   const base=readerURL();
   const canvas=document.createElement('canvas');
   const wechat=/MicroMessenger/i.test(navigator.userAgent);
@@ -116,7 +135,9 @@ export function createMail(send,save,showPicture){
   native.hidden=!navigator.share;
   if(wechat)$('save-qr').textContent='长按存图';
   const idle='拿到链接或二维码的人都能读信和转发。';
-  function clear(){
+  function clear(typing=false){
+    clearTimeout(pending);pending=null;
+    if(!typing)send.style.removeProperty('--draft-height');
     link='';
     job?.abort();job=null;
     clearTimeout(confirm);confirm=0;
@@ -183,7 +204,12 @@ export function createMail(send,save,showPicture){
     status.textContent='长按小卡也可以保存，发原图更容易扫到。';
     if(wechat)stamp.scrollIntoView({block:'nearest'});
   };
-  return (card,photos,previewTree)=>{
+  function compose(card,photos,previewTree){
+    const year=yearCard(card.fields);
+    $('send-title').textContent=year?'寄一场烟花':'寄一场雪';
+    $('direct-name').textContent=year?'倒数看烟花':'直接拆信';
+    $('puzzle-name').textContent=year?'零点读信':'解铃读信';
+    $('note-caption').textContent=year?'烟花开了，再拆这封信。':'四声铃响过，才看得到这段话。';
     const scene=new Image();
     scene.src=SCENES[card.look.scene];
     send.style.setProperty('--mail-scene',`url("${scene.src}")`);
@@ -193,15 +219,21 @@ export function createMail(send,save,showPicture){
     modes.forEach(name=>$(name).disabled=false);
     $('send-intro').hidden=!!photos.length;
     show=async(mode=0,generate=false)=>{
+      modeId=mode;
+      const sealed=puzzle.checked;
+      const letter=sealed?{...card,note:note.value.trim()}:card;
       photoLetter.hidden=!photos.length||mode===0;
-      $('local-note').textContent=photoLetter.hidden?(photos.length?'离线信会保留照片，只在本机生成。':'离线信存为 HTML 文件，断网也能用浏览器拆开。'):'微信长图把贺卡和照片印在一起，无需上传。离线信可以用浏览器拆开。';
+      if(sealed)photoLetter.hidden=true;
+      $('local-note').textContent=sealed?'这封信可以用链接或二维码寄出。拿到的人也能转发。':photoLetter.hidden?(photos.length?'离线信会保留照片，只在本机生成。':year?'离线版保留树灯和祝福，倒数烟花在链接和二维码里。':'离线信存为 HTML 文件，断网也能用浏览器拆开。'):'微信长图把贺卡和照片印在一起，无需上传。离线信可以用浏览器拆开。';
       const id=++ticket;
-      clear();
+      clear(mode!==2&&sealed&&!!pending);
+      if(parcel?.expires<=Date.now())parcel=null;
+      kind.disabled=!!parcel;
+      stationery();
       modes.forEach((name,i)=>$(name).setAttribute('aria-pressed',i===mode));
       if(mode===0)policy.textContent='照片留在这里，选好的画片会跟信一起走。';
       if(mode===1)policy.textContent='小图随链接和二维码一起发出，不经信箱，没有期限，也不能收回。';
       if(mode===2){
-        if(parcel?.expires<=Date.now())parcel=null;
         const direct=route.value==='direct'||route.value==='auto';
         policy.textContent={
           auto:'信和取景图在本机加密，寄到 transfr.one 和 temp.md。微信会自动取信。完整链接或二维码可读 7 天，寄出后不能收回。temp.md 另有 7 天恢复期。',
@@ -223,11 +255,12 @@ export function createMail(send,save,showPicture){
           return;
         }
         if(!parcel){
+          kind.disabled=true;
           mark.textContent='正在封好信和照片…';
           modes.forEach(name=>$(name).disabled=true);
           job=new AbortController();
           try{
-            const sent=await sendParcel({...card,photoFirst:$('photo-first').checked},photos,job.signal,route.value);
+            const sent=await sendParcel({...letter,photoFirst:$('photo-first').checked},photos,job.signal,route.value);
             if(id!==ticket){if(sent.cancel)recallParcel(sent).catch(()=>{});return;}
             parcel=sent;
           }catch(error){
@@ -240,20 +273,21 @@ export function createMail(send,save,showPicture){
         }
       }
       try{
-        const [url]=await Promise.all([mode===2?base+parcel.hash:address(card,mode===1?photos:[]),Promise.race([scene.decode().catch(()=>{}),new Promise(done=>setTimeout(done,1300))])]);
+        const [url]=await Promise.all([mode===2?base+parcel.hash:address(letter,mode===1?photos:[]),Promise.race([scene.decode().catch(()=>{}),new Promise(done=>setTimeout(done,1300))])]);
         if(id!==ticket)return;
         const due=mode===2?dateLabel(parcel.expires):'';
         // Keep a generous quiet zone on both the screen preview and the print.
         const scale=url.length>500?2:1;
         canvas.width=960*scale;canvas.height=1200*scale;
         canvas.getContext('2d').scale(scale,scale);
-        paintCode(canvas,url,scene,card.look,due);
+        paintCode(canvas,url,scene,card.look,due,sealed,year);
         stamp.src=canvas.toDataURL('image/png');
         stamp.hidden=false;mark.hidden=true;
+        send.style.removeProperty('--draft-height');
         preview.href=link=url;
         $('share-tools').hidden=preview.hidden=false;
         for(const b of $('share-tools').children)b.disabled=false;
-        status.textContent=mode===1?'这张码比较密，发原图或直接发链接更稳。':idle;
+        status.textContent=url.length>500?'这张码比较密，发原图或直接发链接更稳。':year?'对方点开贺卡，才开始倒数。':sealed?'预览时也可以亲手摇一次铃。':idle;
         if(mode===2){
           const name={auto:'微信自动取信',window:'可收回信箱',direct:'手机直取',original:'原信箱'}[parcel.service];
           policy.textContent='信里有 '+photos.length+' 张照片。'+name+' · '+due+' 前可以拆信。';
@@ -290,11 +324,20 @@ export function createMail(send,save,showPicture){
       }catch{
         if(id!==ticket)return;
         mark.textContent=mode===1?'小图放不下，照片还在本机':'小卡没印好';
-        status.textContent=mode===1?'这里可以改用高清分享，或存一份离线来信。':'可以再试一次，或存一份离线来信。';
+        send.style.removeProperty('--draft-height');
+        status.textContent=sealed?'信里有点挤，少几笔灯画或换成高清来信试试。':mode===1?'这里可以改用高清分享，或存一份离线来信。':'可以再试一次，或存一份离线来信。';
       }
     };
     send.showModal();
     show(photos.length?2:0);
     if(photos.length)seal.focus({preventScroll:true});
+  }
+  compose.asPuzzle=()=>{puzzle.checked=true;};
+  compose.draft=()=>({note:note.value,sealed:puzzle.checked});
+  compose.restore=draft=>{
+    compose.reset();
+    if(draft){note.value=draft.note;puzzle.checked=draft.sealed;}
   };
+  compose.reset=()=>{note.value='';kind.querySelector('[value=direct]').checked=true;};
+  return compose;
 }

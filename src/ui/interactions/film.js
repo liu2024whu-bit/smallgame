@@ -13,10 +13,23 @@ export function bindFilm(root,progress,{view={},move,changeView,feedback=()=>{}}
  const field=root.querySelector('.film-workbench');
  if(!field){on(root,'click',event=>{if(event.target.closest('[data-film-unfold]')){changeView({filmOpen:true,filmView:'whole'});feedback('turn');}});return ()=>abort.abort();}
  const button=field.querySelector('[data-film-play]'),seek=field.querySelector('[data-film-seek]');
+ const ticks=field.querySelectorAll('[data-film-tick]'),holder=field.querySelector('.film-selected-holder');
  const papers=field.querySelectorAll('.film-stage-papers .film-paper-turn'),petal=field.querySelector('.film-petal'),clips=field.querySelectorAll('[data-film-clip]');
  const mark=id=>{
   clips.forEach(el=>el.classList.toggle('frame-inspecting',Number(el.dataset.filmClip)===id));
+  ticks.forEach(el=>el.classList.toggle('playing-strip',Number(el.dataset.filmTick)===id));
   seek.setAttribute('aria-valuetext',id<0?'片头':`第${progress.order.indexOf(id)+1}格，胶片${['Ⅰ','Ⅱ','Ⅲ'][id]}`);
+  if(!holder)return;
+  // A reel in its leader still has its first strip threaded through the gate.
+  const sample=id<0?progress.order[0]:id;
+  if(Number(holder.querySelector('[data-film-sample]')?.dataset.filmSample)===sample)return;
+  const active=document.activeElement;
+  const control=holder.contains(active)?active.dataset.focus:null;
+  holder.innerHTML=filmDetail(sample,progress);
+  if(control){
+   const matching=control.startsWith('film-reverse')?'[data-film-reverse]':`[data-focus="${control}"]:enabled`;
+   (holder.querySelector(matching)??holder.querySelector('[data-film-inspect]')).focus({preventScroll:true});
+  }
  };
  let previousId=view.filmPlayback?.id??-1;
  mark(previousId);
@@ -28,9 +41,6 @@ export function bindFilm(root,progress,{view={},move,changeView,feedback=()=>{}}
    seek.value=reelPosition(progress.order,id,phase);
    if(id===previousId)return;
    mark(id);
-   const held=field.querySelector('[data-film-sample]');
-   if(held)held.parentElement.style.visibility=id<0?'hidden':'';
-   if(held&&id>=0&&Number(held.dataset.filmSample)!==id){const focused=held.parentElement.contains(document.activeElement);held.parentElement.innerHTML=filmDetail(id,progress);if(focused)field.querySelector('.film-selected-clip button')?.focus({preventScroll:true});}
    if(id>=0)feedback('detent');
    previousId=id;
   },
@@ -76,6 +86,11 @@ export function bindFilm(root,progress,{view={},move,changeView,feedback=()=>{}}
  on(root,'input',event=>{if(event.target===seek)player.seekReel(progress.order,Number(seek.value));});
  on(root,'pointerdown',event=>{if(event.target===seek||event.target.closest('[data-film-clip]'))stop();},{capture:true});
  on(root,'keydown',event=>{
+  if(event.target===seek&&['PageUp','PageDown'].includes(event.key)){
+   event.preventDefault();
+   player.stepStrip(progress.order,event.key==='PageUp'?1:-1);
+   return;
+  }
   if(!event.altKey||!['ArrowLeft','ArrowRight'].includes(event.key)||progress.opened)return;
   const clip=event.target.closest('[data-film-clip]');if(!clip||clip.closest('[inert]'))return;
   event.preventDefault();const from=progress.order.indexOf(Number(clip.dataset.filmClip)),to=from+(event.key==='ArrowLeft'?-1:1);

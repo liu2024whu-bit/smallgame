@@ -1,9 +1,10 @@
 import { LANTERN_SKY } from './sky-paper.js';
-import { printOptions,printScene,encodePrint } from './print.js';
-import { INKS, LOOKS, OPTIONS, SCENES, invitationLook, isPreset, nextLook, restoreAtelier, restoreLook } from './looks.js';
+import { printOptions,printScene,encodePrint,showPrint } from './print.js';
+import { INKS, LOOKS, OPTIONS, SCENES, invitationLook, isPreset, nextLook, restoreAtelier, restoreLook, newYearLook, yearRoute, sameLook } from './looks.js';
 
 const $=id=>document.getElementById(id);
 const key='smallgame:public:christmas:look:v1';
+const yearKey='smallgame:public:midnight:look:v1';
 const groups=[['shape','palette','ornament','topper'],['scene','sky','snow','speed'],['glow','rhythm','fireflies','wind'],['trail','spark','garland','fall']];
 const tabs=['branches','weather','lightshow','sparkles'];
 const gems=['#719373','#7b9ec1','#d99298','#a395c3','#b95a47','#dfb365','linear-gradient(120deg,#d77365,#e9c668,#95bc95,#87aec6,#ae90ae)','#7bc7ba','#eb9051'];
@@ -49,16 +50,31 @@ function snapshot(picture,edge,sky,tree){
   return encodePrint(frame);
 }
 
-export function createAtelier({tree,sky,note,refresh}){
-  let data;
-  try {data=JSON.parse(localStorage.getItem(key));} catch { /* Keep the scene in memory. */ }
-  let {current:look,custom}=restoreAtelier(data);
+export function createAtelier({tree,sky,note,refresh,leaveShow}){
+  const load=(key,fallback)=>{
+    let data;
+    try {data=JSON.parse(localStorage.getItem(key));} catch { /* Memory only. */ }
+    return restoreAtelier(data??{edition:2,current:fallback});
+  };
+  let year=yearRoute(location.hash);
+  const arrangements=[load(key),load(yearKey,newYearLook)];
+  let {current:look,custom}=arrangements[Number(year)];
   let personal=look,invitation=invitationLook(location.hash);
   if(invitation)look=invitation;
   const line=$('first-line'),ordinary=line.textContent;
   let original=look,previousCustom=custom,editing=false,watching=false;
   let group=0,animating=true;
-  const snap=$('snap'),label=snap.textContent;
+  const snap=$('snap'),capture=$('capture'),hold=$('hold-view');
+  let frozen=false,midnight=false;
+  function freeze(value){
+    frozen=value;
+    hold.textContent=value?'继续':'定格';
+    hold.setAttribute('aria-pressed',value);
+    $('tree').inert=value||midnight;
+    sky.pause(value);
+    tree.freeze(value);
+  }
+  hold.onclick=()=>freeze(!frozen);
   const quality=printOptions($('scene-quality'));
   let backdrop,saveId=0,restoreLabel;
   function background(scene){
@@ -78,44 +94,51 @@ export function createAtelier({tree,sky,note,refresh}){
   function resetSave(){
     saveId++;
     clearTimeout(restoreLabel);
-    snap.textContent=label;
-    snap.removeAttribute('aria-busy');
-    snap.disabled=false;
+    for(const button of [snap,capture]){
+      button.textContent='存图';
+      button.removeAttribute('aria-busy');
+      button.disabled=false;
+    }
   }
   async function savePicture(){
     resetSave();
-    const id=saveId;
-    snap.textContent='冲印中';
-    snap.setAttribute('aria-busy','true');
-    snap.disabled=true;
+    const id=saveId,button=watching?capture:snap;
+    button.textContent='冲印中';
+    button.setAttribute('aria-busy','true');
+    button.disabled=true;
     try {
       const [picture]=await Promise.all([background(look.scene),tree.ready,sky.ready]);
       if(id!==saveId)return;
       if(!picture)throw Error();
-      tree.finishTransitions();
       const blob=await snapshot(picture,quality(),sky,tree);
       if(id!==saveId)return;
       if(!blob)throw Error();
-      const link=document.createElement('a');
-      link.download='雪夜来信.png';
-      link.href=URL.createObjectURL(blob);
-      link.click();
-      setTimeout(()=>URL.revokeObjectURL(link.href),60000);
-      snap.textContent='下载中';
+      const name=midnight?'零点烟花-2027.png':'雪夜来信.png';
+      if(matchMedia('(pointer:coarse)').matches||/MicroMessenger/i.test(navigator.userAgent)){
+        showPrint(blob,name,'雪夜留影');
+      }else{
+        const link=document.createElement('a');
+        link.download=name;
+        link.href=URL.createObjectURL(blob);
+        link.click();
+        setTimeout(()=>URL.revokeObjectURL(link.href),60000);
+        button.textContent='下载中';
+      }
       refreshMotion();
       restoreLabel=setTimeout(resetSave,1600);
     } catch {
       if(id!==saveId)return;
-      snap.textContent='重试';
+      button.textContent='重试';
       $('detail').textContent='没存下来，试试换小一档画质。';
     } finally {
       if(id===saveId){
-        snap.removeAttribute('aria-busy');
-        snap.disabled=false;
+        button.removeAttribute('aria-busy');
+        button.disabled=false;
       }
     }
   }
   function firework(x,y){
+    if(frozen)return;
     const tone=sky.burst(x,y);
     if(tone!==undefined){tree.reflect(x,y);note(tone);return;}
     note(look.sky===LANTERN_SKY?Math.max(0,Math.min(3,Math.floor((1-y/innerHeight)*4))):3);
@@ -135,30 +158,30 @@ export function createAtelier({tree,sky,note,refresh}){
     look=restoreLook(next);
     document.body.classList.toggle('sky-lanterns',look.sky===LANTERN_SKY);
     document.body.classList.toggle('sky-fireworks',look.sky===3);
-    line.textContent=look.sky===LANTERN_SKY?'轻点夜空，纸灯就亮了。':look.sky===3?'轻碰夜空，树上的灯也会跟着亮。':ordinary;
+    line.textContent=year?'今年最后三秒，留给你来数。':look.sky===LANTERN_SKY?'轻点夜空，纸灯就亮了。':look.sky===3?'轻碰夜空，树上的灯也会跟着亮。':ordinary;
     document.body.style.setProperty('--script-ink',INKS[look.palette]);
     tree.style(look);
     resetSave();
     background(look.scene);
-    const preset=isPreset(look);
-    if(!preset)custom=previousCustom&&Object.keys(look).every(k=>look[k]===previousCustom[k])?previousCustom:look;
-    $('look').textContent=preset?LOOKS[look.palette].name:'我的雪夜';
+    const preset=isPreset(look),gold=year&&sameLook(look,newYearLook);
+    if(!preset&&!gold)custom=sameLook(look,previousCustom)?previousCustom:look;
+    $('look').textContent=preset?LOOKS[look.palette].name:gold?'零点金雨':'我的雪夜';
     $('look').ariaLabel=$('look').textContent+'，换下一套搭配';
     for(const button of $('options').querySelectorAll('button[data-part]')){
       button.setAttribute('aria-pressed',look[button.dataset.part]===Number(button.value));
     }
-    $('revert').disabled=custom===previousCustom&&Object.keys(look).every(k=>look[k]===original[k]);
+    $('revert').disabled=custom===previousCustom&&sameLook(look,original);
     if(quiet)return;
     personal=look;
     if(invitation){
       invitation=null;
       // After the first edit a reload should restore the player's own choice.
-      try{history.replaceState(history.state,'',location.pathname+location.search);}catch{}
+      try{history.replaceState(history.state,'',location.pathname+location.search+(year?'#newyear':''));}catch{}
     }
     if(before.sky!==look.sky||before.wind!==look.wind)refresh();
     note(look.palette%4);
     refreshMotion();
-    try {localStorage.setItem(key,JSON.stringify({edition:2,current:look,custom}));}
+    try {localStorage.setItem(year?yearKey:key,JSON.stringify({edition:2,current:look,custom}));}
     catch {$('detail').textContent='这幅雪景只能留到关上网页之前。';}
   }
 
@@ -213,8 +236,11 @@ export function createAtelier({tree,sky,note,refresh}){
     refreshMotion();
   }
 
-  function changeMode(edit,watch=false){
+  function changeMode(edit,watch=false,show=false){
     resetSave();
+    if(frozen)freeze(false);
+    if(midnight&&!show)leaveShow();
+    midnight=show;
     if(!editing&&edit){
       original=look;previousCustom=custom;
       $('revert').disabled=true;
@@ -229,22 +255,27 @@ export function createAtelier({tree,sky,note,refresh}){
     story.hidden=edit;
     if(edit)document.querySelector('.stage').append($('chooser'));
     else story.insertBefore($('chooser'),$('encore'));
-    $('resume').hidden=!watch;
+    $('viewfinder').hidden=!watch;
+    $('resume').textContent=show?'‹ 回到树下':'‹ 继续布置';
+    $('open-year').hidden=true;
+    $('viewfinder').classList.toggle('counting',show);
     document.querySelector('.winter-nav').hidden=watch;
     refresh();
     $(watch?'resume':!edit?'dress':tabs[group]).focus({preventScroll:true});
   }
-  const cycle=delta=>apply(nextLook(look,custom,delta));
+  const cycle=delta=>apply(nextLook(look,custom,delta,year));
   $('previous').onclick=()=>cycle(-1);
   $('next').onclick=$('look').onclick=()=>cycle(1);
   tabs.forEach((id,i)=>$(id).onclick=()=>controls(i));
-  $('dress').onclick=$('resume').onclick=()=>changeMode(true);
+  $('dress').onclick=()=>changeMode(true);
+  const back=()=>changeMode(watching&&!midnight);
+  $('resume').onclick=back;
   $('watch').onclick=()=>{changeMode(true,true);tree.grow(true);};
   $('done').onclick=()=>changeMode(false);
   $('revert').onclick=()=>{custom=previousCustom;apply(original);};
-  snap.onclick=savePicture;
+  snap.onclick=capture.onclick=savePicture;
   document.addEventListener('keydown',event=>{
-    if(editing&&event.key==='Escape'&&!document.querySelector('dialog[open]'))changeMode(watching);
+    if(editing&&event.key==='Escape'&&!document.querySelector('dialog[open]'))back();
   });
   document.querySelector('main').addEventListener('click',e=>{
     if(document.body.classList.contains('open')||e.target.closest('button, #atelier, .story'))return;
@@ -254,10 +285,19 @@ export function createAtelier({tree,sky,note,refresh}){
   apply(look,true);
   return {
     firework,
+    get newYear(){return year;},
+    showMidnight(){changeMode(true,true,true);},
+    back,
     get invited(){return !!invitation;},
     followLink(hash){
       const next=invitationLook(hash);
-      if(!next&&!invitation)return false;
+      if(year!==yearRoute(hash)){
+        if(editing)changeMode(false);
+        arrangements[Number(year)]={current:personal,custom};
+        year=!year;
+        ({current:personal,custom}=arrangements[Number(year)]);
+        previousCustom=custom;
+      }else if(!invitation&&!next)return false;
       invitation=next;
       apply(invitation??personal,true);
       original=look;previousCustom=custom;
@@ -272,6 +312,8 @@ export function createAtelier({tree,sky,note,refresh}){
       sky.set(open?0:look.sky,!open&&moving,look.wind);
       document.body.classList.toggle('still',!moving);
       animating=moving;
+      hold.hidden=!moving;
+      if(!moving&&frozen)freeze(false);
       refreshMotion();
     },
   };

@@ -52,6 +52,12 @@ export function createFilmPlayer({now=()=>performance.now(),request=fn=>requestA
   const offset=clamp(position)*order.length,slot=Math.min(order.length-1,Math.floor(offset));
   return select(order[slot],offset-slot,order);
  }
+ function stepStrip(order,delta){
+  if(!order.length)return false;
+  const slot=order.indexOf(frames[index]);
+  const next=Math.max(0,Math.min(order.length-1,slot+delta));
+  return select(order[next],slot<0?0:phase,order);
+ }
  function dispose(){if(disposed)return;pause();disposed=true;if(handle)cancel(handle);handle=0;}
- return {play,pause,select,seek,seekReel,dispose,snapshot};
+ return {play,pause,select,seek,seekReel,stepStrip,dispose,snapshot};
 }

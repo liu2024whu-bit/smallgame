@@ -55,3 +55,21 @@ export function encodePrint(canvas,type='image/png'){
     canvas.toBlob(blob=>blob?.size?resolve(blob):reject(Error('图片没有存好。')),type,.95);
   }).finally(()=>{canvas.width=canvas.height=1;});
 }
+
+// Keep a real image under the finger in embedded browsers that ignore download.
+export function showPrint(blob,name,description){
+  const sheet=document.getElementById('photo-sheet');
+  const picture=sheet.querySelector('img'),link=sheet.querySelector('a');
+  const url=URL.createObjectURL(blob);
+  picture.src=link.href=url;
+  picture.alt=sheet.ariaLabel=description;
+  link.download=name;
+  link.hidden=/MicroMessenger/i.test(navigator.userAgent);
+  sheet.classList.toggle('scene',name.endsWith('.png'));
+  sheet.querySelector('button').onclick=()=>sheet.close();
+  sheet.onclose=()=>{
+    picture.removeAttribute('src');link.removeAttribute('href');
+    setTimeout(()=>URL.revokeObjectURL(url),15000);
+  };
+  sheet.showModal();sheet.scrollTop=0;
+}

@@ -17,7 +17,8 @@
  .balance-weight::after { content:''; position:absolute; left:50%; top:50%; width:max(100%,var(--hit,100px)); height:max(100%,var(--hit,100px)); translate:-50% -50%; }
  .balance-weight:focus-visible { outline:2px solid #78866f; outline-offset:5px; border-radius:5px; }
  .balance-weight.balance-held { visibility:hidden; }
- .balance-model .balance-weight:disabled { opacity:1; }
+ /* A held piece can land beside a resting weight. Disabled buttons eat the second tap. */
+ .balance-model .balance-weight:disabled { opacity:1; pointer-events:none; }
  .balance-slot { position:absolute; z-index:6; width:var(--hit,100px); height:var(--hit,100px); translate:-50% -70%; pointer-events:none; }
  .balance-model[data-balance-held] .balance-slot:not(:disabled) { pointer-events:auto; }
  .balance-slot:focus-visible,.balance-slot.balance-drop-ready { outline:2px solid #82916b80; border-radius:50%; box-shadow:0 0 18px #fff5d0; }

@@ -611,6 +611,7 @@ export function createTree(canvas,stage,{moving,manual=false}){
       const px=cx+scale*(x+(p.ex-x)*mix+(p.hx*throb-x)*heart+drift);
       const py=top+scale*(y+(p.ey-y)*mix+(p.hy-y)*heart+drift);
       if(p.strand&&(manual||plan.length)){
+        p.hung=growing?rise((bud-.12)/.88):1;
         p.depth=depth;
         p.distance=morph===1&&bud===1?p.orbit:Math.hypot(u,w);
         p.side=(u*cos-w*sin)/Math.max(.001,p.distance);
@@ -759,11 +760,13 @@ export function createTree(canvas,stage,{moving,manual=false}){
     snow(1,snowCount,windowX,windowY);
     ctx.globalAlpha=1;
   }
+  let frozen=false;
   function request(){
     if(!manual&&!paused&&!frame&&!document.hidden)frame=requestAnimationFrame(tick);
   }
   function tick(now){
     frame=0;
+    if(frozen){draw();return;}
     const dt=Math.min(.08,(now-(last||now))/1000);
     if(moving && last && now-last<15 && !drag){request();return;}
     last=now;
@@ -897,19 +900,17 @@ export function createTree(canvas,stage,{moving,manual=false}){
   resize();
   return {
     style:dress,grow,ready,print,decorate,gripPhoto,
+    arrangement(){
+      const slots=plan.slice(),paint=paintPhotos,turn=angle;
+      return ()=>decorate(slots.length,1,paint,turn,slots);
+    },
     photoAt(x,y,pad){return open?-1:hitPhoto(mounts,-1,x,y,pad);},
     welcome(x,y){if(progress<CROWN_AT-.4)arrival={x,y};},
-    finishTransitions(){
-      completeGrowth();
-      crownLight.settle();
-      paper=1;
-      unfurl=morph=retint=1;
-      spread=Number(open);
-      burst=-10;
-      rest();brushed=-1;
-      dust.reset();
-      compose();
-      draw();
+    freeze(value){
+      frozen=value;
+      cancelAnimationFrame(frame);
+      last=lastGrowth=frame=0;
+      if(!value)request();
     },
     contains(x,y,touch){
       const pad=Math.max(scale*.026,touch?20:11);
@@ -940,8 +941,16 @@ export function createTree(canvas,stage,{moving,manual=false}){
       if(open){drag=null;velocity=0;}
       place();
     },
-    celebrate(){completeGrowth();if(moving){song=time;burst=time+(spread ? .6 : -.3);}},
-    turn(amount){completeGrowth();velocity=0;angle+=amount;request();},
+    celebrate(id=0){completeGrowth();tune=id;if(moving){song=time;burst=time+(spread ? .6 : -.3);}},
+    turn(amount){
+      completeGrowth();velocity=0;
+      if(moving){
+        const arc=amount+(seek?seek.from+seek.arc-angle:0);
+        seek={from:angle,arc,start:time,duration:.26};
+        pauseUntil=time+.6;
+      }else angle+=amount;
+      request();
+    },
     reflect(x,y){
       if(moving&&!open)flash={at:time,x:x/width,y:y/height};
     },
@@ -949,7 +958,7 @@ export function createTree(canvas,stage,{moving,manual=false}){
       if(!moving||open||drag)return;
       trace(x,y);
     },
-    grab(x){drag={x,time:performance.now()};velocity=0;},
+    grab(x){seek=null;drag={x,time:performance.now()};velocity=0;},
     slide(x,y){
       if(!drag)return;
       completeGrowth();

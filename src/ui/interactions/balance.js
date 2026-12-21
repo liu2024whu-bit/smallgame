@@ -37,7 +37,7 @@ export function bindBalance(root,p,{move,view={},changeView,feedback=()=>{}}){
  function place(slot){
   if(!hand)return;const occupied=p.places.indexOf(slot);
   if(slot<0||occupied>=0&&occupied!==hand.index){message(slot<0?'':BALANCE_CROWDED);feedback('stop');return false;}
-  const index=hand.index;if(slot===p.places[index]){clearHand();return true;}
+  const index=hand.index;if(slot===p.places[index]){message('');clearHand();return true;}
   material()?.arrival(index,hand.foot);hand.source.classList.remove('balance-held');hand.source.focus({preventScroll:true});committing=true;
   const changed=move({type:'place',index,slot});
   if(!changed){committing=false;clearHand();}return changed;
@@ -74,7 +74,7 @@ export function bindBalance(root,p,{move,view={},changeView,feedback=()=>{}}){
  window.addEventListener('pointermove',e=>{if(hand&&!root.classList.contains('is-dragging')){const at=point(e);drawGhost(at.map((v,i)=>v-hand.grab[i]));}},{signal});
  root.addEventListener('keydown',e=>{
   if(!hand||busy())return;
-  if(e.key==='Escape'){e.preventDefault();e.stopPropagation();clearHand();return;}
+  if(e.key==='Escape'){e.preventDefault();e.stopPropagation();message('');clearHand();return;}
   const slot=e.target.closest('[data-balance-slot]');if(!slot||!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key))return;
   e.preventDefault();e.stopPropagation();const value=Number(slot.dataset.balanceSlot),points=material().slots(),origin=points[value],axis=['ArrowLeft','ArrowRight'].includes(e.key)?0:1,sign=['ArrowLeft','ArrowUp'].includes(e.key)?-1:1;
   const candidates=points.map((pt,n)=>({n,along:(pt[axis]-origin[axis])*sign,across:Math.abs(pt[1-axis]-origin[1-axis]),el:model.querySelector(`[data-balance-slot="${n}"]`)})).filter(v=>v.along>5&&v.el&&!v.el.disabled).sort((a,b)=>a.along+a.across*2-b.along-b.across*2);
