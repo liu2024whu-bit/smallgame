@@ -84,13 +84,33 @@ function textLine(ctx,text,x,y,size,align,max,font){
   ctx.textAlign=align;ctx.textBaseline='middle';
   ctx.fillText(text,x,y,max);
 }
+// The corners depend only on the stock. Keep them through text and photo edits.
+const corners=new WeakMap();
+function sprig(stock,sh,bottom){
+  if(!corners.has(stock))corners.set(stock,[]);
+  const pair=corners.get(stock);
+  if(pair[+bottom])return pair[+bottom];
+  const patch=document.createElement('canvas');
+  patch.width=stock.width;patch.height=sh;
+  const pen=patch.getContext('2d');
+  if(bottom){pen.translate(patch.width,patch.height);pen.rotate(Math.PI);}
+  pen.drawImage(stock,0,bottom?2*sh:0,stock.width,sh,0,0,stock.width,sh);
+  pen.resetTransform();
+  const mask=pen.createRadialGradient(0,0,sh*.65,0,0,sh);
+  mask.addColorStop(0,'#fff');mask.addColorStop(1,'transparent');
+  pen.globalCompositeOperation='destination-in';
+  pen.fillStyle=mask;pen.fillRect(0,0,stock.width,sh);
+  pair[+bottom]=patch;
+  return patch;
+}
 export function drawCard(canvas,layout,card,photos,painting,stock,px,inside){
   const {width,height,margin,rows,pictures,head,titleY,art}=layout;
   const paper=papers.find(p=>p.id===card.paper);
   const scale=px/width;
-  canvas.width=Math.ceil(px);canvas.height=Math.ceil(height*scale);
+  if(canvas.width!==Math.ceil(px))canvas.width=Math.ceil(px);
+  if(canvas.height!==Math.ceil(height*scale))canvas.height=Math.ceil(height*scale);
   const ctx=canvas.getContext('2d',{alpha:false});
-  ctx.scale(scale,scale);
+  ctx.setTransform(scale,0,0,scale,0,0);
   ctx.imageSmoothingQuality='high';
   ctx.fillStyle=paper.page;ctx.fillRect(0,0,width+1,height+1);
   if(stock?.naturalWidth){
@@ -104,16 +124,7 @@ export function drawCard(canvas,layout,card,photos,painting,stock,px,inside){
         ctx.save();
         ctx.translate(bottom?width:0,bottom?height:0);
         if(bottom)ctx.rotate(Math.PI);
-        const patch=document.createElement('canvas');
-        patch.width=stock.width;patch.height=sh;
-        const pen=patch.getContext('2d');
-        if(bottom){pen.translate(patch.width,patch.height);pen.rotate(Math.PI);}
-        pen.drawImage(stock,0,bottom?2*sh:0,stock.width,sh,0,0,stock.width,sh);
-        pen.resetTransform();
-        const mask=pen.createRadialGradient(0,0,sh*.65,0,0,sh);
-        mask.addColorStop(0,'#fff');mask.addColorStop(1,'transparent');
-        pen.globalCompositeOperation='destination-in';
-        pen.fillStyle=mask;pen.fillRect(0,0,stock.width,sh);
+        const patch=sprig(stock,sh,bottom);
         ctx.drawImage(patch,0,0,w,h);
         ctx.restore();
       }
@@ -148,9 +159,10 @@ export function drawCard(canvas,layout,card,photos,painting,stock,px,inside){
   }
   pictures.forEach((pose,i)=>drawPhotoMount(ctx,pose,photos[i],card));
 }
+let ruler;
 export function composeFor(card,inside,count){
   if(!printedPhotos(card))count=0;
-  const ctx=document.createElement('canvas').getContext('2d');
+  const ctx=ruler??=document.createElement('canvas').getContext('2d');
   ctx.font='33px '+faces[card.face||0];
   return arrangePhotos(compose(card,inside,count,text=>ctx.measureText(text).width),card,count);
 }

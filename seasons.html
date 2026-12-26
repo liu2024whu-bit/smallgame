@@ -7,16 +7,16 @@
   <meta name="referrer" content="no-referrer">
   <title>四季来信 · 第20圈以前</title>
   <link rel="icon" href="assets/mark.svg" type="image/svg+xml">
-  <link rel="preload" href="assets/illustrations/records-folio.webp" as="image">
-  <link rel="stylesheet" href="styles/seasons.css?v=335">
-  <link rel="stylesheet" href="styles/seasons-opening.css?v=335">
-  <link rel="stylesheet" href="styles/seasons-photos.css?v=335">
-  <link rel="stylesheet" href="styles/seasons-mail.css?v=335">
-  <link rel="stylesheet" href="styles/seasons-studio.css?v=335">
-  <link rel="stylesheet" href="styles/seasons-chooser.css?v=335">
-  <link rel="stylesheet" href="styles/seasons-prelude.css?v=335">
+  <link rel="preload" href="assets/fonts/seasons-title.woff2?v=336" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="styles/seasons.css?v=336">
+  <link rel="stylesheet" href="styles/seasons-opening.css?v=336">
+  <link rel="stylesheet" href="styles/seasons-photos.css?v=336">
+  <link rel="stylesheet" href="styles/seasons-mail.css?v=336">
+  <link rel="stylesheet" href="styles/seasons-studio.css?v=336">
+  <link rel="stylesheet" href="styles/seasons-chooser.css?v=336">
+  <link rel="stylesheet" href="styles/seasons-prelude.css?v=336">
   <script type="module">
-    import('./src/packed/seasons.js?v=335').catch(()=>{
+    import('./src/packed/seasons.js?v=336').catch(()=>{
       const text=document.getElementById('loading');
       text.hidden=false;
       text.textContent='手账还没载好。网络恢复后，可以刷新这一页。';
@@ -40,9 +40,13 @@
     <article class="leaf" aria-labelledby="name">
       <header><button id="back">‹ 目录</button><h2 id="name" tabindex="-1">拾一张画</h2><span id="date"></span></header>
       <button id="picture" aria-label="打开画里的信">
-        <img id="print" alt=""><canvas id="book-light" aria-hidden="true"></canvas><span id="open-label">看看这封信</span>
+        <img id="print" alt="" decoding="async"><canvas id="book-light" aria-hidden="true"></canvas><span id="open-label">看看这封信</span>
       </button>
       <p id="sample"></p>
+      <nav id="leaf-turn" aria-label="翻看相邻的画">
+        <button id="day-prev" aria-label="前一张画">‹</button><span id="leaf-position"></span>
+        <button id="day-next" aria-label="后一张画">›</button>
+      </nav>
       <footer><a id="chapter" hidden></a><button class="green" id="write">做张贺卡</button></footer>
     </article>
   </main>
@@ -50,10 +54,11 @@
     <section id="prelude" aria-labelledby="scene-title" hidden>
       <div id="stage-art"></div>
       <header>
-        <button id="to-folio">‹ 四季来信</button>
+        <button id="to-folio" aria-label="回到四季来信">‹&nbsp;四季<span>来信</span></button>
         <nav aria-label="画中小桌">
           <button id="scene-write">写贺卡</button>
           <button id="scene-motion" aria-pressed="true">动效开</button>
+          <button id="scene-view">赏画</button>
           <button id="scene-save">存画</button>
           <a href="guide.html#seasons" target="_blank" rel="noopener">手册</a>
         </nav>
@@ -80,25 +85,27 @@
       <article id="print-sheet">
         <canvas aria-hidden="true" id="canvas"></canvas>
         <h2 class="sr" id="print-name"></h2>
-        <div id="art"><img id="illustration" alt="" draggable="false"><canvas id="ink-light" aria-hidden="true"></canvas></div>
+        <div id="art"><img id="illustration" alt="" draggable="false" fetchpriority="high" decoding="async"><canvas id="ink-light" aria-hidden="true"></canvas></div>
         <div id="message" hidden>
           <div class="sr"><p id="salute"></p><p id="words"></p><p id="signed"></p></div>
           <div id="portraits"></div>
         </div>
         <p id="clue" aria-live="polite" hidden></p>
       </article>
-      <div id="projection" hidden>
-        <button id="replay" hidden>重放</button>
-        <button id="pause">暂停</button>
-        <button id="look-photos" hidden>照片</button>
-        <button id="read-picture">赏画</button>
-        <button id="read-music" hidden>铃声</button>
-      </div>
-      <div id="reader-tools" hidden>
-        <button id="unfold" class="green">拆开来信</button>
-        <button id="save-copy">存图片</button>
-        <button id="finish">返回编辑</button>
-        <a class="green" id="reply" href="seasons.html">我也写一张</a>
+      <div id="reading-rail">
+        <div id="projection" hidden>
+          <button id="replay" hidden>重放</button>
+          <button id="pause">暂停</button>
+          <button id="look-photos" hidden>照片</button>
+          <button id="read-picture">赏画</button>
+          <button id="read-music" hidden>铃声</button>
+        </div>
+        <div id="reader-tools" hidden>
+          <button id="unfold" class="green">拆开来信</button>
+          <button id="save-copy">存图片</button>
+          <button id="finish">返回编辑</button>
+          <a class="green" id="reply" href="seasons.html">我也写一张</a>
+        </div>
       </div>
     </section>
     <section id="editor" aria-labelledby="edit-title" hidden>
@@ -176,9 +183,10 @@
     <p>这一页的字、灯画和照片会清空。其他日子的信还在。</p>
     <footer><button data-close>留着</button><button class="green" id="clear-draft">重新写</button></footer>
   </dialog>
-  <div id="gallery-tools" hidden>
+  <div id="gallery-window" hidden></div>
+  <div id="gallery-tools" hidden role="group" aria-label="赏画">
     <button id="leave-picture">‹ 回到信纸</button>
-    <button id="gallery-pause">定格</button><button id="gallery-replay">重放</button>
+    <button id="gallery-zoom" aria-pressed="false">放大</button><button id="gallery-pause">定格</button><button id="gallery-replay">重放</button>
     <button id="gallery-picture">存画</button>
   </div>
   <dialog id="film" aria-labelledby="movie-title">

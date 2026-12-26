@@ -1,5 +1,5 @@
-@font-face{font-family:PostTitle;src:url('../assets/fonts/seasons-title.woff2?v=335') format('woff2');font-display:swap}
-@font-face{font-family:SeasonNote;src:url('../assets/fonts/seasons-note.woff2?v=335') format('woff2');font-display:swap}
+@font-face{font-family:PostTitle;src:url('../assets/fonts/seasons-title.woff2?v=336') format('woff2');font-display:swap}
+@font-face{font-family:SeasonNote;src:url('../assets/fonts/seasons-note.woff2?v=336') format('woff2');font-display:swap}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 :root{
@@ -62,7 +62,7 @@ h1{font-size:4cqw}
 .leaf footer{gap:.5em;color:var(--pine);margin-top:auto}
 .leaf .green{margin-left:auto;min-height:max(43px,3.88cqw);padding-block:.24em}
 #chapter{font-size:.9em;min-height:44px;display:grid;align-items:center}
-#back{display:none}
+#back,#leaf-turn{display:none}
 @media(hover:hover){
   #list button:hover,#tabs button:hover,.paging button:hover{color:var(--rose);background:#c09c5e12}
   .home:hover,#chapter:hover,#editor button:not(.green):hover{color:var(--rose)}
@@ -90,19 +90,28 @@ h1{font-size:4cqw}
   h1{font-size:10.2cqw}.home{font-size:4cqw}
   #tabs button{min-height:48px;font-size:4.1cqw}
   #list{padding-block:1.4cqw}
-  #list button{font-size:4.66cqw;grid-template-columns:23% 39% 38%}
+  #list button{touch-action:pan-y pinch-zoom;font-size:4.66cqw;grid-template-columns:23% 39% 38%}
   #list span:first-child,#list span:last-child{font-size:3.42cqw}
   #list button[aria-pressed=true]::before{width:5.3cqw;left:-5.6cqw}
   .paging{gap:3cqw;margin-top:4cqw}.paging span{font-size:3.6cqw}
   .paging #year{font-size:3.2cqw}
   #back{display:block;min-height:44px;text-align:left;color:var(--pine);font-size:4.2cqw}
-  .leaf header{flex-wrap:wrap;margin-bottom:5cqw}
+  .leaf header{flex-wrap:wrap;margin-bottom:4.6cqw;row-gap:1.3cqw}
   #date{order:1;font-size:3.55cqw}
   #name{width:100%;order:2;font-size:8.2cqw}
-  #picture{border-width:1.2cqw}
-  #sample{margin:4cqw 0 2cqw;font-size:4.38cqw;line-height:1.72;max-height:34cqw}
-  .leaf{justify-content:center}.leaf footer{margin-top:2cqw}
-  .leaf header{margin-bottom:5cqw}.leaf #back{min-width:62px}
+  #picture{width:107%;margin-left:-3.5%;border-width:1cqw;transform:none;touch-action:pan-y pinch-zoom}
+  #sample{margin:4cqw 0 1cqw;font-size:4.55cqw;line-height:1.72;max-height:34cqw}
+  .leaf{justify-content:center}.leaf footer{margin-top:3cqw}
+  .leaf #back{min-width:62px}.leaf .green{flex:none}
+  #leaf-turn{display:flex;align-items:center;justify-content:center;gap:clamp(12px,4vw,24px);margin:1.3cqw auto;color:var(--pine)}
+  #leaf-turn button{min-width:48px;min-height:44px;font:28px/1 Georgia}
+  #leaf-position{font:clamp(14px,3.7cqw,19px) Georgia;letter-spacing:.12em;color:var(--fine)}
+}
+@media(max-width:629px) and (max-height:680px){
+  .leaf{top:max(4.2%,env(safe-area-inset-top));bottom:max(4.6%,env(safe-area-inset-bottom))}
+  .leaf header,.leaf footer{margin:1.6cqw 0}
+  #sample{margin-top:2cqw}
+  #leaf-turn{margin-block:0}
 }
 
 /* At the writing desk the print stays above the fold whenever possible. */
@@ -132,6 +141,7 @@ body[data-view]::before{display:none}
 .touch-point{z-index:1;background:transparent}
 .fleck{width:15%;pointer-events:none;background:radial-gradient(#fffde0,#ffc76562 34%,transparent 69%);animation:glint .54s both}
 @keyframes glint{from{opacity:0;scale:.2}25%{opacity:.8}to{opacity:0;scale:1.4}}
+#reading-rail{display:contents}
 #projection{position:fixed;z-index:1;right:max(16px,env(safe-area-inset-right));top:max(16px,env(safe-area-inset-top));
   display:flex;gap:3px;padding:1px 5px;background:#1b283b9c;color:#fff9e8;border-radius:24px;box-shadow:0 1px 6px #2416121f;backdrop-filter:blur(5px)}
 #projection button{display:grid;place-items:center;width:44px;height:42px;color:inherit;font:21px/1 Georgia,serif;letter-spacing:0}
@@ -160,12 +170,6 @@ body[data-view=evening] #landscape{background-color:#412d42}
   #projection{position:static;z-index:auto;align-self:center;order:-1}
   #display:has(#projection:not([hidden])){gap:11px}
   #reader-tools:has(#reply:not([hidden])){padding-right:7px}
-}
-@media(max-height:500px) and (orientation:landscape) and (min-width:630px){
-  #studio:not(.writing) #projection{grid-row:1;grid-column:2;align-self:end;justify-self:center}
-  #studio:not(.writing) #print-sheet{grid-row:1/3!important;grid-column:1}
-  #studio:not(.writing) #reader-tools{grid-column:2;align-self:start;justify-self:center;padding-inline:12px}
-  #reader-tools:has(#reply:not([hidden])){padding:7px}
 }
 #reader-tools :is(a,button){min-height:44px;display:grid;align-items:center}
 #editor,dialog,#arrival{width:100%;background:#fff6df var(--fiber) center/cover;box-shadow:0 6px 17px #46362235;border-radius:5px;
@@ -230,11 +234,23 @@ dialog button{min-height:44px}
   .paging{min-height:31px;margin-top:0}
   #tabs button,.paging button{min-height:32px}
   .leaf #sample{margin-top:.75cqw}
-  #studio:not(.writing){padding-block:12px}
-  #studio:not(.writing) #display{display:grid;grid-template-columns:min(56vw,89svh) min(33vw,265px);justify-content:center;gap:10px 24px}
-  #studio:not(.writing) #print-sheet{grid-row:1}
-  #reader-tools{position:sticky;top:10px}
-  #reader-tools{flex-direction:column;gap:3px}
+  #studio:not(.writing){
+    padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))
+  }
+  #studio:not(.writing) #display{display:grid;grid-template-columns:min(56vw,89svh) min(36vw,266px);justify-content:center;gap:clamp(14px,4vw,46px)}
+  #studio:not(.writing) #print-sheet{width:100%}
+  #studio:not(.writing) #reading-rail{
+    display:flex;flex-direction:column;align-items:center;gap:12px;
+    align-self:start;justify-content:center;position:sticky;top:12px;
+    min-height:calc(100svh - 24px)
+  }
+  #reading-rail #projection{flex-wrap:wrap;justify-content:center;width:auto;max-width:100%}
+  #reading-rail #reader-tools{
+    display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:8px;width:100%;
+    border-radius:4px 9px 5px 7px;box-shadow:inset 0 0 0 4px #fff8e980,inset 0 0 0 5px #80542128,0 5px 15px #22152236
+  }
+  #reader-tools #reply{grid-column:span 2}
+  #reader-tools #save-copy,#reader-tools #unfold:not(.green){color:var(--rose)}
 }
 @media(min-width:630px) and (max-height:405px) and (orientation:landscape){
   #book{margin-block:calc(50svh - 205px)}

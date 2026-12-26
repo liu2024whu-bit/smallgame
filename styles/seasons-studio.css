@@ -1,5 +1,5 @@
 /* The writing desk takes its ink from the selected sheet. */
-.at-desk:not(.at-window) #landscape{filter:blur(4px) saturate(.76) brightness(.83);inset:-10px;width:calc(100% + 20px);height:calc(100% + 20px)}
+.at-desk:not(.at-window,.in-gallery) #landscape{filter:blur(4px) saturate(.76) brightness(.83);inset:-10px;width:calc(100% + 20px);height:calc(100% + 20px)}
 #studio.writing:not([data-making]){--edge-ink:#365c4d;--wash:79 108 80}
 #studio[data-paper=indigo].writing:not([data-making]){--edge-ink:#21445a;--wash:65 103 138}
 #studio[data-paper=blossom].writing:not([data-making]){--edge-ink:#803e39;--wash:153 84 84}
@@ -100,31 +100,67 @@
 #projection{background:#162435c7}
 #art.arranging{touch-action:none;cursor:grab}
 #art.arranging:active{cursor:grabbing}
-.in-gallery{overflow:hidden;touch-action:none}
-.in-gallery #studio,.in-gallery #display,.in-gallery #print-sheet{transform:none;animation:none;container-type:normal}
-.in-gallery #studio.writing #display{position:static;pointer-events:auto}
-.in-gallery #studio #display #print-sheet{width:100%;height:100%;max-height:none;position:fixed;inset:0;overflow:hidden}
-.in-gallery #studio #display #print-sheet #art{width:min(96vw,calc(147dvh - 133px))!important;height:auto!important;pointer-events:auto}
-.in-gallery #studio #display #print-sheet #art #illustration{pointer-events:none}
-.in-gallery #print-sheet{position:fixed;inset:0;z-index:4;display:flex;justify-content:center;align-items:center;
-  width:100%;height:100%;background:#0f1729a8;box-shadow:none;backdrop-filter:blur(9px)}
-.in-gallery #print-sheet>:not(#art){display:none}
-.in-gallery #print-sheet #art{position:relative;inset:auto!important;aspect-ratio:1.5;width:min(96vw,calc(147dvh - 133px))!important;height:auto!important;
-  margin-bottom:56px;box-shadow:0 3px 22px #11162470,0 0 0 2px #ebd5a690;border-radius:2px;background:#151d33}
-.in-gallery #illustration{visibility:visible;object-fit:cover}
-#gallery-tools{display:flex;align-items:center;justify-content:center;gap:clamp(8px,2vw,22px);position:fixed;bottom:max(17px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);
-  width:max-content;max-width:98%;background:#101f31c7;color:#fff4df;z-index:5;border-radius:24px;padding:1px 15px}
-#gallery-tools button{min-height:44px;min-width:43px;font-size:16px;white-space:nowrap}
-.in-gallery #editor,.in-gallery #reader-tools,.in-gallery #projection{visibility:hidden}
+.in-gallery{overflow:hidden;touch-action:none;--tools-room:calc(65px + env(safe-area-inset-bottom))}
+.in-gallery #studio{visibility:hidden}
+.in-gallery #landscape{filter:brightness(.32) saturate(.77)}
+.in-gallery #air{visibility:hidden}
+#gallery-window{
+  position:fixed;inset:max(7px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) var(--tools-room) max(8px,env(safe-area-inset-left));
+  z-index:4;display:grid;place-items:center;overflow:hidden;touch-action:none;user-select:none;
+  -webkit-touch-callout:none;container-type:size
+}
+#gallery-window #art{
+  position:relative;inset:auto!important;aspect-ratio:1.5;width:min(100%,calc(150dvh - 134px))!important;
+  height:auto!important;max-width:1560px;touch-action:none;pointer-events:auto;outline:1px solid #ebd5a690;
+  box-shadow:0 5px 23px #11162455;background:#151d33
+}
+@supports(width:1cqh){
+  #gallery-window #art{width:min(100cqw,150cqh)!important}
+}
+@media(max-aspect-ratio:4/5) and (min-height:520px){
+  #gallery-window:not(.enlarged)::before,#gallery-window:not(.enlarged)::after{
+    position:absolute;color:#fff3dc;text-align:center;letter-spacing:.12em;text-shadow:0 2px 6px #17131b;
+    max-width:95%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+    pointer-events:none
+  }
+  #gallery-window:not(.enlarged)::before{
+    content:attr(data-title);bottom:calc(50% + 33.34cqw + 5cqh);font:clamp(26px,8cqw,45px)/1.2 var(--title)
+  }
+  #gallery-window:not(.enlarged)::after{
+    content:'双指放大，轻拖看细节';top:calc(50% + 33.34cqw + 4cqh);font-size:clamp(14px,3.9cqw,18px)
+  }
+}
+@media(pointer:fine){
+  #gallery-window:not(.enlarged)::after{content:none}
+}
+#gallery-window.enlarged #art{cursor:grab}
+#gallery-window.enlarged #art:active{cursor:grabbing}
+#gallery-window #illustration{visibility:visible;pointer-events:none}
+#gallery-tools{
+  display:flex;align-items:center;justify-content:center;gap:clamp(4px,1.7vw,21px);
+  position:fixed;bottom:max(9px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);
+  width:max-content;max-width:98%;background:#0d192aea;color:#fff4df;z-index:5;border-radius:24px;
+  padding:2px 16px;box-shadow:inset 0 0 0 1px #fbe2ab38,0 3px 16px #16132932
+}
+#gallery-tools button{min-height:44px;min-width:44px;font-size:clamp(15px,4vw,17px);white-space:nowrap}
+#gallery-tools :focus-visible{outline-color:#ffda93}
+#gallery-tools [aria-pressed=true],#gallery-tools #gallery-picture{color:#ffda93}
+@media(min-aspect-ratio:17/10) and (max-height:570px){
+  #gallery-window{right:calc(112px + env(safe-area-inset-right));bottom:max(8px,env(safe-area-inset-bottom))}
+  #gallery-tools{left:auto;right:max(8px,env(safe-area-inset-right));top:50%;bottom:auto;
+    transform:translateY(-50%);flex-direction:column;gap:3px;padding:8px;border-radius:12px}
+  #gallery-tools button{min-width:80px}
+}
+@media(max-width:359px){#gallery-tools{gap:1px;padding-inline:8px}}
 @media(min-width:851px){
   #studio.writing #display{position:sticky;top:22px;align-self:start;margin-block:auto}
   #editor .drawer{min-height:min(374px,47svh)}
-  body:not(.in-gallery) #studio.writing #display{max-height:calc(100svh - 48px);overflow:auto;padding:12px;scrollbar-width:thin}
+  #studio.writing #display{max-height:calc(100svh - 48px);overflow:auto;padding:12px;scrollbar-width:thin}
   #studio.writing #print-sheet{flex-shrink:0}
   #studio.writing #editor{position:static;align-self:start;margin-block:auto}
   #studio.writing #print-sheet{width:min(100%,max(400px,69svh))}
 }
-@media(max-width:1040px) and (min-width:826px){
+@media(max-width:1040px) and (min-width:826px) and (min-height:511px){
   #projection{right:7px;top:7px;flex-wrap:wrap;justify-content:center;width:110px;gap:1px}
 }
 @media(max-width:850px){
@@ -134,7 +170,7 @@
   #studio.writing[data-page=scene],#studio.writing[data-page=photo]{flex-direction:column}
   #studio.writing:is([data-page=scene],[data-page=photo]) #display{align-self:center;max-width:450px}
   #studio.writing:is([data-page=scene],[data-page=photo]) #display{position:sticky;top:0;z-index:2;background:none}
-  body:not(.in-gallery) #studio.writing[data-page=photo] #display{max-height:min(36svh,340px);overflow:auto;scrollbar-width:thin;box-shadow:0 6px 15px #140e1a47}
+  #studio.writing[data-page=photo] #display{max-height:min(36svh,340px);overflow:auto;scrollbar-width:thin;box-shadow:0 6px 15px #140e1a47}
   #studio.writing[data-page=photo] #print-sheet{flex-shrink:0}
   #studio.writing[data-page=scene] #print-sheet{width:min(93vw,48svh,520px);max-height:32svh;overflow:hidden;box-shadow:0 6px 15px #140e1a47}
   #studio.writing[data-page=scene] #canvas,#studio.writing[data-page=scene] #message{display:none}
@@ -142,7 +178,6 @@
   #studio.writing[data-page=scene] #print-sheet #illustration{visibility:visible;pointer-events:none}
   #studio.writing[data-page=scene] #display{pointer-events:none}
   #studio.writing[data-page=scene] #print-sheet #art{pointer-events:auto}
-  .in-gallery #studio.writing #print-sheet{max-height:none}
 }
 @media(max-height:520px) and (max-width:850px){
   #studio.writing:is([data-page=scene],[data-page=photo]) #display{position:relative}
@@ -172,5 +207,38 @@
 }
 @media(prefers-reduced-motion:no-preference){
   .drawer:not([hidden]){animation:arrive .22s ease-out}
-  .in-gallery #art{animation:arrive .34s ease-out}
+}
+@media(max-width:850px){
+  /* The keyboard gets a clear line to the active field, even in landscape. */
+  #studio.writing:not([data-making]){
+    padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(20px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))
+  }
+  #editor :is(input,textarea,select){scroll-margin-block:12svh 26svh}
+  #editor #studio-word :is(input,select){font-size:16px}
+  #editor :is(#try,#save,#share){min-height:46px;min-width:55px}
+  #editor #studio-word #tone{min-height:44px}
+  #editor #envelope summary{min-height:44px}
+  #editor #studio-tabs button{font-size:17px}
+  #editor #note{background-attachment:local;resize:none;overscroll-behavior:auto}
+  #studio.writing:not([data-making]) #editor{gap:8px;padding-block:15px}
+  #studio.writing:not([data-making]) #studio-word{gap:8px}
+  #editor :is(#close-edit,#see-scene){min-height:44px}
+  #studio.writing:has(#editor input:focus) #display{position:relative}
+}
+@media(max-height:530px) and (orientation:landscape) and (min-width:660px){
+  /* In landscape, leave the picture beside the controls while writing. */
+  #studio.writing:not([data-making]){
+    display:grid;grid-template-columns:minmax(230px,.95fr) minmax(340px,1.05fr);
+    gap:clamp(10px,2vw,20px);align-items:start;padding-block:10px;
+  }
+  #studio.writing:not([data-making]) #display{
+    position:sticky;align-self:start;top:10px;max-height:calc(100dvh - 20px);
+    overflow-y:auto;overscroll-behavior-y:contain;scrollbar-width:thin;
+  }
+  #studio.writing:not([data-making]) #print-sheet{
+    width:100%;max-height:none;flex-shrink:0
+  }
+  #studio.writing:not([data-making]) #editor{padding-inline:15px}
+  #studio.writing:not([data-making])[data-page=scene] #display{top:max(12px,10dvh)}
+  #studio.writing:not([data-making]) #editor header button{font-size:15px}
 }

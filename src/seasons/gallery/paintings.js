@@ -30,7 +30,7 @@ function twinkle(p,t,n,night){
   }
 }
 function shimmer(p,t,x,y,w,ink,deep){
-  for(let i=0;i<41;i++){
+  for(let i=0;i<(p.small?27:41);i++){
     const f=seed(5+i), a=seed(i+655);
     const v=sin(t*(1+a)+i*31);
     p.point(ink,x+(a-.5+v*.12)*w*(.4+f),y+f*deep,9+18*a,.14+.51*v*v,.14);
@@ -72,7 +72,7 @@ export function skyLamps(p,t,n,margin=false){
 const street=[[.695,.188,211],[.795,.39,93],[.61,.47,78],[.54,.54,68],[.492,.577,55],[.46,.612,44],[.29,.62,229]];
 function lamps(p,t,s,beat){
   if(s.id==='spring'){
-    if(!p.look.sky)skyLamps(p,t,4);
+    if(!p.look.sky&&!p.air.rain)skyLamps(p,t,4);
     shimmer(p,t,.81,.515,.093,0,.39);
   }else{
     const chase=beat>=0?beat:t;
@@ -255,6 +255,9 @@ function reveal(p,t,s,beat){
 
 export function picture(p,s,t,rich,beat){
   p.air=palette(s.id);
+  p.air.scene=s;
+  p.air.cue=beat<0?t:beat;
+  p.air.rain=p.look.fall===8&&p.look.density>0;
   p.air.window=['steam','snow','radio','projector','chime','candles','luck','wake','sail'].includes(s.kind)
     ||s.view==='desk'||['graduation','womens-day','mothers-day','thanks'].includes(s.id);
   const night=nightView(s.view),climate=weather(s.view,p.look);
@@ -274,7 +277,7 @@ export function picture(p,s,t,rich,beat){
     case 'lantern':lamps(p,t,s,beat);break;
     case 'steam':steam(p,t,s);break;
     case 'firework':
-      if(!p.look.sky){
+      if(!p.look.sky&&!p.air.rain){
         const elapsed=beat<0?t:beat-3.8;
         if(elapsed>=0)p.burst(s.x,s.y,cycle(elapsed*.23),109,[0,1,4],38);
         if(elapsed>=2)p.burst(.83,.14,cycle((elapsed-2)*.19),72,[2,3,6],26);
@@ -282,7 +285,10 @@ export function picture(p,s,t,rich,beat){
       shimmer(p,t,s.x,.59,.16,1,.39);
       shimmer(p,t,.77,.57,.13,0,.33);break;
     case 'tree':case 'snow':case 'candles':winter(p,t,s);break;
-    case 'flight':case 'swallow':case 'butterfly':flight(p,t,s,beat);break;
+    case 'flight':case 'swallow':case 'butterfly':
+      if(!(p.look.sky===7&&s.kind==='butterfly'||p.look.sky===8&&s.kind==='flight'))
+        flight(p,t,s,beat);
+      break;
     case 'wake':case 'sail':horizon(p,t,s);break;
     case 'rose':case 'flower':case 'leaf':
       if(!p.look.flow&&!p.look.sky)p.trail(q=>[s.x+(s.x>.5?-1:1)*q*.32,s.y-.09*sin(q*3)+q*.062],t,42,rose,.61,.86);
@@ -294,13 +300,13 @@ export function picture(p,s,t,rich,beat){
 
 export function surrounds(p,s,t,rich){
   const {view,kind}=s,{sky,fall,density,view:chosen}=p.look;
-  p.air={left:0,right:1,horizon:.48};
+  p.air={left:0,right:1,horizon:.48,scene:s,rain:fall===8&&density>0};
   const climate=weather(view,p.look);
   if(climate==='rain'){shower(p,t);return;}
   const night=nightView(view);
-  twinkle(p,t,rich?(night?125:66):38,night);
-  if(climate==='snow')snow(p,t,(rich?121:62)*density);
-  if(!sky&&view==='canal')skyLamps(p,t,rich?6:3,true);
+  twinkle(p,t,rich?(p.small?58:night?125:66):38,night);
+  if(climate==='snow')snow(p,t,(rich&&!p.small?121:62)*density);
+  if(!sky&&!p.air.rain&&view==='canal')skyLamps(p,t,rich?6:3,true);
   if(waterView(view)){
     const summer=view==='summer',ink=summer?2:view==='rain'?4:0;
     for(const x of [.15,.85]){
@@ -322,7 +328,7 @@ export function surrounds(p,s,t,rich){
     const y=view==='pine'?.57:.77;
     p.point(0,.91,y,175,.26+.07*sin(t*2.1),1,1);
   }
-  if(!chosen&&!sky&&(kind==='firework'||kind==='candles')){
+  if(!chosen&&!sky&&!p.air.rain&&(kind==='firework'||kind==='candles')){
     for(let i=0;i<2;i++)p.burst(i?.86:.14,p.w<550?.095:.22,cycle(t*.158+i*.5+.17),
       p.w<550?44:79,i?[2,3]:[0,1],28);
   }

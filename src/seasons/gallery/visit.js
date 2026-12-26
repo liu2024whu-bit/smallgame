@@ -1,11 +1,14 @@
 import {hitPendant,movePendant,pendantPins} from '../photos/pendants.js';
+import {createLens} from './lens.js';
 import {inPicture} from '../studio/design.js';
 
 // The picture stays in its original 3:2 frame. All pointers, moving keepsakes
 // and effects use the same canvas, even after a resize or a rotation.
-export function createGallery($,theatre,photosUI,{save,view,notify}){
+export function createGallery($,theatre,photosUI,{save,view,notify,returned}){
   const art=$('art'),tools=$('gallery-tools'),sheet=$('print-sheet');
+  const pane=$('gallery-window'),studio=$('studio');
   let drag,prior,tap=false;
+  const lens=createLens($,()=>!!drag);
   function controls(){
     const {card}=view();
     $('gallery-pause').textContent=theatre.paused?'继续':'定格';
@@ -16,9 +19,12 @@ export function createGallery($,theatre,photosUI,{save,view,notify}){
     if(tools.hidden)return false;
     drag=null;
     document.body.classList.remove('in-gallery');
-    tools.hidden=true;
-    $('editor').inert=$('reader-tools').inert=false;
-    $('projection').inert=false;
+    lens.reset();delete pane.dataset.title;
+    pane.hidden=tools.hidden=true;
+    studio.inert=false;
+    prior.parent.insertBefore(art,prior.sibling);
+    returned();
+    theatre.resume();
     const last=prior;
     prior=null;
     if(last){
@@ -30,19 +36,26 @@ export function createGallery($,theatre,photosUI,{save,view,notify}){
   }
   function enter(){
     const {card,painting}=view();
-    if(!card||!painting||sheet.classList.contains('sealed'))return;
-    prior={scroll:scrollY,inside:$('display').scrollTop,focus:document.activeElement};
+    if(!tools.hidden||!card||!painting||sheet.classList.contains('sealed'))return;
+    prior={scroll:scrollY,inside:$('display').scrollTop,focus:document.activeElement,
+      parent:art.parentNode,sibling:art.nextSibling};
+    $('leave-picture').textContent=$('prelude').hidden?'‹ 回到信纸':'‹ 回到画里';
     document.body.classList.add('in-gallery');
-    $('editor').inert=$('reader-tools').inert=$('projection').inert=true;
-    tools.hidden=false;
-    controls();theatre.bloom();
+    studio.inert=true;
+    pane.dataset.title=card.title.trim()||$('print-name').textContent;
+    pane.append(art);
+    pane.hidden=tools.hidden=false;
+    lens.fit();controls();theatre.resume();
     $('leave-picture').focus({preventScroll:true});
   }
-  $('see-scene').onclick=$('read-picture').onclick=enter;
+  $('scene-view').onclick=$('see-scene').onclick=$('read-picture').onclick=enter;
   $('leave-picture').onclick=leave;
   $('gallery-pause').onclick=()=>{$('pause').click();controls();};
   $('gallery-replay').onclick=()=>$('replay').click();
   $('gallery-picture').onclick=save;
+  matchMedia('(prefers-reduced-motion:reduce)').addEventListener('change',()=>{
+    if(!tools.hidden)controls();
+  });
 
   function cursor(e){
     const box=art.getBoundingClientRect();
@@ -51,7 +64,7 @@ export function createGallery($,theatre,photosUI,{save,view,notify}){
   function sync(){
     const {card,photos,open,editing,painting}=view();
     $('read-picture').hidden=!open;
-    $('read-picture').disabled=$('see-scene').disabled=!painting;
+    $('scene-view').disabled=$('read-picture').disabled=$('see-scene').disabled=!painting;
     const visible=!!(card&&open&&photos.length&&inPicture(card));
     art.classList.toggle('arranging',visible&&editing);
     $('look-photos').hidden=!open||!photos.length;
@@ -61,7 +74,7 @@ export function createGallery($,theatre,photosUI,{save,view,notify}){
   art.addEventListener('pointerdown',event=>{
     tap=false;
     const {card,photos,editing,open}=view();
-    if(!open||!card||!photos.length||!inPicture(card)||event.button!==0||!event.isPrimary)return;
+    if(lens.busy()||!open||!card||!photos.length||!inPicture(card)||event.button!==0||!event.isPrimary)return;
     const [x,y,gap]=cursor(event);
     const index=hitPendant(card,photos,theatre.time,x,y,gap);
     if(index<0)return;

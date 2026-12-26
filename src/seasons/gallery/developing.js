@@ -34,16 +34,19 @@ export function gather(p,image,beat){
   const veil=smooth(limit((1-t)*1.73));
   ctx.save();
   ctx.fillStyle='#101e37';ctx.globalAlpha=.91*veil;ctx.fillRect(0,0,w,600);
-  for(let i=0;i<points.length;i++){
+  const stride=p.small?3:1;
+  for(let i=0;i<points.length;i+=stride){
     const {x,y,dx,dy,tone,luma,size,delay}=points[i];
     const u=1-smooth(limit((t-delay*.78)/.52));
     const a=veil*(.83+.17*cos(i+beat*6))*(.52+.48*luma);
     const px=x*w+(dx*202+43*sin(y*10+beat*2))*u;
     const py=y*600+(dy*132+68+36*sin(x*8+beat*2))*u;
+    const r=size*(1.21-.58*u)*(p.small?1.52:1);
+    if(px< -r||px>w+r||py< -r||py>600+r||a<.018)continue;
     if(i%17===0)p.point(i%3?0:2,px/w,py/600,28+32*u,a*.92);
     if(i%121===0)p.star(4,px/w,py/600,32,a*.96);
     ctx.fillStyle=tone;ctx.globalAlpha=a;
-    ctx.beginPath();ctx.arc(px,py,size*(1.21-.58*u),0,tau);ctx.fill();
+    ctx.beginPath();ctx.arc(px,py,r,0,tau);ctx.fill();
   }
   ctx.restore();
 }

@@ -5,7 +5,9 @@ const {PI,cos,sin,min,max}=Math;
 export const tau=2*PI;
 export const limit=x=>min(1,max(0,x));
 export const cycle=n=>n-Math.floor(n);
-export const seed=i=>cycle(sin(i*73.173+13.761)*19334.37);
+const random=i=>cycle(sin(i*73.173+13.761)*19334.37);
+const seeds=Float64Array.from({length:1536},(_,i)=>random(i));
+export const seed=i=>seeds[i]??random(i);
 const ease=u=>u*u*(3-2*u);
 export const fade=u=>ease(limit(u*6))*ease(limit((1-u)*5));
 const palette=['#ffbc55','#ff7668','#93dfff','#c8a3ff','#fffbe6','#7bffc8','#fa88c9'];
@@ -33,18 +35,19 @@ export const motif={blush:0,rose:1,plum:2,gold:3,leaf:4,ginkgo:5,maple:6,bamboo:
   sky:8,lantern:9,lotus:10,plane:11,up:12,down:13,blue:14,star:15};
 // Sample inside each cell to avoid pigment from its neighbour during rotation.
 const cells=Array.from({length:16},(_,i)=>[(i%4)*208+1,Math.floor(i/4)*208+1]);
-export function layer(ctx,width,height,atlas,gain=1,look={},t=0){
+export function layer(ctx,width,height,atlas,gain=1,look={},t=0,small=false){
   const lamps=pigments(look.palette||0);
   const w=600*width/height;
   ctx.scale(height/600,height/600);
   function point(ink,x,y,d,a,aspect=1,haze=0){
-    if(a*gain<.009||d<.2)return;
+    const r=d/2,px=x*w,py=y*600;
+    if(a*gain<(small?.028:.009)||d<.2||px< -r||px>w+r||py< -r*aspect||py>600+r*aspect)return;
     if(look.pulse===1)a*=.81+.19*cos(t*1.48+1.7*x+y);
     else if(look.pulse===2)a*=.5+.5*(.5+.5*cos(x*8-y*3-t*2.1))**2;
     else if(look.pulse===3)a*=1.08-.08*a;
     else if(look.pulse===4)a*=.76+.24*cos(Math.hypot(x-.5,y-.5)*17-2.6*t);
     ctx.globalAlpha=min(1,a*gain);
-    ctx.drawImage(lamps[ink][haze],x*w-d/2,y*600-d*aspect/2,d,d*aspect);
+    ctx.drawImage(lamps[ink][haze],px-r,py-r*aspect,d,d*aspect);
   }
   function star(ink,x,y,d,a){
     point(ink,x,y,d*3.1,a*.36,1,1);
@@ -65,6 +68,10 @@ export function layer(ctx,width,height,atlas,gain=1,look={},t=0){
   // A ribbon of separate grains. The brightest grains travel ahead of the rest.
   function trail(path,t,n,colors,weight=1,soft=1){
     if(look.flow===4)return;
+    if(small&&n>=55){
+      n=Math.round(n*.61);
+      weight*=1.28;
+    }
     for(let i=0;i<n;i++){
       const q=seed(i),z=seed(i+224),p=cycle(i/n+t*.074*(.7+z*.5));
       const [x,y]=path(p);
@@ -75,16 +82,21 @@ export function layer(ctx,width,height,atlas,gain=1,look={},t=0){
     }
   }
   function wave(x,y,r,u,ink,a=1){
-    if(u<0||u>1)return;
-    for(let j=0;j<62;j++){
+    if(u<=0||u>=1)return;
+    const glow=a*fade(u)*(1-u)*(small?1.36:1);
+    for(let j=0;j<(small?35:62);j++){
       const theta=j*2.4;
-      point(ink,x+cos(theta)*r*u/w,y+sin(theta)*r*u/2750,7+seed(j)*14,a*fade(u)*(1-u)*(.6+.32*sin(5*theta+9*u)),.19);
+      point(ink,x+cos(theta)*r*u/w,y+sin(theta)*r*u/2750,7+seed(j)*14,glow*(.6+.32*sin(5*theta+9*u)),.19);
     }
   }
   // Ballistic stars travel different distances before their sparks drift down.
   function burst(x,y,u,r,colors,n=55){
     if(u<=0||u>=1)return;
+    // Distant trails occupy just a few device pixels. Keep the tips and
+    // endpoints while coalescing overlapping glints on the small live canvas.
+    const stride=small?(r<100?4:2):1;
     const power=fade(u);
+    if(small&&n>32)n=Math.round(n*.74);
     point(colors[0],x,y,r*1.75,power*(1-u)**4*.66,.96,1);
     for(let i=0;i<n;i++){
       const theta=i*2.39996+x*19+y*7;
@@ -92,15 +104,15 @@ export function layer(ctx,width,height,atlas,gain=1,look={},t=0){
       const hue=colors[i%colors.length];
       const a=power*(1-.63*u)*(.83+.17*sin(u*19+i));
       const dx=cos(theta)*size/w,dy=sin(theta)*size/600;
-      for(let j=0;j<9;j++){
+      for(let j=0;j<9;j+=stride){
         const at=u-j*(.009+.013*u);
         if(at<0)break;
         const s=1-Math.exp(-at*4.3);
         const px=x+dx*s,py=y+dy*s+at*at*r*.0013;
-        point(hue,px,py,j?5.8-j*.4:10,a*(1-j/9));
+        point(hue,px,py,j?(small?7.6:5.8)-j*.4:10,a*(1-j/9)*(small?1.24:1));
         if(!j&&i%11===0)star(4,px,py,19,a*.68);
       }
     }
   }
-  return {ctx,w,look,point,star,object,trail,wave,burst};
+  return {ctx,w,look,small,point,star,object,trail,wave,burst};
 }

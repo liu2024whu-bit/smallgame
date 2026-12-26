@@ -35,12 +35,111 @@ function meteors(p,t,left,w,h){
     }
   }
 }
+// The butterflies approach the painted flowers at different heights and wing speeds.
+function butterflies(p,t,outside){
+  const {left,right,horizon,scene:s}=p.air;
+  const flowers=['flower','rose','leaf','gold','butterfly'].includes(s.kind);
+  const focus=flowers?.18+.64*s.x:(left+right)/2;
+  const cx=Math.max(.24,Math.min(.76,focus)),cy=flowers?s.y-.03:horizon*.76;
+  const direction=p.look.wind===1?-1:1;
+  for(let j=0;j<2;j++){
+    const a=t*(j?.63:.84)+j*2.74;
+    const x=outside?(j?.85:.15)+.062*cos(a):cx+direction*((j?.121:.164)*cos(a)+.035*sin(a*2.8));
+    const y=(outside?.43:cy)+.091*sin(a*1.7+j)+.024*sin(4*a)+j*.069;
+    const d=p.miniature?(j?121:171):Math.min(p.w*.15,(j?46:69)+5*cos(a));
+    const wing=.72+.27*cos((j?10.7:12.6)*t+3*j+.83*sin(2*a));
+    p.point(4,x,y,d*1.27,.27,1,1);
+    p.object(m.blue,x,y,d,.34*sin(a)+.11*sin(3*a),j?.78:.95,wing);
+  }
+}
+function paperPlane(p,t,outside){
+  const {left,right,horizon,scene:s,cue=t}=p.air;
+  const direction=p.look.wind===1?-1:1;
+  const desk=!outside&&s.id==='graduation';
+  const start=desk?s.x:direction>0?.042:.958,end=direction>0?right:left;
+  const height=desk?s.y:Math.min(.58,horizon+.14);
+  const u=cycle(.16+cue/9.4);
+  const rise=height-.085;
+  const x=start+(end-start)*u,y=height-rise*u-.075*sin(u*2*PI);
+  const slope=(-rise-.15*PI*cos(u*2*PI))*600/Math.max(1,Math.abs(end-start)*p.w);
+  const d=p.miniature?222:Math.min(p.w*.22,116-58*u);
+  if(!p.look.flow)for(let i=1;i<=18;i++){
+    const q=u-i*.012;
+    if(q<0)break;
+    const weight=(1-i/19)*fade(u);
+    const py=height-rise*q-.075*sin(q*2*PI)+.01*sin(i+t*2);
+    p.point(i%3?4:2,start+(end-start)*q,py,5+9*weight,.82*weight);
+  }
+  p.object(m.plane,x,y,d,direction*(.38+Math.atan(slope)),fade(u),direction);
+}
+// Reserve the painted maple, pavilion, apple, fireworks and other opening
+// clues. The small lantern sits higher on its own, shorter cord.
+const hangLeft=new Set(['lantern','halloween','eve','equinox','chongyang','year-end']);
+function eaves(p,t,outside){
+  const {scene:s}=p.air;
+  const left=hangLeft.has(s.id)||s.x>.5&&s.id!=='national'&&s.id!=='thanks';
+  const side=left?1:-1,wind=p.look.wind===1?-1:p.look.wind===2?1:0;
+  const ctx=p.ctx;
+  for(let j=0;j<2;j++){
+    const d=p.miniature?(j?122:188):Math.min(p.w*.21,j?67:105);
+    const pivot=outside?(j?.86:.14):(left?.105:.895)+j*side*.112;
+    const angle=.067*wind+.088*sin((j?2.2:1.69)*t+j)+.025*sin(t*.76);
+    const length=d*(j?.77:1.04);
+    const x=pivot+length*sin(angle)/p.w,y=length*cos(angle)/600;
+    ctx.save();
+    ctx.strokeStyle='#7e422d';ctx.lineWidth=j?1:1.5;ctx.globalAlpha=.68;
+    ctx.beginPath();ctx.moveTo(pivot*p.w,-1);ctx.lineTo(x*p.w,600*y);ctx.stroke();
+    ctx.restore();
+    const glow=.34+.059*cos(t*2.53+j);
+    p.point(0,x,y,d*1.81,glow,1,1);
+    p.object(m.lantern,x,y,d,-angle,j?.91:1);
+    p.point(0,x,y-d*.00019,d*.69,glow,.86,1);
+  }
+}
+
+// Little rings belong to a painted water surface. Where there is only a
+// window, beads run down the pane and disappear before reaching its sill.
+const water={
+  newyear:[.72,.66],spring:[.73,.63],qingming:[.48,.76],'dragon-boat':[.75,.37],
+  qixi:[.67,.82],'mid-autumn':[.61,.69],'year-end':[.38,.74],journey:[.69,.52],
+};
+function drizzle(p,t,outside){
+  const {left,right,horizon,window,scene:s}=p.air;
+  const {wind,density}=p.look,lean=[.022,-.082,.082][wind];
+  const depth=window?horizon:1,x0=window?left:0,width=window?right-left:1;
+  const n=density*(outside?39:window?18:32);
+  for(let i=0;i<n;i++){
+    const z=seed(i+203),u=cycle(seed(i*13)+t*(.51+.54*z));
+    const x=x0+width*(.052+.895*seed(i+8)+lean*(u-.5));
+    p.point(4,x,depth*u,(p.miniature?5:2.1)+2*z,fade(u)*(.37+.4*z),3.1+z*3.2);
+  }
+  const pond=outside?null:water[s.id];
+  if(pond){
+    p.wave(pond[0],pond[1],s.kind==='wake'||s.kind==='sail'?38:71,cycle(t*.53),4,.82);
+  }else if(window){
+    for(let i=0;i<6;i++){
+      const u=cycle(t*(.16+.06*seed(i))+i*.618);
+      const x=left+width*(.1+.78*seed(i+11)),y=horizon*(.16+.78*u*u);
+      p.point(2,x,y,11,fade(u)*.68,1.54);
+      p.point(4,x-.002,y-.004,6,fade(u));
+    }
+  }
+}
 export function scenery(p,t,outside){
   const {sky,fall,density,flow,flies,wind}=p.look;
   const shift=[0,-1,1][wind];
   const {left,right,horizon:h}=p.air,w=right-left;
   const skyPath=(q,y)=>[left+w*q,h*y];
-  if(sky===1)p.trail(q=>skyPath(q,.44+.26*sin(q*5+t*.22)),t,outside?300:135,colors,.8,1.54);
+  if(sky===1){
+    // A separately chosen ribbon, including "hidden", must leave the stars.
+    if(!flow)p.trail(q=>skyPath(q,.44+.26*sin(q*5+t*.22)),t,outside?300:135,colors,.8,1.54);
+    else for(let i=0;i<(outside?46:27);i++){
+      const q=seed(i+12),x=left+w*q,y=h*(.46+.22*sin(q*5+t*.18)+.35*(seed(i)-.5));
+      const a=.61+.29*cos(1.7*t+i);
+      p.point(colors[i%colors.length],x,y,5+10*seed(i+3),a);
+      if(i%9===0)p.star(4,x,y,26,a);
+    }
+  }
   if(sky===2)meteors(p,t,left,w,h);
   if(sky===3)northern(p,t,left,w,h);
   if(sky===4){
@@ -54,6 +153,10 @@ export function scenery(p,t,outside){
     p.point(1,x,h*.64,425,.23+.04*sin(t*.43),.68,1);
     p.point(0,x,h*.64,244,.25+.05*cos(t*.57),.71,1);
   }
+  if(sky===7)butterflies(p,t,outside);
+  if(sky===8)paperPlane(p,t,outside);
+  if(sky===9)eaves(p,t,outside);
+  if(fall===8&&density)drizzle(p,t,outside);
   if(fall===2)snow(p,t,density*(outside?98:50));
   if(petals[fall])drift(p,t,petals[fall],density*(outside?16:7));
   if(flow===1){
@@ -74,7 +177,8 @@ export function scenery(p,t,outside){
   }
 }
 const washes=[null,['#9bd4e13d','#ffeede13','#ffd7ab2d'],['#ffa55c42','#ffe5a019','#a6543824'],
-  ['#452c5368','#ef905b24','#431e3e44'],['#12255077','#5d83af2a','#12284454']];
+  ['#452c5368','#ef905b24','#431e3e44'],['#12255077','#5d83af2a','#12284454'],
+  ['#31596766','#9fc4c139','#22464d46']];
 export function tint(p){
   const wash=washes[p.look.vignette];
   if(!wash)return;

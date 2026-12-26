@@ -1,4 +1,5 @@
 import {invitationFor} from './invitations.js';
+import {onSwipe} from '../swipe.js';
 import {lunar} from '../calendar.js';
 import {background,inPicture} from './design.js';
 import {nightView} from '../gallery/palette.js';
@@ -22,6 +23,11 @@ export function createPrelude($,desk,theatre,{back,write,save}){
     $('scene-write').hidden=quiet||adjusting();
     const name=$('look-name').textContent;
     if($('scene-look').textContent!==name){
+      if(!reduce.matches&&!adjusting()&&$('scene-look').textContent){
+        const label=$('scene-look');
+        for(const a of label.getAnimations())a.cancel();
+        label.animate([{opacity:.35,transform:'translateY(3px)'},{opacity:1}],{duration:240,easing:'ease-out'});
+      }
       $('scene-look').textContent=name;
       $('scene-look').setAttribute('aria-label','布置画面，当前是'+name);
     }
@@ -53,6 +59,8 @@ export function createPrelude($,desk,theatre,{back,write,save}){
   function enter(item,data){
     $('stage-art').style.setProperty('--painting','url("'+new URL(item.art,document.baseURI).href+'")');
     draft=data;lines=invitationFor(item.id);
+    // On narrow screens, a tree or a lamp near the edge needs more sky.
+    $('stage-art').dataset.plate=item.id;
     $('occasion').textContent=[item.name,lunar[item.id]!==item.name&&lunar[item.id]].filter(Boolean).join('　·　');
     $('scene-title').textContent=item.title;
     $('scene-title').dataset.length=item.title.length;
@@ -69,6 +77,7 @@ export function createPrelude($,desk,theatre,{back,write,save}){
   }
   $('arrange').onclick=$('scene-look').onclick=()=>arrange(true);
   $('to-scene').onclick=()=>arrange(false);
+  onSwipe(stage,e=>visible()&&!adjusting()&&!e.target.closest('button,a,.arranging'),desk.next);
   $('scene-prev').onclick=()=>desk.next(-1);
   $('scene-next').onclick=()=>desk.next(1);
   $('scene-save').onclick=save;

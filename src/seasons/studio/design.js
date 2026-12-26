@@ -10,8 +10,8 @@ export const groups=[
 ];
 export const fields={
   view:['窗外','随画','书桌','雪松','花园','星湖','水巷','盛夏','烟雨','秋山','晚灯'],
-  sky:['远处','原景','星河','流星','极光','礼花','天灯','霞光'],
-  fall:['飘落','随季节','花瓣','细雪','桂花','银杏','枫叶','竹叶','星雨'],
+  sky:['远处','原景','星河','流星','极光','礼花','天灯','霞光','双蝶','纸飞机','檐灯'],
+  fall:['飘落','随季节','花瓣','细雪','桂花','银杏','枫叶','竹叶','星雨','细雨'],
   density:['疏密','停落','零星','纷飞'],
   palette:['灯色','原色','冰蓝','春桃','紫藤','翡翠','香槟','彩虹','朱砂','琥珀'],
   glow:['亮度','轻柔','如常','明亮'],
@@ -24,7 +24,7 @@ export const fields={
   spark:['指尖','星光','花瓣','金箔','霜晶','彩光'],
   path:['轻点','随画','烟花','纸灯','蝴蝶','花雨','纸飞机'],
   pendant:['照片','夹在信里','挂在画里','两处都放'],
-  vignette:['光线','自然','清晨','午后','薄暮','月下'],
+  vignette:['光线','自然','清晨','午后','薄暮','月下','烟青'],
 };
 const keys=Object.keys(fields);
 export const colors=['#d09246','#83b1d0','#d9768e','#aa86c5','#5f9978','#deb474','#c8839d','#b64f3f','#d9773a'];
@@ -39,6 +39,10 @@ export const themes=[
  ['紫藤极光',{palette:3,sky:3,density:0,pulse:4,vignette:4,spark:4}],
  ['雪落无声',{palette:1,fall:2,flow:4,dust:0,density:2,spark:3,speed:0,vignette:1}],
  ['花火满天',{palette:6,sky:4,glow:2,dust:0,density:0,path:1,spark:4,vignette:3}],
+ ['花间双蝶',{sky:7,fall:1,palette:4,dust:0,pulse:1,spark:1,path:3,vignette:2}],
+ ['纸翼来信',{sky:8,density:0,palette:1,pulse:3,dust:0,path:5,vignette:1}],
+ ['檐下红灯',{sky:9,density:0,palette:7,pulse:1,speed:0,spark:2,path:2,vignette:3}],
+ ['竹窗听雨',{fall:8,palette:1,dust:0,flow:4,pulse:3,spark:3,vignette:5}],
 ];
 export const defaults=card=>card.design??neutral;
 export const background=card=>views[defaults(card).view-1]||sceneOf(card.id).view;
@@ -53,10 +57,11 @@ export function decodeDesign(data){
   }
   return d;
 }
-export function theme(card,n){
-  const next={...neutral,...themes[n][1],pendant:defaults(card).pendant};
-  if(!n)return next;
-  const {view,kind}=sceneOf(card.id),{wind,accent}=palette(card.id);
+// Only the print determines these variations. Cache neither a draft nor its photo placement.
+const layouts=new Map();
+function settingsFor(id){
+  if(layouts.has(id))return layouts.get(id);
+  const {view,kind}=sceneOf(id),{wind,accent}=palette(id);
   const night=nightView(view),autumn=view==='autumn',winter=view==='pine';
   const settings=[
     null,
@@ -68,13 +73,22 @@ export function theme(card,n){
     [view==='canal'?'pine':'lake',{dust:night?2:1}],
     [view==='canal'?'canal':'pine',{vignette:night?0:1}],
     ['evening',{palette:view==='canal'?7:6}],
+    [view==='orchard'?'summer':'orchard',{fall:autumn||accent===3?3:1,palette:night?3:4}],
+    [view==='desk'||kind==='flight'?'desk':'summer',{palette:autumn?5:1}],
+    [winter?'pine':'canal',{palette:night?7:8}],
+    ['rain',{density:night||view==='desk'?2:1,palette:autumn?4:1}],
   ];
-  const [backdrop,details]=settings[n];
-  Object.assign(next,{view:views.indexOf(backdrop)+1,wind},details);
-  return next;
+  const layoutsForPrint=settings.map(entry=>entry&&{view:views.indexOf(entry[0])+1,wind,...entry[1]});
+  layouts.set(id,layoutsForPrint);
+  return layoutsForPrint;
+}
+export function theme(card,n){
+  const variation=n?settingsFor(card.id)[n]:null;
+  return {...neutral,...themes[n][1],...variation,pendant:defaults(card).pendant};
 }
 export function themeFor(card){
-  return themes.findIndex((_,i)=>designString(theme(card,i))===designString(defaults(card)));
+  const selected=designString(defaults(card));
+  return themes.findIndex((_,i)=>designString(theme(card,i))===selected);
 }
 const key=id=>'smallgame:seasons:design:1:'+id;
 export function remember(card){

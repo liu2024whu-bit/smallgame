@@ -18,7 +18,7 @@
 .at-window[data-view=rain] #studio{--paper:226 236 222;--accent:#505f3a}
 .at-window[data-view=summer] #studio{--paper:241 243 211;--accent:#336357}
 .at-window #display,.at-window #studio[data-making=scene] #editor{display:none}
-#prelude{position:absolute;inset:0;color:var(--deep);text-shadow:0 1px 6px var(--soft-shadow);line-height:1.55}
+#prelude{touch-action:pan-y pinch-zoom;position:absolute;inset:0;color:var(--deep);text-shadow:0 1px 6px var(--soft-shadow);line-height:1.55}
 #prelude::before{
   content:'';position:absolute;inset:0;
   background:radial-gradient(ellipse 34% 68% at var(--center) 45%,rgb(var(--paper)/.96) 0%,rgb(var(--paper)/.78) 44%,rgb(var(--paper)/0) 100%),
@@ -41,6 +41,15 @@
 }
 @media(min-aspect-ratio:12/7){
   #stage-art #art{top:50%;width:min(79vw,161dvh)}
+}
+/* Keep the sill and painted foreground sharp. Feather only the upper sky and the edge by the lettering. */
+@media(min-aspect-ratio:1.34) and (max-aspect-ratio:2.1) and (min-height:591px){
+  #stage-art #art{width:min(81vw,141dvh);top:100%;translate:-50% -100%;
+    --edge:linear-gradient(transparent,#000b 5%,black 11%)}
+  #stage-art:not(.has-photos):is([data-plate=journey],[data-plate=national],[data-plate=valentine],[data-plate=dragon-boat],[data-plate=childrens-day],[data-plate=halloween]) #art{
+    left:max(64%,calc(101% - 70.5dvh));width:min(76vw,141dvh);--side:linear-gradient(90deg,transparent 2%,#0004 15%,#000d 29%,black 39%)
+  }
+  #stage-art::before{background-position:center top;filter:blur(17px);opacity:.72}
 }
 @media(min-aspect-ratio:21/10){
   .at-window #studio.writing{--center:28%}
@@ -110,7 +119,8 @@
   #stage-art #art{width:95vw}
 }
 @media(min-aspect-ratio:1.101) and (max-aspect-ratio:1.34){
-  #stage-art #art{width:88vw;left:73%}
+  #stage-art #art{width:84vw;left:70%}
+  #stage-art:not(.has-photos):is([data-plate=journey],[data-plate=national],[data-plate=valentine],[data-plate=dragon-boat],[data-plate=childrens-day],[data-plate=halloween]) #art{left:61%}
   #stage-art::before{inset:-9% -6% -7% 38%;opacity:.56}
   #prelude #scene-caption{font-size:clamp(14px,1.6vw,20px)}
 }
@@ -136,13 +146,20 @@
     background:linear-gradient(rgb(var(--paper)/.95),rgb(var(--paper)/.86) 37%,rgb(var(--paper)/.6) 52%,transparent 82%);
   }
   #prelude header{font-size:clamp(14px,3.7vw,18px);padding-bottom:14px}
-  #prelude header nav{gap:clamp(10px,3.6vw,26px)}
+  #prelude header nav{gap:clamp(4px,1.3vw,19px)}
+  #prelude header nav :is(button,a){padding-inline:.25em}
+  #prelude #scene-write{font-weight:600;color:var(--accent)}
+  #prelude #to-folio{justify-content:flex-start}
   #prelude #scene-write::before{display:none}
   #prelude :is(button,a){letter-spacing:0}
-  #stage-art::before{inset:46% -14% -7%;-webkit-mask-image:linear-gradient(transparent,#000 44%);mask-image:linear-gradient(transparent,#000 44%)}
-  #stage-art #art{top:auto;bottom:0;left:50%;translate:-50% 0;width:min(128vw,89dvh);
-    -webkit-mask-image:linear-gradient(transparent,#000b 13%,black 27%);-webkit-mask-composite:source-over;
-    mask-image:linear-gradient(transparent,#000b 13%,black 27%);mask-composite:add;
+  #stage-art::before{inset:46% -11% -7%;background-position:center top;-webkit-mask-image:linear-gradient(transparent,#000 44%);mask-image:linear-gradient(transparent,#000 44%)}
+  #stage-art:is([data-plate=spring],[data-plate=newyear],[data-plate=solstice],[data-plate=chongyang],
+    [data-plate=womens-day],[data-plate=fathers-day],[data-plate=mothers-day],[data-plate=may20]){--focus:26%}
+  #stage-art:is([data-plate=qixi],[data-plate=lantern],[data-plate=childrens-day],[data-plate=qingming],
+    [data-plate=dragon-boat],[data-plate=journey]){--focus:72%}
+  #stage-art #art{top:auto;bottom:0;left:var(--focus,50%);translate:calc(0% - var(--focus,50%)) 0;width:min(119vw,89dvh);
+    -webkit-mask-image:linear-gradient(transparent,#000b 8%,black 18%);-webkit-mask-composite:source-over;
+    mask-image:linear-gradient(transparent,#000b 8%,black 18%);mask-composite:add;
   }
   #invitation{max-width:98%;top:calc(26% + var(--top)/2 + 28px)}
   #poem{padding-bottom:clamp(10px,2.1vh,31px)}
@@ -159,15 +176,18 @@
   .at-window #studio.writing #editor{top:auto;bottom:var(--bottom);translate:-50% 0;width:min(94vw,520px);
     max-height:58%;padding:11px clamp(10px,4vw,24px) 9px}
   [data-making=arrange] #stage-art::before{inset:-10% -10% 54%;-webkit-mask-image:linear-gradient(#000 63%,transparent);mask-image:linear-gradient(#000 63%,transparent)}
-  [data-making=arrange] #stage-art #art{bottom:auto;top:5.6%;width:min(108vw,61dvh);
+  [data-making=arrange] #stage-art #art{--focus:50%;bottom:auto;top:5.6%;width:min(108vw,61dvh);
     -webkit-mask-image:linear-gradient(transparent,black 9%,black 83%,transparent);mask-image:linear-gradient(transparent,black 9%,black 83%,transparent)}
   [data-making=arrange] #prelude header{background:linear-gradient(rgb(var(--paper)/.98),transparent);padding-bottom:32px}
 }
 @media(max-width:375px) and (orientation:portrait){
   #prelude header{font-size:14px}
-  #prelude header nav{gap:7px}
-  #prelude header nav{gap:4px}
-  #prelude header a{min-width:35px}
+  #prelude header nav{gap:clamp(0px,calc(6vw - 19px),5px)}
+  #prelude header nav :is(button,a){padding-inline:2px}
+  #prelude #to-folio span{display:none}
+  #prelude header a{min-width:40px}
+  #prelude #scene-motion{padding-inline:1px}
+  #prelude #scene-write{margin-right:6px}
   #prelude .scene-buttons button{padding-inline:.8em}
 }
 @media(max-height:640px) and (orientation:portrait){
@@ -176,19 +196,23 @@
   #scene-title{line-height:1.15}
   #poem{padding-bottom:8px}
   #flourish{font-size:21px}
-  #stage-art #art{width:104vw}
+  #stage-art #art{width:105vw}
 }
 @media(max-aspect-ratio:11/10) and (min-aspect-ratio:3/4){
-  #stage-art #art{width:107vw}
   #scene-title,#scene-title[data-length]{font-size:6.75vh}
   #scene-caption{font-size:2vh}
   #prelude #stage-art #art{
-    -webkit-mask-image:linear-gradient(transparent 9%,black 35%);
-    mask-image:linear-gradient(transparent 9%,black 35%);
+    --focus:50%;width:min(107vw,75dvh);--sky:linear-gradient(transparent,black 10%);
+    --sides:linear-gradient(90deg,transparent,black 10%,black 90%,transparent);
+    -webkit-mask-image:var(--sky),var(--sides);-webkit-mask-composite:source-in;
+    mask-image:var(--sky),var(--sides);mask-composite:intersect;
   }
   [data-making=arrange] #prelude #stage-art #art{width:65dvh;top:1%;
     -webkit-mask-image:radial-gradient(ellipse 55% 71% at 50% 33%,black 57%,transparent);
     mask-image:radial-gradient(ellipse 55% 71% at 50% 33%,black 57%,transparent)}
+}
+@media(max-aspect-ratio:11/10) and (min-aspect-ratio:4/5){
+  #stage-art::before{inset:46% -2% -5%;opacity:.68}
 }
 @media(min-aspect-ratio:1.101) and (max-width:940px),(orientation:landscape) and (max-height:590px){
   .at-window #studio.writing{--top:max(3px,env(safe-area-inset-top));--center:25%;--rim:3vw}
@@ -228,8 +252,6 @@
 }
 @media(max-height:490px) and (orientation:landscape){
   .at-window #studio-scene .arrangements{min-height:42px}
-  .at-window #studio-scene .scene-samples{display:none}
-  .at-window #studio-scene .arrangements small::before{content:'布景　'}
   .at-window #editor #studio-scene{gap:1px}
 }
 @media(prefers-reduced-motion:no-preference){
@@ -245,6 +267,7 @@
 
 /* A photo hung at the edge of a letter must stay in reach on the easel. */
 #look-name:focus{outline:none}
+#stage-art.has-photos::before{display:none}
 #stage-art.has-photos #art{
   left:71%;top:53%;bottom:auto;translate:-50% -50%;
   width:min(55vw,117dvh);-webkit-mask-image:none;mask-image:none;

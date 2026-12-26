@@ -1,3 +1,4 @@
+import {intervals,surfacePixels} from './frames.js';
 import {atlasPath,layer,motif,fade,seed,tau} from './pigment.js';
 import {sceneOf,strength,backdrop} from '../scenes.js';
 import {picture,surrounds} from './paintings.js';
@@ -7,20 +8,21 @@ import {scenery,tint,writing as lettering} from './light.js';
 import {gather} from './developing.js';
 import {imageAt} from '../photos.js';
 
-const {min,max,sin,cos}=Math;
+const {min,sin,cos}=Math;
 let atlas,loading;
 export function pigmentsReady(){
   return loading??=imageAt(atlasPath).then(img=>atlas=img,()=>{loading=null;});
 }
 // Share the same painted light between the physical page, take-home image and film.
-export function develop(ctx,rect,card,t,beat=-1,touches=[],outside=false,photos=[],sealed=false,image){
+export function develop(ctx,rect,card,t,beat=-1,touches=[],outside=false,photos=[],sealed=false,image,small=false){
   const {x=0,y=0,w,h}=rect,look=defaults(card),motion=strength(card.motion);
   const source=sceneOf(card.id);
   const scene=outside?{...source,view:background(card)}:source;
   ctx.save();ctx.translate(x,y);ctx.beginPath();ctx.rect(0,0,w,h);ctx.clip();
   const rate=timeRate(card);
   const speed=t*rate;
-  const p=layer(ctx,w,h,atlas,(motion||1)*[.59,1,1.36][look.glow],look,speed);
+  const p=layer(ctx,w,h,atlas,(motion||1)*[.59,1,1.36][look.glow],look,speed,small);
+  p.miniature=!!rect.miniature;
   tint(p);
   if(motion){
     const render=outside?surrounds:picture;
@@ -68,7 +70,8 @@ function responses(p,source,t,touches,outside){
       }else if(scene.kind==='butterfly'){
         p.object(motif.blue,x+.12*sin(5*u),y-.44*u,85-37*u,.37*cos(5*u),fade(u),.56+.42*sin(43*u));
       }else if(scene.kind==='flight'){
-        p.object(motif.plane,x+u*.63,y-.39*u-.11*sin(5*u),95-52*u,.14-.48*cos(5*u),fade(u));
+        const direction=wind===1?-1:1;
+        p.object(motif.plane,x+direction*u*.63,y-.39*u-.11*sin(5*u),95-52*u,direction*(.14-.48*cos(5*u)),fade(u),direction);
       }else{
         p.wave(x,y,126,u,0);
       }
@@ -76,7 +79,7 @@ function responses(p,source,t,touches,outside){
     if(spark===1||spark===2){
       p.object(spark===1?motif.blush:motif.gold,x+.062*u*sin(x*18),y+.068*u,26-9*u,u*5,fade(u));
     }
-    const n=hand?6:28;
+    const n=hand?(p.small?4:6):28;
     for(let i=0;i<n;i++){
       const r=(hand?44:132)*Math.sqrt(u)*(.4+.7*seed(i));
       const a=i*tau*.618+u*.53;
@@ -86,16 +89,11 @@ function responses(p,source,t,touches,outside){
     }
   }
 }
-function fit(surface,maxEdge){
-  const scale=min(devicePixelRatio||1,2,maxEdge/max(1,surface.clientWidth,surface.clientHeight));
-  const w=Math.round(surface.clientWidth*scale),h=Math.round(surface.clientHeight*scale);
-  if(w!==surface.width||h!==surface.height){surface.width=w;surface.height=h;}
-}
-function render(surface,card,time,beat,events,outer,photos,sealed,image){
+function render(surface,card,time,beat,events,outer,photos,sealed,image,small){
   const ctx=surface.getContext('2d'),{width:w,height:h}=surface;
   if(!w||!h)return;
   ctx.clearRect(0,0,w,h);
-  if(card)develop(ctx,{w,h},card,time,beat,events,outer,photos,sealed,image);
+  if(card)develop(ctx,{w,h},card,time,beat,events,outer,photos,sealed,image,small);
 }
 // Only one animation clock is alive. Reflow, preview, navigation and visibility
 // changes don't allocate an extra loop, and motion preferences also apply on arrival.
@@ -110,38 +108,64 @@ export function createTheatre($){
   replay.setAttribute('aria-label',replay.title);
   const sky=$('landscape');
   const pause=$('pause');
+  const touchScreen=matchMedia('(pointer:coarse), (max-width:850px)');
+  const art=$('art'),plate=$('illustration'),sheet=$('print-sheet');
+  let previousAir=0,dirty=false,airDirty=false;
+  const active=()=>card&&!document.hidden&&visible;
+  function queue(){
+    if(!frame&&active())frame=requestAnimationFrame(draw);
+  }
+  function invalidate(air=false){
+    dirty=true;
+    if(air)airDirty=true;
+    queue();
+  }
+  function fit(surface){
+    const [w,h]=surfacePixels(surface.clientWidth,surface.clientHeight,devicePixelRatio,
+      surface===outside,touchScreen.matches);
+    if(!w||!h||w===surface.width&&h===surface.height)return;
+    surface.width=w;surface.height=h;
+    invalidate(surface===outside);
+  }
   const observer=new IntersectionObserver(changes=>{
-    for(const change of changes)if(change.target===overlay)seen=change.isIntersecting;
-    resume();
+    for(const change of changes)if(change.target===overlay){
+      seen=change.isIntersecting;
+      if(seen)invalidate();
+    }
   });
-  const sizing=new ResizeObserver(()=>{
-    fit(overlay,1250);
-    if(!book)fit(outside,1680);
-    resume();
+  const sizing=new ResizeObserver(entries=>{
+    for(const {target} of entries)if(target===overlay||!book&&target===outside)fit(target);
   });
   function draw(ms){
-    if(!card||document.hidden||!visible)return;
-    if(ms&&now&&ms-now<1000/(book||card.motion==='soft'?30:60)-1){
-      frame=requestAnimationFrame(draw);return;
-    }
-    if(ms&&now)time+=min(.082,(ms-now)/1000);
+    frame=0;
+    if(!active())return;
+    const moving=!paused&&card.motion!=='still';
+    const small=touchScreen.matches;
+    const gallery=document.body.classList.contains('in-gallery');
+    const [every,ambient]=intervals(book,card.motion==='soft',small,writing,seen,ripples.length);
+    if(!dirty&&ms-now<every){queue();return;}
+    if(now&&moving)time+=min(.1,(ms-now)/1000);
     now=ms;
     const beat=opened<0?-1:time-opened;
-    events=events.filter(e=>time<e.time+e.life);
-    const still=paused&&reduce.matches;
-    const copy=still?{...card,motion:'still'}:card;
-    if(seen)render(overlay,copy,time,beat,events,false,photos,!book&&$('print-sheet').classList.contains('sealed'),$('illustration'));
-    if(!book){
-      ripples=ripples.filter(e=>time<e.time+e.life);
-      render(outside,copy,time,beat,ripples,true);
+    if(events.length)events=events.filter(e=>time<e.time+e.life);
+    const copy=paused&&reduce.matches?{...card,motion:'still'}:card;
+    if(seen)render(overlay,copy,time,beat,events,false,photos,!book&&sheet.classList.contains('sealed'),plate,small);
+    if(!book&&!gallery&&(airDirty||moving&&ms-previousAir>=ambient)){
+      if(ripples.length)ripples=ripples.filter(e=>time<e.time+e.life);
+      render(outside,copy,time,beat,ripples,true,[],false,null,small);
+      previousAir=ms;airDirty=false;
     }
-    if(!paused&&(seen||!book)&&card.motion!=='still')frame=requestAnimationFrame(draw);
+    dirty=false;
+    if(moving&&(seen||!book&&!gallery))queue();
   }
   function resume(){
-    cancelAnimationFrame(frame);now=0;
-    if(!card||document.hidden||!visible)return;
+    now=0;
+    if(!active()){
+      cancelAnimationFrame(frame);frame=0;
+      return;
+    }
     if(card.motion!=='still'&&!atlas)pigmentsReady();
-    draw(0);
+    invalidate(true);
   }
   function controls(){
     const sealed=$('print-sheet').classList.contains('sealed');
@@ -160,28 +184,33 @@ export function createTheatre($){
     const same=card?.id===next.id&&inBook===book&&editing===writing;
     writing=editing;
     card=next;book=inBook;
-    if(!same){time=0;opened=-1;paused=reduce.matches;lastTrail=-1;}
+    if(!same){
+      time=0;opened=-1;paused=reduce.matches;lastTrail=-1;now=0;
+      observer.disconnect();sizing.disconnect();
+      overlay=book?spread:inside;
+      outside.hidden=sky.hidden=book;
+      if(book)document.body.removeAttribute('data-view');
+      else sizing.observe(outside);
+      seen=true;
+      observer.observe(overlay);sizing.observe(overlay);
+    }
     events=[];ripples=[];
-    observer.disconnect();sizing.disconnect();
-    overlay=book?spread:inside;
-    outside.hidden=sky.hidden=book;
-    const view=background(card);
-    if(book){
-      document.body.removeAttribute('data-view');
-    }else{
-      document.body.dataset.view=view;
-      sky.style.backgroundImage='url("'+backdrop(view)+'")';
-      fit(outside,1680);sizing.observe(outside);
+    if(!book){
+      const view=background(card);
+      if(document.body.dataset.view!==view){
+        document.body.dataset.view=view;
+        sky.style.backgroundImage='url("'+backdrop(view)+'")';
+      }
     }
-    seen=overlay.clientWidth>0;
-    fit(overlay,1250);observer.observe(overlay);sizing.observe(overlay);
-    if(paused||card.motion==='still'){
-      render(overlay,null);if(!book)render(outside,null);
+    controls();
+    if(!same){
+      fit(overlay);
+      if(!book)fit(outside);
     }
-    controls();resume();
+    resume();
   }
   function stop(){
-    observer.disconnect();sizing.disconnect();cancelAnimationFrame(frame);
+    observer.disconnect();sizing.disconnect();cancelAnimationFrame(frame);frame=0;
     render(overlay,null);card=null;photos=[];
     resetView();
   }
@@ -196,22 +225,28 @@ export function createTheatre($){
     if(!card||card.motion==='still'||paused||book)return;
     if(hand&&time-lastTrail<.041)return;
     if(hand)lastTrail=time;
+    // Bound simultaneous fireworks separately from the short trail.
+    if(!hand){
+      const discrete=events.filter(e=>!e.hand);
+      if(discrete.length>=3)events.splice(events.indexOf(discrete[0]),1);
+    }
     events=events.slice(hand?-14:-9);
     events.push({x,y,time,hand,life:hand?.71:2.13});
   }
-  const art=$('art');
   function position(e){
     const rect=art.getBoundingClientRect();
     return [(e.clientX-rect.left)/rect.width,(e.clientY-rect.top)/rect.height];
   }
   art.addEventListener('pointermove',e=>{
-    if(e.isPrimary&&!art.classList.contains('searching'))touch(...position(e),true);
+    if(!e.isPrimary||book||!card||paused||card.motion==='still'||time-lastTrail<.041)return;
+    if(e.buttons&&!$('gallery-window').hidden||art.classList.contains('searching'))return;
+    touch(...position(e),true);
   },{passive:true});
   art.addEventListener('click',e=>{
     if(e.target===art)touch(...position(e));
   });
   document.addEventListener('click',e=>{
-    if(book||!card||paused||writing||!visible||card.motion==='still'||!e.isTrusted)return;
+    if(book||!card||paused||writing||!visible||!$('gallery-window').hidden||card.motion==='still'||!e.isTrusted)return;
     if(e.target.closest('#print-sheet,#projection,#reader-tools,button,a,dialog'))return;
     const r=outside.getBoundingClientRect();
     if(!r.width||!r.height)return;
@@ -223,17 +258,15 @@ export function createTheatre($){
   replay.onclick=()=>{time=0;events=[];ripples=[];lastTrail=-1;bloom();};
   reduce.addEventListener('change',()=>{
     paused=reduce.matches;
-    if(paused){render(overlay,null);render(outside,null);}
     controls();resume();
   });
   document.addEventListener('visibilitychange',resume);
   document.addEventListener('toggle',()=>{
-    visible=!document.querySelector('dialog[open]');resume();
+    const ready=!document.querySelector('dialog[open]');
+    if(visible!==ready){visible=ready;resume();}
   },true);
   function showFrame(){
-    if(!card||book||!inside.width)return;
-    const frozen=paused&&reduce.matches?{...card,motion:'still'}:card;
-    render(inside,frozen,time,opened<0?-1:time-opened,events,false,photos,$('print-sheet').classList.contains('sealed'),$('illustration'));
+    if(card&&!book)invalidate();
   }
   return {play,stop,bloom,touch,showFrame,controls,resume,
     get time(){return time;},get paused(){return paused;},

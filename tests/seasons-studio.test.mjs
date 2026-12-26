@@ -14,7 +14,7 @@ import {spaceForInk} from '../src/seasons/gallery/light.js';
 import {gesture} from '../src/seasons/opening.js';
 
 test('each day has two drafts and the full set of editable and shareable looks',()=>{
-  assert.equal(themes.length,9);
+  assert.equal(themes.length,13);
   assert.equal(Object.keys(fields).length,16);
   for(const item of leaves){
     assert.ok(item.alternative?.length&&item.alternative!==item.text,item.id);

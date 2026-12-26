@@ -19,8 +19,24 @@ function saveImage(image,name){
     a.href=image;a.download=name+'.png';a.click();
   }
 }
-export function download(canvas,name){
-  saveImage(canvas.toDataURL('image/png'),name);
+// Encode full prints outside the animation tick. The WeChat preview still
+// uses an inline image so it can be long-pressed after the canvas is released.
+export async function download(canvas,name,current=()=>true){
+  if(!canvas.toBlob){saveImage(canvas.toDataURL('image/png'),name);return;}
+  const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
+  if(!current())return;
+  if(!blob)throw Error('没能存下这张画。');
+  if(/MicroMessenger/i.test(navigator.userAgent)){
+    const data=await new Promise((resolve,reject)=>{
+      const reader=new FileReader();
+      reader.onload=()=>resolve(reader.result);
+      reader.onerror=reject;
+      reader.readAsDataURL(blob);
+    });
+    if(current())saveImage(data,name);
+    return;
+  }
+  saveFile(blob,name+'.png');
 }
 export function paintQR(url,art,card,expires){
   const qr=QrCode.encodeText(url,expires?QrCode.Ecc.QUARTILE:url.length>780?QrCode.Ecc.LOW:QrCode.Ecc.MEDIUM);
@@ -57,9 +73,9 @@ function control(tag,id,text=''){
   node.id=id;node.textContent=text;
   return node;
 }
-function saveFile(file){
+function saveFile(file,name='四季来信·离线来信.html'){
   const a=document.createElement('a');
-  a.href=URL.createObjectURL(file);a.download='四季来信·离线来信.html';
+  a.href=URL.createObjectURL(file);a.download=name;
   try{a.click();}
   finally{setTimeout(()=>URL.revokeObjectURL(a.href),60000);}
 }
@@ -228,13 +244,18 @@ export function createShare($,save){
     const letter=mode==='plain'?plain:card,frames=mode==='plain'?[]:photos;
     return {letter,frames,canvas:keepsake(letter,frames,painting,stock)};
   }
-  long.onclick=()=>{
+  long.onclick=async()=>{
+    if(job)return;
+    const task=start();
     let canvas;
     try{
       canvas=printLetter().canvas;
-      download(canvas,'四季来信·微信长图');
-    }catch{notice.textContent='没能印出长图，可以少留几处空行再试。';}
-    finally{if(canvas)canvas.width=canvas.height=1;}
+      await download(canvas,'四季来信·微信长图',()=>active(task));
+    }catch{if(active(task))notice.textContent='没能印出长图，可以少留几处空行再试。';}
+    finally{
+      if(canvas)canvas.width=canvas.height=1;
+      finish(task);
+    }
   };
   file.onclick=async()=>{
     if(job)return;

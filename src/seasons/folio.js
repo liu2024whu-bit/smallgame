@@ -1,3 +1,4 @@
+import {onSwipe} from './swipe.js';
 import {sceneOf} from './scenes.js';
 import {sections,leaves,occasion} from './catalog.js';
 import {suggestion,dayOf,lunar,folioYear} from './calendar.js';
@@ -15,10 +16,12 @@ export function createFolio(read,write,theatre){
   const entriesOn=index=>leaves.filter(x=>x.section===index).sort((a,b)=>
     dayOf(a.id,folioYear(index)).localeCompare(dayOf(b.id,folioYear(index))));
   const picked=suggestion(leaves);
+  const order=sections.flatMap((_,i)=>entriesOn(i));
   let item;
   function paint(open){
     document.body.classList.toggle('reading',open);
     const index=item.section;
+    $('leaf-position').textContent=pad(order.indexOf(item)+1)+' / '+order.length;
     const year=folioYear(index);
     const isHere=picked.item.id===item.id;
     $('counter').textContent=pad(index+1)+'　/　'+pad(sections.length);
@@ -48,8 +51,8 @@ export function createFolio(read,write,theatre){
     $('year').textContent=index===5?'随时可寄':year+' 年';
     $('sample').textContent=item.caption||gesture(item)[0][0];
     $('print').alt=item.name+' · '+item.title;
-    $('print').src=item.art;
-    theatre.play({id:item.id,motion:'live'},true);
+    if(!narrow.matches||open)showPrint();
+    else theatre.stop();
     $('open-label').textContent=gesture(item)?'画里藏着一封信':sceneOf(item.id).name+' · 拆信';
     $('picture').setAttribute('aria-label',item.name+'，'+$('open-label').textContent);
     $('chapter').hidden=!item.chapter;
@@ -57,20 +60,29 @@ export function createFolio(read,write,theatre){
       $('chapter').textContent=item.chapter[0]+' ›';
       $('chapter').href=item.chapter[1];
     }
-    if(narrow.matches&&open){
+    if(narrow.matches&&open&&!$('leaf-turn').contains(document.activeElement)){
       window.scrollTo(0,0);
       $('name').focus({preventScroll:true});
     }
     document.title=(isHere?'四季来信 · 第20圈以前':item.name+' · 四季来信');
   }
-  function select(next,open){
+  function showPrint(){
+    if($('print').getAttribute('src')!==item.art)$('print').src=item.art;
+    theatre.play({id:item.id,motion:'live'},true);
+  }
+  narrow.addEventListener('change',()=>{
+    if($('book').hidden)return;
+    if(!narrow.matches||document.body.classList.contains('reading'))showPrint();
+    else theatre.stop();
+  });
+  function select(next,open,turning=false){
     const changed=next!==item;
     item=next;
     last.set(item.section,item);
     if(location.hash!=='#'+item.id)history.replaceState(null,'','#'+item.id);
     paint(open);
-    if(changed&&!matchMedia('(prefers-reduced-motion: reduce)').matches)
-      $('picture').animate?.([{opacity:.6,transform:'translateY(3px)'},{opacity:1}],{duration:330,easing:'ease-out'});
+    if(changed&&(open||!narrow.matches)&&!matchMedia('(prefers-reduced-motion: reduce)').matches)
+      $('picture').animate?.([{opacity:.65,translate:turning?(turning*14)+'px 0':'0 3px'},{opacity:1,translate:'0 0'}],{duration:290,easing:'ease-out'});
   }
   function turn(index){
     index=(index+sections.length)%sections.length;
@@ -84,10 +96,19 @@ export function createFolio(read,write,theatre){
   }
   $('next').onclick=()=>turn(item.section+1);
   $('prev').onclick=()=>turn(item.section-1);
+  function nearby(step){
+    const at=order.indexOf(item);
+    select(order[(at+step+order.length)%order.length],true,step);
+  }
+  $('day-prev').onclick=()=>nearby(-1);
+  $('day-next').onclick=()=>nearby(1);
+  onSwipe($('picture'),()=>narrow.matches,nearby);
+  onSwipe($('list'),()=>narrow.matches,step=>turn(item.section+step));
   $('picture').onclick=()=>read(item);
   $('write').onclick=()=>write(item);
   $('back').onclick=()=>{
     document.body.classList.remove('reading');
+    if(narrow.matches)theatre.stop();
     $('list').querySelector('[aria-pressed=true]').focus({preventScroll:true});
     window.scrollTo(0,0);
   };

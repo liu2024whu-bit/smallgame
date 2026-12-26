@@ -14,12 +14,12 @@ function option(label,value){
 export function createEditor($,{repaint,redraw,tell,restart}){
   const pen=createPen($('spark-pen'),lines=>{
     card.sketch=sketch(lines);delete card.lights;
-    display();repaint();
+    showInk();repaint();
   });
   const chimes=createChimes(),modes=$('motions');
   const tabs=[...$('studio-tabs').children],lightTabs=$('light-tabs');
   const widgets=new Map(),before=new WeakMap();
-  let card,draft,group=0,sounding=false,muted=false,ending;
+  let card,draft,group=0,sounding=false,muted=false,ending,look;
   const format=()=>({edge:Number($('edge').value),wide:$('format').selectedIndex===1});
   function audioLabel(){
     $('read-music').hidden=!card.tune;
@@ -63,26 +63,31 @@ export function createEditor($,{repaint,redraw,tell,restart}){
     repaint();
   };
   $('erase-lights').onclick=()=>{
-    delete card.sketch;delete card.lights;display();repaint();
+    delete card.sketch;delete card.lights;showInk();repaint();
   };
   $('pen').onclick=()=>pen(strokes(card.sketch));
   $('reset-draft').onclick=()=>$('start-over').showModal();
   $('clear-draft').onclick=()=>{$('start-over').close();stop();restart();};
-  function editDesign(patch){
-    card.design={...defaults(card),...patch};
-    display();repaint();
+  function editDesign(patch,index){
+    const previous=defaults(card);
+    if(Object.keys(patch).every(key=>previous[key]===patch[key]))return;
+    card.design={...previous,...patch};
+    showLook(index);repaint();
   }
   $('placement').onchange=()=>editDesign({pendant:$('placement').selectedIndex});
-  const chooser=createChooser($,index=>editDesign(theme(card,index)));
+  function choose(index){
+    if(index!==look)editDesign(theme(card,index),index);
+  }
+  const chooser=createChooser($,choose);
   function next(delta){
-    const now=themeFor(card);
-    const index=now<0?(delta>0?0:themes.length-1):(now+delta+themes.length)%themes.length;
-    editDesign(theme(card,index));
+    choose(look<0?(delta>0?0:themes.length-1):(look+delta+themes.length)%themes.length);
   }
   $('look-prev').onclick=()=>next(-1);
   $('look-next').onclick=()=>next(1);
   $('look-store').onclick=()=>{
-    tell(remember(card)?'这套搭配记在这台设备上了。':'浏览器没有留住搭配，可以先存成图片。');display();
+    const saved=remember(card);
+    if(saved)$('look-mine').disabled=false;
+    tell(saved?'这套搭配记在这台设备上了。':'浏览器没有留住搭配，可以先存成图片。');
   };
   $('look-mine').onclick=()=>{
     const saved=personal(card.id);
@@ -90,8 +95,8 @@ export function createEditor($,{repaint,redraw,tell,restart}){
   };
   $('look-reset').onclick=()=>{
     const old=before.get(card);
-    if(!old)return;
-    Object.assign(card,old);display();repaint();
+    if(!old||Object.keys(old).every(key=>old[key]===card[key]))return;
+    Object.assign(card,old);showLook();markMotion();showInk();repaint();
   };
   function showGroup(n){
     group=n;
@@ -116,17 +121,20 @@ export function createEditor($,{repaint,redraw,tell,restart}){
       widgets.set(key,{input,row,update:decorateField(input,key)});
     }
   }
-  function display(){
-    const style=defaults(card),index=themeFor(card);
-    $('look-name').textContent=index===0?sceneOf(card.id).name:index<0?'我的搭配':themes[index][0];
+  function showLook(index=themeFor(card)){
+    look=index;
+    const style=defaults(card);
+    const name=index===0?sceneOf(card.id).name:index<0?'我的搭配':themes[index][0];
+    if($('look-name').textContent!==name)$('look-name').textContent=name;
     $('look-name').style.setProperty('--glint',colors[style.palette]);
-    $('look-mine').disabled=!personal(card.id);
     for(const [key,{input,update}] of widgets){
-      input.value=style[key];update?.(card.id);
+      if(input.selectedIndex!==style[key])input.selectedIndex=style[key];
+      update?.(card.id);
     }
-    if(!$('studio-scene').hidden&&draft?.page==='scene')chooser(card.id,index);
-    $('placement').selectedIndex=style.pendant;
-    for(const b of modes.children)b.setAttribute('aria-pressed',b.dataset.motion===card.motion);
+    if(!$('editor').inert&&draft?.page==='scene')chooser(card.id,index);
+    if($('placement').selectedIndex!==style.pendant)$('placement').selectedIndex=style.pendant;
+  }
+  function showInk(){
     $('lights').value=card.lights||'';
     $('lights').placeholder=card.sketch?'已点亮手绘':'用光写几个字';
     $('erase-lights').hidden=!card.lights&&!card.sketch;
@@ -143,13 +151,18 @@ export function createEditor($,{repaint,redraw,tell,restart}){
     if(changed&&matchMedia('(max-width:850px)').matches)window.scrollTo(0,0);
     if(name==='scene'){
       before.set(card,{design:card.design,motion:card.motion,sketch:card.sketch,lights:card.lights});
-      chooser(card.id,themeFor(card));
+      $('look-mine').disabled=!personal(card.id);
+      if(!$('editor').inert)chooser(card.id,look,true);
     }
     redraw();
   }
-  for(const b of tabs)b.onclick=()=>select(b.dataset.page);
+  for(const b of tabs)b.onclick=()=>{if(draft.page!==b.dataset.page)select(b.dataset.page);};
+  function markMotion(){
+    for(const b of modes.children)b.setAttribute('aria-pressed',b.dataset.motion===card.motion);
+  }
   function setMotion(value){
-    card.motion=value;display();repaint();
+    if(card.motion===value)return;
+    card.motion=value;markMotion();repaint();
   }
   function bind(next,editing){
     stop();muted=false;card=next;draft=editing;
@@ -164,7 +177,7 @@ export function createEditor($,{repaint,redraw,tell,restart}){
     $('cover').value=card.cover||'';
     $('face').selectedIndex=card.face||0;
     $('tune').selectedIndex=card.tune||0;
-    showGroup(group);display();select(draft.page||'word');
+    showGroup(group);showLook();markMotion();showInk();select(draft.page||'word');
   }
   function summarize(photos,supported){
     const {edge,wide}=format(),{width,height}=sizes(edge,wide);
