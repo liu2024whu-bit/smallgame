@@ -58,7 +58,6 @@
 #stage-art #illustration{visibility:visible;pointer-events:none}
 #stage-art #ink-light{display:block}
 #studio[data-ink=night] #prelude header{background:linear-gradient(rgb(var(--paper)/.95),rgb(var(--paper)/.82) 36%,transparent)}
-#prelude #scene-write{font-weight:600;color:var(--accent)}
 #prelude #scene-title{max-width:100%}
 #prelude #scene-caption{text-shadow:0 1px 6px var(--soft-shadow),0 0 4px var(--soft-shadow)}
 #prelude header{
@@ -97,20 +96,24 @@
   border-radius:4px 8px 4px 7px;border:1px solid var(--rule);
   background:rgb(var(--paper)/.38);box-shadow:0 4px 10px #311d170a;
 }
-#prelude #stir{
+#prelude #scene-write{
   color:#fff6df;background:var(--pine);border-color:transparent;
   box-shadow:inset 0 0 0 3px #39594b,inset 0 0 0 4px #f7dfa566,0 3px 9px #321c2036;
   text-shadow:none;padding-left:.95em;
 }
-[data-ink=night] #prelude #stir{
+[data-ink=night] #prelude #scene-write{
   color:#3f493f;background:#fff7e5 var(--fiber) center/cover;
   box-shadow:inset 0 0 0 3px #fff7e5,inset 0 0 0 4px #98713952,0 3px 12px #18081745;
 }
+#prelude .scene-buttons #stir{padding-left:.88em;background:rgb(var(--paper)/.42)}
 #stir span:first-child{width:1.55em;aspect-ratio:1;margin-right:.5em;background:url('../assets/seasons/keepsakes.webp') center/400% 400%}
 .next-look{margin-top:clamp(9px,2.1vh,28px);gap:4px}
 .next-look button{font-size:clamp(15px,1.3vw,21px)}
-#prelude #scene-look{min-width:6em;letter-spacing:.12em}
-.next-look button:not(#scene-look){font:27px/1 Georgia,serif;color:var(--accent);min-width:48px}
+#prelude #arrange{letter-spacing:.07em;padding-inline:5px}
+#arrange span:first-child{color:var(--accent);font-size:.91em}
+#scene-look{display:inline-block;min-width:4.4em}
+#scene-look::before{content:'·';opacity:.8;padding:0 .45em}
+.next-look button:not(#arrange){font:27px/1 Georgia,serif;color:var(--accent);min-width:48px}
 #prelude #scene-motion[aria-pressed=false]{color:var(--accent)}
 @media(max-height:520px) and (orientation:portrait){
   #occasion{display:none}
@@ -146,11 +149,9 @@
     background:linear-gradient(rgb(var(--paper)/.95),rgb(var(--paper)/.86) 37%,rgb(var(--paper)/.6) 52%,transparent 82%);
   }
   #prelude header{font-size:clamp(14px,3.7vw,18px);padding-bottom:14px}
-  #prelude header nav{gap:clamp(4px,1.3vw,19px)}
+  #prelude header nav{gap:clamp(4px,1.85vw,19px)}
   #prelude header nav :is(button,a){padding-inline:.25em}
-  #prelude #scene-write{font-weight:600;color:var(--accent)}
   #prelude #to-folio{justify-content:flex-start}
-  #prelude #scene-write::before{display:none}
   #prelude :is(button,a){letter-spacing:0}
   #stage-art::before{inset:46% -11% -7%;background-position:center top;-webkit-mask-image:linear-gradient(transparent,#000 44%);mask-image:linear-gradient(transparent,#000 44%)}
   #stage-art:is([data-plate=spring],[data-plate=newyear],[data-plate=solstice],[data-plate=chongyang],
@@ -184,11 +185,11 @@
   #prelude header{font-size:14px}
   #prelude header nav{gap:clamp(0px,calc(6vw - 19px),5px)}
   #prelude header nav :is(button,a){padding-inline:2px}
-  #prelude #to-folio span{display:none}
   #prelude header a{min-width:40px}
   #prelude #scene-motion{padding-inline:1px}
-  #prelude #scene-write{margin-right:6px}
+  #prelude #scene-write::before{display:none}
   #prelude .scene-buttons button{padding-inline:.8em}
+  #prelude .scene-buttons #stir{padding-left:.6em}
 }
 @media(max-height:640px) and (orientation:portrait){
   #invitation{top:calc(27% + 27px)}
@@ -243,7 +244,7 @@
 }
 @media(orientation:landscape) and (max-width:665px){
   #prelude .scene-buttons button{padding-inline:.58em}
-  #prelude #stir span:first-child{display:none}
+  #prelude #stir span:first-child,#prelude #scene-write::before{display:none}
   #invitation{max-width:50%}
   #scene-caption{font-size:12.5px}
   #flourish{font-size:min(4.4vw,6.3vh)}
@@ -280,4 +281,30 @@
 @media(orientation:landscape) and (max-width:710px){
   #stage-art.has-photos #art{left:75%;width:45vw}
   [data-making=arrange] #stage-art.has-photos #art{left:calc(50% + 165px);width:calc(100% - 355px)}
+}
+
+/* On a narrow easel the upper half belongs to the setting, the
+   foreground to the print. Never repeat a blurred copy of its subject. */
+@media(max-aspect-ratio:3/4) and (orientation:portrait){
+  /* Keep the distant horizon below the foreground, even on long phones. */
+  .at-window:has(#studio[data-making=scene]) #landscape{height:154%;background-position:50% 0}
+  #studio[data-making=scene] #prelude::before{
+    background:linear-gradient(rgb(var(--paper)/.88),rgb(var(--paper)/.68) 30%,rgb(var(--paper)/.3) 54%,rgb(var(--paper)/.48) 68%,transparent)
+  }
+  #studio[data-making=scene] #stage-art::before{display:none}
+  #studio[data-making=scene] #stage-art:not(.has-photos) #art{
+    width:min(126vw,77dvh);min-width:100vw;
+    --sky:linear-gradient(transparent,#0002 4%,#0009 11%,#000e 18%,#000 26%);
+    -webkit-mask-image:var(--sky);mask-image:var(--sky)
+  }
+  #studio[data-making=scene] #stage-art[data-plate=qixi] #art{--sky:linear-gradient(transparent,#0003 7%,#000c 19%,#000 27%)}
+  #studio[data-making=scene] #stage-art:is([data-plate=christmas],[data-plate=lantern],[data-plate=birthday]):not(.has-photos) #art{
+    --sky:linear-gradient(transparent,#0003 3%,#000a 7%,#000e 11%,#000 16%)
+  }
+  #studio[data-making=scene] #stage-art:is([data-plate=journey],[data-plate=dragon-boat]){--focus:90%}
+  #studio[data-making=scene] #stage-art:is([data-plate=valentine],[data-plate=reading],[data-plate=ordinary]){--focus:49%}
+  #studio[data-making=scene] #stage-art[data-plate=graduation]{--focus:30%}
+}
+@media(max-aspect-ratio:1/2) and (min-height:700px){
+  #studio[data-making=scene] #stage-art:not(.has-photos) #art{width:min(137vw,72dvh)}
 }

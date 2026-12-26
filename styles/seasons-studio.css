@@ -169,19 +169,41 @@
   #editor{padding:19px clamp(15px,5vw,31px);gap:10px}
   #studio.writing[data-page=scene],#studio.writing[data-page=photo]{flex-direction:column}
   #studio.writing:is([data-page=scene],[data-page=photo]) #display{align-self:center;max-width:450px}
-  #studio.writing:is([data-page=scene],[data-page=photo]) #display{position:sticky;top:0;z-index:2;background:none}
+  #studio.writing:is([data-page=scene],[data-page=photo]) #display{position:relative;background:none}
+  @media(orientation:portrait) and (min-height:625px){
+    /* The preview and the paper have separate space. Scrolling to a low
+       control can no longer bury the tabs behind the painting. */
+    #studio.writing:not([data-making]):is([data-page=scene],[data-page=photo]){
+      gap:12px;box-sizing:border-box;height:100dvh;justify-content:safe center;overflow:auto
+    }
+    #studio.writing:not([data-making]):is([data-page=scene],[data-page=photo]) #display{flex:none}
+    #studio.writing:not([data-making]):is([data-page=scene],[data-page=photo]) #editor{
+      min-height:0;grid-template-rows:auto auto minmax(90px,1fr) auto;
+      flex:0 1 auto;max-height:100%;align-content:start
+    }
+    #studio.writing:not([data-making]):is([data-page=scene],[data-page=photo]) #desk-foot{display:none}
+    #studio.writing:not([data-making]) #editor :is(#studio-scene,#studio-photo){
+      grid-auto-rows:max-content;overflow-y:auto;scrollbar-width:thin;scrollbar-color:#8054214d transparent;
+      padding:2px 4px 5px;margin-inline:-4px;scroll-padding-block:5px
+    }
+    #studio.writing:not([data-making]):is([data-page=scene],[data-page=photo]) #editor footer{border-top:1px solid #ae8a5540;padding-top:5px}
+    #studio.writing[data-page=photo]:not([data-making]) #display{max-height:min(31svh,334px)}
+    #studio.writing[data-page=scene]:not([data-making]):has([data-album]) #print-sheet{width:min(92vw,41svh,475px)}
+  }
   #studio.writing[data-page=photo] #display{max-height:min(36svh,340px);overflow:auto;scrollbar-width:thin;box-shadow:0 6px 15px #140e1a47}
   #studio.writing[data-page=photo] #print-sheet{flex-shrink:0}
-  #studio.writing[data-page=scene] #print-sheet{width:min(93vw,48svh,520px);max-height:32svh;overflow:hidden;box-shadow:0 6px 15px #140e1a47}
-  #studio.writing[data-page=scene] #canvas,#studio.writing[data-page=scene] #message{display:none}
-  #studio.writing[data-page=scene] #print-sheet #art{position:relative;inset:auto!important;width:100%!important;height:auto!important;aspect-ratio:1.5}
-  #studio.writing[data-page=scene] #print-sheet #illustration{visibility:visible;pointer-events:none}
-  #studio.writing[data-page=scene] #display{pointer-events:none}
-  #studio.writing[data-page=scene] #print-sheet #art{pointer-events:auto}
+  #studio.writing:is([data-page=scene],[data-page=photo][data-hanging]) #print-sheet{
+    width:min(93vw,46svh,520px);max-height:31svh;overflow:hidden;box-shadow:0 6px 15px #140e1a47
+  }
+  #studio.writing:is([data-page=scene],[data-page=photo][data-hanging]) :is(#canvas,#message){display:none}
+  #studio.writing:is([data-page=scene],[data-page=photo][data-hanging]) #print-sheet #art{
+    position:relative;inset:auto!important;width:100%!important;height:auto!important;aspect-ratio:1.5
+  }
+  #studio.writing:is([data-page=scene],[data-page=photo][data-hanging]) #print-sheet #illustration{visibility:visible;pointer-events:none}
 }
 @media(max-height:520px) and (max-width:850px){
   #studio.writing:is([data-page=scene],[data-page=photo]) #display{position:relative}
-  #studio.writing[data-page=scene] #print-sheet{width:min(87vw,420px);max-height:none}
+  #studio.writing:is([data-page=scene],[data-page=photo][data-hanging]) #print-sheet{width:min(87vw,420px);max-height:none}
 }
 @media(max-width:420px){
   #editor{font-size:16px}
@@ -223,7 +245,6 @@
   #studio.writing:not([data-making]) #editor{gap:8px;padding-block:15px}
   #studio.writing:not([data-making]) #studio-word{gap:8px}
   #editor :is(#close-edit,#see-scene){min-height:44px}
-  #studio.writing:has(#editor input:focus) #display{position:relative}
 }
 @media(max-height:530px) and (orientation:landscape) and (min-width:660px){
   /* In landscape, leave the picture beside the controls while writing. */
@@ -241,4 +262,47 @@
   #studio.writing:not([data-making]) #editor{padding-inline:15px}
   #studio.writing:not([data-making])[data-page=scene] #display{top:max(12px,10dvh)}
   #studio.writing:not([data-making]) #editor header button{font-size:15px}
+}
+
+/* The phone's writing desk uses the actual front of the card as a paper sample. */
+#paper-rack{position:relative;display:grid;min-width:0}
+#whole-card{display:none}
+@media(max-width:850px) and (orientation:portrait),(max-width:659px){
+  #studio.writing:not([data-making])[data-page=word]{justify-content:flex-start}
+  #paper-rack{
+    --proof-height:clamp(136px,17.9svh,189px);
+    grid-template-columns:1fr .94fr;column-gap:clamp(17px,5vw,34px);
+    min-height:calc(var(--proof-height) + 26px);align-items:center;
+    margin:5px 3px 2px
+  }
+  #editor #paper-rack #papers{
+    grid-area:1 / 2;align-self:center;grid-template-columns:1fr;
+    gap:clamp(9px,1.45svh,15px);margin:0;padding:0 3px
+  }
+  #paper-rack #papers button{font-size:16px;line-height:1.38;min-height:44px}
+  #studio.writing #paper-rack #display{
+    grid-area:1/1;position:static;align-self:stretch;justify-content:center;
+    padding:0 0 26px;pointer-events:none;max-height:none;min-width:0
+  }
+  #paper-rack #print-sheet{
+    width:min(96%,calc(var(--proof-height)*var(--print-ratio,.8)));flex:none;
+    rotate:-2deg;border-radius:1px;
+    box-shadow:0 1px 2px #44291740,0 5px 11px #42290e38
+  }
+  #paper-rack #whole-card{
+    display:grid;position:absolute;inset:0 auto 0 0;
+    width:51%;align-items:end;justify-items:center;font-size:15px;line-height:1.5;
+    color:var(--pine);letter-spacing:.09em;z-index:1
+  }
+  #whole-card span::after{content:' ›';font:1.1em Georgia,serif}
+  #editor #studio-word #note{height:clamp(100.44px,14.5svh,133.92px)}
+  #editor #studio-word input:not([type=checkbox]){padding-inline:4px}
+  #editor #studio-word #puzzle{min-height:44px}
+  #studio.writing[data-page=word]:not([data-making]) #studio-word{gap:5px}
+  #studio.writing[data-page=word]:not([data-making]) #editor{gap:6px}
+  #editor #desk-foot{font-size:14px}
+  @media(prefers-reduced-motion:no-preference){
+    #paper-rack:has(#whole-card:active) #print-sheet{rotate:0deg;translate:0 -2px}
+    #paper-rack #print-sheet{transition:translate .2s,rotate .2s}
+  }
 }

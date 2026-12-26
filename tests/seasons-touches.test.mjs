@@ -1,0 +1,87 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {responses} from '../src/seasons/gallery/atmosphere.js';
+import {sceneOf,views} from '../src/seasons/scenes.js';
+import {leaves} from '../src/seasons/catalog.js';
+import {motif} from '../src/seasons/gallery/pigment.js';
+import {fields,neutral} from '../src/seasons/studio/design.js';
+
+// Record the paint commands for one input, independently of the ambient scene.
+function trace(id,{path=0,x=.5,y=.5,u=.42,wind=0,hand=false,outside='',small=true,spark=0}={}){
+  const source=sceneOf(id),scene=outside?{...source,view:outside}:source;
+  const marks={object:[],point:[],burst:[],wave:[],star:[]};
+  const p={w:900,small,look:{...neutral,path,wind,spark,view:views.indexOf(outside)+1}};
+  for(const k in marks)p[k]=(...args)=>marks[k].push(args);
+  responses(p,scene,2*u,[{x,y,hand,time:0,life:2}],!!outside);
+  return marks;
+}
+
+test('every explicit tap overrides the scene, including a lake and a rainy picture',()=>{
+  assert.deepEqual(fields.path.slice(1),['随画','烟花','纸灯','蝴蝶','花雨','纸飞机']);
+  for(const id of ['qingming','qixi','birthday','ordinary']){
+    for(const outside of ['','lake']){
+      const action=path=>trace(id,{path,y:.72,outside});
+      assert.equal(action(1).burst.length,1);
+      for(const [i,shape] of [[2,motif.sky],[3,motif.blue],[4,motif.blush],[5,motif.plane]])
+        assert.ok(action(i).object.some(([m])=>m===shape),id);
+    }
+  }
+});
+test('paper lights and flights are still visible when released along an edge',()=>{
+  for(const path of [2,3,5])for(const x of [.03,.97]){
+    const [[,px,py]]=trace('ordinary',{path,x,y:.04,u:.55}).object;
+    assert.ok(px>0&&px<1&&py>0&&py<1,String(path));
+  }
+  for(const wind of [1,2]){
+    const [[,x]]=trace('ordinary',{path:5,wind}).object;
+    assert.equal(x<.5,wind===1);
+  }
+});
+test('flower rain falls in the wind and a moving finger leaves only the chosen spark',()=>{
+  const petals=trace('arbor',{path:4,wind:1,u:.72}).object;
+  assert.ok(petals.length>=3&&petals.every(([,x,y])=>y>.5));
+  assert.ok(petals.some(([m])=>m===motif.plum));
+  assert.ok(petals.filter(([,x])=>x<.5).length>petals.length/2);
+  const hand=trace('qixi',{path:1,spark:2,hand:true});
+  assert.ok(!hand.burst.length&&!hand.wave.length);
+  assert.deepEqual(hand.object.map(([shape])=>shape),[motif.gold]);
+  for(const u of [-.01,1,2])assert.ok(Object.values(trace('exam',{u})).every(a=>!a.length));
+});
+test('a lotus floats on the painted river, never on a substituted desk or a star in the sky',()=>{
+  assert.ok(trace('qixi',{y:.81}).object.some(([shape])=>shape===motif.lotus));
+  assert.ok(trace('qixi',{outside:'lake',y:.84}).object.some(([shape])=>shape===motif.lotus));
+  assert.ok(!trace('qixi',{outside:'desk',y:.84}).object.some(([shape])=>shape===motif.lotus));
+  assert.ok(trace('qixi',{y:.16}).star.length>=2);
+});
+test('the kitchen, cinema, radio, bell, clover and snow window do not make water rings',()=>{
+  for(const id of ['laba','eve','winter-solstice','may20','fathers-day','solstice','exam',
+    'halloween','start-winter','christmas-eve','christmas','birthday','equinox']){
+    const marks=trace(id);
+    assert.ok(!marks.wave.length&&!marks.burst.length,id);
+    assert.ok(marks.star.length||marks.object.length||marks.point.some(a=>a[6]===1),id);
+  }
+  assert.ok(trace('qingming',{y:.8}).wave.length);
+  assert.ok(trace('dragon-boat',{x:.86,y:.31}).wave.length);
+  assert.ok(trace('dragon-boat',{x:.34,y:.58}).object.some(([shape])=>shape===motif.bamboo));
+  assert.ok(trace('journey',{x:.83,y:.2}).object.some(([shape])=>shape===motif.up||shape===motif.down));
+});
+
+test('every original scene and every backdrop responds in a bounded number of paint calls',()=>{
+  for(const {id} of leaves)for(const outside of ['',...views]){
+    for(const y of [.25,.72]){
+      const marks=trace(id,{outside,y});
+      const commands=Object.values(marks).flat();
+      assert.ok(commands.length>0&&commands.length<=16,id+' '+outside);
+      for(const args of commands)assert.ok(args.flat().every(Number.isFinite),id);
+    }
+  }
+});
+test('nearby subjects within one picture have different responses',()=>{
+  const cup=trace('mid-autumn',{x:.44,y:.82});
+  assert.ok(!cup.wave.length&&cup.point.some(a=>a[6]===1));
+  assert.ok(trace('mid-autumn',{x:.35,y:.68}).wave.length);
+  assert.ok(trace('mid-autumn',{x:.33,y:.2}).object.some(([shape])=>shape===motif.gold));
+  const willow={x:.12,y:.7};
+  assert.equal(trace('qingming',willow).wave.length,0);
+  assert.ok(trace('qingming',{...willow,u:.7}).wave[0][1]>willow.y);
+});

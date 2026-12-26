@@ -8,15 +8,15 @@
   <title>四季来信 · 第20圈以前</title>
   <link rel="icon" href="assets/mark.svg" type="image/svg+xml">
   <link rel="preload" href="assets/fonts/seasons-title.woff2?v=336" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="styles/seasons.css?v=336">
-  <link rel="stylesheet" href="styles/seasons-opening.css?v=336">
-  <link rel="stylesheet" href="styles/seasons-photos.css?v=336">
-  <link rel="stylesheet" href="styles/seasons-mail.css?v=336">
-  <link rel="stylesheet" href="styles/seasons-studio.css?v=336">
-  <link rel="stylesheet" href="styles/seasons-chooser.css?v=336">
-  <link rel="stylesheet" href="styles/seasons-prelude.css?v=336">
+  <link rel="stylesheet" href="styles/seasons.css?v=337">
+  <link rel="stylesheet" href="styles/seasons-opening.css?v=337">
+  <link rel="stylesheet" href="styles/seasons-photos.css?v=337">
+  <link rel="stylesheet" href="styles/seasons-mail.css?v=337">
+  <link rel="stylesheet" href="styles/seasons-studio.css?v=337">
+  <link rel="stylesheet" href="styles/seasons-chooser.css?v=337">
+  <link rel="stylesheet" href="styles/seasons-prelude.css?v=337">
   <script type="module">
-    import('./src/packed/seasons.js?v=336').catch(()=>{
+    import('./src/packed/seasons.js?v=337').catch(()=>{
       const text=document.getElementById('loading');
       text.hidden=false;
       text.textContent='手账还没载好。网络恢复后，可以刷新这一页。';
@@ -56,7 +56,6 @@
       <header>
         <button id="to-folio" aria-label="回到四季来信">‹&nbsp;四季<span>来信</span></button>
         <nav aria-label="画中小桌">
-          <button id="scene-write">写贺卡</button>
           <button id="scene-motion" aria-pressed="true">动效开</button>
           <button id="scene-view">赏画</button>
           <button id="scene-save">存画</button>
@@ -72,11 +71,11 @@
         </div>
         <div class="scene-buttons">
           <button id="stir"><span aria-hidden="true"></span><span id="action-label"></span></button>
-          <button id="arrange">布置画面</button>
+          <button id="scene-write">写贺卡</button>
         </div>
         <div class="next-look" role="group" aria-label="换一套布景">
           <button id="scene-prev" aria-label="上一套布景">‹</button>
-          <button id="scene-look" aria-live="polite" aria-label="查看这套布景"></button>
+          <button id="arrange"><span>布景</span><span id="scene-look" aria-live="polite"></span></button>
           <button id="scene-next" aria-label="下一套布景">›</button>
         </div>
       </div>
@@ -114,7 +113,10 @@
         <button data-page="word">写信</button><button data-page="scene">布景</button><button data-page="photo">照片</button><button data-page="keep">留存</button>
       </nav>
       <section class="drawer" id="studio-word">
-        <div id="papers" role="group" aria-label="贺卡样式"></div>
+        <div id="paper-rack">
+          <button id="whole-card" type="button" aria-label="看整张贺卡"><span>看整张</span></button>
+          <div id="papers" role="group" aria-label="贺卡样式"></div>
+        </div>
         <label>题签<input id="title" maxlength="16" placeholder="留空时用节日名" autocomplete="off"></label>
         <div class="pair">
           <label>写给<input id="to" placeholder="称呼" maxlength="12" autocomplete="off"></label>
@@ -144,7 +146,7 @@
           <label>灯画<input id="lights" maxlength="7" placeholder="用光写几个字" autocomplete="off"></label>
           <button id="pen">手绘</button><button id="erase-lights" hidden>清除</button>
         </div>
-        <div class="duet" id="look-tools"><button id="look-reset">还原</button><button id="look-mine">我的搭配</button><button id="look-store">记住这套</button></div>
+        <div class="duet" id="look-tools"><button id="look-undo" title="撤回上次布景调整" disabled>撤回</button><button id="look-redo" title="重做布景调整" disabled>重做</button><button id="look-reset">还原</button><button id="look-mine">我的搭配</button><button id="look-store">记住这套</button></div>
       </section>
       <section class="drawer" id="studio-photo" hidden>
         <div id="options">

@@ -47,6 +47,12 @@
 #editor #light-controls #look-palette{background:radial-gradient(ellipse closest-side,var(--sample) 81%,transparent) right 3.7em center/22px 18px no-repeat}
 #editor #light-controls #look-view{background:var(--sample) right 3.7em center/30px 20px no-repeat}
 #studio-scene #in-glow{margin:1px 0 5px}
+#studio-scene #look-tools{gap:0;justify-content:space-between}
+#studio-scene #look-tools button{min-width:44px;min-height:44px;padding-inline:4px;white-space:nowrap}
+#look-tools :is(#look-undo,#look-redo){color:var(--pine)}
+@container(max-width:305px){
+  #studio-scene #look-tools button{font-size:14px;padding-inline:1px}
+}
 @supports (appearance:base-select){
   #editor #light-controls select,#editor #light-controls select::picker(select){appearance:base-select}
   #editor #light-controls select{align-items:center;justify-content:flex-end}

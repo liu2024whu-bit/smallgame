@@ -12,25 +12,36 @@ export function linesFor(note,measure,limit){
   const result=[];
   for(const raw of note.split('\n')){
     const first=result.length;
-    let row='';
-    for(const ch of pieces(raw)){
-      if(row&&measure(row+ch)>limit){
-        const letters=pieces(row);
-        let carry='';
-        if(letters.length>1&&(close.test(ch)||open.test(row)))carry=letters.pop();
-        result.push(letters.join(''));
-        row=carry;
+    const glyphs=pieces(raw);
+    let start=0,last=0;
+    while(start<glyphs.length){
+      // A single measurement handles most handwritten lines. Longer lines
+      // keep a whole grapheme together and only measure potential breaks.
+      const end=Math.min(glyphs.length,start+24);
+      let lo=start+1,hi=end;
+      if(measure(glyphs.slice(start,end).join(''))<=limit){
+        if(end===glyphs.length||measure(glyphs.slice(start).join(''))<=limit)break;
+        lo=end;hi=glyphs.length;
       }
-      row+=ch;
+      while(hi-lo>1){
+        const middle=(lo+hi)>>1;
+        if(measure(glyphs.slice(start,middle).join(''))<=limit)lo=middle;
+        else hi=middle;
+      }
+      if(lo-start>1&&(close.test(glyphs[lo]||'')||open.test(glyphs[lo-1])))lo--;
+      result.push(glyphs.slice(start,lo).join(''));
+      last=start;start=lo;
     }
-    // Avoid stranding a character or punctuation on a line by itself.
-    if(result.length>first&&pieces(row).length<=2){
-      const prev=pieces(result.at(-1));
-      if(prev.length>6){
-        let start=prev.length-3;
-        while(start>0&&close.test(prev[start]))start--;
-        const tail=prev.slice(start).join('')+row;
-        if(measure(tail)<=limit){result[result.length-1]=prev.slice(0,start).join('');row=tail;}
+    if(start===glyphs.length&&start)continue;
+    let row=glyphs.slice(start).join('');
+    // Leave a few characters for the last line, without crossing a paragraph.
+    if(result.length>first&&glyphs.length-start<=2&&start-last>6){
+      let split=start-3;
+      while(split>last&&close.test(glyphs[split]))split--;
+      const tail=glyphs.slice(split).join('');
+      if(measure(tail)<=limit){
+        result[result.length-1]=glyphs.slice(last,split).join('');
+        row=tail;
       }
     }
     result.push(row);

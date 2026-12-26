@@ -1,3 +1,4 @@
+import {sceneHistory} from './history.js';
 import {createPen} from '../../christmas/hand-light.js';
 import {createChimes} from '../../christmas/sound.js';
 import {choice,sceneOf} from '../scenes.js';
@@ -13,12 +14,12 @@ function option(label,value){
 }
 export function createEditor($,{repaint,redraw,tell,restart}){
   const pen=createPen($('spark-pen'),lines=>{
-    card.sketch=sketch(lines);delete card.lights;
-    showInk();repaint();
+    if(history.apply({sketch:sketch(lines),lights:undefined}))restore();
   });
   const chimes=createChimes(),modes=$('motions');
   const tabs=[...$('studio-tabs').children],lightTabs=$('light-tabs');
-  const widgets=new Map(),before=new WeakMap();
+  const widgets=new Map(),histories=new WeakMap();
+  let history;
   let card,draft,group=0,sounding=false,muted=false,ending,look;
   const format=()=>({edge:Number($('edge').value),wide:$('format').selectedIndex===1});
   function audioLabel(){
@@ -57,13 +58,13 @@ export function createEditor($,{repaint,redraw,tell,restart}){
   $('face').onchange=()=>{card.face=$('face').selectedIndex;redraw();};
   $('cover').oninput=()=>{card.cover=$('cover').value;};
   $('lights').oninput=()=>{
-    delete card.sketch;
-    card.lights=$('lights').value;
+    if(!history.apply({sketch:undefined,lights:$('lights').value||undefined},true))return;
     $('erase-lights').hidden=!card.lights;
-    repaint();
+    changed();
   };
+  $('lights').onblur=()=>history?.endText();
   $('erase-lights').onclick=()=>{
-    delete card.sketch;delete card.lights;showInk();repaint();
+    if(history.apply({sketch:undefined,lights:undefined}))restore();
   };
   $('pen').onclick=()=>pen(strokes(card.sketch));
   $('reset-draft').onclick=()=>$('start-over').showModal();
@@ -71,8 +72,8 @@ export function createEditor($,{repaint,redraw,tell,restart}){
   function editDesign(patch,index){
     const previous=defaults(card);
     if(Object.keys(patch).every(key=>previous[key]===patch[key]))return;
-    card.design={...previous,...patch};
-    showLook(index);repaint();
+    const design={...previous,...patch};
+    if(history.apply({design})){showLook(index);changed();}
   }
   $('placement').onchange=()=>editDesign({pendant:$('placement').selectedIndex});
   function choose(index){
@@ -93,11 +94,27 @@ export function createEditor($,{repaint,redraw,tell,restart}){
     const saved=personal(card.id);
     if(saved)editDesign(saved);
   };
-  $('look-reset').onclick=()=>{
-    const old=before.get(card);
-    if(!old||Object.keys(old).every(key=>old[key]===card[key]))return;
-    Object.assign(card,old);showLook();markMotion();showInk();repaint();
-  };
+  function historyKeys(){
+    $('look-undo').disabled=!history.canUndo;
+    $('look-redo').disabled=!history.canRedo;
+    $('look-reset').disabled=!history.changed;
+  }
+  function changed(){
+    historyKeys();repaint();
+  }
+  function restore(){
+    showLook();markMotion();showInk();changed();
+  }
+  for(const op of ['undo','redo','reset']){
+    $('look-'+op).onclick=()=>{if(history[op]())restore();};
+  }
+  $('studio-scene').addEventListener('keydown',e=>{
+    if(e.defaultPrevented||e.altKey||!(e.ctrlKey||e.metaKey)||e.target.closest('input,textarea,select'))return;
+    const k=e.key.toLowerCase();
+    if(k!=='z'&&k!=='y')return;
+    e.preventDefault();
+    $('look-'+(e.shiftKey||k==='y'?'redo':'undo')).click();
+  });
   function showGroup(n){
     group=n;
     [...lightTabs.children].forEach((b,i)=>b.setAttribute('aria-pressed',i===n));
@@ -148,9 +165,10 @@ export function createEditor($,{repaint,redraw,tell,restart}){
       b.setAttribute('aria-pressed',on);$('studio-'+page).hidden=!on;
     }
     $('studio').dataset.page=name;
+    if(changed)$('studio-'+name).scrollTop=0;
     if(changed&&matchMedia('(max-width:850px)').matches)window.scrollTo(0,0);
     if(name==='scene'){
-      before.set(card,{design:card.design,motion:card.motion,sketch:card.sketch,lights:card.lights});
+      history.mark();historyKeys();
       $('look-mine').disabled=!personal(card.id);
       if(!$('editor').inert)chooser(card.id,look,true);
     }
@@ -162,12 +180,15 @@ export function createEditor($,{repaint,redraw,tell,restart}){
   }
   function setMotion(value){
     if(card.motion===value)return;
-    card.motion=value;markMotion();repaint();
+    if(history.apply({motion:value})){markMotion();changed();}
   }
   function bind(next,editing){
     stop();muted=false;card=next;draft=editing;
     audioLabel();
     if(!draft)return;
+    if(!histories.has(card))histories.set(card,sceneHistory(card));
+    history=histories.get(card);
+    historyKeys();
     modes.replaceChildren(...choice(card.id).map(([value,label])=>{
       const button=document.createElement('button');
       button.dataset.motion=value;button.textContent=label;

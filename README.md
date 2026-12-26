@@ -4,13 +4,13 @@
 
 [开始游戏](https://liu2024whu-bit.github.io/smallgame/) · [四季来信](https://liu2024whu-bit.github.io/smallgame/seasons.html) · [圣诞夜](https://liu2024whu-bit.github.io/smallgame/christmas.html) · [跨年夜](https://liu2024whu-bit.github.io/smallgame/christmas.html#newyear) · [羊年春节](https://liu2024whu-bit.github.io/smallgame/christmas.html#spring) · [通关手册（含解法）](https://liu2024whu-bit.github.io/smallgame/guide.html)
 
-从首页的「四季来信」翻开手账，36 张水彩画里都有一封信。[七夕](https://liu2024whu-bit.github.io/smallgame/seasons.html#qixi)沿河找星星，[春节](https://liu2024whu-bit.github.io/smallgame/seasons.html#spring)给小羊灯别一枝梅花。画里有些东西能一起找，有些可以拖到另一处。想先读信，也可以直接拆开。
+从首页的「四季来信」翻开手账，36 张水彩画里都有一封信。手机竖屏时，一页摊开六张小画，点画翻开，左右轻扫就能翻页。[七夕](https://liu2024whu-bit.github.io/smallgame/seasons.html#qixi)沿河找星星，[春节](https://liu2024whu-bit.github.io/smallgame/seasons.html#spring)给小羊灯别一枝梅花。画里有些东西能一起找，有些可以拖到另一处。想先读信，也可以直接拆开。
 
 [写一张七夕贺卡](https://liu2024whu-bit.github.io/smallgame/seasons.html#write/qixi) · [贺卡图解及画中线索](https://liu2024whu-bit.github.io/smallgame/guide.html#seasons)
 
-「做张贺卡」会先展开整幅画。七夕可以放盏河灯，春节可以放天灯，生日那天可以许个愿。手机上可以左右轻扫翻画、换布景。「赏画」里能双指放大、拖动看细节，电脑上也能用滚轮。来信和回信直接打开，不必经过布景页。
+「做张贺卡」会先展开整幅画。七夕可以放盏河灯，春节可以放天灯，生日那天可以许个愿。手机上左右轻扫可以换布景。布景页能撤回和重做，换了主意也不必重写信或重新选照片。「赏画」里能双指放大、拖动看细节，电脑上也能用滚轮。来信和回信直接打开，不必经过布景页。
 
-每张卡都有两封可改写的短笺、三种纸样、三种字迹和可选的铃声。每个日子都有独立的画中动效，也能选「静画」「微光」或「星尘成画」。十三套布景在「全部」里铺开，可以细调光色、风向、飘落物和指尖回应。画一笔灯画，或用光写几个字，收信时也能看到。「记住这套」只保留当天的布景设置，正文、灯画、照片和回信草稿都不会跨刷新保存。
+每张卡都有两封可改写的短笺、三种纸样、三种字迹和可选的铃声。手机上选纸时，旁边就能看到成稿的样子。点「看整张」能读全文，点「试着拆开」能从收信人的角度玩一遍。每个日子都有独立的画中动效，也能选「静画」「微光」或「星尘成画」。十三套布景在「全部」里铺开，可以细调光色、风向、飘落物和指尖回应。画一笔灯画，或用光写几个字，收信时也能看到。「记住这套」只保留当天的布景设置，正文、灯画、照片和回信草稿都不会跨刷新保存。
 
 最多六张照片或内置风景画片，可以夹在信里、挂在画里或两处都放，每一张能单独移动、换大小、重新取景。纯文字或小图可直接放在链接里，不加密。高清取景照需要确认后才会连同信件在本机加密寄存七天。下文的信箱说明同样适用。拿到完整链接或二维码的人可以看信和转发。
 

@@ -18,9 +18,10 @@ export function createPrelude($,desk,theatre,{back,write,save}){
     const {card}=draft;
     const quiet=theatre.paused||card.motion==='still';
     motion.setAttribute('aria-pressed',String(!quiet));
-    motion.textContent=quiet?'动效关':'动效开';
-    caption.textContent=quiet?'写张贺卡':card.motion==='ink'?'星尘成画':lines.action;
-    $('scene-write').hidden=quiet||adjusting();
+    motion.textContent=quiet?'播放':'暂停';
+    motion.setAttribute('aria-label',quiet?'播放动效':'暂停动效');
+    caption.textContent=card.motion==='ink'?'星尘成画':lines.action;
+    stir.hidden=quiet;
     const name=$('look-name').textContent;
     if($('scene-look').textContent!==name){
       if(!reduce.matches&&!adjusting()&&$('scene-look').textContent){
@@ -29,7 +30,7 @@ export function createPrelude($,desk,theatre,{back,write,save}){
         label.animate([{opacity:.35,transform:'translateY(3px)'},{opacity:1}],{duration:240,easing:'ease-out'});
       }
       $('scene-look').textContent=name;
-      $('scene-look').setAttribute('aria-label','布置画面，当前是'+name);
+      $('arrange').setAttribute('aria-label','布置画面，当前是'+name);
     }
     root.dataset.ink=nightView(background(card))?'night':'day';
     $('stage-art').classList.toggle('has-photos',inPicture(card)&&draft.photos.length>0);
@@ -75,7 +76,7 @@ export function createPrelude($,desk,theatre,{back,write,save}){
     arrange(false);
     $('scene-title').focus({preventScroll:true});
   }
-  $('arrange').onclick=$('scene-look').onclick=()=>arrange(true);
+  $('arrange').onclick=()=>arrange(true);
   $('to-scene').onclick=()=>arrange(false);
   onSwipe(stage,e=>visible()&&!adjusting()&&!e.target.closest('button,a,.arranging'),desk.next);
   $('scene-prev').onclick=()=>desk.next(-1);
@@ -91,7 +92,7 @@ export function createPrelude($,desk,theatre,{back,write,save}){
     reflect();
   };
   stir.onclick=()=>{
-    if(theatre.paused||draft.card.motion==='still'){write();return;}
+    if(theatre.paused||draft.card.motion==='still')return;
     theatre.bloom();
     if(draft.card.tune)desk.listen(true);
   };

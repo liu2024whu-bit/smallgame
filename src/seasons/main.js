@@ -1,5 +1,6 @@
 import {createTheatre} from './gallery/atmosphere.js';
 import {createEditor} from './studio/editor.js';
+import {paperRack} from './studio/rack.js';
 import {createPrelude} from './studio/prelude.js';
 import {createGallery} from './gallery/visit.js';
 import {keepsake,fullPrint} from './export/still.js';
@@ -21,6 +22,7 @@ const theatre=createTheatre($);
 const film=createFilm($);
 const choose=createFolio(item=>visit('read',item),item=>visit('write',item),theatre);
 const print=$('canvas'),image=$('illustration');
+const rack=paperRack($,schedulePrint);
 const opening=bindOpening(image,$('clue'),unseal,theatre.touch);
 const attach=photoEditor($,refresh,tell);
 const share=createShare($,save);
@@ -59,12 +61,15 @@ function redraw(){
   layout=composeFor(card,open,photos.length);
   // The readable on-screen card and PNG use the same measured lines, positions and images.
   // Only the live painting is visible in the phone's scenery tab.
-  const width=print.clientWidth;
+  const sampleOnly=rack.tucked();
+  const width=sampleOnly?144:print.clientWidth;
   if(width){
-    const pixels=Math.min(Math.ceil(Math.max(720,width*devicePixelRatio)),1440,Math.floor(12000*layout.width/layout.height));
+    const target=sampleOnly?width*Math.max(2,Math.min(3,devicePixelRatio)):Math.max(720,width*devicePixelRatio);
+    const pixels=Math.min(Math.ceil(target),1440,Math.floor(12000*layout.width/layout.height));
     drawCard(print,layout,card,photos,painted,page,pixels,open);
     print.style.visibility='';
   }
+  rack.size(layout);
   placeArt();
   attach(photos,mode==='write',layout,card);
   if(mode==='write'&&!$('studio-keep').hidden&&painted){
@@ -79,12 +84,9 @@ function redraw(){
 function refresh(){
   if(!card)return;
   prelude.reflect();
-  $('print-name').textContent=card.title.trim()||current.name;
+  rack.sync(mode==='write'&&!prelude.visible()&&editingDraft.page==='word');
   $('message').hidden=!open;
-  $('salute').textContent=open?card.to:'';
-  $('words').textContent=open?card.note:'';
-  $('signed').textContent=open?card.from:'';
-  $('count').textContent=card.note.length+' / 180';
+  updateWords();
   $('clue').hidden=open||!card.play;
   sheet.classList.toggle('folded',!open&&!card.play);
   $('unfold').hidden=open;
@@ -95,9 +97,10 @@ function refresh(){
   $('reply').hidden=preview||!open;
   $('reply').textContent=mode==='delivered'?'回一封信':'我也写一张';
   $('reply').href='#reply/'+current.id;
-  $('try').disabled=$('save').disabled=$('share').disabled=!painted;
+  $('whole-card').disabled=$('try').disabled=$('save').disabled=$('share').disabled=!painted;
   $('save-copy').disabled=!painted;
   $('movie').disabled=$('save-print').disabled=$('take-plate').disabled=$('scene-save').disabled=!painted;
+  studio.toggleAttribute('data-hanging',mode==='write'&&card.design?.pendant===1);
   if(mode==='write')desk.summarize(photos,film.supported);
   gallery.sync();
   $('movie').hidden=card.motion==='still'||!film.supported;
@@ -146,15 +149,17 @@ function toScene(){
   window.scrollTo(0,0);
   theatre.showFrame();
 }
-async function show(data,kind,fromEditor=false,scenic=false){
+async function show(data,kind,{fromEditor=false,scenic=false,unfolded=false}={}){
   const run=++ticket;
+  const samePlate=current?.id===data.card.id&&painted;
+  clearTimeout(inputTimer);inputTimer=0;
   clearTimeout(notice);$('alert').hidden=true;
   prelude.leave();
   mode=kind;preview=fromEditor;
   if(mode==='write')editingDraft=data;
   card=data.card;photos=data.photos;current=occasion(card.id);
   const edit=mode==='write';
-  open=edit;
+  open=edit||unfolded;
   document.title=current.name+' · 四季来信';
   document.body.classList.add('at-desk');
   book.hidden=$('arrival').hidden=true;
@@ -164,18 +169,18 @@ async function show(data,kind,fromEditor=false,scenic=false){
   studio.classList.toggle('writing',edit);
   sheet.classList.toggle('sealed',!open);
   opening.stop();
-  painted=null;
+  if(!samePlate)painted=null;
   if(edit)editor();
   if(scenic)prelude.enter(current,data);
   theatre.play(card,false,photos);
   desk.bind(card,edit?editingDraft:null);
   image.alt=current.name+' · '+current.title;
-  image.src=current.art;
-  if(!edit&&gesture(current)&&card.play)opening.start(current);
+  if(!samePlate)image.src=current.art;
+  if(!open&&gesture(current)&&card.play)opening.start(current);
   if(!gesture(current))card.play=false;
   loadPaper(card.paper);
   window.scrollTo(0,0);
-  const [scene]=await Promise.all([imageAt(current.art).catch(()=>null),fonts,stock.get(card.paper)]);
+  const [scene]=await Promise.all([samePlate||imageAt(current.art).catch(()=>null),fonts,stock.get(card.paper)]);
   if(run!==ticket)return;
   painted=scene;
   if(scenic&&prelude.visible()&&scene&&!theatre.paused&&card.motion==='ink')theatre.bloom();
@@ -193,7 +198,20 @@ function visit(kind,item){
   route();
 }
 function returnToBook(){
-  if(preview){show(editingDraft,'write');return;}
+  if(preview){
+    const point=returnPoint;
+    returnPoint=null;
+    show(editingDraft,'write');
+    const run=ticket;
+    requestAnimationFrame(()=>{
+      if(!point||run!==ticket||mode!=='write'||prelude.visible())return;
+      $('display').scrollTop=point.inside;
+      $('note').scrollTop=point.field;
+      window.scrollTo(0,point.scroll);
+      point.focus?.focus({preventScroll:true});
+    });
+    return;
+  }
   if(history.state?.fromFolio){history.back();return;}
   history.replaceState(null,'','#'+current.id);
   route();
@@ -237,7 +255,35 @@ for(const {id,name} of papers){
   b.onclick=()=>{card.paper=id;loadPaper(id);};
   $('papers').append(b);
 }
-for(const key of inputs)$(key).oninput=e=>{card[key]=e.currentTarget.value;refresh();};
+function updateWords(key){
+  if(!key||key==='title')$('print-name').textContent=card.title.trim()||current.name;
+  if(!key||key==='to')$('salute').textContent=open?card.to:'';
+  if(!key||key==='from')$('signed').textContent=open?card.from:'';
+  if(!key||key==='note'){
+    $('words').textContent=open?card.note:'';
+    $('count').textContent=card.note.length+' / 180';
+  }
+}
+let inputTimer;
+function editText(e){
+  if(!card||mode!=='write')return;
+  const field=e.currentTarget;
+  card[field.id]=field.value;
+  updateWords(field.id);
+  // A live composition is already visible in the field. Wait for the IME
+  // before measuring a paragraph or painting the tiny, non-interactive proof.
+  clearTimeout(inputTimer);
+  if(e.isComposing)return;
+  if(rack.tucked())inputTimer=setTimeout(()=>{inputTimer=0;schedulePrint();},125);
+  else schedulePrint();
+}
+for(const key of inputs){
+  const field=$(key);
+  field.oninput=field.oncompositionend=editText;
+  field.onblur=()=>{
+    if(inputTimer){clearTimeout(inputTimer);inputTimer=0;schedulePrint();}
+  };
+}
 $('tone').onclick=()=>{
   const draft=editingDraft;
   draft.versions[Number(draft.closer)]=card.note;
@@ -246,7 +292,13 @@ $('tone').onclick=()=>{
   editor();refresh();
 };
 $('play').onchange=()=>{card.play=$('play').checked;};
-$('try').onclick=()=>show({card:{...card},photos},'read',true);
+let returnPoint;
+function tryLetter(unfolded){
+  returnPoint={scroll:scrollY,inside:$('display').scrollTop,focus:document.activeElement,field:$('note').scrollTop};
+  show({card:{...card},photos},'read',{fromEditor:true,unfolded});
+}
+$('try').onclick=()=>tryLetter(false);
+$('whole-card').onclick=()=>tryLetter(true);
 $('finish').onclick=returnToBook;
 $('close-edit').onclick=()=>editingDraft.reply?returnToBook():toScene();
 $('unfold').onclick=unseal;
@@ -306,6 +358,8 @@ addEventListener('pageshow',checkExpiry);
 document.addEventListener('visibilitychange',checkExpiry);
 function route(){
   $('loading').hidden=true;
+  clearTimeout(inputTimer);inputTimer=0;
+  returnPoint=null;rack.sync(false);
   gallery.leave();prelude.leave();desk.stop();ticket++;theatre.stop();opening.stop();cancelAnimationFrame(frame);frame=0;
   expiresAt=0;clearTimeout(expiryTimer);
   card=photos=current=editingDraft=null;
@@ -327,7 +381,7 @@ function route(){
       if(reply)draft.note='';
       drafts.set(key,{reply,card:draft,photos:[],closer:false,versions:[draft.note,item.alternative]});
     }
-    show(drafts.get(key),'write',false,kind==='write');
+    show(drafts.get(key),'write',{scenic:kind==='write'});
   }else if(kind==='read'&&occasion(id)){
     show({card:fresh(occasion(id)),photos:[]},'read');
   }else if(!hash||occasion(kind)){

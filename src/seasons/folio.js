@@ -1,3 +1,4 @@
+import {proofFor} from './proofs.js';
 import {onSwipe} from './swipe.js';
 import {sceneOf} from './scenes.js';
 import {sections,leaves,occasion} from './catalog.js';
@@ -30,10 +31,14 @@ export function createFolio(read,write,theatre){
     const key=year+'-'+index;
     if(list.dataset.section!==key){
       list.dataset.section=key;
+      list.toggleAttribute('data-anytime',index===5);
       list.replaceChildren();
       for(const leaf of entriesOn(index)){
         const option=document.createElement('button');
         option.dataset.id=leaf.id;
+        const proof=proofFor(leaf.id);
+        option.style.setProperty('--proof','url("'+new URL(proof.sheet,document.baseURI).href+'")');
+        option.style.setProperty('--tile',proof.position);
         for(const text of [when(leaf,year),leaf.name,leaf.title]){
           const part=document.createElement('span');
           part.textContent=text;option.append(part);
@@ -67,7 +72,21 @@ export function createFolio(read,write,theatre){
     document.title=(isHere?'四季来信 · 第20圈以前':item.name+' · 四季来信');
   }
   function showPrint(){
-    if($('print').getAttribute('src')!==item.art)$('print').src=item.art;
+    const photo=$('print');
+    if(photo.getAttribute('src')!==item.art){
+      const proof=proofFor(item.id);
+      // While a swipe loads the full plate, never put the previous day under its new caption.
+      photo.style.visibility='hidden';
+      const frame=$('picture');
+      frame.style.backgroundImage=narrow.matches?'url("'+proof.sheet+'")':'';
+      frame.style.backgroundPosition=proof.position;
+      photo.onload=()=>{
+        if(!photo.naturalWidth)return;
+        photo.style.visibility='';
+        frame.style.removeProperty('background-image');
+      };
+      photo.src=item.art;
+    }
     theatre.play({id:item.id,motion:'live'},true);
   }
   narrow.addEventListener('change',()=>{
