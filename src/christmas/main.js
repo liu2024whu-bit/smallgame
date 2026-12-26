@@ -54,6 +54,7 @@ function sceneText(){
   $('atelier').ariaLabel=$('dress').textContent=spring?'布置花灯':year?'布置夜空':'布置雪夜';
   $('branches').textContent=spring?'花灯':year?'星光钟':'圣诞树';
   $('weather').textContent=spring||year?'夜色':'雪夜';
+  $('to-seasons').href='seasons.html#'+season;
   $('guide-link').href='guide.html#'+season;
   $('again').textContent=spring?'再许个愿':year?'再倒数一次':'再玩一次';
   letter?.close();

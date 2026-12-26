@@ -18,12 +18,12 @@
   <link rel="preload" href="assets/illustrations/winter-trimmings.webp" as="image">
   <link rel="preload" href="assets/illustrations/snow-lettering.webp" as="image">
   <link rel="preload" href="assets/fonts/great-vibes-winter.woff2?v=331" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="styles/base.css?v=331">
-  <link rel="stylesheet" href="styles/bells.css?v=331">
-  <link rel="stylesheet" href="styles/paper.css?v=331">
-  <link rel="stylesheet" href="styles/christmas.css?v=331">
-  <link rel="stylesheet" href="styles/card.css?v=331">
-  <script type="module" id="winter-game" src="src/packed/winter.js?v=331"></script>
+  <link rel="stylesheet" href="styles/base.css?v=332">
+  <link rel="stylesheet" href="styles/bells.css?v=332">
+  <link rel="stylesheet" href="styles/paper.css?v=332">
+  <link rel="stylesheet" href="styles/christmas.css?v=332">
+  <link rel="stylesheet" href="styles/card.css?v=332">
+  <script type="module" id="winter-game" src="src/packed/winter.js?v=332"></script>
   <script>
     // The page can paint before the module graph arrives. Honour the last
     // deliberate press once, including on a slow first visit from the room.
@@ -64,7 +64,7 @@
   <canvas id="sky" aria-hidden="true"></canvas>
   <canvas id="lights" aria-hidden="true"></canvas>
   <nav class="winter-nav" aria-label="小屋和声音">
-    <a href="./"><span aria-hidden="true">‹</span> 回到小屋</a>
+    <a id="to-seasons" href="seasons.html#christmas"><span aria-hidden="true">‹</span> 四季来信</a>
     <button id="write" aria-haspopup="dialog" aria-controls="post">写贺卡</button>
     <button id="sound" aria-pressed="true">铃声开</button>
     <button id="motion" aria-pressed="true">动效开</button>

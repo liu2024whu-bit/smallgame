@@ -18,10 +18,12 @@ export const HEADINGS=[
   ['除夕快乐','丙午 · 除夕'],
 ];
 export const yearTitle=4;
-export const yearCard=fields=>fields.heading===yearTitle||fields.heading===yearTitle+1;
 export const springTitle=6;
-export const springCard=fields=>fields.heading>=springTitle&&fields.heading<HEADINGS.length;
-export const cardSeason=fields=>springCard(fields)?'spring':yearCard(fields)?'newyear':'christmas';
+// Keep the published #2–#5 assignments frozen even when the catalogue grows.
+const legacy=['christmas','christmas','christmas','christmas','newyear','newyear','spring','spring','spring'];
+export const cardSeason=fields=>legacy[fields.heading??0];
+export const yearCard=fields=>cardSeason(fields)==='newyear';
+export const springCard=fields=>cardSeason(fields)==='spring';
 export const festivals={
   christmas:{title:'圣诞',heading:0,example:0,lamp:'平安喜乐',route:'#write-bells',cover:'轻点雪夜，拆开来信',subject:'圣诞树'},
   newyear:{title:'元旦',heading:yearTitle,example:1,lamp:'2027',route:'#write-newyear',cover:'一起倒数，等零点烟花',subject:'星光钟'},

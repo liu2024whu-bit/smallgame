@@ -67,9 +67,9 @@ export function imageSize(data){
   check(false);
 }
 
-export async function sealParcel(card,images){
+export async function sealParcel(card,images,encode=letterCode){
   available();
-  const text=utf8.encode(letterCode(card));
+  const text=utf8.encode(encode(card));
   check(images.length>=1&&images.length<=maxLockets&&!card.album&&!card.prints?.length);
   if(card.layout)check(card.layout.filter(v=>!v).length===images.length);
   const header=new Uint8Array(3+images.length*4);
@@ -85,7 +85,7 @@ export async function sealParcel(card,images){
   check(body.size<=ceiling);
   return {body,secret:toKey(key)};
 }
-export async function openParcel(buffer,secret){
+export async function openParcel(buffer,secret,decode=readLetter){
   available();
   const bytes=new Uint8Array(buffer);
   check(bytes.length<=ceiling&&bytes.length>50&&MAGIC.every((n,i)=>bytes[i]===n));
@@ -95,7 +95,7 @@ export async function openParcel(buffer,secret){
   const view=new DataView(data),n=view.getUint8(2),start=3+n*4;
   let pos=start+view.getUint16(0);
   check(n&&n<=maxLockets&&pos<=data.byteLength);
-  const card=readLetter(new TextDecoder().decode(data.slice(start,pos)));
+  const card=decode(new TextDecoder().decode(data.slice(start,pos)));
   check(!card.album&&!card.prints.length);
   if(card.layout)check(card.layout.filter(v=>!v).length===n);
   for(let i=0;i<n;i++){
@@ -131,7 +131,7 @@ async function request(path,body,signal){
     throw new PostError(network);
   }finally{clearTimeout(timer);signal?.removeEventListener('abort',cancel);}
 }
-export async function sendParcel(card,photos,signal,service='window'){
+export async function sendParcel(card,photos,signal,service='window',encode=letterCode){
   available();
   const images=[];
   const limit=Math.min(750000,Math.floor((ceiling-4096)/photos.length));
@@ -139,7 +139,7 @@ export async function sendParcel(card,photos,signal,service='window'){
     if(signal.aborted)throw new DOMException('Aborted','AbortError');
     images.push(await printPhoto(photo,{limit}));
   }
-  const {body,secret}=await sealParcel(card,images);
+  const {body,secret}=await sealParcel(card,images,encode);
   if(service==='auto')return postBoth(body,secret,signal);
   if(service==='window')return publish(body,secret,signal);
   if(service==='direct')return postDirect(body,secret,signal);
@@ -148,15 +148,16 @@ export async function sendParcel(card,photos,signal,service='window'){
   check(validId.test(id)&&/^[0-9a-f]{32}$/.test(cancel)&&Number.isSafeInteger(expires));
   return {hash:'#p'+id+secret,id,cancel,expires,service:'original'};
 }
-export async function receiveParcel(hash,onProgress,transfer){
+export async function receiveParcel(hash,onProgress,transfer,decode=readLetter){
+  const open=(buffer,key)=>openParcel(buffer,key,decode);
   available();
-  if(hash.startsWith('#m'))return receiveBoth(hash,openParcel,onProgress,transfer);
-  if(hash.startsWith('#w'))return receiveDelivery(hash,openParcel,onProgress);
-  if(hash.startsWith('#d'))return receiveDirect(hash,openParcel,onProgress,{transfer});
+  if(hash.startsWith('#m'))return receiveBoth(hash,open,onProgress,transfer);
+  if(hash.startsWith('#w'))return receiveDelivery(hash,open,onProgress);
+  if(hash.startsWith('#d'))return receiveDirect(hash,open,onProgress,{transfer});
   const id=hash.slice(2,40);
   check(hash.startsWith('#p')&&hash.length===83&&validId.test(id));
   const {buffer,expires}=await request('/p/'+id);
-  return {...await openParcel(buffer,hash.slice(40)),expires};
+  return {...await open(buffer,hash.slice(40)),expires};
 }
 export async function recallParcel({id,cancel,service}){
   if(service==='window')return withdraw({id,cancel});

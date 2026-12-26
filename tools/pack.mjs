@@ -62,6 +62,7 @@ await pack('rooms','src/main.js');
 await pack('winter','src/christmas/main.js');
 await pack('letter','src/christmas/reader.js');
 await pack('guide','src/guide.js');
+await pack('seasons','src/seasons/main.js');
 
 // A shared letter needs only one same-origin request before it can fetch the
 // photo. Retain the editable reader modules and CSS as the sources of truth.

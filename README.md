@@ -2,9 +2,15 @@
 
 一间可以慢慢解开的手绘小屋。八个场景、27处机关，画册、蛋糕、琴声和路边的小记。
 
-[开始游戏](https://liu2024whu-bit.github.io/smallgame/) · [圣诞夜](https://liu2024whu-bit.github.io/smallgame/christmas.html) · [跨年夜](https://liu2024whu-bit.github.io/smallgame/christmas.html#newyear) · [羊年春节](https://liu2024whu-bit.github.io/smallgame/christmas.html#spring) · [通关手册（含解法）](https://liu2024whu-bit.github.io/smallgame/guide.html)
+[开始游戏](https://liu2024whu-bit.github.io/smallgame/) · [四季来信](https://liu2024whu-bit.github.io/smallgame/seasons.html) · [圣诞夜](https://liu2024whu-bit.github.io/smallgame/christmas.html) · [跨年夜](https://liu2024whu-bit.github.io/smallgame/christmas.html#newyear) · [羊年春节](https://liu2024whu-bit.github.io/smallgame/christmas.html#spring) · [通关手册（含解法）](https://liu2024whu-bit.github.io/smallgame/guide.html)
 
-从首页《雪夜来信》选一个节日。圣诞树下，四枚铃铛藏着一封信。跨年夜，星光钟拨到零点，湖边的烟花拼出 2027。到了春节，在水乡挑一句心愿，等小羊灯过桥。
+从首页的「四季来信」翻开手账。36 张水彩画里有节日、节气，也有生日、毕业和普通的一天。[七夕](https://liu2024whu-bit.github.io/smallgame/seasons.html#qixi)沿河找星星，[情人节](https://liu2024whu-bit.github.io/smallgame/seasons.html#valentine)去花店挑花。八张画藏着小机关，也可以直接读信。
+
+写张贺卡时，棉纸、星夜和花笺都能试。每张卡最多夹六张照片。纯文字卡把内容放进链接片段，照片卡要经确认才会加密寄存七天。拿到链接或二维码的人都能看见内容。回信会另起一张空白卡，需要自行分享。草稿不跨刷新保存。[贺卡图解及画中线索](https://liu2024whu-bit.github.io/smallgame/guide.html#seasons)
+
+## 冬日的三个互动场景
+
+手账里的圣诞节、跨年夜、元旦和春节还留着原来的入口。圣诞树下，四枚铃铛藏着一封信。跨年夜，星光钟拨到零点，湖边的烟花拼出 2027。到了春节，在水乡挑一句心愿，等小羊灯过桥。
 
 三个节日的草稿分开留在当前页面。写好贺卡，从「写信与分享」里选「解铃读信」「零点读信」或「灯下读信」，可以多写一封 180 字以内的信。寄出前能在本机试收，带照片也可以先看。离开或刷新前请保存链接，拿到完整链接或二维码的人都能读信。
 
@@ -34,4 +40,11 @@
 
 圣诞特别篇随网页提供 [Ma Shan Zheng](https://github.com/google/fonts/tree/main/ofl/mashanzheng) 与 [Great Vibes](https://github.com/google/fonts/tree/main/ofl/greatvibes) 的 WOFF2 字体子集，分别用于中文祝词与英文花体。信纸正文采用[霞鹜文楷](https://github.com/lxgw/LxgwWenKai)的网页字形子集。三款字体的 SIL OFL 1.1 许可随附于 [assets/fonts](assets/fonts)。
 
-本地预览可使用 Node.js 22 及以上版本，在此目录运行 `npm run serve`。项目使用原生 ESM，无运行依赖。主页网址加 `?source` 可直接调试分模块源码。提交脚本或样式修改前，首次使用 `npm install` 安装开发工具，运行 `npm run pack:rooms` 更新 `src/packed/` 中的四个页面脚本和 `styles/rooms.css`，再用 `node tools/check.mjs` 和 `npm test` 检查。生成文件随源码一起提交，GitHub Pages 可直接托管。
+本地预览可使用 Node.js 22 及以上版本，在此目录运行 `npm run serve`。项目使用原生 ESM，无运行依赖。主页网址加 `?source` 可直接调试分模块源码。提交脚本或样式修改前，首次使用 `npm install` 安装开发工具，运行 `npm run pack:rooms` 更新 `src/packed/` 中的五个页面脚本和 `styles/rooms.css`，再用 `node tools/check.mjs` 和 `npm test` 检查。生成文件随源码一起提交，GitHub Pages 可直接托管。
+
+## 四季来信的维护
+
+- 图册在 `src/seasons/catalog.js`，每张画的英文标识也用在链接里。排序、标题和分组都能改，已发布的标识要保留。画幅为 3∶2，拆信步骤与命中范围在 `opening.js`，画内光源在 `atmosphere.js`，均以完整画幅定位。
+- `calendar.js` 按北京时间推荐两周内最近的日子。十二月翻到新岁时，显示下一年的日期。农历和节气对照香港天文台公历与农历年表（[2026](https://www.hko.gov.hk/tc/gts/time/calendar/text/files/T2026c.txt)、[2027](https://www.hko.gov.hk/tc/gts/time/calendar/text/files/T2027c.txt)、[2028](https://www.hko.gov.hk/tc/gts/time/calendar/text/files/T2028c.txt)、[2029](https://www.hko.gov.hk/tc/gts/time/calendar/text/files/T2029c.txt)、[2030](https://www.hko.gov.hk/tc/gts/time/calendar/text/files/T2030c.txt)）。新增年份时依照 `variableDays` 顺序补全当年的月日，腊八取春节前的腊月初八，端午等按非闰月计算。没有年表的年份保留节气和农历名，不推算公历日期。
+- `folio.js` 负责翻页。`letter.js` 定义独立的 `#s1.` 格式，`printing.js` 让预览和 PNG 采用相同的排版。`photos.js` 只在本地取景，`share.js` 复用原有二维码和七日信箱。旧链接仍由 `letter.html` 读取，旧的冬日题签编号不随图册排序变化。
+- 改动后运行 `node --test tests/seasons.test.mjs tests/winter-share.test.mjs`，并在桌面和手机尺寸核对题签、拆信、试收与回信。公开手册的插图只取自未填入私人内容的公开页面。

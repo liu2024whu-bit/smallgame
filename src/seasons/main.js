@@ -1,0 +1,240 @@
+import {illuminate} from './atmosphere.js';
+import {createFolio} from './folio.js';
+import {occasion} from './catalog.js';
+import {bindOpening,gesture} from './opening.js';
+import {papers,fresh,decodeLetter,isParcel} from './letter.js';
+import {drawCard,composeFor,fontsReady} from './printing.js';
+import {imageAt,printsOf,photoEditor} from './photos.js';
+import {createShare,download} from './share.js';
+import {receiveParcel} from '../christmas/parcel.js';
+import {letterPart} from '../christmas/routes.js';
+
+const $=id=>document.getElementById(id);
+const stock=new Map(),drafts=new Map();
+const book=$('book'),studio=$('studio'),panel=$('editor'),sheet=$('print-sheet');
+const choose=createFolio(item=>visit('read',item),item=>visit('write',item));
+const print=$('canvas'),image=$('illustration');
+const opening=bindOpening(image,$('clue'),unseal);
+const attach=photoEditor($,refresh,tell);
+const share=createShare($,save);
+const inputs=['title','to','note','from'];
+const fonts=fontsReady();
+let mode,current,card,photos,open,ticket=0,notice,layout,painted,page,preview=false,frame;
+let editingDraft,expiresAt=0,expiryTimer;
+function tell(message){
+  const toast=$('alert');
+  toast.hidden=false;toast.textContent=message;
+  clearTimeout(notice);notice=setTimeout(()=>toast.hidden=true,3100);
+}
+function placeArt(){
+  const {art,width,height,clueY}=layout;
+  if(clueY!==null)$('clue').style.top=clueY/height*100+'%';
+  $('art').style.cssText='left:'+art.x/width*100+'%;top:'+art.y/height*100+'%;width:'+art.w/width*100+'%;height:'+art.h/height*100+'%';
+}
+function redraw(){
+  if(!card)return;
+  layout=composeFor(card,open,photos.length);
+  // The readable on-screen card and PNG use the same measured lines, positions and images.
+  const pixels=Math.min(Math.ceil(Math.max(720,print.clientWidth*devicePixelRatio)),1440,Math.floor(12000*layout.width/layout.height));
+  drawCard(print,layout,card,photos,painted,page,pixels,open);
+  print.style.visibility='';
+  placeArt();
+  attach(photos,mode==='write',layout);
+}
+function refresh(){
+  if(!card)return;
+  $('print-name').textContent=card.title.trim()||current.name;
+  $('message').hidden=!open;
+  $('salute').textContent=open?card.to:'';
+  $('words').textContent=open?card.note:'';
+  $('signed').textContent=open?card.from:'';
+  $('count').textContent=card.note.length+' / 180';
+  $('clue').hidden=open||!card.play;
+  sheet.classList.toggle('folded',!open&&!card.play);
+  $('unfold').hidden=open;
+  $('unfold').classList.toggle('green',!card.play);
+  $('unfold').textContent=card.play?'直接读信':'拆开来信';
+  $('save-copy').hidden=!open;
+  $('finish').textContent=preview?'返回编辑':'回到手账';
+  $('reply').hidden=preview||!open;
+  $('reply').textContent=mode==='delivered'?'回一封信':'我也写一张';
+  $('reply').href='#reply/'+current.id;
+  $('try').disabled=$('save').disabled=$('share').disabled=!painted;
+  $('save-copy').disabled=!painted;
+  cancelAnimationFrame(frame);frame=requestAnimationFrame(redraw);
+}
+function unseal(){
+  open=true;opening.stop();refresh();
+  if(mode!=='write')window.scrollTo(0,0);
+  sheet.classList.remove('sealed');
+  if(!matchMedia('(prefers-reduced-motion:reduce)').matches)
+    sheet.animate?.([{opacity:.68,transform:'translateY(6px)'},{opacity:1}],{duration:390,easing:'ease-out'});
+}
+async function loadPaper(paper){
+  sheet.dataset.paper=paper;
+  page=null;
+  if(!stock.has(paper))stock.set(paper,imageAt('assets/seasons/'+paper+'.webp').catch(()=>null));
+  for(const button of $('papers').children)button.setAttribute('aria-pressed',button.dataset.paper===paper);
+  refresh();
+  const texture=await stock.get(paper);
+  if(card?.paper===paper){page=texture;redraw();}
+}
+function editor(){
+  $('edit-title').textContent=current.name+' · 写张卡';
+  for(const key of inputs)$(key).value=card[key];
+  $('tone').hidden=!current.alternative;
+  $('tone').textContent=editingDraft.closer?'平常一点':'多一点心意';
+  $('puzzle').hidden=!gesture(current);
+  $('play').checked=card.play;
+}
+async function show(data,kind,fromEditor=false){
+  const run=++ticket;
+  clearTimeout(notice);$('alert').hidden=true;
+  mode=kind;preview=fromEditor;
+  if(mode==='write')editingDraft=data;
+  card=data.card;photos=data.photos;current=occasion(card.id);
+  const edit=mode==='write';
+  open=edit;
+  document.title=current.name+' · 四季来信';
+  document.body.classList.add('at-desk');
+  book.hidden=$('arrival').hidden=true;
+  studio.hidden=false;panel.hidden=!edit;
+  print.style.visibility='hidden';
+  $('reader-tools').hidden=edit;
+  studio.classList.toggle('writing',edit);
+  sheet.classList.toggle('sealed',!open);
+  opening.stop();
+  if(edit)editor();
+  illuminate($('art'),current);
+  image.alt=current.name+' · '+current.title;
+  image.src=current.art;
+  painted=null;
+  if(!edit&&gesture(current)&&card.play)opening.start(current);
+  if(!gesture(current))card.play=false;
+  loadPaper(card.paper);
+  window.scrollTo(0,0);
+  const [scene]=await Promise.all([imageAt(current.art).catch(()=>null),fonts,stock.get(card.paper)]);
+  if(run!==ticket)return;
+  painted=scene;
+  if(!scene){
+    card.play=false;opening.stop();
+    tell('插画暂时没到，信里的话还在。');
+  }
+  refresh();
+}
+function visit(kind,item){
+  history.pushState({fromFolio:true},'','#'+kind+'/'+item.id);
+  route();
+}
+function returnToBook(){
+  if(preview){show(editingDraft,'write');return;}
+  if(history.state?.fromFolio){history.back();return;}
+  history.replaceState(null,'','#'+current.id);
+  route();
+}
+function save(){
+  try{
+    if(!card||!painted){tell('画还没到，稍等一下。');return;}
+    const out=document.createElement('canvas');
+    const inside=composeFor(card,true,photos.length);
+    const px=Math.min(2160,Math.floor(12000*inside.width/inside.height),
+      Math.floor(Math.sqrt(14500000*inside.width/inside.height)));
+    drawCard(out,inside,card,photos,painted,page,px,true);
+    download(out,'四季来信·'+current.name);
+    out.width=out.height=1;
+  }catch{tell('没能存下这张卡，试试减少空行或照片。');}
+}
+
+for(const {id,name} of papers){
+  const b=document.createElement('button');
+  b.textContent=name;b.dataset.paper=id;
+  b.onclick=()=>{card.paper=id;loadPaper(id);};
+  $('papers').append(b);
+}
+for(const key of inputs)$(key).oninput=e=>{card[key]=e.currentTarget.value;refresh();};
+$('tone').onclick=()=>{
+  const draft=editingDraft;
+  draft.versions[Number(draft.closer)]=card.note;
+  draft.closer=!draft.closer;
+  card.note=draft.versions[Number(draft.closer)];
+  editor();refresh();
+};
+$('play').onchange=()=>{card.play=$('play').checked;};
+$('try').onclick=()=>show({card:{...card},photos},'read',true);
+$('close-edit').onclick=$('finish').onclick=returnToBook;
+$('unfold').onclick=unseal;
+sheet.onclick=()=>{if(card&&!open&&!card.play)unseal();};
+$('save').onclick=$('save-copy').onclick=save;
+$('share').onclick=()=>share({...card},[...photos],painted);
+for(const btn of document.querySelectorAll('[data-close]'))btn.onclick=()=>btn.closest('dialog').close();
+document.addEventListener('keydown',e=>{
+  if(e.key!=='Escape'||document.querySelector('dialog[open]'))return;
+  if(!studio.hidden)returnToBook();
+  else if(document.body.classList.contains('reading'))$('back').click();
+});
+async function receive(hash){
+  const run=ticket;
+  book.hidden=studio.hidden=true;
+  $('arrival').hidden=false;$('retry').hidden=true;
+  $('delivery').textContent='正在取信…';
+  try{
+    const message=isParcel(hash)?await receiveParcel(hash,text=>{
+      if(run===ticket)$('delivery').textContent=text;
+    },undefined,decodeLetter):decodeLetter(hash);
+    const photos=await printsOf(message);
+    if(run!==ticket)return;
+    if(message.expires){
+      const remaining=message.expires-Date.now();
+      if(remaining<=0)throw Error();
+      expiresAt=message.expires;
+      expiryTimer=setTimeout(checkExpiry,remaining+200);
+    }
+    await show({card:message,photos},'delivered');
+  }catch{
+    if(run!==ticket)return;
+    $('delivery').textContent=isParcel(hash)?'没能取到这封信。可能已经过了七天，也可能是网络暂时没接上。':'这张贺卡没收全，试试重新打开完整链接。';
+    $('retry').hidden=false;
+  }
+}
+function checkExpiry(){
+  if(expiresAt&&Date.now()>=expiresAt)location.reload();
+}
+addEventListener('pageshow',checkExpiry);
+document.addEventListener('visibilitychange',checkExpiry);
+function route(){
+  $('loading').hidden=true;
+  ticket++;opening.stop();cancelAnimationFrame(frame);
+  expiresAt=0;clearTimeout(expiryTimer);
+  card=photos=current=editingDraft=null;
+  print.width=1;
+  attach([],false);
+  $('words').textContent=$('signed').textContent=$('salute').textContent='';
+  image.removeAttribute('src');
+  for(const popup of document.querySelectorAll('dialog[open]'))popup.close();
+  $('alert').hidden=$('arrival').hidden=studio.hidden=true;
+  const hash=letterPart(location.hash)||location.hash;
+  const [kind,id]=hash.slice(1).split('/');
+  if((kind==='write'||kind==='reply')&&occasion(id)){
+    const item=occasion(id);
+    const key=kind+'/'+id;
+    if(!drafts.has(key)){
+      const reply=kind==='reply';
+      const draft=fresh(item);
+      if(reply)draft.note='';
+      drafts.set(key,{card:draft,photos:[],closer:false,versions:[draft.note,item.alternative]});
+    }
+    show(drafts.get(key),'write');
+  }else if(kind==='read'&&occasion(id)){
+    show({card:fresh(occasion(id)),photos:[]},'read');
+  }else if(!hash||occasion(kind)){
+    document.body.classList.remove('at-desk');
+    choose(kind);
+    window.scrollTo(0,0);
+  }else receive(hash);
+}
+$('retry').onclick=route;
+window.addEventListener('hashchange',route);
+window.addEventListener('resize',()=>{
+  if(card&&!studio.hidden){cancelAnimationFrame(frame);frame=requestAnimationFrame(redraw);}
+});
+route();

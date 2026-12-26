@@ -1,4 +1,4 @@
-// The title painting and winter doorway remain usable while the room loads.
+// The title painting and seasonal doorway remain usable while the room loads.
 const packed=!new URLSearchParams(location.search).has('source');
 const version=new URL(import.meta.url).search;
 function attach(link){

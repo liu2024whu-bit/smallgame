@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#f5eddb">
+  <meta name="referrer" content="no-referrer">
+  <title>四季来信 · 第20圈以前</title>
+  <link rel="icon" href="assets/mark.svg" type="image/svg+xml">
+  <link rel="preload" href="assets/illustrations/records-folio.webp" as="image">
+  <link rel="stylesheet" href="styles/seasons.css?v=332">
+  <script type="module">
+    import('./src/packed/seasons.js?v=332').catch(()=>{
+      const text=document.getElementById('loading');
+      text.hidden=false;
+      text.textContent='手账还没载好。网络恢复后，可以刷新这一页。';
+    });
+  </script>
+</head>
+<body>
+  <main id="book" hidden>
+    <section class="contents" aria-label="选择日子">
+      <header><h1>四季来信</h1><a class="home" href="./">‹ 回到小屋</a></header>
+      <nav id="tabs" aria-label="翻到某一季"></nav>
+      <div id="list" role="group" aria-label="这一页的日子"></div>
+      <footer class="paging">
+        <button id="prev" aria-label="上一页">‹</button>
+        <span id="counter"></span><span id="year"></span>
+        <button id="next" aria-label="下一页">›</button>
+      </footer>
+    </section>
+    <article class="leaf" aria-labelledby="name">
+      <header><button id="back">‹ 目录</button><h2 id="name" tabindex="-1">拾一张画</h2><span id="date"></span></header>
+      <button id="picture" aria-label="打开画里的信">
+        <img id="print" alt=""><span id="open-label">看看这封信</span>
+      </button>
+      <p id="sample"></p>
+      <footer><a id="chapter" hidden></a><button class="green" id="write">写张贺卡</button></footer>
+    </article>
+  </main>
+  <main id="studio" hidden>
+    <section id="display" aria-label="贺卡">
+      <article id="print-sheet">
+        <canvas aria-hidden="true" id="canvas"></canvas>
+        <h2 class="sr" id="print-name"></h2>
+        <div id="art"><img id="illustration" alt="" draggable="false"></div>
+        <div id="message" hidden>
+          <div class="sr"><p id="salute"></p><p id="words"></p><p id="signed"></p></div>
+          <div id="portraits"></div>
+        </div>
+        <p id="clue" aria-live="polite" hidden></p>
+      </article>
+      <div id="reader-tools" hidden>
+        <button id="unfold" class="green">拆开来信</button>
+        <button id="save-copy">保存贺卡</button>
+        <button id="finish">返回编辑</button>
+        <a id="reply" href="seasons.html">我也写一张</a>
+      </div>
+    </section>
+    <section id="editor" aria-labelledby="edit-title" hidden>
+      <header><button id="close-edit">‹ 回到手账</button><h2 id="edit-title">写一张贺卡</h2></header>
+      <div id="papers" role="group" aria-label="贺卡样式"></div>
+      <label>题签<input id="title" maxlength="16" autocomplete="off" placeholder="留空时用节日名"></label>
+      <div class="pair">
+        <label>给<input id="to" placeholder="称呼" maxlength="12" autocomplete="off"></label>
+        <label>来自<input id="from" placeholder="落款" maxlength="12" autocomplete="off"></label>
+      </div>
+      <div class="note-row"><label for="note">想说的话</label><button id="tone" hidden>换个说法</button><span id="count"></span></div>
+      <textarea maxlength="180" id="note" rows="4" placeholder="也可以只寄一张画。"></textarea>
+      <div id="options">
+        <button id="pick">＋ 夹张照片</button>
+        <input type="file" id="file" hidden accept="image/jpeg,image/png,image/webp">
+        <label id="puzzle"><input type="checkbox" id="play">画里藏信</label>
+      </div>
+      <p id="local">草稿只留在这一页，刷新后会清空。</p>
+      <footer><button id="try">试着拆开</button><button id="save">存图片</button><button class="green" id="share">分享贺卡</button></footer>
+    </section>
+  </main>
+  <main id="arrival" role="status" hidden>
+    <p id="delivery">正在取信…</p><button id="retry" hidden>再取一次</button>
+    <a href="seasons.html">翻看四季来信</a>
+  </main>
+  <dialog id="send" aria-labelledby="send-title">
+    <header><h2 id="send-title">寄出这封信</h2><button data-close aria-label="关闭分享">×</button></header>
+    <div id="policy" hidden>
+      <p>信和照片的取景部分会在本机加密，密文寄存到 transfr.one 与 temp.md。链接有效 7 天，寄出后无法收回。temp.md 另有 7 天恢复期。</p>
+      <button id="consent" class="green">带上高清照片，寄存 7 天</button>
+      <button id="local-only">只存贺卡到本机</button>
+    </div>
+    <p id="notice" role="status"></p>
+    <section id="ready" hidden>
+      <a id="visit" target="_blank" rel="noopener noreferrer"><img id="qr" alt="扫码收信，也可以点开预览"></a>
+      <div class="sharing"><button id="copy" class="green">复制链接</button><button id="save-code">存二维码</button><button id="native">分享</button></div>
+      <input id="link" readonly hidden aria-label="完整链接">
+      <small>拿到链接或二维码的人都能读信和转发。</small>
+    </section>
+  </dialog>
+  <dialog id="photo-view" aria-labelledby="photo-title"><header><h2 id="photo-title">夹一张照片</h2><button data-close aria-label="合上照片">×</button></header>
+    <canvas id="crop" width="1280" height="1280"></canvas>
+    <div id="crop-controls"><label>取景<input type="range" id="scale" min="100" max="320" step="2" value="100"></label>
+      <p>可以拖动照片，圆圈里的是要寄出的部分。</p>
+      <footer><button id="discard">取下这张</button><button id="attach" class="green">夹好</button></footer>
+    </div>
+  </dialog>
+  <dialog id="download"><header><h2>长按图片保存</h2><button data-close aria-label="关闭原图">×</button></header><img alt="导出的图片"></dialog>
+  <p id="alert" role="status" hidden></p>
+  <p id="loading" role="status">正在翻开手账…</p>
+  <noscript>打开 JavaScript 才能翻看手账。</noscript>
+</body>
+</html>
