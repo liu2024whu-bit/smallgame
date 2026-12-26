@@ -1,8 +1,8 @@
 import { hasBrushGlyphs } from './lettering.js';
-import { HEADINGS,yearCard } from './stationery.js';
+import { HEADINGS,yearCard,springCard } from './stationery.js';
 import { illustrate,keepsake } from './paper-art.js';
 
-function showImage(file,year){
+function showImage(file,theme){
   const preview=document.createElement('dialog');
   const url=URL.createObjectURL(file);
   preview.id='souvenir';
@@ -10,7 +10,7 @@ function showImage(file,year){
   preview.innerHTML='<figure><img alt="信纸和插画"></figure><footer><button autofocus>返回</button><p>长按图片可以保存</p><a>存原图</a></footer>';
   const link=preview.querySelector('a');
   link.href=preview.querySelector('img').src=url;
-  link.download=year?'零点来信.png':'雪夜来信.png';
+  link.download=theme==='spring'?'花灯迎春.png':theme==='newyear'?'零点来信.png':'雪夜来信.png';
   const touch=matchMedia('(pointer:coarse)').matches||/MicroMessenger/i.test(navigator.userAgent);
   preview.querySelector('p').hidden=!touch;
   link.hidden=/MicroMessenger/i.test(navigator.userAgent);
@@ -27,17 +27,18 @@ function showImage(file,year){
 export function paperFields(fields,note){
   const year=yearCard(fields);
   const [name,edition]=HEADINGS[fields.heading];
-  return {year,edition,greeting:fields.recipient?'给 '+fields.recipient:name,
+  return {year,...(springCard(fields)?{spring:true}:{}),edition,greeting:fields.recipient?'给 '+fields.recipient:name,
     note:note||fields.wish||name,signature:fields.signature};
 }
 
-// The house, the two sample invitations and the sender's preview use the
+// The house, the sample invitations and the sender's preview use the
 // same sheet. Personal salutations and the body are always plain text.
-export function createPaper({greeting,note,signature,reply,year=false,edition='Merry Christmas'}){
+export function createPaper({greeting,note,signature,reply,year=false,spring=false,edition='Merry Christmas'}){
+  const theme=spring?'spring':year?'newyear':'christmas';
   const paper=document.createElement('dialog');
   paper.id='letter';
   let session=0;
-  paper.classList.toggle('first-snow',year);
+  paper.classList.toggle('first-snow',year||spring);
   paper.setAttribute('aria-labelledby','greeting');
   paper.innerHTML='<article tabindex="0" aria-label="信纸" autofocus>'+
     '<div class="letter-page">'+
@@ -50,7 +51,9 @@ export function createPaper({greeting,note,signature,reply,year=false,edition='M
   const sheet=find('article');
   const page=find('.letter-page');
   page.classList.toggle('midnight',year);
-  const art=illustrate(page,year);
+  page.classList.toggle('spring-paper',spring);
+  if(spring)find('.edition').lang='zh-CN';
+  const art=illustrate(page,theme);
   const keep=find('#keep-note'),status=find('.paper-status');
   keep.onclick=async()=>{
     if(keep.disabled)return;
@@ -58,8 +61,8 @@ export function createPaper({greeting,note,signature,reply,year=false,edition='M
     keep.disabled=true;keep.textContent='冲印中';
     status.textContent='';
     try{
-      const file=await keepsake(page,year);
-      if(file&&paper.open&&active===session)showImage(file,year);
+      const file=await keepsake(page,theme);
+      if(file&&paper.open&&active===session)showImage(file,theme);
     }catch{
       if(active===session)status.textContent='画纸还没铺好，稍后可以再试。';
     }finally{

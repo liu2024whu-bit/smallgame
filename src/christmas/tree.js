@@ -1,4 +1,5 @@
 import { defaultMounts, hangPhotos, hitPhoto, glassCenter, pinNear, wirePoint, fillMounts, pictureAngle } from './lockets.js';
+import { createFestival,festivalArt,festivalHit,festivalMounts,isFestival } from './festival.js';
 import { TINTS } from './stationery.js';
 import { chimeLights } from './sound.js';
 import { makeStarfield } from './starfield.js';
@@ -236,6 +237,8 @@ function sampleLetters(words,count){
 }
 
 export function createTree(canvas,stage,{moving,manual=false}){
+  let occasionReady=Promise.resolve(),phase=-1;
+  const festival=createFestival(stamp,glow);
   let tune=0,paused=false,handmade=false,letters=null,writing=0,arrival=null;
   let progress=1,rewinding=false,dustStart=0;
   let paper=artwork.fir.length?1:0;
@@ -258,7 +261,7 @@ export function createTree(canvas,stage,{moving,manual=false}){
     x:Math.random(),y:Math.random(),speed:.011+Math.random()*.049,size:2.7+Math.random()**3*12,
   }));
   let width,height,scale,cx,top;
-  let wordX,wordY,wordScale;
+  let wordX,wordY,wordScale,wishAt=null;
   let open=false,lit=false,spread=0,angle=0,velocity=0,drag=null;
   const distant=makeStarfield(stamp,compact);
   let time=0,last=0,lastGrowth=0,burst=-10,frame=0,song=-10;
@@ -321,6 +324,8 @@ export function createTree(canvas,stage,{moving,manual=false}){
   function dress(next){
     completeGrowth();
     const updated={...style,...next};
+    if(!manual&&!isFestival(updated.shape)&&(!artwork.fir.length||isFestival(style.shape)))prepareBoughs();
+    if(isFestival(updated.shape)&&updated.shape!==style.shape)occasionReady=festivalArt().then(request);
     const changed=updated.palette!==style.palette;
     if(changed){
       paints=palette(updated.palette);sparkle=paints.sparkle;
@@ -341,7 +346,7 @@ export function createTree(canvas,stage,{moving,manual=false}){
         p.startZ=morph===1?p.z:p.startZ+(p.z-p.startZ)*f;
         branch(p,updated.shape);
       }
-      morph=moving&&last?0:1;
+      morph=moving&&last&&!isFestival(style.shape)&&!isFestival(updated.shape)?0:1;
     }
     if(updated.ornament!==style.ornament)unfurl=moving&&last?0:1;
     if(!updated.speed)velocity=0;
@@ -423,7 +428,7 @@ export function createTree(canvas,stage,{moving,manual=false}){
     request();
   }
   function fill(slots,level){
-    return fillMounts(wire,slots,level,cx,top,scale,time,sway);
+    return isFestival(style.shape)?festivalMounts(slots,level):fillMounts(wire,slots,level,cx,top,scale,time,sway);
   }
   // Both the scene and the card use the same gesture. The draft changes
   // only on release. An interrupted drag restores the exact former light.
@@ -464,11 +469,13 @@ export function createTree(canvas,stage,{moving,manual=false}){
   }
   function compose(){
     seek=null;
+    if(isFestival(style.shape))return;
     const target=pictureAngle(pinsOnWire,levels,angle,time,sway);
     if(target!==angle){angle=target;velocity=0;pauseUntil=time+1.5;}
   }
   function face(index,animate=false){
     seek=null;
+    if(isFestival(style.shape))return;
     const p=pinsOnWire[index];
     if(!p||mounts[index]?.opacity>.92&&mounts[index]?.flat>.76)return;
     const delta=Math.PI/2-Math.atan2(p.z,p.x)-angle;
@@ -513,10 +520,30 @@ export function createTree(canvas,stage,{moving,manual=false}){
     // Light from the cottage window or the lantern warms the passing flakes.
     if(!style.sky)distant(width,height,time,sparkle,flake,(1-.7*mix)*(1-.8*writing));
     const land=width*(height>=width?(manual?1.17:1.08):1);
-    const windowX=land*[.126,.132,.159][style.scene];
-    const windowY=height-land*[.074,.06,.06][style.scene];
+    const windowX=land*[.126,.132,.159,.108][style.scene];
+    const windowY=height-land*[.074,.06,.06,.09][style.scene];
     stamp(sparkle,windowX,windowY,land*.148,(.20+.032*Math.sin(time*2.2))*(1-mix));
     stamp(cherry,windowX,windowY,land*.073,.22*(1-mix));
+    if(isFestival(style.shape)){
+      snow(0,snowCount,windowX,windowY);
+      festival(ctx,{style,cx,top,scale,time,phase,angle,progress,writing,brush:sparkle,sway,glint,wire,points,flashAge});
+      if(letters&&writing>0)for(let i=0;i<points.length;i++){
+        const p=points[i],k=i*3;
+        const reach=rise(writing*1.72-.67*letters[k+2]-.05*p.seed/TAU);
+        if(!reach)continue;
+        const x=p.screenX+(wordX+wordScale*letters[k]-p.screenX)*reach;
+        const y=p.screenY+(wordY+wordScale*letters[k+1]-p.screenY)*reach;
+        stamp(ink,x,y,scale*(p.light?.015:.01),(.45+.16*Math.cos(time+p.seed))*reach);
+      }
+      if(pinsOnWire.length)mounts=hangPhotos(pinsOnWire,scale,levels,time,sway);
+      if(paintPhotos&&writing<1){
+        ctx.save();ctx.globalCompositeOperation='source-over';ctx.globalAlpha=1-writing;
+        paintPhotos(ctx,mounts,held?.moving?held.index:-1);
+        ctx.restore();
+      }
+      fireflies(1-writing);snow(1,snowCount,windowX,windowY);ctx.globalAlpha=1;
+      return;
+    }
     dust.breeze(windowX,windowY,cx,top+scale*.905,scale,time,clear,sparkle,flake);
     stamp(glint,cx,top+scale*.54,scale*1.35,clear*root*.14);
     snow(0,snowCount,windowX,windowY);
@@ -786,6 +813,12 @@ export function createTree(canvas,stage,{moving,manual=false}){
     if(moving)request();
   }
   function advance(dt){
+    if(wishAt!==null){
+      const t=time-wishAt;
+      wordX=cx;wordY=top+scale*.435;wordScale=scale*.72;
+      writing=moving?Math.min(rise(t/1.14),rise((4.6-t)/1.24)):0;
+      if(!moving||t>=4.6){wishAt=null;letters=null;}
+    }
     if(moving){
       time+=dt;
       const breeze=style.wind===1?-.8:style.wind===2?.8:0;
@@ -817,7 +850,7 @@ export function createTree(canvas,stage,{moving,manual=false}){
       spread=clamp(spread+dt*(open?1.32:-1.32));
       if(!drag&&!held&&!editing){
         const resume=rise((time-pauseUntil)/.35);
-        angle+=dt*(resume*rotation[style.speed]+velocity);
+        angle+=dt*(resume*rotation[style.speed]*(isFestival(style.shape)?.61:1)+velocity);
         velocity*=Math.exp(-dt*3.4);
       }
     }else{
@@ -864,8 +897,8 @@ export function createTree(canvas,stage,{moving,manual=false}){
       // Keep portrait lettering above the deer, clear of the shoreline.
       const grove=height>width&&look.scene===1;
       wordX=grove?width*.5:cx;
-      wordY=top+scale*(grove?.35:.49);
-      wordScale=grove?scale*.83:scale;
+      wordY=top+scale*(grove?.35:isFestival(look.shape)?.437:.49);
+      wordScale=scale*(isFestival(look.shape)?.79:grove?.83:1);
       dress(look);
       angle=startAngle;
       time=1;pauseUntil=-1;seek=null;rest();
@@ -877,7 +910,8 @@ export function createTree(canvas,stage,{moving,manual=false}){
       handmade=Array.isArray(words);
       letters=handmade?inkTargets(words,points.length):sampleLetters(words,points.length);
     },
-    paint(dt,amount=0,pulse=-10,formed=1,elapsed=-1){
+    paint(dt,amount=0,pulse=-10,formed=1,elapsed=-1,clock=-1){
+      phase=clock;
       if(artwork.fir.length)paper=1;
       song=elapsed;
       if(formed<1)dustStart=time;
@@ -887,8 +921,11 @@ export function createTree(canvas,stage,{moving,manual=false}){
       advance(dt);
     },
   };
-  const ready=loadOrnaments();
-  ready.then(request);
+  let ready=Promise.resolve();
+  function prepareBoughs(){
+    ready=loadOrnaments();
+    ready.then(request);
+  }
   const observer=new ResizeObserver(place);
   observer.observe(stage);
   addEventListener('resize',resize);
@@ -899,7 +936,16 @@ export function createTree(canvas,stage,{moving,manual=false}){
   });
   resize();
   return {
-    style:dress,grow,ready,print,decorate,gripPhoto,
+    style:dress,grow,print,decorate,gripPhoto,
+    get ready(){return Promise.all([ready,occasionReady]);},
+    clock(value){phase=value;if(!moving)request();},
+    wish(words){
+      const active=words&&moving;
+      wishAt=active?time:null;
+      letters=active?sampleLetters(words,points.length):null;
+      if(active){ink=glow('#ffe19a',true);completeGrowth();}
+      writing=0;request();
+    },
     arrangement(){
       const slots=plan.slice(),paint=paintPhotos,turn=angle;
       return ()=>decorate(slots.length,1,paint,turn,slots);
@@ -914,6 +960,7 @@ export function createTree(canvas,stage,{moving,manual=false}){
     },
     contains(x,y,touch){
       const pad=Math.max(scale*.026,touch?20:11);
+      if(isFestival(style.shape))return festivalHit(style.shape,(x-cx)/scale,(y-top)/scale,pad/scale);
       if(Math.hypot(x-cx,y-top-scale*.055)<scale*.043+pad)return true;
       // The centre remains usable even on the first frame.
       if(Math.abs(x-cx)<pad+scale*.05&&y>top&&y<top+scale*.94)return true;

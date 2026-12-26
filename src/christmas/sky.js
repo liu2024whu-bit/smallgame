@@ -36,6 +36,23 @@ export function createSky(canvas,{manual=false}={}){
   const milkyWay=starRiver(swatch,glow);
   const lanterns=createLanterns(glow),show=createFireworks(swatch);
   const countdown=midnightLight();
+  let wishPaper=null,wishUntil=-1,wishId=0;
+  function clearWish(){
+    wishId++;wishUntil=-1;wishPaper=null;lanterns.clear();
+    draw();
+  }
+  async function wish(x){
+    const id=++wishId;
+    const [,paper]=await winterArt(LANTERN_SKY);
+    if(id!==wishId)return;
+    wishPaper=paper;wishUntil=time+10;
+    const tall=height>width;
+    for(const sign of [-1,1]){
+      const edge=x+sign*(tall?.37:.218);
+      lanterns.release(Math.min(.925,Math.max(.075,edge)),tall?.59:.67,time-started,moving);
+    }
+    draw();queue();
+  }
   let clock=null;
   let width,height,span,mode=-1,moving=false,frame=0,last=0,time=0;
   let breeze=0,wind=0,started=0,art=[],ready=Promise.resolve();
@@ -80,13 +97,16 @@ export function createSky(canvas,{manual=false}={}){
       ctx.restore();
     }else if(mode===2)meteors();
     else if(mode===4)milkyWay(ctx,width,height,time,dot);
+    if(wishUntil>time&&mode!==LANTERN_SKY){
+      lanterns.draw(ctx,wishPaper,width,height,time-started,dot,wind,moving,manual,bloom,false);
+    }
     const year=clock?.elapsed??-1;
     if(mode===3||show.active||year>=0)show.draw(width,height,time-started,dot,wind,manual,bloom,mode===3,t,year);
     if(year>=0&&(!manual||year<seconds))countdown(ctx,width,height,year,dot,glow,manual);
     ctx.globalAlpha=1;
   }
   function queue(){
-    if(!manual&&!paused&&!frame && !document.hidden && moving && (mode||show.active||clock))
+    if(!manual&&!paused&&!frame && !document.hidden && moving && (mode||show.active||clock||wishUntil>time))
       frame=requestAnimationFrame(tick);
   }
   function tick(now){
@@ -103,6 +123,7 @@ export function createSky(canvas,{manual=false}={}){
     queue();
   }
   function chime(){
+    clock.sync?.(clock.elapsed);
     const {number}=midnightFrame(clock.elapsed);
     if(number===clock.last)return;
     clock.last=number;
@@ -180,9 +201,10 @@ export function createSky(canvas,{manual=false}={}){
     else queue();
   });
   resize();
-  return {set,burst,print,get ready(){return ready;},
-    midnight(onChange){
-      clock=onChange?{elapsed:moving?0:seconds+1.5,onChange}:null;
+  return {set,burst,print,wish,clearWish,get ready(){return ready;},
+    midnight(onChange,sync){
+      clock?.sync?.(-1);
+      clock=onChange?{elapsed:moving?0:seconds+1.5,onChange,sync}:null;
       if(clock)chime();
       last=0;draw();queue();
     },

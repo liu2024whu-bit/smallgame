@@ -20,6 +20,29 @@ body:has(#post[open]) {overflow:hidden}
   display:grid;place-items:center;min-height:0;min-width:0;padding:clamp(14px,2.25vw,36px);
   grid-template:minmax(0,1fr) / minmax(0,1fr)
 }
+#post #check-card {position:absolute;z-index:1;top:12px;left:14px;padding:0 15px;color:#fff2cd;
+  font:16px/1.4 WinterPen,var(--font-note);background:#11263cd9;box-shadow:inset 0 0 0 1px #ead3ad77;
+  border-radius:24px;min-height:42px;letter-spacing:.055em;gap:7px}
+#post #check-card::before{content:'';width:21px;height:16px;background:url('../assets/illustrations/winter-envelope.webp') center/contain no-repeat}
+#post #check-card:hover{background:#2d4256}
+#try-letter {margin:auto;width:100%;height:100dvh;max-width:none;max-height:none;padding:0;border:0;color:#fff2d4;background:#102337}
+#try-letter[open]{display:grid;grid-template-rows:auto minmax(0,1fr)}
+#try-letter header{display:flex;align-items:center;justify-content:space-between;gap:8px;
+  padding:max(6px,env(safe-area-inset-top)) max(18px,env(safe-area-inset-right)) 6px max(8px,env(safe-area-inset-left));border-bottom:1px solid #d5c6a333}
+#try-letter header span{font:14px var(--font-note);letter-spacing:.07em;color:#e0d3b9}
+#return-draft{font:17px var(--font-note)}
+#return-draft:hover{color:#ffe1a2}
+#letter-demo{width:100%;height:100%;border:0;display:block}
+@media(orientation:portrait) and (max-width:1000px),(max-width:540px){
+  #post #check-card{font-size:15px;top:7px;left:7px;padding-inline:9px}
+  #post #check-card::before{display:none}
+  #post:has(#horizontal[aria-pressed=true]) .card-view {padding-top:56px}
+  #post #check-card span {display:none}
+}
+@media(orientation:landscape) and (max-height:530px){
+  #post #check-card{top:auto;left:6px;bottom:8px;padding:7px;min-width:44px;line-height:1.1;writing-mode:vertical-rl}
+  #post #check-card::before{display:none}
+}
 /* The border stays outside the canvas so the
    displayed print and the pointer coordinates use exactly the same area. */
 .card-view::before {
@@ -141,7 +164,11 @@ body:has(#post[open]) {overflow:hidden}
 #save-card.gilt::before {margin-right:6px}
 #film-card {padding-inline:5px}
 .card-page{display:grid;gap:inherit;min-width:0}
-.stationery-tabs{display:flex;align-items:center;gap:22px;margin:0 0 4px;border-bottom:1px solid #bbab8745}
+.stationery-tabs{display:flex;align-items:center;justify-content:space-between;gap:9px;margin:0 0 4px;border-bottom:1px solid #bbab8745}
+#post .stationery-tabs button{flex:auto;white-space:nowrap;min-width:0}
+#post #card-reset:focus {color:#8c411e}
+#post #post-message{font:13px/1.4 var(--font-ui);color:#676655}
+#post #card-fields {margin-block:min(3dvh,26px) auto}
 .stationery-tabs button{padding-inline:4px;color:#797962;letter-spacing:.04em;font-size:17px;border-bottom:2px solid transparent}
 .stationery-tabs button[aria-pressed=true]{color:#345341;border-color:#668367}
 .stationery-tabs button:hover{color:var(--pine)}
@@ -193,18 +220,25 @@ body:has(#post[open]) {overflow:hidden}
   .names label {display:flex;align-items:center;gap:5px;white-space:nowrap}
   .names input {min-width:0}
   .card-panel header {position:static;height:0;min-height:0;border:0;padding:0}
+  #post #card-fields {margin-block:4px auto}
   #post-title {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
   #card-close {position:absolute;top:max(7px,env(safe-area-inset-top));right:9px;margin:0;background:var(--paper);border:1px solid #c7c7b6}
 }
 @media (orientation:portrait) and (max-width:1000px),(max-width:540px) {
-  #post {width:100%;height:100dvh;grid-template:minmax(0,1fr) clamp(min(68dvh,396px),58dvh,535px) / minmax(0,1fr);padding-top:env(safe-area-inset-top);border:none;border-radius:0}
+  #post {width:100%;height:100dvh;grid-template:minmax(0,1fr) clamp(min(68dvh,386px),48dvh,440px) / minmax(0,1fr);padding-top:env(safe-area-inset-top);border:none;border-radius:0}
   .card-panel {padding-inline:max(18px,calc(50vw - 249px));border-left:0;border-top:1px solid var(--line)}
   .card-view {padding:13px}
-  #post:has(#horizontal[aria-pressed=true]) .card-view {padding-top:56px}
+  #post:has(#vertical[aria-pressed=true]) .card-view {padding-top:13px}
   #post input:not([type=checkbox]),#wish {font-size:16px;padding:7px 3px}
   #ornaments {margin:3px 0 0}
   #post .names input,#post #wish{padding-block:5px}
   .card-actions button {min-height:42px}
+}
+@media(max-width:365px){
+  #post .card-panel{padding-inline:10px}
+  #post #spark-words,#post #chime-option{font-size:14px;gap:2px}
+  #post #spark-text{width:67px;font-size:15px}
+  #post #spark-pen,#post #spark-toggle{padding-inline:1px;font-size:14px}
 }
 @media (orientation:landscape) and (max-height:530px) and (min-width:541px) {
   #card-close {left:max(6px,env(safe-area-inset-left));right:auto}
@@ -298,9 +332,10 @@ body:has(#post[open]) {overflow:hidden}
  background:linear-gradient(#12294199,#0b1d35b8),var(--mail-scene,url('../assets/scenes/christmas-birch.webp')) center/cover}
 #send .mail-art {min-height:var(--draft-height,auto)}
 #stamp{display:block;width:min(92%,52dvh);height:auto;background:#fffcf2;box-shadow:0 5px 20px #04183261,0 0 0 1px #ece4c8}
-#test-code{font-size:16px;letter-spacing:.06em;color:#fff4dc;min-height:42px}
+#test-code,#test-photos{display:flex;align-items:center;justify-content:center;font:16px var(--font-note);letter-spacing:.06em;color:#fff4dc;min-height:42px}
+#test-photos{border:1px solid #e6d0a966;border-radius:23px;padding:0 16px;background:#0f233993}
 #test-code:not([href]){visibility:hidden}
-#test-code:hover{color:white;text-shadow:0 1px 7px #fff8}
+#test-code:hover,#test-photos:hover{color:white;text-shadow:0 1px 7px #fff8}
 .mail-body{padding:20px 24px;align-self:center}
 #send header{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #bba87970;padding-bottom:8px}
 #send-title{font:26px/1.36 var(--font-note);color:var(--pine);letter-spacing:.09em}
@@ -309,7 +344,12 @@ body:has(#post[open]) {overflow:hidden}
 #send p{margin:8px 0}
 #send-intro{color:var(--pine)}
 #delivery-kind{margin:9px 0 4px;padding:0;min-width:0;border:0}
-#delivery-kind>div:first-of-type{display:flex;align-items:center;gap:1.3em}
+#delivery-kind>div:first-of-type{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:#e3d6b93d;border-radius:9px;padding:3px}
+#delivery-kind>div:first-of-type label{justify-content:center;border-radius:7px;font:17px var(--font-note);transition:background-color .18s}
+#delivery-kind>div:first-of-type label:has(:checked){color:#fffcdf;background:#416056;box-shadow:inset 0 0 0 3px #416056,inset 0 0 0 4px #dccd985c}
+#delivery-kind>div:first-of-type label:focus-within{outline:2px solid #be934f}
+#delivery-kind>div:first-of-type label{position:relative}
+#delivery-kind>div:first-of-type input{position:absolute;opacity:0;width:100%;height:100%;inset:0;cursor:pointer}
 #delivery-kind label{display:flex;align-items:center;gap:.35em;min-height:42px;color:#475d4f;cursor:pointer}
 #delivery-kind input{margin:0;accent-color:#47684d;width:16px;height:16px}
 #delivery-kind:disabled label{cursor:default}
@@ -413,6 +453,11 @@ body #send:not([data-writing]):not(:has(#test-code[href])) :is(#share-tools,#tes
  #high-preview{width:min(62vw,24dvh)}
  #send .mail-art:has(#high-preview:not([hidden])){padding-top:4px}
  #send .mail-art #stamp{width:min(60vw,27dvh)}
+ #send:has(#note-page:not([hidden])) .mail-art #stamp {width:min(51vw,24dvh)}
+ #send .mail-art:has(#test-photos:not([hidden])) {padding-bottom:10px}
+ #send #test-photos{min-height:40px}
+ #send:has(#photo-choice:not([hidden])) #high-preview {width:min(48vw,18dvh)}
+ #send:has(#photo-choice:not([hidden])) #letter-note{min-height:5.1em;max-height:22dvh}
  #send #test-code{min-height:38px}
 }
 
@@ -421,6 +466,14 @@ body #send:not([data-writing]):not(:has(#test-code[href])) :is(#share-tools,#tes
 #mail-route option{color:#405c50;background:#fffdf5}
 #opening-view{display:flex;align-items:center;gap:8px;min-height:40px;cursor:pointer;color:#405c50}
 #photo-first{accent-color:var(--pine);width:17px;height:17px;margin:0}
+@media(orientation:portrait) and (max-height:690px){
+ #send .mail-art {padding:8px}
+ #send .mail-art #stamp,#send:has(#note-page:not([hidden])) .mail-art #stamp {width:min(44vw,21dvh)}
+ #send #letter-note{min-height:5em;max-height:23dvh;font-size:16px;padding-block:6px}
+ #send #proof::before{display:none}
+ #send header{padding:0}
+ #send #mail-close{top:6px;right:6px}
+}
 @media(max-width:365px){
  #mail-route{font-size:15px}
  #mail-route select{padding:4px}

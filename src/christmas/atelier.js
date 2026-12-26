@@ -1,10 +1,11 @@
 import { LANTERN_SKY } from './sky-paper.js';
 import { printOptions,printScene,encodePrint,showPrint } from './print.js';
-import { INKS, LOOKS, OPTIONS, SCENES, invitationLook, isPreset, nextLook, restoreAtelier, restoreLook, newYearLook, yearRoute, sameLook } from './looks.js';
+import { INKS, LOOKS, OPTIONS, SCENES, invitationLook, isPreset, restoreAtelier, restoreLook, newYearLook, clockLook, springLook, festivalRoute, festivalPreset, festivalChoice, sameLook } from './looks.js';
 
 const $=id=>document.getElementById(id);
 const key='smallgame:public:christmas:look:v1';
 const yearKey='smallgame:public:midnight:look:v1';
+const keys={christmas:key,newyear:yearKey,spring:'smallgame:public:spring:look:v1'};
 const groups=[['shape','palette','ornament','topper'],['scene','sky','snow','speed'],['glow','rhythm','fireflies','wind'],['trail','spark','garland','fall']];
 const tabs=['branches','weather','lightshow','sparkles'];
 const gems=['#719373','#7b9ec1','#d99298','#a395c3','#b95a47','#dfb365','linear-gradient(120deg,#d77365,#e9c668,#95bc95,#87aec6,#ae90ae)','#7bc7ba','#eb9051'];
@@ -56,9 +57,15 @@ export function createAtelier({tree,sky,note,refresh,leaveShow}){
     try {data=JSON.parse(localStorage.getItem(key));} catch { /* Memory only. */ }
     return restoreAtelier(data??{edition:2,current:fallback});
   };
-  let year=yearRoute(location.hash);
-  const arrangements=[load(key),load(yearKey,newYearLook)];
-  let {current:look,custom}=arrangements[Number(year)];
+  let season=festivalRoute(location.hash);
+  const arrangements={christmas:load(key),newyear:load(yearKey,clockLook),spring:load(keys.spring,springLook)};
+  // Keep the palette and weather of older custom displays, only replace the silhouette.
+  const eve=arrangements.newyear;
+  for(const part of ['current','custom'])if(eve[part]){
+    if(part==='custom'&&sameLook(eve[part],newYearLook))eve[part]=null;
+    else eve[part].shape=clockLook.shape;
+  }
+  let {current:look,custom}=arrangements[season];
   let personal=look,invitation=invitationLook(location.hash);
   if(invitation)look=invitation;
   const line=$('first-line'),ordinary=line.textContent;
@@ -113,9 +120,9 @@ export function createAtelier({tree,sky,note,refresh,leaveShow}){
       const blob=await snapshot(picture,quality(),sky,tree);
       if(id!==saveId)return;
       if(!blob)throw Error();
-      const name=midnight?'零点烟花-2027.png':'雪夜来信.png';
+      const name=season==='spring'?'丁未花灯.png':season==='newyear'?'零点烟花-2027.png':'雪夜来信.png';
       if(matchMedia('(pointer:coarse)').matches||/MicroMessenger/i.test(navigator.userAgent)){
-        showPrint(blob,name,'雪夜留影');
+        showPrint(blob,name,'节日留影');
       }else{
         const link=document.createElement('a');
         link.download=name;
@@ -145,12 +152,14 @@ export function createAtelier({tree,sky,note,refresh,leaveShow}){
   }
   function refreshMotion(){
     for(const button of $('options').querySelectorAll('[data-part=speed]'))button.disabled=!animating;
-    const dust=look.trail===3?'星轨藏起来了，光屑会留在指尖。':look.fall===2&&look.snow?'风一吹，花瓣就飘起来了。':'转一转树，指尖也会沾上星屑。';
-    $('detail').textContent=!animating&&group?'动效关着，树也歇一会儿。':
+    const other=season!=='christmas';
+    const dust=look.trail===3?'星轨藏起来了，光屑会留在指尖。':look.fall===2&&look.snow?'风一吹，花瓣就飘起来了。':'转一转灯串，指尖也会沾上星屑。';
+    $('detail').textContent=!animating&&group?'动效关着，灯火也歇一会儿。':
+      other&&!group?'左右轻扫，灯串和相框会跟着转。':
       look.sky===LANTERN_SKY&&(!group||group===1)?'轻点夜空，放一盏自己的灯。':
       look.sky===3&&(!group||group===1)?'再点一下夜空，看看这回开出什么花。':
-      group===1&&look.sky===4?'银河慢慢流过树梢。点一下夜空，还有一小束烟花。':
-      group===2&&look.rhythm===4?'手指轻轻划过树枝，灯火会一圈圈荡开。':
+      group===1&&look.sky===4?'银河慢慢流过头顶。点一下夜空，还有一小束烟花。':
+      group===2&&look.rhythm===4?'灯火会一圈圈荡开。':
       group===3?dust:group===2?(look.snow?'风从哪边来，看看飘落的光就知道了。':'雪停了，流萤还可以亮起来。'):help;
   }
   function apply(next,quiet=false){
@@ -158,14 +167,14 @@ export function createAtelier({tree,sky,note,refresh,leaveShow}){
     look=restoreLook(next);
     document.body.classList.toggle('sky-lanterns',look.sky===LANTERN_SKY);
     document.body.classList.toggle('sky-fireworks',look.sky===3);
-    line.textContent=year?'今年最后三秒，留给你来数。':look.sky===LANTERN_SKY?'轻点夜空，纸灯就亮了。':look.sky===3?'轻碰夜空，树上的灯也会跟着亮。':ordinary;
+    line.textContent=season==='spring'?'小羊捎来一盏灯。':season==='newyear'?'刚好，赶得上倒数。':look.sky===LANTERN_SKY?'轻点夜空，纸灯就亮了。':look.sky===3?'轻碰夜空，树上的灯也会跟着亮。':ordinary;
     document.body.style.setProperty('--script-ink',INKS[look.palette]);
     tree.style(look);
     resetSave();
     background(look.scene);
-    const preset=isPreset(look),gold=year&&sameLook(look,newYearLook);
-    if(!preset&&!gold)custom=sameLook(look,previousCustom)?previousCustom:look;
-    $('look').textContent=preset?LOOKS[look.palette].name:gold?'零点金雨':'我的雪夜';
+    const preset=isPreset(look),special=festivalPreset(season,look);
+    if(!preset&&!special)custom=sameLook(look,previousCustom)?previousCustom:look;
+    $('look').textContent=preset?LOOKS[look.palette].name:special||(season==='spring'?'我的花灯':season==='newyear'?'我的星光钟':'我的雪夜');
     $('look').ariaLabel=$('look').textContent+'，换下一套搭配';
     for(const button of $('options').querySelectorAll('button[data-part]')){
       button.setAttribute('aria-pressed',look[button.dataset.part]===Number(button.value));
@@ -176,12 +185,12 @@ export function createAtelier({tree,sky,note,refresh,leaveShow}){
     if(invitation){
       invitation=null;
       // After the first edit a reload should restore the player's own choice.
-      try{history.replaceState(history.state,'',location.pathname+location.search+(year?'#newyear':''));}catch{}
+      try{history.replaceState(history.state,'',location.pathname+location.search+(season==='christmas'?'':'#'+season));}catch{}
     }
     if(before.sky!==look.sky||before.wind!==look.wind)refresh();
     note(look.palette%4);
     refreshMotion();
-    try {localStorage.setItem(year?yearKey:key,JSON.stringify({edition:2,current:look,custom}));}
+    try {localStorage.setItem(keys[season],JSON.stringify({edition:2,current:look,custom}));}
     catch {$('detail').textContent='这幅雪景只能留到关上网页之前。';}
   }
 
@@ -189,17 +198,23 @@ export function createAtelier({tree,sky,note,refresh,leaveShow}){
     group=index;
     tabs.forEach((id,i)=>$(id).setAttribute('aria-pressed',index===i));
     $('options').replaceChildren();
-    for(const part of groups[group]){
+    const special=season!=='christmas';
+    const available=special?[['palette','garland'],groups[1],groups[2],['trail','fall']]:groups;
+    let photoButton;
+    for(const part of available[group]){
       const [title,...items]=OPTIONS[part];
       const row=document.createElement('div');
       row.className='row '+part;
       row.setAttribute('role','group');
       row.ariaLabel=title;
       const label=document.createElement('span');
-      label.textContent=title;
+      label.textContent=special&&part==='speed'?'灯环':title;
       row.append(label);
       const choices=document.createElement('div');
       items.forEach((name,n)=>{
+        if(part==='shape'&&n>=clockLook.shape||part==='scene'&&n===3&&season!=='spring')return;
+        if(part==='garland'&&!n&&special)name='随光';
+        if(part==='trail'&&special)name=['点点','星河','流金','隐去'][n];
         const button=document.createElement('button');
         button.value=n;
         button.dataset.part=part;
@@ -221,17 +236,22 @@ export function createAtelier({tree,sky,note,refresh,leaveShow}){
         };
         choices.append(button);
       });
-      if(part==='ornament'){
+      if(part==='ornament'||special&&part==='palette'){
         const photos=document.createElement('button');
         photos.id='dress-photos';
         photos.textContent='照片';
         photos.title=photos.ariaLabel='照片挂件';
         photos.setAttribute('aria-haspopup','dialog');
         photos.setAttribute('aria-controls','post');
-        choices.append(photos);
+        if(special)photoButton=photos;
+        else choices.append(photos);
       }
       row.append(choices);
       $('options').append(row);
+    }
+    if(photoButton){
+      photoButton.textContent='照片挂件';
+      $('options').append(photoButton);
     }
     refreshMotion();
   }
@@ -256,14 +276,14 @@ export function createAtelier({tree,sky,note,refresh,leaveShow}){
     if(edit)document.querySelector('.stage').append($('chooser'));
     else story.insertBefore($('chooser'),$('encore'));
     $('viewfinder').hidden=!watch;
-    $('resume').textContent=show?'‹ 回到树下':'‹ 继续布置';
+    $('resume').textContent=show?(season==='spring'?'‹ 回到河边':'‹ 回到湖边'):'‹ 继续布置';
     $('open-year').hidden=true;
     $('viewfinder').classList.toggle('counting',show);
     document.querySelector('.winter-nav').hidden=watch;
     refresh();
     $(watch?'resume':!edit?'dress':tabs[group]).focus({preventScroll:true});
   }
-  const cycle=delta=>apply(nextLook(look,custom,delta,year));
+  const cycle=delta=>apply(festivalChoice(season,look,custom,delta));
   $('previous').onclick=()=>cycle(-1);
   $('next').onclick=$('look').onclick=()=>cycle(1);
   tabs.forEach((id,i)=>$(id).onclick=()=>controls(i));
@@ -285,18 +305,21 @@ export function createAtelier({tree,sky,note,refresh,leaveShow}){
   apply(look,true);
   return {
     firework,
-    get newYear(){return year;},
+    get season(){return season;},
+    get newYear(){return season==='newyear';},
+    get spring(){return season==='spring';},
     showMidnight(){changeMode(true,true,true);},
     back,
     get invited(){return !!invitation;},
     followLink(hash){
       const next=invitationLook(hash);
-      if(year!==yearRoute(hash)){
+      if(season!==festivalRoute(hash)){
         if(editing)changeMode(false);
-        arrangements[Number(year)]={current:personal,custom};
-        year=!year;
-        ({current:personal,custom}=arrangements[Number(year)]);
+        arrangements[season]={current:personal,custom};
+        season=festivalRoute(hash);
+        ({current:personal,custom}=arrangements[season]);
         previousCustom=custom;
+        controls(0);
       }else if(!invitation&&!next)return false;
       invitation=next;
       apply(invitation??personal,true);

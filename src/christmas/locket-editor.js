@@ -2,12 +2,12 @@ import { readPhoto, albumPhotos } from './card-art.js';
 import { maxLockets } from './lockets.js';
 import { ALBUMS } from './stationery.js';
 
-const labels=['午睡的小狗','阳光下的书桌','窗前的花','湖边的雪人','林间的小鹿','雪中的小屋','巧克力','烛光','生日蛋糕'];
-const themes=['小屋一日','林间漫游','烛光甜点'];
+const labels=['午睡的小狗','阳光下的书桌','窗前的花','湖边的雪人','林间的小鹿','雪中的小屋','巧克力','烛光','生日蛋糕','提灯的小羊','枝头红梅','河边石桥'];
+const themes=['小屋一日','林间漫游','烛光甜点','水乡春灯'];
 
 // The live arrangement is a prefix of the draft. Reducing the count conceals
 // the tail without destroying its crops, and never adds it to a shared letter.
-export function createLockets({$,canvas,paint,lock,session,artist,openPage}){
+export function createLockets({$,canvas,paint,lock,session,artist,openPage,occasion}){
   let count=0,level=1,index=-1;
   const draft=[];
   const visible=()=>draft.slice(0,count);
@@ -64,7 +64,7 @@ export function createLockets({$,canvas,paint,lock,session,artist,openPage}){
     note.textContent=placing?'拖动发亮的小相框，它会在灯串上找个空位。':
       focused?(preset?'这枚可以单独调大小，也可以换张照片。':'双指或滚轮调远近，拖一拖，看看哪一角最好看。'):
       draft.length>count?'还有 '+(draft.length-count)+' 枚收在草稿里，调回数量就能再看见。':
-      count?'拖相框换位置，拖空处转树。点小图可单独调大小。':'最多六枚。可以从相册选，也可以先挑几幅小画。刷新后草稿会清空。';
+      count?'拖相框换位置，拖空处转动灯串。点小图可单独调大小。':'从相册挑一张，或先挂几幅小画试试看。最多六枚。';
   }
 
   function update(i){
@@ -142,7 +142,8 @@ export function createLockets({$,canvas,paint,lock,session,artist,openPage}){
   amount.onchange=()=>{
     const requested=Number(amount.value);
     if(requested<=draft.length){count=requested;refresh();return;}
-    const unused=ALBUMS.flat().map((_,i)=>i+1).filter(id=>!draft.some(p=>p.artId===id));
+    const order=occasion()==='spring'?[4,2,1,3]:occasion()==='newyear'?[2,4,1,3]:[1,2,3,4];
+    const unused=order.flatMap(n=>ALBUMS[n].map((_,i)=>(n-1)*3+i+1)).filter(id=>!draft.some(p=>p.artId===id));
     load(async()=>{
       const next=await albumPhotos(0,unused.slice(0,requested-draft.length));
       return ()=>{draft.push(...next);count=requested;refresh();};
@@ -166,7 +167,7 @@ export function createLockets({$,canvas,paint,lock,session,artist,openPage}){
     if(!id)return;
     const ids=index>=0?[id]:[1,2,3].map(n=>(id-1)*3+n)
       .filter(id=>!visible().some(p=>p.artId===id)).slice(0,space());
-    if(!ids.length){menu.value='0';note.textContent='这组小画都在树上了。';return;}
+    if(!ids.length){menu.value='0';note.textContent='这组小画已经挂好了。';return;}
     load(async()=>{
       const next=await albumPhotos(0,ids);
       return ()=>insert(next);
@@ -181,7 +182,7 @@ export function createLockets({$,canvas,paint,lock,session,artist,openPage}){
     note.textContent='正在装裱…';
     load(async()=>{
       const next=[];
-      let issue=files.length>limit?'树上只剩 '+limit+' 个位置，先挂了前面的照片。':'';
+      let issue=files.length>limit?'灯串上还剩 '+limit+' 个位置，先挂了前面的照片。':'';
       for(const file of files.slice(0,limit)){
         try{next.push(await readPhoto(file));}
         catch{issue='有照片没能打开，试试 16 MB 以内的 JPG、PNG 或 WebP。';}

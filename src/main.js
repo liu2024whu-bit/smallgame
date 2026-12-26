@@ -33,13 +33,14 @@ export async function startGame(retry){
   }
   bindFolderLifecycle(session.storage);
   try {
-    const winterFocused=document.activeElement?.matches('#opening .winter-entry');
+    const winterFocused=document.activeElement?.closest('#opening .winter-entry a');
     const game=mountGame(session);
     if(session.saves?.consumeResume()){
       if(game.store.get().begun)await game.enter();
       else game.showWelcome('intro');
     }else if(winterFocused){
-      document.querySelector('#welcome .winter-entry')?.focus({preventScroll:true});
+      const entries=document.querySelectorAll('#welcome .winter-entry a');
+      Array.from(entries).find(link=>link.href===winterFocused.href)?.focus({preventScroll:true});
     }
   } catch(error){
     console.error('Game presentation could not be opened',error);

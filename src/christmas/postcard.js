@@ -7,8 +7,9 @@ import { createChimes } from './sound.js';
 import { createLockets } from './locket-editor.js';
 import { cropInput } from './crop-input.js';
 import { cardArt } from './card-art.js';
+import { createPreview } from './preview.js';
 import { createMail } from './mail.js';
-import { HEADINGS,SIGNS,lightSign,yearTitle } from './stationery.js';
+import { HEADINGS,SIGNS,lightSign,cardSeason,festivals } from './stationery.js';
 import { MOVIE_MS, recordMovie, supportsMovie } from './movie.js';
 
 const greetings=[[
@@ -21,6 +22,11 @@ const greetings=[[
   '今年也多见几次面吧。\n哪怕只够吃一顿早饭。',
   '希望明年这时候，\n你正忙着挑哪件好事先讲。',
   '元旦快乐。\n祝你睡到自然醒，醒来还有好消息。',
+],[
+  '过年啦。\n来拜个年，顺便讨颗糖。',
+  '窗外的灯一盏盏亮了。\n今年也要常常见面呀。',
+  '愿你这一年，\n有空回家吃饭，也有空去远方。',
+  '饺子出锅啦。\n第一碗给你，多放了两只。',
 ]];
 
 export function createPostcard(dialog,pauseScene,stage){
@@ -31,24 +37,26 @@ export function createPostcard(dialog,pauseScene,stage){
   const bells=createChimes();
   let look,sign=0,pattern=null,tint=0;
   const lockets=createLockets({
-    $,canvas,lock,artist:()=>art,session:()=>session,openPage:()=>page('photos'),
+    $,canvas,lock,occasion:()=>season,artist:()=>art,session:()=>session,openPage:()=>page('photos'),
     paint(){if(lit)illuminate(false);write();},
   });
   let session,art,job,drag,frame,last,autoplay,started;
-  let vertical=matchMedia('(orientation:portrait)').matches;
-  let year=false,wishIndex=0,wishes=greetings[0];
-  const drafts=new Map();
+  const portrait=()=>matchMedia('(orientation:portrait)').matches;
+  let vertical=portrait();
+  let season='christmas',wishIndex=0,wishes=greetings[0];
+  const drafts=new Map(),opened=new Set();
   $('wish').value=wishes[0];
   $('film-card').hidden=!movie;
   function status(){
-    message.textContent='图片、离线信和短片 · '+dimensions();
+    message.textContent=dimensions()+' · 草稿只留在当前页面';
     $('card-quality').title=(vertical?'竖版 ':'横版 ')+dimensions()+' 像素';
     $('save-card').title='保存 PNG · '+dimensions();
     $('film-card').title='约 10 秒 · '+dimensions();
   }
   function lock(busy,filming=false){
     $('card-fields').disabled=busy;
-    $('card-quality').disabled=$('share-letter').disabled=busy;
+    $('check-card').disabled=$('card-quality').disabled=$('share-letter').disabled=busy;
+    $('check-card').hidden=filming;
     $('share-letter').parentElement.hidden=filming;
     $('play-card').disabled=$('save-card').disabled=$('film-card').disabled=busy;
     $('play-card').hidden=filming;
@@ -69,11 +77,11 @@ export function createPostcard(dialog,pauseScene,stage){
     if(!blob?.size)throw Error('没有存好，稍后再试一次吧。');
     clearFile();
     if(ext==='png'&&/MicroMessenger/i.test(navigator.userAgent)){
-      showPrint(blob,'雪夜来信.png','雪夜贺卡');
+      showPrint(blob,festivals[season].title+'来信.png','节日贺卡');
       return;
     }
     link.href=URL.createObjectURL(blob);
-    link.download='雪夜来信.'+ext;
+    link.download=festivals[season].title+'来信.'+ext;
     link.hidden=false;
     message.textContent=ext==='png'?'贺卡已存好 · '+dimensions():ext==='html'?'来信存好了，用浏览器打开就能拆信。':'短片已录好 · '+dimensions()+' · '+ext.toUpperCase();
     link.click();
@@ -121,7 +129,7 @@ export function createPostcard(dialog,pauseScene,stage){
   function illuminate(value,animate=false){
     lit=value;
     $('spark-toggle').setAttribute('aria-pressed',lit);
-    $('spark-toggle').textContent=lit?'看树':'点亮';
+    $('spark-toggle').textContent=lit?'还原':'点亮';
     art.inscription(lampText(),lit,animate);
   }
   $('spark-toggle').onclick=()=>{
@@ -201,17 +209,42 @@ export function createPostcard(dialog,pauseScene,stage){
 
   $('vertical').onclick=()=>orient(true);
   $('horizontal').onclick=()=>orient(false);
+  let ownLine=null;
+  function suggestLabel(){
+    $('suggest').textContent=ownLine!==null?'换回原句':'换一句';
+  }
   $('suggest').onclick=()=>{
-    $('wish').value=wishes[++wishIndex%wishes.length];
-    write();
+    const field=$('wish');
+    if(ownLine!==null){
+      field.value=ownLine;ownLine=null;
+    }else{
+      if(field.value&&!wishes.includes(field.value))ownLine=field.value;
+      field.value=wishes[++wishIndex%wishes.length];
+    }
+    suggestLabel();write();
   };
-  $('card-reset').onclick=()=>{
+  $('wish').addEventListener('input',()=>{ownLine=null;suggestLabel();});
+  const reset=$('card-reset');
+  let resetTimer;
+  function cancelReset(){
+    clearTimeout(resetTimer);resetTimer=null;
+    reset.textContent='清空草稿';
+  }
+  reset.onblur=cancelReset;
+  reset.onclick=()=>{
+    if(!resetTimer){
+      reset.textContent='确认清空？';
+      resetTimer=setTimeout(cancelReset,3800);
+      return;
+    }
+    cancelReset();
+    ownLine=null;suggestLabel();placeholder=festivals[season].lamp;
     $('recipient').value=$('signature').value=$('spark-text').value=$('wish').value='';
     selectDrawing(null);
     customLamp='';
     setSign(0);setTint(0);
-    $('tune').value=year?'3':'0';
-    $('inscription').value=year?String(yearTitle):'0';
+    $('tune').value=season==='newyear'?'3':'0';
+    $('inscription').value=String(festivals[season].heading);
     $('miniatures').value=$('script-kind').value='0';
     $('invitation').value='';
     mail.reset();
@@ -239,10 +272,11 @@ export function createPostcard(dialog,pauseScene,stage){
   function headings(){
     $('inscription').replaceChildren();
     HEADINGS.forEach(([text],id)=>{
-      if((id>=yearTitle)===year)$('inscription').add(new Option(text,id));
+      if(cardSeason({heading:id})===season)$('inscription').add(new Option(text,id));
     });
-    $('post-title').textContent=year?'写张新年贺卡':'写张圣诞贺卡';
-    $('invitation').placeholder=year?'一起倒数，等零点烟花':'轻点雪夜，拆开来信';
+    $('post-title').textContent='写张'+festivals[season].title+'贺卡';
+    $('invitation').placeholder=festivals[season].cover;
+    $('wish').placeholder=season==='spring'?'过年了，想跟你说……':season==='newyear'?'今年的第一句话，想说给你听。':'有句话，想趁下雪说给你听。';
   }
   headings();
   $('inscription').onchange=()=>{
@@ -285,7 +319,7 @@ export function createPostcard(dialog,pauseScene,stage){
     setSign(id);
     illuminate(true,autoplay);write();
   });
-  choices('light-tints',['随树','蜜金','冰蓝','樱粉'],id=>{setTint(id);write();});
+  choices('light-tints',['随景','蜜金','冰蓝','樱粉'],id=>{setTint(id);write();});
   function dimensions(){
     const edge=quality(),short=edge*9/16;
     return vertical?short+' × '+edge:edge+' × '+short;
@@ -303,20 +337,42 @@ export function createPostcard(dialog,pauseScene,stage){
     const encode=compact=>encodePrint(art.photoLetter(fields(),compact),'image/jpeg');
     const blob=await encode(false).catch(()=>encode(true));
     if(!send.open||!session||active!==session)return;
-    showPrint(blob,'雪夜来信.jpg','贺卡和相框里的高清照片');
-  });
-  $('share-letter').onclick=()=>{
+    showPrint(blob,festivals[season].title+'来信.jpg','贺卡和相框里的高清照片');
+  },tryLetter);
+  const tester=document.getElementById('try-letter');
+  const preview=createPreview(tester,document.getElementById('return-draft'),document.getElementById('preview-status'));
+  function prepareCard(){
     bells.stop();
     art.collapse();
     cancelAnimationFrame(frame);frame=0;
     const mounted=lockets.visible();
     const layout=mounted.map(p=>p.artId||0);
-    mail({look,angle:art.angle,fields:fields(),lamp:sign||drawing?'':lampText(),layout,sign,
-      drawing:sign?null:drawing,moving:autoplay,bells:$('with-chimes').checked},mounted.filter(p=>!p.artId),art.preview);
+    return {card:{look,angle:art.angle,fields:fields(),lamp:sign||drawing?'':lampText(),layout,sign,
+      drawing:sign?null:drawing,moving:autoplay,bells:$('with-chimes').checked},mounted};
+  }
+  function tryLetter(){
+    const {card,mounted}=prepareCard();
+    const {note,sealed,mode,first}=mail.draft();
+    if(sealed)card.note=note.trim();
+    if(!mode){
+      card.fields.mounts=card.fields.mounts?.filter((_,i)=>card.layout[i]);
+      card.layout=card.layout.filter(Boolean);
+      preview(card,mounted.filter(p=>p.artId));
+      return;
+    }
+    card.high=mode===2&&mounted.some(p=>!p.artId);
+    card.photoFirst=card.high&&first;
+    preview(card,mounted);
+  }
+  $('check-card').onclick=tryLetter;
+  $('share-letter').onclick=()=>{
+    const {card,mounted}=prepareCard();
+    mail(card,mounted.filter(p=>!p.artId),art.preview);
   };
-  send.addEventListener('close',()=>{
+  for(const sheet of [send,tester])sheet.addEventListener('close',()=>{
+    if(sheet.open||send.open||tester.open)return;
     last=0;
-    if(!send.open&&session&&autoplay&&!frame&&!$('card-fields').disabled)frame=requestAnimationFrame(tick);
+    if(session&&autoplay&&!frame&&!$('card-fields').disabled)frame=requestAnimationFrame(tick);
   });
   async function print(letter){
     const active=session,edge=quality(),copy=fields(),bells=$('with-chimes').checked;
@@ -328,7 +384,7 @@ export function createPostcard(dialog,pauseScene,stage){
     try {
       art.collapse();
       if(letter){
-        const settings={...art.letterLights(lampText()),vertical,bells,moving:autoplay,cover:copy.cover,tune:copy.tune};
+        const settings={...art.letterLights(lampText()),vertical,bells,moving:autoplay,cover:copy.cover||'轻点灯光，拆开来信',tune:copy.tune};
         const first=await encodePrint(art.print(edge,{...copy,wish:'',signature:''},false),'image/jpeg');
         if(active!==session)return;
         const inside=await encodePrint(art.print(edge,copy,true),'image/jpeg');
@@ -419,6 +475,7 @@ export function createPostcard(dialog,pauseScene,stage){
   function finishSession(){
     // A queued close event can arrive after the next invitation opens.
     if(!session||dialog.open)return;
+    cancelReset();
     bells.stop();
     cancelDrag();session=null;
     job?.abort();job=null;
@@ -430,29 +487,33 @@ export function createPostcard(dialog,pauseScene,stage){
     canvas.width=canvas.height=1;
     pauseScene(false);
   }
-  // Keep both drafts in this tab only, including each set of photos.
+  // Keep separate drafts in this tab only, including each set of photos.
   // Explicitly switching nights must never send the other night's note.
   function chooseSeason(next){
-    if(next!==year&&dialog.open){
+    if(next!==season&&dialog.open){
+      if(tester.open)tester.close();
       if(send.open)send.close();
       if(pad.open)pad.close();
       dialog.close();
     }
     finishSession();
-    if(next===year)return;
+    if(next===season)return;
     const ids=['recipient','signature','wish','spark-text','invitation','inscription','tune','script-kind'];
-    drafts.set(year,{values:ids.map(id=>$(id).value),wishIndex,sign,drawing,tint,customLamp,
-      locks:lockets.snapshot(),mail:mail.draft(),attach:stage.arrangement()});
-    year=next;
-    wishes=greetings[Number(year)];
-    const draft=drafts.get(year);
+    drafts.set(season,{values:ids.map(id=>$(id).value),wishIndex,sign,drawing,tint,customLamp,
+      locks:lockets.snapshot(),mail:mail.draft(),attach:stage.arrangement(),vertical,placeholder,sound:$('with-chimes').checked,ownLine});
+    season=next;
+    wishes=greetings[festivals[season].example];
+    const draft=drafts.get(season);
     headings();
-    const values=draft?.values??['','',wishes[0],'','',year?String(yearTitle):'0',year?'3':'0','0'];
+    const values=draft?.values??['','',wishes[0],'','',String(festivals[season].heading),season==='newyear'?'3':'0','0'];
     ids.forEach((id,i)=>$(id).value=values[i]);
     $('recipient').placeholder=HEADINGS[Number($('inscription').value)][0];
     wishIndex=draft?.wishIndex??0;
-    placeholder=year?'2027':'平安喜乐';
-    selectDrawing(draft?.drawing??null);
+    placeholder=draft?.placeholder??festivals[season].lamp;
+    vertical=draft?.vertical??portrait();
+    ownLine=draft?.ownLine??null;
+    $('with-chimes').checked=draft?.sound??true;
+    suggestLabel();selectDrawing(draft?.drawing??null);
     customLamp=draft?.customLamp??'';
     setSign(draft?.sign??0);setTint(draft?.tint??0);
     lockets.restore(draft?.locks);
@@ -463,17 +524,23 @@ export function createPostcard(dialog,pauseScene,stage){
   return {
     chooseSeason,
     place:lockets.place,
-    async open(chosen,angle,moving,sound,{photos,index,puzzle,year}){
-      chooseSeason(year);
+    async open(chosen,angle,moving,sound,{photos,index,puzzle,season:next,blessing}){
+      chooseSeason(next);
+      if(blessing&&!sign&&!drawing&&!field.value&&!customLamp){
+        placeholder=field.placeholder=blessing;
+      }
       if(dialog.open)return;
       const active=session={};
       if(puzzle)mail.asPuzzle();
       look=chosen;
       page(photos?'photos':'words');
-      $('with-chimes').checked=sound;
+      if(!opened.has(season)){
+        $('with-chimes').checked=sound;
+        opened.add(season);
+      }
       canvas.hidden=true;
       lock(true);
-      message.textContent='正在铺开雪景…';
+      message.textContent='正在铺开信纸…';
       const paper=new URL(SCENES[look.scene],document.baseURI);
       canvas.parentElement.style.setProperty('--land','url("'+paper.href+'")');
       dialog.showModal();
@@ -492,7 +559,7 @@ export function createPostcard(dialog,pauseScene,stage){
         autoplay=moving;last=0;
         tick(performance.now());
       } catch {
-        if(active===session)message.textContent='雪景没能载入，稍后再打开试试。';
+        if(active===session)message.textContent='画面没能载入，稍后再打开试试。';
       }
     },
   };

@@ -5,8 +5,8 @@ import { imageSize,openParcel,sealParcel } from '../src/christmas/parcel.js';
 import assert from 'node:assert/strict';
 import { letterCode, readLetter } from '../src/christmas/letter-code.js';
 import { paperFields } from '../src/christmas/paper.js';
-import { lightSign, SIGNS, yearCard,yearTitle,winterLetters } from '../src/christmas/stationery.js';
-import { LOOKS,restoreLook,newYearLook,yearRoute,nextLook,sameLook } from '../src/christmas/looks.js';
+import { lightSign, SIGNS, ALBUMS, yearCard,yearTitle,springCard,winterLetters } from '../src/christmas/stationery.js';
+import { LOOKS,restoreLook,newYearLook,clockLook,springLook,yearRoute,nextLook,sameLook } from '../src/christmas/looks.js';
 import { letterPage } from '../src/christmas/night-letter.js';
 import { videoSettings } from '../src/christmas/frames.js';
 import { QrCode } from '../src/vendor/qrcodegen.js';
@@ -171,7 +171,7 @@ test('a mixed letter preserves art order, crop positions and size without publis
     assert.deepEqual(letter.prints,[square,square]);
     await assert.rejects(sealParcel(mixed,[square]));
   }
-  for(const invalid of [[10],[-1],[1,2,3,4,5,6,7]]){
+  for(const invalid of [[ALBUMS.flat().length+1],[-1],[1,2,3,4,5,6,7]]){
     assert.throws(()=>letterCode({...card,layout:invalid}));
   }
   assert.throws(()=>letterCode({...card,layout,fields:{...fields,locketSize:3}}));
@@ -223,14 +223,16 @@ test('a direct letter page hands only the encrypted packet to the game origin',a
   await assert.rejects(sealedPage(new Blob([new Uint8Array(2300001)])));
 });
 
-test('both illustrated guide invitations carry the same four lines or New Year note as the tree',()=>{
+test('all three guide invitations match their scenes and letters',()=>{
   const guide=readFileSync(new URL('../guide.html',import.meta.url),'utf8');
-  for(const [i,occasion] of ['bells','newyear'].entries()){
+  for(const [i,occasion] of ['bells','newyear','spring'].entries()){
     const hash=guide.split('id="sample-'+occasion+'" href="letter.html')[1].split('"')[0];
-    const {fields,note,prints}=readLetter(hash);
+    const {fields,note,prints,look}=readLetter(hash);
     assert.deepEqual(prints,[]);
     assert.equal(note,winterLetters[i].note);
     assert.equal(yearCard(fields),i===1);
+    assert.equal(springCard(fields),i===2);
+    if(i)assert.equal(look.shape,i===1?clockLook.shape:springLook.shape);
     assert.equal(paperFields(fields,note).greeting,winterLetters[i].greeting);
   }
   assert.deepEqual(winterLetters[0].note.split('\n'),[

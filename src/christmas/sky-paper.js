@@ -109,7 +109,7 @@ export function createLanterns(glow){
     extra.push({x,y,hand:true,phase:serial*1.62,near:true,size:.099,travel:Math.max(.25,y+.05),start:time,
       duration:6+y*4,index:serial++%3});
   }
-  function draw(ctx,image,width,height,time,dot,wind,moving,card,writing){
+  function draw(ctx,image,width,height,time,dot,wind,moving,card,writing,showAll=true){
     if(!image)return;
     const tall=height>width;
     const unit=Math.min(width,height)*(tall?1.23:1);
@@ -140,7 +140,7 @@ export function createLanterns(glow){
       }
       ctx.restore();
     }
-    for(const seed of rows[Number(tall)])lantern(seed,(seed.start+time/seed.duration)%1);
+    if(showAll)for(const seed of rows[Number(tall)])lantern(seed,(seed.start+time/seed.duration)%1);
     extra=extra.filter(seed=>time-seed.start<seed.duration);
     for(const seed of extra)lantern(seed,(time-seed.start)/seed.duration,!moving);
   }

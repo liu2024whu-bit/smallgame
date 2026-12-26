@@ -106,7 +106,7 @@ export function letterPage(front,inside,{vertical,bells,treeX,treeY,moving=true,
 <html lang="zh-CN"><head><meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>雪夜来信</title>
+<title>节日来信</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse,#24405a,#09182c 80%);color:#fbeac1;display:grid;place-items:center;min-height:100vh;min-height:100dvh}
 #fold{position:absolute;opacity:0;width:1px;height:1px}
@@ -121,9 +121,9 @@ img+img{opacity:0;transition:opacity 1.25s ease-in-out}
 label>span:not(.print){max-width:90vw;overflow-wrap:anywhere;display:grid;place-items:center;min-height:44px;text-shadow:0 0 12px #ffda8280}
 @media(prefers-reduced-motion:reduce){#fold+label img+img{transition:none}}
 </style></head><body>
-<input type="checkbox" id="fold"${bells?' data-bells':''} aria-label="拆开或合起雪夜来信" autocomplete="off">
-<label for="fold"><span class="print"><img src="${front}" alt="雪夜里的圣诞树"><img class="${moving?'':'still'}" src="${inside}" alt="藏在树灯里的祝福"><canvas data-notes="${JSON.stringify(notes)}" data-x="${x}" data-y="${y}" data-trails="${JSON.stringify(tracks)}"${moving?'':' data-still'} aria-hidden="true"></canvas></span>
-<span class="light">${invitation||'轻点雪夜，拆开来信'}</span><span class="again">再看一眼圣诞树</span></label>
+<input type="checkbox" id="fold"${bells?' data-bells':''} aria-label="拆开或合起节日来信" autocomplete="off">
+<label for="fold"><span class="print"><img src="${front}" alt="节日贺卡封面"><img class="${moving?'':'still'}" src="${inside}" alt="藏在灯光里的祝福"><canvas data-notes="${JSON.stringify(notes)}" data-x="${x}" data-y="${y}" data-trails="${JSON.stringify(tracks)}"${moving?'':' data-still'} aria-hidden="true"></canvas></span>
+<span class="light">${invitation||'轻点灯光，拆开来信'}</span><span class="again">再看一眼封面</span></label>
 <script>${skyScript}</script></body></html>`;
 }
 

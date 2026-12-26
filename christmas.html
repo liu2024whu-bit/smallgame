@@ -5,19 +5,25 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#082039">
   <title>雪夜来信 · 第20圈以前</title>
-  <meta name="description" content="圣诞夜，四枚铃铛藏着一封信。跨年夜，和满树灯火一起倒数，迎接 2027。两种雪夜，都能写成自己的贺卡。">
+  <meta name="description" content="圣诞夜摇铃，跨年夜和湖上的钟一起倒数。到了羊年春节，挑一个心愿，放一盏花灯。每一晚，都能写成一封信。">
   <link rel="icon" href="assets/mark.svg" type="image/svg+xml">
-  <link rel="preload" href="assets/scenes/christmas-cottage.webp" as="image">
-  <link rel="preload" href="assets/illustrations/fir-boughs.webp" as="image">
+  <script>
+    const scene=location.hash.endsWith('newyear')?'shore':location.hash.endsWith('spring')?'river':'cottage';
+    for(const href of ['assets/scenes/christmas-'+scene+'.webp','assets/illustrations/'+(scene==='cottage'?'fir-boughs':'festival-lights')+'.webp']){
+      const link=document.createElement('link');
+      Object.assign(link,{rel:'preload',as:'image',href});
+      document.head.append(link);
+    }
+  </script>
   <link rel="preload" href="assets/illustrations/winter-trimmings.webp" as="image">
   <link rel="preload" href="assets/illustrations/snow-lettering.webp" as="image">
-  <link rel="preload" href="assets/fonts/great-vibes-winter.woff2?v=330" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="styles/base.css?v=330">
-  <link rel="stylesheet" href="styles/bells.css?v=330">
-  <link rel="stylesheet" href="styles/paper.css?v=330">
-  <link rel="stylesheet" href="styles/christmas.css?v=330">
-  <link rel="stylesheet" href="styles/card.css?v=330">
-  <script type="module" id="winter-game" src="src/packed/winter.js?v=330"></script>
+  <link rel="preload" href="assets/fonts/great-vibes-winter.woff2?v=331" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="styles/base.css?v=331">
+  <link rel="stylesheet" href="styles/bells.css?v=331">
+  <link rel="stylesheet" href="styles/paper.css?v=331">
+  <link rel="stylesheet" href="styles/christmas.css?v=331">
+  <link rel="stylesheet" href="styles/card.css?v=331">
+  <script type="module" id="winter-game" src="src/packed/winter.js?v=331"></script>
   <script>
     // The page can paint before the module graph arrives. Honour the last
     // deliberate press once, including on a slow first visit from the room.
@@ -46,7 +52,7 @@
         import('./src/christmas/main.js').then(ready,()=>{
           release();
           const retry=document.getElementById('unfold');
-          retry.textContent='重新载入雪夜';
+          retry.textContent='重新载入';
           retry.onclick=()=>location.reload();
         });
       });
@@ -54,7 +60,7 @@
   </script>
 </head>
 <body>
-  <div id="landscape" aria-hidden="true"><img src="assets/scenes/christmas-cottage.webp" alt=""></div>
+  <div id="landscape" aria-hidden="true"><img alt=""></div>
   <canvas id="sky" aria-hidden="true"></canvas>
   <canvas id="lights" aria-hidden="true"></canvas>
   <nav class="winter-nav" aria-label="小屋和声音">
@@ -62,18 +68,19 @@
     <button id="write" aria-haspopup="dialog" aria-controls="post">写贺卡</button>
     <button id="sound" aria-pressed="true">铃声开</button>
     <button id="motion" aria-pressed="true">动效开</button>
-    <a href="guide.html#christmas" target="_blank" rel="noopener">手册</a>
+    <a id="guide-link" href="guide.html#christmas" target="_blank" rel="noopener">手册</a>
   </nav>
   <main>
     <div class="story">
       <nav class="occasions" aria-label="选择节日">
         <a id="to-christmas" href="#christmas" aria-current="page">圣诞夜</a>
         <a id="to-newyear" href="#newyear">跨年夜</a>
+        <a id="to-spring" href="#spring">羊年春节</a>
       </nav>
       <p class="edition" lang="en">Merry Christmas</p>
-      <h1><img src="assets/illustrations/snow-lettering.webp" width="2172" height="724" alt="雪夜来信"></h1>
+      <h1><img src="assets/illustrations/snow-lettering.webp" width="2172" height="724" alt="雪夜来信"><span id="occasion-title" hidden></span></h1>
       <div id="arrival">
-        <p class="verse"><span id="first-line">风吹过，铃铛轻轻响。</span><br><span id="second-line">有封信，藏在这棵树里。</span></p>
+        <p class="verse"><span id="first-line">风吹过，铃铛轻轻响。</span><br><span id="second-line">有封信，藏在这棵树里。</span><button id="choose-wish" hidden></button></p>
         <button id="unfold" class="gilt">拨开星光</button>
       </div>
       <div id="melody" hidden>
@@ -109,7 +116,7 @@
       <div class="tools">
         <button id="done" class="gilt">布置好了</button>
         <button id="watch">赏景</button>
-        <div class="scene-print"><select id="scene-quality" data-print-size aria-label="雪景图片长边像素"><option value="1920">1920 px</option><option value="2560" selected>2560 px</option><option value="3840">3840 · 4K</option></select>
+        <div class="scene-print"><select id="scene-quality" data-print-size aria-label="夜景图片长边像素"><option value="1920">1920 px</option><option value="2560" selected>2560 px</option><option value="3840">3840 · 4K</option></select>
           <button id="snap">存图</button></div>
       </div>
       <p id="detail" role="status">碰一碰夜空，还会开出烟花。</p>
@@ -127,12 +134,13 @@
   </nav>
   <dialog id="post" aria-labelledby="post-title">
     <div class="card-view">
-      <canvas id="card-preview" width="1920" height="1080" aria-label="雪夜贺卡预览，拖相框换位置，拖空处转树，点相框可以取景或调大小"></canvas>
+      <button id="check-card" aria-haspopup="dialog" aria-controls="try-letter" aria-label="收信预览"><span>收信</span>预览</button>
+      <canvas id="card-preview" width="1920" height="1080" aria-label="节日贺卡预览，拖相框换位置，拖空处转动灯串，点相框可以取景或调大小"></canvas>
     </div>
     <div class="card-panel">
       <header>
         <h2 id="post-title">写张贺卡</h2>
-        <button id="card-close" aria-label="回到雪夜" autofocus>×</button>
+        <button id="card-close" aria-label="回到夜景" autofocus>×</button>
       </header>
       <fieldset id="card-fields">
         <div class="stationery-tabs" role="group" aria-label="贺卡内容">
@@ -155,7 +163,7 @@
         <div class="card-line"><label for="wish">祝福</label><button id="suggest">换一句</button></div>
         <textarea id="wish" maxlength="48" rows="2" autocomplete="off" placeholder="有句话，想趁下雪说给你听。"></textarea>
         <div class="card-line">
-          <label id="spark-words">树灯拼成<input id="spark-text" maxlength="4" placeholder="平安喜乐" autocomplete="off"></label>
+          <label id="spark-words">灯光拼成<input id="spark-text" maxlength="4" placeholder="平安喜乐" autocomplete="off"></label>
           <button id="spark-pen" aria-haspopup="dialog" aria-controls="ink-pad">手绘</button>
           <button id="spark-toggle" aria-pressed="false">点亮</button>
           <label id="chime-option"><input id="with-chimes" type="checkbox">铃声</label>
@@ -169,7 +177,7 @@
               <button aria-pressed="false">迷你</button><button aria-pressed="true">小巧</button><button aria-pressed="false">经典</button>
             </div>
           </div>
-          <div id="lockets" role="group" aria-label="树上的挂件"></div>
+          <div id="lockets" role="group" aria-label="照片挂件"></div>
           <div class="card-line" id="ornaments">
             <button id="add-photo">＋ 选照片</button>
             <input hidden multiple type="file" id="photo-files" accept="image/png,image/jpeg,image/webp">
@@ -203,7 +211,7 @@
       <footer>
         <div class="letter-tools">
           <label>画质<select id="card-quality" data-print-size aria-label="图片、来信和短片的长边像素"><option value="1920">1920 px</option><option value="2560" selected>2560 px</option><option value="3840">3840 · 4K</option></select></label>
-          <button id="share-letter" aria-haspopup="dialog" aria-controls="send">链接与二维码</button>
+          <button id="share-letter" aria-haspopup="dialog" aria-controls="send">写信与分享</button>
         </div>
         <div class="card-actions">
           <button id="save-card" class="gilt">存图片</button>
@@ -215,11 +223,15 @@
       </footer>
     </div>
   </dialog>
+  <dialog id="try-letter" aria-labelledby="preview-status">
+    <header><button id="return-draft" autofocus>‹  返回编辑</button><span id="preview-status">收信预览</span></header>
+  </dialog>
   <dialog id="send" aria-labelledby="send-title">
     <div class="mail-art">
       <img id="stamp" width="960" height="1200" alt="扫码拆信小卡，可长按保存或识别" hidden>
-      <div id="high-preview" role="img" aria-label="挂好照片的圣诞树" hidden></div>
+      <div id="high-preview" role="img" aria-label="挂好照片的贺卡" hidden></div>
       <p id="postmark">正在盖邮戳…</p>
+      <button id="test-photos" aria-controls="try-letter" aria-haspopup="dialog" hidden>寄出前，先试收</button>
       <a id="test-code" target="_blank" rel="noopener noreferrer">预览收信的样子</a>
     </div>
     <div class="mail-body">
@@ -282,8 +294,8 @@
       <canvas width="1024" height="1024" aria-label="用手指或鼠标画下心愿"></canvas>
       <p id="ink-hint">一颗心，或是你的名字？</p>
     </div>
-    <footer><button id="ink-undo">撤一笔</button><button id="ink-clear">重画</button><button id="ink-use">点亮树灯</button></footer>
+    <footer><button id="ink-undo">撤一笔</button><button id="ink-clear">重画</button><button id="ink-use">点亮</button></footer>
   </dialog>
-  <noscript>圣诞树需要开启 JavaScript 才会亮起来。</noscript>
+  <noscript>这里需要开启 JavaScript 才会亮起来。</noscript>
 </body>
 </html>

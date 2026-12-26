@@ -1,7 +1,7 @@
 /* Stationery shared by the tree, the sender's proof and the recipient. */
 @font-face {
   font-family:WinterPen;
-  src:url('../assets/fonts/winter-pen.woff2') format('woff2');
+  src:url('../assets/fonts/winter-pen.woff2?v=331') format('woff2');
   font-display:swap;
 }
 #letter,#souvenir {
@@ -33,6 +33,11 @@
   --ink:#293e50;--heading:#254e70;--script:#965c34;background:#f9f4e9;
   padding-bottom:calc(var(--sheet-width)*.43);
 }
+.letter-page.spring-paper {
+  --ink:#493127;--heading:#9c3322;--script:#a06532;
+  padding-bottom:calc(var(--sheet-width)*.452);
+}
+#letter .letter-page.spring-paper .edition {font:1em/1.4 WinterPen,var(--font-note);letter-spacing:.095em;margin-bottom:.45em}
 .letter-page .vignette {
   position:absolute;inset:0;width:100%;height:100%;max-height:none;max-width:none;
   pointer-events:none;z-index:-1;box-shadow:none;animation:none;

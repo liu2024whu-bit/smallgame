@@ -21,6 +21,29 @@ export const LOOKS = [
 // A shared view is a preview. The saved scene belongs to the visitor.
 export const newYearLook={...LOOKS[5],scene:2,sky:3,shape:4,snow:1,speed:1,
   ornament:1,rhythm:2,topper:0,glow:0,fireflies:0,trail:1,spark:1};
+export const CLOCK=5,LAMP=6;
+export const clockLook={...newYearLook,shape:CLOCK};
+export const springLook={...LOOKS[8],shape:LAMP,scene:3,fall:2,snow:1,fireflies:1};
+const newSkies={
+  newyear:[['零点金雨',clockLook],['银河来客',{...clockLook,sky:4,palette:1,snow:0,garland:3,rhythm:4}],
+    ['流星许愿',{...clockLook,scene:1,sky:2,palette:3,trail:1,garland:1}]],
+  spring:[['万家灯火',springLook],['梅花映雪',{...springLook,sky:3,palette:4,fireflies:0,trail:1}],
+    ['一河星光',{...springLook,sky:4,palette:5,snow:0,garland:1,trail:0}]],
+};
+export function festivalPreset(season,look){
+  return newSkies[season]?.find(([,p])=>sameLook(p,look))?.[0];
+}
+export function festivalChoice(season,look,custom,delta){
+  if(season==='christmas')return nextLook(look,custom,delta);
+  const choices=newSkies[season].map(([,item])=>item);
+  if(custom&&!festivalPreset(season,custom))choices.push(custom);
+  const at=choices.findIndex(p=>sameLook(look,p));
+  return choices[(at+delta+choices.length)%choices.length];
+}
+export function festivalRoute(hash){
+  if(hash==='#spring'||hash==='#write-spring')return 'spring';
+  return yearRoute(hash)?'newyear':'christmas';
+}
 export const yearRoute=hash=>hash==='#newyear'||hash==='#write-newyear';
 export const sameLook=(a,b)=>Object.keys(OPTIONS).every(key=>a?.[key]===b?.[key]);
 export function invitationLook(hash){
@@ -32,11 +55,11 @@ export function invitationLook(hash){
 export const INKS=['#ffe3a4','#c3eaff','#ffd2d9','#ead5ff','#ffcea3','#ffe1a2','#ffdfa4','#bcf8ef','#ffd29c'];
 
 export const OPTIONS = {
-  shape:['树形','雪松','塔松','圆杉','缎带','星尘'],
+  shape:['树形','雪松','塔松','圆杉','缎带','星尘','星光钟','小羊灯'],
   palette:['灯色','松绿','冰蓝','玫瑰','藤紫','绯红','香槟','彩虹','薄荷','杏橙'],
   ornament:['挂饰','金球','雪花','绸结','铃铛','留空','混搭'],
   topper:['树顶','星星','弯月','冰晶','爱心'],
-  scene:['远景','小木屋','白桦林','冰湖边'],
+  scene:['远景','小木屋','白桦林','冰湖边','水乡'],
   sky:['夜空','星夜','极光','流星','烟花','银河','放灯'],
   snow:['落雪','雪停','细雪','大雪'],
   speed:['旋转','静止','慢转','轻快'],
@@ -49,7 +72,7 @@ export const OPTIONS = {
   garland:['灯饰','随树','珍珠','琥珀','银蓝'],
   fall:['飘落','细绒','霜花','花雨','柔光'],
 };
-export const SCENES=['cottage','birch','shore'].map(id=>'assets/scenes/christmas-'+id+'.webp');
+export const SCENES=['cottage','birch','shore','river'].map(id=>'assets/scenes/christmas-'+id+'.webp');
 
 export function restoreLook(data){
   const look={};

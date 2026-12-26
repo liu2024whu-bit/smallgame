@@ -1,5 +1,6 @@
-import { HEADINGS, TINTS, ALBUMS, yearCard } from './stationery.js';
+import { HEADINGS, TINTS, ALBUMS, yearCard, springCard } from './stationery.js';
 import { printScene } from './print.js';
+import { isFestival,festivalArt } from './festival.js';
 import { loadOrnaments } from './ornaments.js';
 import { createTree } from './tree.js';
 import { pose, hitPhoto, closeup, glass, photoSpan, rimRadius, unturn } from './lockets.js';
@@ -25,13 +26,15 @@ async function image(src){
 export async function albumPhotos(id,ids=ALBUMS[id].map((_,i)=>(id-1)*3+i+1)){
   return Promise.all(ids.map(async artId=>{
     const name=ALBUMS.flat()[artId-1];
-    const photo=await image('assets/scenes/'+name+'.webp');
+    const scene=ALBUMS[4].includes(name)?'christmas-river':name;
+    const photo=await image('assets/scenes/'+scene+'.webp');
     // Compose for the circular locket. Each crop follows the painted subject,
     // from the sleeping puppy to the snowman at the very edge of the lake.
     const [u,v,zoom]={
       entry:[.40,.72,.45],desk:[.74,.50,.53],window:[.51,.49,.52],
       'christmas-shore':[.114,.831,.27],'christmas-birch':[.126,.782,.38],
       'christmas-cottage':[.134,.758,.46],
+      lamb:[.114,.837,.30],plum:[.056,.693,.194],bridge:[.923,.825,.218],
       'birthday-chocolate-table':[.695,.613,.28],
       'party-preparation-table':[.54,.148,.29],birthday:[.492,.596,.32],
     }[name]||[.5,.5,1];
@@ -59,10 +62,11 @@ export async function readPhoto(file){
   } finally { URL.revokeObjectURL(url); }
 }
 
+const unitsOf=text=>segmenter?Array.from(segmenter.segment(text),s=>s.segment):Array.from(text);
 function wrap(ctx,message,width){
   const lines=[];
   for(const paragraph of message.split(/\n+/)){
-    const units=segmenter?Array.from(segmenter.segment(paragraph),s=>s.segment):Array.from(paragraph);
+    const start=lines.length,units=unitsOf(paragraph);
     let line='';
     for(const c of units){
       if(line&&ctx.measureText(line+c).width>width&&!/^[，。！？、,.!?”」]$/.test(c)){
@@ -71,7 +75,27 @@ function wrap(ctx,message,width){
       }
       line+=c;
     }
-    if(line.trim())lines.push(line.trim());
+    if(line.trim()){
+      // Avoid an isolated syllable at the end of a wrapped line. Keep
+      // explicit line breaks, paired punctuation and emoji together.
+      if(lines.length>start&&Array.from(line.replace(/[，。！？、,.!?”」\s]/g,'')).length<=2){
+        const last=lines.pop();
+        const both=last+line;
+        const balanced=unitsOf(both);
+        let best=Infinity,cut=0;
+        for(let i=1;i<balanced.length;i++){
+          if(/^[，。！？、,.!?”」：；）\s]/.test(balanced[i])||/[「“（]$/.test(balanced[i-1]))continue;
+          const a=balanced.slice(0,i).join(''),b=balanced.slice(i).join('');
+          const wa=ctx.measureText(a).width,wb=ctx.measureText(b).width;
+          if(Math.max(wa,wb)>width+22)continue;
+          const score=Math.abs(wa-wb)+(/[，、。！？,.!?\s]$/.test(a)?0:width*.38);
+          if(score<best){best=score;cut=i;}
+        }
+        lines.push(cut?balanced.slice(0,cut).join('').trim():last);
+        if(cut)line=balanced.slice(cut).join('');
+      }
+      lines.push(line.trim());
+    }
   }
   return lines;
 }
@@ -82,8 +106,8 @@ function lettering(ctx,{recipient,wish,signature,tint=0,heading:style=0,face=0},
   const familyNote=[pen,serif,'"PingFang SC","Microsoft YaHei",sans-serif'][face];
   // Keep the greeting clear of the tallest birches and the snowman.
   const framed=look.scene!==0&&!vertical;
-  const x=vertical?540:framed?697:605,y=vertical?210:153;
-  const width=vertical?890:framed?500:715;
+  const x=vertical?540:isFestival(look.shape)?617:framed?697:605,y=vertical?210:153;
+  const width=vertical?890:isFestival(look.shape)?620:framed?500:715;
   const titleWidth=framed?580:width;
   ctx.save();
   // Keep snow and passing lights behind the ink, not on the strokes.
@@ -95,7 +119,7 @@ function lettering(ctx,{recipient,wish,signature,tint=0,heading:style=0,face=0},
   ctx.textAlign='center';
   ctx.shadowColor='#04132c';ctx.shadowBlur=12*ctx.getTransform().a;
   ctx.fillStyle=accent;
-  ctx.font=(vertical?78:66)+'px WinterScript,Georgia,serif';
+  ctx.font=springCard({heading:style})?(vertical?54:42)+'px WinterPen,KaiTi,serif':(vertical?78:66)+'px WinterScript,Georgia,serif';
   ctx.save();
   ctx.translate(x,y);
   ctx.rotate(-.045);
@@ -291,7 +315,7 @@ export async function cardArt(canvas,look,angle,{reader=false,animateEditor=fals
       if(layer!==canvas)layer.getContext('2d').setTransform(ratio,0,0,ratio,0,0);
     }
     const span=vertical?1008:925;
-    const cx=w*(vertical?.60:.71),top=h*(vertical?.969:.931)-.925*span;
+    const cx=w*(vertical?(isFestival(look.shape)?.54:.60):.71),top=h*(vertical?.969:.931)-.925*span;
     center={left:cx,top:top+.085*span,size:.76*span};
     large=closeup(w,h);
     tree.layout({left:cx-span/2,top,width:span,height:span},look,angle,w,h);
@@ -385,13 +409,13 @@ export async function cardArt(canvas,look,angle,{reader=false,animateEditor=fals
     const words=elapsed<0?ease(letteringProgress):ease((elapsed-greeting)/1.14)*ease((9.52-elapsed)/1.14);
     const pulse=!newYear&&!photos.length&&elapsed>=grown&&elapsed<greeting
       ?(elapsed-grown)*4.6/(greeting-grown):-1;
-    tree.paint(delta,words,pulse,formed,elapsed);
-    poses=tree.mounts;
     // The first three bars are the countdown. A photo gets the full
     // foreground only after the numbers have dissolved.
     const firstPhoto=newYear?countdown*4*CAROL_BEAT:grown;
     if(midnight>=countdown)midnight+=delta;
     const clock=elapsed>=0&&newYear?elapsed/(4*CAROL_BEAT):midnight;
+    tree.paint(delta,words,pulse,formed,elapsed,clock);
+    poses=tree.mounts;
     const counting=clock>=0&&clock<countdown;
     if(look.sky||newYear||clock>=0)night.paint(delta,words,elapsed,clock);
     ctx.drawImage(back,0,0);
@@ -594,7 +618,7 @@ export async function cardArt(canvas,look,angle,{reader=false,animateEditor=fals
     update(image(SCENES[look.scene]).then(img=>{landscape=img;}),(w,h)=>landscapeOn(paper,w,h)),
     update(image('assets/illustrations/christmas-locket.webp').then(img=>{rim=mountOnNight(img);})),
     update(winterArt(look.sky).then(images=>{skyPaper=images;}),(w,h)=>night.layout(look.sky,w,h,look.wind,skyPaper)),
-    update(prepareInk(),typeset),update(loadOrnaments()),
+    update(prepareInk(),typeset),update(isFestival(look.shape)?festivalArt():loadOrnaments()),
   ];
   if(reader){
     let timer;

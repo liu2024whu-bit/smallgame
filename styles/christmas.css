@@ -1,11 +1,11 @@
 @font-face {
   font-family:WinterBrush;
-  src:url('../assets/fonts/ma-shan-zheng-winter.woff2?v=330') format('woff2');
+  src:url('../assets/fonts/ma-shan-zheng-winter.woff2?v=331') format('woff2');
   font-display:swap;
 }
 @font-face {
   font-family:WinterScript;
-  src:url('../assets/fonts/great-vibes-winter.woff2?v=330') format('woff2');
+  src:url('../assets/fonts/great-vibes-winter.woff2?v=331') format('woff2');
   font-display:swap;
 }
 :root { --brush:WinterBrush,var(--font-note); color-scheme:dark; --gold:#ffe7b1; --ice:#dfebee; --sky:#1c3658; }
@@ -34,12 +34,29 @@ body.sky-fireworks:not(.watching) #sky,body.sky-lanterns:not(.watching) #sky {ma
 main {position:relative;min-height:max(340px,100dvh);display:grid;grid-template-columns:35% 65%;align-items:center;padding:0 4vw 0 9vw;}
 .story {position:relative;z-index:1;pointer-events:none}
 .story button {pointer-events:auto;vertical-align:middle}
-.occasions {display:flex;justify-content:center;gap:clamp(15px,2.4vw,32px);margin:-1.2em 0 clamp(6px,1.8dvh,24px);font:clamp(16px,1.25vw,21px)/1.25 var(--font-note)}
-.occasions a {pointer-events:auto;position:relative;letter-spacing:.12em;color:#e4ebf2}
+.occasions {display:flex;justify-content:center;gap:clamp(15px,1.9vw,30px);margin:-1.2em 0 clamp(6px,1.8dvh,24px);font:clamp(16px,1.25vw,21px)/1.25 var(--font-note)}
+.occasions a {padding-inline:4px;pointer-events:auto;display:inline-flex;align-items:center;min-height:42px;white-space:nowrap;position:relative;letter-spacing:.12em;color:#e4ebf2}
 .occasions a[aria-current],.occasions a:hover {color:#ffe1a3;text-shadow:0 0 12px #ffcc7b77}
 .occasions a[aria-current]::before {content:'';position:absolute;right:100%;top:50%;width:1.18em;aspect-ratio:1;transform:translate(18%,-51%);background:url('../assets/illustrations/winter-trimmings.webp') 0 0/400% 200% no-repeat;filter:drop-shadow(0 0 6px #fcc66b73)}
 .open .occasions {display:none}
 .new-year #unfold::before {background-position:0 0}
+body:is(.new-year,.spring) h1 {width:fit-content;margin-block:.1em;color:#ffedc1;text-shadow:0 2px 16px #dc862355,0 3px 7px #0a0f25}
+body:is(.new-year,.spring) h1::after,.spring #unfold::before {display:none}
+.spring .story .edition {font:clamp(15px,1.25vw,22px)/1.5 WinterPen,var(--font-note);letter-spacing:.18em;transform:none}
+.spring #arrival-line {white-space:pre-line}
+.spring #choose-wish {color:#ffe09b;font:1.08em WinterPen,var(--font-note);padding:0 .44em;letter-spacing:.09em;min-height:42px;text-shadow:0 0 9px #de7229a1}
+#choose-wish::after {content:' ›';font:1.15em Georgia;color:#ffe6b2}
+#choose-wish:hover {color:#fff6d9}
+.spring #unfold {background:linear-gradient(163deg,#ffdfa0,#f1b875);border-color:#efce8f;color:#631f13;box-shadow:inset 0 0 0 3px #ffc882,inset 0 0 0 4px #b568355e,0 4px 18px #20081033}
+.spring #unfold:hover {background:#ffe0a8}
+.spring #choose-wish::after {margin-left:.32em}
+#landscape[data-scene="3"] {--sky:#132844}
+@media (hover:hover) {
+  .occasions a:hover {text-shadow:0 1px 14px #ffc9747a}
+  .spring #choose-wish:hover {text-shadow:0 0 14px #ffc48db8}
+}
+.spring #dress {background:#58222a80}
+.spring #dress:hover {background:#723738}
 .new-year #arrival-line {white-space:pre-line}
 .new-year #arrival-line strong {font:1.6em var(--brush);color:var(--gold);letter-spacing:.14em}
 .edition {font:clamp(24px,min(2.55vw,4.2dvh),48px)/1.05 WinterScript,Georgia,serif;color:var(--script-ink,var(--gold));margin:0 0 6px}
@@ -87,11 +104,10 @@ body:not(.open) .verse {letter-spacing:.09em;margin-top:1em}
 #dress:hover {background:#435965}
 #chooser {display:flex;align-items:center;justify-content:center;color:#ffeecb;text-shadow:0 1px 5px #132346}
 .story #chooser {margin:clamp(10px,2.3dvh,28px) auto 0;width:max-content}
-.stage #chooser {position:absolute;top:calc(100% + 4px);color:#35374c;text-shadow:0 1px 3px #fffbea}
+.stage #chooser {position:absolute;top:calc(100% + 4px);color:#fff2cc;text-shadow:0 1px 4px #10192d;background:#10223acc;box-shadow:inset 0 0 0 1px #fdd99657;border-radius:24px}
 #chooser button {width:46px;min-height:44px;font:23px/1 Georgia,serif;border-radius:4px;padding-bottom:4px}
 #chooser #look {width:90px;letter-spacing:.09em;font:16px/1.5 var(--font-note);padding:0}
 #chooser button:hover {color:#fff;text-shadow:0 0 10px #ffd494}
-.stage #chooser button:hover {color:#48311d;text-shadow:0 0 8px #fff}
 #chooser #previous,#chooser #next {font-size:25px;color:var(--script-ink)}
 .stage #chooser #previous,.stage #chooser #next {color:inherit}
 @media (hover:hover) {
@@ -100,6 +116,8 @@ body:not(.open) .verse {letter-spacing:.09em;margin-top:1em}
 }
 #atelier {position:relative;z-index:1;padding:15px clamp(16px,1.6vw,28px);background:linear-gradient(110deg,#fffbefb3,#fffbf1af),var(--paper-grain),var(--paper);text-shadow:none;box-shadow:0 8px 21px #10213524,inset 0 0 0 4px #fbf9f1,inset 0 0 0 5px #dcdcc9;border:1px solid #a5a891;border-radius:4px 10px 5px 9px;color:var(--ink);font-size:clamp(15px,1.16vw,18px)}
 #atelier button {padding:0 6px;white-space:nowrap;min-width:0}
+#atelier #options>#dress-photos {width:100%;min-height:40px;margin-block:5px 2px;border-radius:6px;color:#385845;background:#e7ecdf;letter-spacing:.08em}
+#atelier #options>#dress-photos:hover {background:#dce6d3}
 [data-print-size] {font-variant-numeric:tabular-nums;color-scheme:light;color:#385845;cursor:pointer;min-height:40px;font:14px var(--font-note);padding:0 3px;border-radius:6px;border:1px solid #b2b39696;background:#fffcf2;max-width:100%;}
 [data-print-size]:focus-visible{outline:2px solid #56705c;}
 .scene-print {display:flex;align-items:center;min-width:0;gap:3px}

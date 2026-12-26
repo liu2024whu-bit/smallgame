@@ -1,3 +1,4 @@
+import { previewDraft } from './preview.js';
 import { letterPart } from './routes.js';
 import { download } from './direct.js';
 import { bindPhotos,mixedPhotos } from './photo-input.js';
@@ -5,7 +6,7 @@ import { receiveParcel, PostError } from './parcel.js';
 import { readLetter } from './letter-code.js';
 import { cardArt,albumPhotos } from './card-art.js';
 import { SCENES } from './looks.js';
-import { HEADINGS,lightSign,yearCard } from './stationery.js';
+import { HEADINGS,lightSign,yearCard,springCard,festivals,cardSeason } from './stationery.js';
 import { midnightFrame,countdown } from './midnight.js';
 import { createChimes } from './sound.js';
 import { bindBells } from './bells.js';
@@ -23,10 +24,10 @@ function stop(){
   frame=last=0;
   bells.stop();
 }
-function display(card,art,prints){
+function display(card,art,prints,closePreview){
   const {lamp,drawing,sign,moving,layout,high}=card;
   let sound=card.bells;
-  let {fields,photos}=layout?.some(Boolean)&&card.prints.length
+  let {fields,photos}=!closePreview&&layout?.some(Boolean)&&card.prints.length
     ?mixedPhotos(card,prints,id=>albumPhotos(0,[id]).then(([photo])=>photo),update)
     :{fields:card.fields,photos:prints};
   function update(next){
@@ -34,14 +35,16 @@ function display(card,art,prints){
     art.write(fields,photos);
     ornaments.update(photos);
   }
-  const year=yearCard(fields);
-  const lights=drawing||lightSign(sign)||lamp||(year?'2027':'平安喜乐');
+  const year=yearCard(fields),spring=springCard(fields);
+  const occasion=festivals[cardSeason(fields)];
+  document.title=occasion.title+'来信 · 第20圈以前';
+  const lights=drawing||lightSign(sign)||lamp||occasion.lamp;
   const animated=()=>moving&&!quiet.matches;
   const greeting=fields.recipient?'给 '+fields.recipient:HEADINGS[fields.heading][0];
   const ornaments=photos.length?bindPhotos(canvas,art,photos,animated,high,caption):null;
-  const insert=card.note!==undefined,puzzle=insert&&!year;
-  const respond='./christmas.html'+(year?'#write-newyear':puzzle?'#write-bells':'');
-  $('reply').href=respond;
+  const insert=card.note!==undefined,puzzle=insert&&!year&&!spring;
+  const respond='./christmas.html'+(year||spring||puzzle?occasion.route:'');
+  if(!closePreview)$('reply').href=respond;
   let opened=false,solved=false,game,paper,gameState;
   let elapsed=-1,number='';
   function playClock(dt){
@@ -90,11 +93,12 @@ function display(card,art,prints){
     envelope.setAttribute('aria-pressed',opened);
     seal.textContent=opened?'再看一眼圣诞树':fields.cover||(canvas.classList.contains('inspect')?'拆开来信':'轻点雪夜，拆开来信');
     if(puzzle&&!opened)seal.textContent=solved?'重读来信':fields.cover||'摇响四枚铃铛，拆开来信';
-    if(year)seal.textContent=elapsed>=0?'跳过倒数':opened?'再看一眼雪夜':fields.cover||(animated()?'一起倒数，等零点烟花':'拆开新年来信');
+    if(year)seal.textContent=elapsed>=0?'跳过倒数':opened?'再看一眼烟花':fields.cover||(animated()?'一起倒数，等零点烟花':'拆开新年来信');
+    if(spring)seal.textContent=opened?'再看一眼花灯':fields.cover||occasion.cover;
     $('letter-words').textContent=opened?[greeting,fields.wish,fields.signature].filter(Boolean).join('。'):greeting;
-    $('reply').hidden=!opened;
+    $('reply').hidden=!opened||!!closePreview;
     $('read-note').hidden=!insert||!opened;
-    if(year&&insert)$('read-note').textContent=paper?'重读来信':'拆开来信';
+    if((year||spring)&&insert)$('read-note').textContent=paper?'重读来信':'拆开来信';
   }
   function label(){
     $('listen').textContent=sound?'铃声开':'铃声关';
@@ -120,7 +124,8 @@ function display(card,art,prints){
   function readNote(){
     if(!paper){
       paper=createPaper({...paperFields(fields,card.note),
-        reply(){location.href=respond;}});
+        reply:closePreview?null:()=>{location.href=respond;}});
+      if(closePreview)paper.querySelector('#fold').textContent='收好';
       paper.addEventListener('close',resume);
     }
     if(!opened)reveal(true);
@@ -259,8 +264,10 @@ recover.onsubmit=event=>{
 async function deliver(transfer=download()){
   let card;
   const hash=letterPart(location.hash);
+  const local=previewDraft();
   try{
-    if(/^#(?:w|p|d|m)/.test(hash)){
+    if(local)card=local.card;
+    else if(/^#(?:w|p|d|m)/.test(hash)){
       seal.textContent='正在拆开装照片的信封…';
       card=await receiveParcel(hash,text=>{seal.textContent=text;},transfer);
       transfer.clear();
@@ -268,11 +275,12 @@ async function deliver(transfer=download()){
     }else card=readLetter(hash);
     document.body.style.setProperty('--winter','url("'+SCENES[card.look.scene]+'")');
     const [art,photos]=await Promise.all([
-      cardArt(canvas,card.look,card.angle,{reader:true}),unpackPhotos(card),
+      cardArt(canvas,card.look,card.angle,{reader:true}),local?local.photos:unpackPhotos(card),
     ]);
-    display(card,art,photos);
+    display(card,art,photos,local?.close);
   }catch(error){
-    const text=error instanceof PostError?error.message:card?'雪景还没载好，稍后再试试。':'这封信没收全，试试再扫一次，或打开完整链接。';
+    const text=error instanceof PostError?error.message:card?'画面还没载好，稍后再试试。':'这封信没收全，试试再扫一次，或打开完整链接。';
+    if(local){seal.textContent='预览暂时没载好，草稿还在。';return;}
     recover.hidden=false;
     if(!hash)seal.textContent='信封到了，信还在链接里。';
     else if(text.includes('到期')||!card&&!(error instanceof PostError))seal.textContent=text;

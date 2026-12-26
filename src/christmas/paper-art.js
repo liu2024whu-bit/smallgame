@@ -17,7 +17,10 @@ function load(src){
 }
 const stationery='assets/illustrations/christmas-letter.webp';
 const shore='assets/scenes/christmas-shore.webp';
-const brushes=year=>Promise.all([load(stationery),year?load(shore):null]);
+const brushes=theme=>Promise.all([
+  load(theme==='spring'?'assets/illustrations/spring-letter.webp':stationery),
+  theme==='newyear'?load(shore):null,theme==='spring',
+]);
 
 function wash(ctx,w,h,x,y,r,color){
   const grad=ctx.createRadialGradient(x,y,0,x,y,r);
@@ -41,14 +44,14 @@ function nightLights(ctx,w,h){
   ctx.restore();
 }
 
-function paint(ctx,w,h,wide,[paper,night]){
+function paint(ctx,w,h,wide,[paper,night,spring]){
   ctx.imageSmoothingQuality='high';
   ctx.fillStyle=night?'#f3f3ee':'#fff2e0';
   ctx.fillRect(0,0,w,h);
   // Sample the blank fibre between the holly and the kitten.
   const pw=paper.naturalWidth,ph=paper.naturalHeight;
   ctx.globalAlpha=night?.23:.86;
-  for(let y=0;y<h;y+=w*.56)ctx.drawImage(paper,0,ph*.24,pw,ph*.448,0,y,w,w*.56+.5);
+  for(let y=0;y<h;y+=w*.56)ctx.drawImage(paper,0,ph*(spring?.26:.24),pw,ph*(spring?.387:.448),0,y,w,w*.56+.5);
   ctx.globalAlpha=1;
   if(night){
     wash(ctx,w,h,0,0,w*.99,'#adcbe059');
@@ -111,13 +114,13 @@ function paint(ctx,w,h,wide,[paper,night]){
 }
 
 // Stay idle while reading. Repaint only for changed copy, rotation or reflow.
-export function illustrate(page,year){
+export function illustrate(page,theme){
   const picture=page.querySelector('canvas');
   let sequence=0;
   async function render(){
     if(!page.clientWidth)return;
     const request=++sequence;
-    const images=await brushes(year).catch(()=>null);
+    const images=await brushes(theme).catch(()=>null);
     if(!images||request!==sequence||!page.clientWidth)return;
     const w=page.clientWidth,h=page.clientHeight;
     const ratio=Math.min(Math.max(devicePixelRatio||1,1.65),3,6400/h,Math.sqrt(4e6/(w*h)));
@@ -166,8 +169,8 @@ function ink(ctx,page,base){
   }
 }
 
-export async function keepsake(page,year){
-  const [images]=await Promise.all([brushes(year),document.fonts?.ready,
+export async function keepsake(page,theme){
+  const [images]=await Promise.all([brushes(theme),document.fonts?.ready,
     ...(page.parentElement.getAnimations?.()??[]).map(animation=>animation.finished.catch(()=>{}))]);
   if(!page.clientWidth)return;
   const base=page.getBoundingClientRect();

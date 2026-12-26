@@ -2,15 +2,17 @@
 
 一间可以慢慢解开的手绘小屋。八个场景、27处机关，画册、蛋糕、琴声和路边的小记。
 
-[开始游戏](https://liu2024whu-bit.github.io/smallgame/) · [圣诞夜](https://liu2024whu-bit.github.io/smallgame/christmas.html) · [跨年夜](https://liu2024whu-bit.github.io/smallgame/christmas.html#newyear) · [通关手册（含解法）](https://liu2024whu-bit.github.io/smallgame/guide.html)
+[开始游戏](https://liu2024whu-bit.github.io/smallgame/) · [圣诞夜](https://liu2024whu-bit.github.io/smallgame/christmas.html) · [跨年夜](https://liu2024whu-bit.github.io/smallgame/christmas.html#newyear) · [羊年春节](https://liu2024whu-bit.github.io/smallgame/christmas.html#spring) · [通关手册（含解法）](https://liu2024whu-bit.github.io/smallgame/guide.html)
 
-从首页进入《雪夜来信》，可以在圣诞夜与跨年夜之间切换。圣诞夜里，四枚铃铛藏着一封信。跨年时，湖边的烟花会和最后一声钟一起迎来 2027。两种贺卡各有一份草稿，写好后可在「链接与二维码」里选择「解铃读信」或「零点读信」，另写一封 180 字以内的信。寄出前可以预览信纸。收信人可以把整封信连同插画存成一张 PNG。拿到完整链接或二维码的人都能读信。
+从首页《雪夜来信》选一个节日。圣诞树下，四枚铃铛藏着一封信。跨年夜，星光钟拨到零点，湖边的烟花拼出 2027。到了春节，在水乡挑一句心愿，等小羊灯过桥。
+
+三个节日的草稿分开留在当前页面。写好贺卡，从「写信与分享」里选「解铃读信」「零点读信」或「灯下读信」，可以多写一封 180 字以内的信。寄出前能在本机试收，带照片也可以先看。离开或刷新前请保存链接，拿到完整链接或二维码的人都能读信。
 
 窗边有橘猫，白桦林里有两只鹿，湖边的雪人身旁还停着一只小鸟。「紫藤星河」里，手指拂过树枝，灯光会一圈圈漾开。银河和涟漪也能单独搭配，画面会带到贺卡和导出图里。「灯火人间」里，轻点树旁的夜空，就能放飞一盏随风飘起的纸灯。[「彩糖礼花」](https://liu2024whu-bit.github.io/smallgame/christmas.html#fireworks)里，轻点夜空就有一朵烟花，树上的灯也会跟着亮。四只铃铛排好后，花火和乐曲一起收尾。九套雪景可以轮换，树形、灯色、挂饰、树顶、远景、夜空、落雪和转速也能单独调整。自选搭配留在「我的雪夜」，可保存无界面的 PNG。松枝一层层舒展，灯光从雪地一路绕上树梢。三种水彩松树各有姿态。「缎带」的灯光盘旋而上，「星尘」的枝梢由点点微光织成。树顶的光点会聚成星星、弯月、冰晶或爱心。「赏景」可以重看，随时可拖动转树，轻点树身翻看照片，点夜空放烟花或纸灯。照片下的四枚小铃铛系着不同颜色的蝴蝶结，可以直接拖进乐句，再拖动或用左右方向键换位。支持鼠标、触屏、键盘和减少动态效果，无需摄像头。特别篇的进度只留在当前浏览器，与小屋的多份进度及其备份分开。
 
 在「布置雪夜」里可以搭配灯串、流萤、风向和星屑。双旋、潮汐和轻绕星轨可搭配冰晶、花瓣和散景。选「写贺卡」，可以写祝福、选旋律、画灯画或挂照片。「照片挂件」与「布置雪夜」挂饰栏的「照片」共用同一份草稿。可以混搭最多六枚照片与画片。拖相框换挂点，拖空处转树。点小图可单独调大小，选「挪位置」时树会停下来，方便找一处空枝。[转动挂着六幅画的树](https://liu2024whu-bit.github.io/smallgame/letter.html#5AgAACAMBAAUBAgACAAAuAAAAAAABBgABBAUDBgkI4wD8BcEKcwqQB0UAADrmnb7mnp3ovbvovbvkuIDmmYPvvIwK6JeP5Zyo6Zuq6YeM55qE5bCP55S75bCx6Zyy5LqG6IS444CCAAAAaA)。点小相框可以放大、换图或取下。挂点和各自的大小会随信一起寄出，旧版来信也可以拆开。调低数量后，收起的照片不进入导出和分享，刷新会清空草稿。
 
-「链接与二维码」可预览和分享同一封信。[分享步骤和操作图解](https://liu2024whu-bit.github.io/smallgame/guide.html#christmas)里有一封可以拆开的示例信。二维码使用 [Project Nayuki 的 QR Code generator](https://www.nayuki.io/page/qr-code-generator-library)，MIT 许可和版本见 [src/vendor/qrcodegen.js](src/vendor/qrcodegen.js)。
+「写信与分享」可预览和分享同一封信。[分享步骤和操作图解](https://liu2024whu-bit.github.io/smallgame/guide.html#christmas)里有一封可以拆开的示例信。二维码使用 [Project Nayuki 的 QR Code generator](https://www.nayuki.io/page/qr-code-generator-library)，MIT 许可和版本见 [src/vendor/qrcodegen.js](src/vendor/qrcodegen.js)。
 
 - 普通来信和随信小图均在本机生成，内容放在 [URL 片段](https://developer.mozilla.org/en-US/docs/Web/URI/Reference/Fragment) 中，无需访问临时信箱。拿到完整链接的人都可以读信和转发，无法撤回。
 - 高清来信需手动确认。浏览器对一至六张取景图重新编码，单张最长边 1440 像素，原文件和文件名不会上传。照片与信件通过 [Web Crypto](https://developer.mozilla.org/en-US/docs/Web/API/SubtleCrypto/encrypt) 在本机加密，临时服务只接收密文。完整链接或二维码含有读信所需信息，请只发给预期收件人。
