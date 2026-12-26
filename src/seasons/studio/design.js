@@ -1,4 +1,5 @@
 import {sceneOf,views} from '../scenes.js';
+import {palette,nightView} from '../gallery/palette.js';
 
 // Order is part of the public format. Append fields rather than renumbering them.
 export const groups=[
@@ -30,14 +31,14 @@ export const colors=['#d09246','#83b1d0','#d9768e','#aa86c5','#5f9978','#deb474'
 export const neutral=Object.freeze(Object.fromEntries(keys.map(k=>[k,['density','speed','glow','dust'].includes(k)?1:0])));
 export const themes=[
  ['画中原景',{}],
- ['风过花窗',{palette:2,fall:1,wind:2,pulse:1,flies:1,vignette:1,spark:1,path:3}],
- ['月白星稀',{palette:1,sky:2,glow:0,pulse:3,flow:3,speed:0,vignette:4,spark:3}],
- ['一川萤火',{palette:4,flies:2,wind:1,density:0,pulse:1,vignette:3,flow:2,path:3}],
- ['暮色鎏金',{palette:5,sky:6,fall:3,glow:2,pulse:2,wind:1,spark:2,vignette:2}],
+ ['风过花窗',{palette:2,fall:1,pulse:1,dust:0,vignette:1,spark:1,path:3}],
+ ['月白星稀',{palette:1,sky:2,glow:0,pulse:3,density:0,speed:0,vignette:4,spark:3}],
+ ['一川萤火',{palette:4,flies:2,density:0,pulse:1,dust:0,vignette:3,path:3}],
+ ['暮色鎏金',{palette:5,sky:6,fall:3,pulse:2,spark:2,vignette:2}],
  ['纸灯渡河',{palette:8,sky:5,fall:0,density:0,speed:0,pulse:1,spark:2,path:2,vignette:3}],
- ['紫藤极光',{palette:3,sky:3,dust:2,flow:1,pulse:4,fall:7,vignette:4,spark:4}],
- ['雪落无声',{palette:1,fall:2,wind:2,flow:4,glow:1,density:2,spark:3,speed:0,vignette:1}],
- ['花火满天',{palette:6,glow:2,sky:4,dust:1,path:1,spark:4,wind:1,pulse:2,vignette:3}],
+ ['紫藤极光',{palette:3,sky:3,density:0,pulse:4,vignette:4,spark:4}],
+ ['雪落无声',{palette:1,fall:2,flow:4,dust:0,density:2,spark:3,speed:0,vignette:1}],
+ ['花火满天',{palette:6,sky:4,glow:2,dust:0,density:0,path:1,spark:4,vignette:3}],
 ];
 export const defaults=card=>card.design??neutral;
 export const background=card=>views[defaults(card).view-1]||sceneOf(card.id).view;
@@ -54,8 +55,22 @@ export function decodeDesign(data){
 }
 export function theme(card,n){
   const next={...neutral,...themes[n][1],pendant:defaults(card).pendant};
-  // Let the original painting keep its season. Changing light does not replace the sender's photos.
-  if(n===7&&sceneOf(card.id).view==='summer')next.view=2;
+  if(!n)return next;
+  const {view,kind}=sceneOf(card.id),{wind,accent}=palette(card.id);
+  const night=nightView(view),autumn=view==='autumn',winter=view==='pine';
+  const settings=[
+    null,
+    ['orchard',{fall:accent===3?3:1,palette:accent===3?5:2}],
+    [winter?'pine':'lake',{sky:kind==='moon'?1:2}],
+    [winter?'lake':autumn||view==='rain'||night?'rain':'summer',{flies:kind==='wisp'?1:2}],
+    ['autumn',{fall:autumn||accent===6?accent:3,palette:accent===5?8:5}],
+    ['canal',{palette:view==='canal'?7:8}],
+    [view==='canal'?'pine':'lake',{dust:night?2:1}],
+    [view==='canal'?'canal':'pine',{vignette:night?0:1}],
+    ['evening',{palette:view==='canal'?7:6}],
+  ];
+  const [backdrop,details]=settings[n];
+  Object.assign(next,{view:views.indexOf(backdrop)+1,wind},details);
   return next;
 }
 export function themeFor(card){

@@ -1,4 +1,45 @@
-/* Writing desk. Only the current page is interactive, with permanent exits. */
+/* The writing desk takes its ink from the selected sheet. */
+.at-desk:not(.at-window) #landscape{filter:blur(4px) saturate(.76) brightness(.83);inset:-10px;width:calc(100% + 20px);height:calc(100% + 20px)}
+#studio.writing:not([data-making]){--edge-ink:#365c4d;--wash:79 108 80}
+#studio[data-paper=indigo].writing:not([data-making]){--edge-ink:#21445a;--wash:65 103 138}
+#studio[data-paper=blossom].writing:not([data-making]){--edge-ink:#803e39;--wash:153 84 84}
+#studio.writing #editor{
+  --pine:var(--edge-ink,#375b4c);
+  background:linear-gradient(#fffdf5ae,#fffcf4a6),var(--fiber) center/cover #fdf4e1;
+  box-shadow:inset 0 0 0 1px #fefcf2,inset 0 0 0 5px #fff8e969,inset 0 0 0 6px #80542122,0 16px 45px #190e1e35,0 2px 8px #3a2e1e38;
+  border-radius:4px 10px 5px 8px;
+}
+#editor :is(input,select,textarea){accent-color:var(--pine)}
+#editor footer .green,#editor #to-desk{background:var(--pine);box-shadow:inset 0 0 0 3px var(--pine),inset 0 0 0 4px #ffe6af9e,0 2px 6px #5c44242b}
+#editor #share::before{content:'';width:1.28em;height:1.16em;background:url('../assets/illustrations/winter-envelope.webp') center/contain no-repeat;rotate:-8deg}
+#editor #share{grid-auto-flow:column;gap:.4em}
+#editor #studio-word :is(input:not([type=checkbox]),select),#editor #lights{border-radius:0;border-color:#9e815663;background:none;color:var(--pine)}
+#editor #studio-word label{color:#69513f}
+#editor #studio-word input:focus-visible,#editor #studio-word textarea:focus-visible,#editor #lights:focus-visible{
+  outline:0;background-color:#fffaf1;border-bottom-color:var(--pine);box-shadow:0 2px 0 -1px var(--pine)}
+#editor #note{font-size:18px;line-height:1.86;padding:0 5px;border:none;border-radius:0;background:repeating-linear-gradient(transparent 0 calc(1.86em - 1px),#ae8a553b calc(1.86em - 1px) 1.86em);color:var(--pine)}
+#editor #tone{border-radius:20px;background:rgb(var(--wash)/.075);padding-inline:.88em;font-size:14px}
+#editor #desk-foot{border-bottom:1px solid #ae8a5540}
+#editor #papers{gap:13px;padding:3px}
+#editor #papers button{box-shadow:0 2px 4px #533d2f32,inset 0 0 0 1px #ae86503b;letter-spacing:.13em;border-radius:2px 5px 2px 4px}
+#editor #papers button[aria-pressed=true]{outline:1px solid var(--pine);outline-offset:3px}
+#editor header #see-scene{padding:0 .8em;box-shadow:inset 0 0 0 1px #91623744;border-radius:22px}
+#editor #edit-title{line-height:1.35}
+#editor #studio-tabs [aria-pressed=true]{color:var(--pine);border-color:var(--pine);background:linear-gradient(transparent,rgb(var(--wash)/.085))}
+#editor #studio-tabs button{font-size:18px}
+@media(max-width:370px){
+  #editor #share::before{display:none}
+  #editor #studio-tabs button{font-size:16px}
+}
+@media(min-width:851px) and (max-height:770px){
+  #studio.writing:not([data-making]){padding-block:12px}
+  #studio.writing:not([data-making]) #editor{gap:8px;padding-block:18px}
+  #studio.writing:not([data-making]) .drawer{gap:5px}
+}
+@media(prefers-reduced-motion:no-preference){
+  #editor #papers button,#editor #studio-tabs button,#editor .green{transition:background-color .18s,color .18s,box-shadow .22s}
+  #editor #papers button:hover{translate:0 -1px}
+}
 #studio.writing{grid-template-columns:minmax(0,548px) minmax(388px,483px);gap:clamp(23px,4.5vw,84px)}
 #editor{gap:12px;padding:clamp(19px,2vw,31px) clamp(21px,2.5vw,38px);font-size:17px;min-width:0;grid-template-columns:minmax(0,1fr);position:relative}
 #editor header{gap:8px;align-items:center}
@@ -25,7 +66,7 @@
 #studio-tabs,#desk-foot,#editor header{margin-block:-4px}
 #editor footer{justify-content:space-between;display:flex;gap:8px}
 #editor footer>button:not(.green){padding-inline:8px;color:var(--pine)}
-#studio-word textarea{resize:vertical;height:7.25em;min-height:88px}
+#studio-word textarea{resize:vertical;height:7.44em;min-height:88px}
 #envelope summary{min-height:39px;cursor:pointer;display:flex;align-items:center;color:#78472f;font-size:16px}
 #envelope summary::-webkit-details-marker{display:none}
 #envelope summary::after{content:'＋';font:20px Georgia;margin-left:auto}
@@ -97,10 +138,10 @@
   #studio.writing[data-page=photo] #print-sheet{flex-shrink:0}
   #studio.writing[data-page=scene] #print-sheet{width:min(93vw,48svh,520px);max-height:32svh;overflow:hidden;box-shadow:0 6px 15px #140e1a47}
   #studio.writing[data-page=scene] #canvas,#studio.writing[data-page=scene] #message{display:none}
-  #studio.writing[data-page=scene] #art{position:relative;inset:auto!important;width:100%!important;height:auto!important;aspect-ratio:1.5}
-  #studio.writing[data-page=scene] #illustration{visibility:visible;pointer-events:none}
+  #studio.writing[data-page=scene] #print-sheet #art{position:relative;inset:auto!important;width:100%!important;height:auto!important;aspect-ratio:1.5}
+  #studio.writing[data-page=scene] #print-sheet #illustration{visibility:visible;pointer-events:none}
   #studio.writing[data-page=scene] #display{pointer-events:none}
-  #studio.writing[data-page=scene] #art{pointer-events:auto}
+  #studio.writing[data-page=scene] #print-sheet #art{pointer-events:auto}
   .in-gallery #studio.writing #print-sheet{max-height:none}
 }
 @media(max-height:520px) and (max-width:850px){

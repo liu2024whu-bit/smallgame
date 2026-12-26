@@ -8,13 +8,15 @@
   <title>四季来信 · 第20圈以前</title>
   <link rel="icon" href="assets/mark.svg" type="image/svg+xml">
   <link rel="preload" href="assets/illustrations/records-folio.webp" as="image">
-  <link rel="stylesheet" href="styles/seasons.css?v=334">
-  <link rel="stylesheet" href="styles/seasons-opening.css?v=334">
-  <link rel="stylesheet" href="styles/seasons-photos.css?v=334">
-  <link rel="stylesheet" href="styles/seasons-mail.css?v=334">
-  <link rel="stylesheet" href="styles/seasons-studio.css?v=334">
+  <link rel="stylesheet" href="styles/seasons.css?v=335">
+  <link rel="stylesheet" href="styles/seasons-opening.css?v=335">
+  <link rel="stylesheet" href="styles/seasons-photos.css?v=335">
+  <link rel="stylesheet" href="styles/seasons-mail.css?v=335">
+  <link rel="stylesheet" href="styles/seasons-studio.css?v=335">
+  <link rel="stylesheet" href="styles/seasons-chooser.css?v=335">
+  <link rel="stylesheet" href="styles/seasons-prelude.css?v=335">
   <script type="module">
-    import('./src/packed/seasons.js?v=334').catch(()=>{
+    import('./src/packed/seasons.js?v=335').catch(()=>{
       const text=document.getElementById('loading');
       text.hidden=false;
       text.textContent='手账还没载好。网络恢复后，可以刷新这一页。';
@@ -41,10 +43,39 @@
         <img id="print" alt=""><canvas id="book-light" aria-hidden="true"></canvas><span id="open-label">看看这封信</span>
       </button>
       <p id="sample"></p>
-      <footer><a id="chapter" hidden></a><button class="green" id="write">写张贺卡</button></footer>
+      <footer><a id="chapter" hidden></a><button class="green" id="write">做张贺卡</button></footer>
     </article>
   </main>
   <main id="studio" hidden>
+    <section id="prelude" aria-labelledby="scene-title" hidden>
+      <div id="stage-art"></div>
+      <header>
+        <button id="to-folio">‹ 四季来信</button>
+        <nav aria-label="画中小桌">
+          <button id="scene-write">写贺卡</button>
+          <button id="scene-motion" aria-pressed="true">动效开</button>
+          <button id="scene-save">存画</button>
+          <a href="guide.html#seasons" target="_blank" rel="noopener">手册</a>
+        </nav>
+      </header>
+      <div id="invitation">
+        <div id="poem">
+          <p id="occasion"></p>
+          <p id="flourish" lang="en"></p>
+          <h1 id="scene-title" tabindex="-1"></h1>
+          <p id="scene-caption"></p>
+        </div>
+        <div class="scene-buttons">
+          <button id="stir"><span aria-hidden="true"></span><span id="action-label"></span></button>
+          <button id="arrange">布置画面</button>
+        </div>
+        <div class="next-look" role="group" aria-label="换一套布景">
+          <button id="scene-prev" aria-label="上一套布景">‹</button>
+          <button id="scene-look" aria-live="polite" aria-label="查看这套布景"></button>
+          <button id="scene-next" aria-label="下一套布景">›</button>
+        </div>
+      </div>
+    </section>
     <section id="display" aria-label="贺卡">
       <article id="print-sheet">
         <canvas aria-hidden="true" id="canvas"></canvas>
@@ -79,8 +110,8 @@
         <div id="papers" role="group" aria-label="贺卡样式"></div>
         <label>题签<input id="title" maxlength="16" placeholder="留空时用节日名" autocomplete="off"></label>
         <div class="pair">
-          <label>给<input id="to" placeholder="称呼" maxlength="12" autocomplete="off"></label>
-          <label>来自<input id="from" placeholder="落款" maxlength="12" autocomplete="off"></label>
+          <label>写给<input id="to" placeholder="称呼" maxlength="12" autocomplete="off"></label>
+          <label>落款<input id="from" placeholder="留个名字" maxlength="12" autocomplete="off"></label>
         </div>
         <div class="note-row"><label for="note">想说的话</label><button id="tone" hidden>换个说法</button><span id="count"></span></div>
         <textarea maxlength="180" id="note" rows="4" placeholder="也可以只寄一张画。"></textarea>
@@ -96,7 +127,7 @@
       </section>
       <section class="drawer" id="studio-scene" hidden>
         <div class="arrangements"><button id="look-prev" aria-label="上一套布景">‹</button>
-          <div><small>画里的四季</small><h3 id="look-name" aria-live="polite"></h3></div>
+          <div><small>画里的四季</small><h3 id="look-name" tabindex="-1" aria-live="polite"></h3></div>
           <button id="look-next" aria-label="下一套布景">›</button>
         </div>
         <div id="motions" role="group" aria-label="画里的动静"></div>
@@ -126,7 +157,8 @@
         <p class="fine" id="film-size"></p>
         <p class="fine">「分享贺卡」里可以存微信长图和离线来信。照片由你决定是否寄出。</p>
       </section>
-      <div id="desk-foot"><p id="local">草稿留在这一页，刷新后会清空。</p><button id="reset-draft">重写</button></div>
+      <div id="arrange-done" hidden><button id="to-scene">‹ 布置好了</button><button id="to-desk" class="green">写贺卡</button></div>
+      <div id="desk-foot"><p id="local">刷新前，草稿会留在这里。</p><button id="reset-draft">重写</button></div>
       <footer><button id="try">试着拆开</button><button id="save">存图片</button><button class="green" id="share">分享贺卡</button></footer>
     </section>
   </main>

@@ -1,0 +1,101 @@
+import {invitationFor} from './invitations.js';
+import {lunar} from '../calendar.js';
+import {background,inPicture} from './design.js';
+import {nightView} from '../gallery/palette.js';
+
+// The stage borrows the actual picture. Keeping its element, canvas and clock
+// means a pendant has the same hit area here, in the letter and in the gallery.
+export function createPrelude($,desk,theatre,{back,write,save}){
+  const root=$('studio'),art=$('art'),stage=$('prelude'),editor=$('editor');
+  const motion=$('scene-motion'),stir=$('stir'),caption=$('action-label');
+  const reduce=matchMedia('(prefers-reduced-motion:reduce)');
+  let draft,lines;
+  const visible=()=>!stage.hidden;
+  const adjusting=()=>root.dataset.making==='arrange';
+  function reflect(){
+    if(!visible())return;
+    const {card}=draft;
+    const quiet=theatre.paused||card.motion==='still';
+    motion.setAttribute('aria-pressed',String(!quiet));
+    motion.textContent=quiet?'动效关':'动效开';
+    caption.textContent=quiet?'写张贺卡':card.motion==='ink'?'星尘成画':lines.action;
+    $('scene-write').hidden=quiet||adjusting();
+    const name=$('look-name').textContent;
+    if($('scene-look').textContent!==name){
+      $('scene-look').textContent=name;
+      $('scene-look').setAttribute('aria-label','布置画面，当前是'+name);
+    }
+    root.dataset.ink=nightView(background(card))?'night':'day';
+    $('stage-art').classList.toggle('has-photos',inPicture(card)&&draft.photos.length>0);
+  }
+  function leave(){
+    if(!visible())return;
+    stage.hidden=$('arrange-done').hidden=true;
+    delete root.dataset.making;delete root.dataset.ink;
+    document.body.classList.remove('at-window');
+    editor.inert=false;
+    $('message').before(art);
+    draft=null;
+  }
+  function arrange(on){
+    const was=adjusting();
+    root.dataset.making=on?'arrange':'scene';
+    editor.inert=!on;
+    $('arrange-done').hidden=!on;
+    $('invitation').hidden=on;
+    if(on){
+      desk.select('scene');
+      $('studio-scene').scrollTop=0;
+      $('look-name').focus({preventScroll:true});
+    }else if(was)$('arrange').focus({preventScroll:true});
+    reflect();
+  }
+  function enter(item,data){
+    $('stage-art').style.setProperty('--painting','url("'+new URL(item.art,document.baseURI).href+'")');
+    draft=data;lines=invitationFor(item.id);
+    $('occasion').textContent=[item.name,lunar[item.id]!==item.name&&lunar[item.id]].filter(Boolean).join('　·　');
+    $('scene-title').textContent=item.title;
+    $('scene-title').dataset.length=item.title.length;
+    $('flourish').textContent=lines.script;
+    $('scene-caption').textContent=lines.first+'\n'+lines.second;
+    const mark=stir.firstElementChild;
+    mark.style.backgroundPosition=(lines.motif%4*100/3)+'% '+Math.floor(lines.motif/4)*100/3+'%';
+    stage.hidden=false;
+    document.body.classList.add('at-window');
+    $('stage-art').append(art);
+    art.style.cssText='';
+    arrange(false);
+    $('scene-title').focus({preventScroll:true});
+  }
+  $('arrange').onclick=$('scene-look').onclick=()=>arrange(true);
+  $('to-scene').onclick=()=>arrange(false);
+  $('scene-prev').onclick=()=>desk.next(-1);
+  $('scene-next').onclick=()=>desk.next(1);
+  $('scene-save').onclick=save;
+  $('scene-write').onclick=$('to-desk').onclick=write;
+  $('to-folio').onclick=back;
+  motion.onclick=()=>{
+    if(draft.card.motion==='still'){
+      if(theatre.paused)$('pause').click();
+      desk.setMotion('live');
+    }else $('pause').click();
+    reflect();
+  };
+  stir.onclick=()=>{
+    if(theatre.paused||draft.card.motion==='still'){write();return;}
+    theatre.bloom();
+    if(draft.card.tune)desk.listen(true);
+  };
+  reduce.addEventListener('change',reflect);
+  function closeTools(){
+    if(!adjusting())return false;
+    arrange(false);return true;
+  }
+  stage.addEventListener('keydown',e=>{
+    if(adjusting()||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey)return;
+    if(e.key==='ArrowLeft'||e.key==='ArrowRight'){
+      e.preventDefault();desk.next(e.key==='ArrowLeft'?-1:1);
+    }
+  });
+  return {enter,leave,reflect,visible,closeTools};
+}

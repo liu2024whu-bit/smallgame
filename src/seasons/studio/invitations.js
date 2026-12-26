@@ -1,0 +1,43 @@
+// One small moment before writing. It belongs to the illustration, never to the posted letter.
+const lines={
+  newyear:['Happy New Year','零点的钟刚敲过。','湖面上，又开了一朵。','放一簇烟花',15],
+  laba:['A Winter Morning','玻璃上结了霜，','粥在小火上咕嘟咕嘟。','拢起热气',2],
+  eve:['Home for Dinner','碗筷都摆好了。','再添一双，正合适。','暖暖手',9],
+  spring:['Spring Festival','羊灯晃了晃，','水里也跟着亮了一盏。','放天灯',8],
+  valentine:['For You','花店的门一开，','风里就有了玫瑰的味道。','吹散花瓣',1],
+  lantern:['Lantern Festival','兔子灯跑在前头，','转过街角，又是好长一串灯。','点亮灯街',9],
+  'womens-day':['Time of Your Own','窗帘轻轻一动，','花香就飘了进来。','吹落花瓣',0],
+  arbor:['Little Green Things','才几天没见，','枝头又冒出了两片小叶子。','吹一阵风',4],
+  equinox:['A Day in Spring','田埂上，花开到拐弯处。','小燕子先去看了。','燕子归来',12],
+  qingming:['In the Soft Rain','柳枝垂在岸边。','湖面轻轻起了个圈。','看雨落下',7],
+  reading:['Between the Pages','那朵小花夹在书里，','替人记着上回读到了哪儿。','翻起花瓣',2],
+  'mothers-day':['For Mum','花插好，橙子切好，','桌上还空着一块，正好写封信。','花间起风',1],
+  may20:['A Date at the Movies','灯暗下来了。','旁边的座位，留给谁呢？','电影开场',1],
+  'childrens-day':['After School','铃声还没响，','纸飞机倒先溜出了教室。','放飞纸飞机',11],
+  'dragon-boat':['Dragon Boat Day','粽子还没剥开，','河上已经热闹起来了。','看龙舟破浪',7],
+  'fathers-day':['For Dad','收音机搁在老位置。','这会儿，正好是他爱听的节目。','拨一拨电台',4],
+  solstice:['The Longest Day','西瓜切好了，','窗外的太阳还舍不得走。','摇响风铃',7],
+  qixi:['Across the Stars','两颗星星从桥的两头出发，','不早不晚，刚好在桥心碰面。','放盏河灯',10],
+  'teachers-day':['Dear Teacher','黑板擦干净了，','小雏菊摆在讲台上，等老师来。','吹一阵花雨',2],
+  'mid-autumn':['Under One Moon','今晚的月亮有两轮。','一轮在天上，一轮在水里。','摇落桂花',3],
+  autumn:['A Golden Afternoon','长椅上铺满了银杏叶。','再落一片，秋天就坐满了。','吹落银杏',5],
+  national:['Over the Hills','沿着山脊望过去，','十月已经红了一路。','捎来红叶',6],
+  chongyang:['Higher Up','半山腰的亭子里，','风比山脚下凉一点。','山风拂过',3],
+  halloween:['Trick or Treat','门口有个小家伙，','尾巴没藏好。','点亮南瓜灯',15],
+  'start-winter':['First Snow','外头的雪越下越密，','好在杯子还是暖的。','看一阵雪',15],
+  thanks:['Thank You','苹果派刚出炉。','趁它晾着，写几句一直想说的话。','翻一翻红叶',6],
+  'winter-solstice':['The Longest Night','今天的夜特别长，','汤圆可以慢慢吃。','吹吹热气',3],
+  'christmas-eve':['Silent Night','雪落得很轻，','窗边那盏灯还亮着。','等一场雪',15],
+  christmas:['Merry Christmas','风吹过，铃铛轻轻响。','最亮的那颗星，藏在树梢。','点亮树梢',15],
+  'year-end':['At Midnight','今年还剩一小会儿。','够写一句，明年见。','放一场烟花',15],
+  birthday:['Happy Birthday','先别急着切蛋糕。','还有个愿望，得悄悄许。','许个愿',15],
+  meeting:['Remember When','那张车票的字淡了，','夹在这一页的叶子还是金黄的。','拾片银杏',5],
+  graduation:['See You Again','教室的窗还开着，','最后一架纸飞机，能飞多远呢？','放飞纸飞机',11],
+  exam:['Good Luck','四叶草找到了。','这回，分一点好运给谁呢？','点亮四叶草',4],
+  journey:['Bon Voyage','靠窗的位置，','一转头就看得见海。','海上起风',12],
+  ordinary:['Just Because','没有什么特别的日子。','路过一家小店，忽然想写封信。','等蝶飞来',14],
+};
+export function invitationFor(id){
+  const [script,first,second,action,motif]=lines[id];
+  return {script,first,second,action,motif};
+}

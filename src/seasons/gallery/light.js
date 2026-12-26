@@ -1,4 +1,4 @@
-import {cycle,fade,limit,seed,tau,motif as m} from './pigment.js';
+import {cycle,fade,limit,seed,motif as m} from './pigment.js';
 import {drift,snow,skyLamps} from './paintings.js';
 import {strokes} from '../studio/signature.js';
 import {inkTargets} from '../../christmas/hand-light.js';
@@ -10,64 +10,76 @@ const {sin,cos,PI}=Math;
 const colors=[0,4,3,2,6,5];
 const petals=[null,[m.blush,m.rose,m.blush],null,[m.gold],[m.ginkgo],[m.maple],[m.bamboo],[m.star]];
 
-function northern(p,t){
-  for(let i=0;i<130;i++){
-    const u=i/130;
-    const x=u+.018*sin(i*.04+t*.35);
-    const y=.12+.081*sin(6*u+t*.44)+.06*sin(12*u-t*.26);
-    p.point(5,x,y,38,.105*sin(PI*u),6.8,1);
-    p.point(3,x,y+.069,24,.11*sin(PI*u),5.8,1);
+// Use the light entering the actual window. On the outer sheet this spans
+// the full sky. The centre of the card stays clear for ink and keepsakes.
+function northern(p,t,left,w,h){
+  for(let i=0;i<72;i++){
+    const u=i/72,x=left+u*w;
+    const y=h*(.42+.18*sin(6*u+t*.31)+.12*sin(12*u-t*.23));
+    const edge=sin(PI*u),d=p.w*w*.095;
+    const length=h*600*(.79+.28*sin(7*u+t*.36));
+    p.point(5,x,y,d,.172*edge,length/d,1);
+    p.point(3,x,y+h*.14,d*1.3,.152*edge,length*.59/d,1);
   }
 }
-function meteors(p,t){
-  for(let i=0;i<4;i++){
-    const phase=cycle(t*.24+.24*i);
-    if(phase>.39)continue;
-    for(let j=0;j<22;j++){
-      const q=phase-.0025*j;
-      const x=seed(i+7)+.211-.69*q,y=.04+.12*seed(i)+q*.9;
-      p.point(i%2?4:2,x,y,12-j*.36,fade(phase/.39)*(1-j/22));
-      if(!j)p.star(2,x,y,32,fade(phase/.39));
+function meteors(p,t,left,w,h){
+  for(let i=0;i<3;i++){
+    const phase=cycle(t*.18+i/3);
+    if(phase>.21)continue;
+    const u=phase/.21;
+    for(let j=0;j<16;j++){
+      const q=u-.018*j;
+      const x=left+w*(.36+.55*seed(i+7)-.29*q),y=h*(.08+.27*seed(i)+q*.45);
+      p.point(i%2?4:2,x,y,10-j*.45,fade(u)*(1-j/16));
+      if(!j)p.star(2,x,y,24,fade(u));
     }
   }
 }
 export function scenery(p,t,outside){
   const {sky,fall,density,flow,flies,wind}=p.look;
   const shift=[0,-1,1][wind];
-  if(sky===1)p.trail(q=>[q,.22+.16*sin(q*5+t*.29)],t,outside?520:205,colors,.89,2.19);
-  if(sky===2)meteors(p,t);
-  if(sky===3)northern(p,t);
+  const {left,right,horizon:h}=p.air,w=right-left;
+  const skyPath=(q,y)=>[left+w*q,h*y];
+  if(sky===1)p.trail(q=>skyPath(q,.44+.26*sin(q*5+t*.22)),t,outside?300:135,colors,.8,1.54);
+  if(sky===2)meteors(p,t,left,w,h);
+  if(sky===3)northern(p,t,left,w,h);
   if(sky===4){
-    p.burst(outside?.17:.23,.23,cycle(t*.314),outside?109:93,[0,1,4],41);
-    p.burst(outside?.83:.75,.18,cycle(t*.287+.52),92,[5,2,3,6],39);
+    const d=outside?Math.min(106,p.w*.21):Math.min(85,240*h,w*p.w*.23);
+    p.burst(left+w*(outside?.17:.28),h*.5,cycle(t*.21+.04),d,[0,1,4],52);
+    p.burst(left+w*(outside?.83:.72),h*.36,cycle(t*.19+.64),d*.81,[5,2,3,6],38);
   }
-  if(sky===5)skyLamps(p,t,outside?9:6,outside);
+  if(sky===5)skyLamps(p,t,outside?8:4,outside);
   if(sky===6){
-    for(let i=0;i<5;i++)p.point(i%2?1:0,.2+.16*i,.13+.054*sin(.78*t+i),384,.16,1,1);
+    const x=left+w*(wind===1?.64:.36);
+    p.point(1,x,h*.64,425,.23+.04*sin(t*.43),.68,1);
+    p.point(0,x,h*.64,244,.25+.05*cos(t*.57),.71,1);
   }
-  if(fall===2)snow(p,t,density*(outside?116:62));
-  if(petals[fall])drift(p,t,petals[fall],density*(outside?20:9));
+  if(fall===2)snow(p,t,density*(outside?98:50));
+  if(petals[fall])drift(p,t,petals[fall],density*(outside?16:7));
   if(flow===1){
-    for(let j=0;j<2;j++)p.trail(q=>[q,.22+.094*sin(q*9+t*.77+j*PI)],t,135,j?[5,0,2]:[0,3,4],.85,.65);
+    for(let j=0;j<2;j++)p.trail(q=>skyPath(q,.54+.21*sin(q*8+t*.49+j*PI)),t,110,j?[5,0,2]:[0,3,4],.78,.76);
   }else if(flow===2){
-    p.trail(q=>[q,.77+.07*cos(q*6-t*1.2)+.034*sin(q*3+t*.26)],t,203,[0,2,4],.87,1.32);
+    p.trail(q=>[q,.77+.05*cos(q*6-t*.75)+.034*sin(q*3+t*.26)],t,172,[0,2,4],.72,1.32);
   }else if(flow===3){
-    p.trail(q=>[q,.5-.38*sin(q*PI)+.03*sin(5*q+t*.53)],t,238,[0,4],.89,.93);
+    p.trail(q=>skyPath(q,.94-.68*sin(q*PI)+.065*sin(5*q+t*.53)),t,164,[0,4],.8,.93);
   }
-  for(let i=0;i<flies*(outside?24:13);i++){
-    const v=cycle(seed(2*i)+t*.054);
-    const x=cycle(seed(121+i)+.047*sin(t*.73+i)+v*shift*.23),y=.87-.5*v+.055*sin(t*1.6+i);
-    const a=fade(v)*(.62+.31*cos(t*2+i));
-    p.point(i%3?0:5,x,y,20,a);
-    p.point(0,x,y,58,a*.4,1,1);
+  for(let i=0;i<flies*(outside?15:8);i++){
+    const v=cycle(seed(2*i)+t*(.041+seed(i)*.027));
+    const x=seed(121+i)+.04*sin(t*.73+i)+(v-.5)*shift*.21;
+    const y=.88-.48*v+.045*sin(t*1.4+i);
+    const a=fade(v)*(.54+.39*cos(t*(1.4+seed(i))+i));
+    const d=10+10*seed(93+i);
+    p.point(i%3?0:5,x,y,d,a);
+    p.point(0,x,y,d*3.2,a*.42,1,1);
   }
 }
+const washes=[null,['#9bd4e13d','#ffeede13','#ffd7ab2d'],['#ffa55c42','#ffe5a019','#a6543824'],
+  ['#452c5368','#ef905b24','#431e3e44'],['#12255077','#5d83af2a','#12284454']];
 export function tint(p){
-  const washes=[null,['#b4e1ec3f','#ffb6a12e'],['#ffb74f4d','#ffda8630'],['#43243c66','#f587493c'],['#0e27548b','#1e37584a']];
   const wash=washes[p.look.vignette];
   if(!wash)return;
-  const ctx=p.ctx,shade=ctx.createLinearGradient(0,0,p.w,600);
-  shade.addColorStop(0,wash[0]);shade.addColorStop(1,wash[1]);
+  const ctx=p.ctx,shade=ctx.createLinearGradient(p.w*.36,0,p.w*.64,600);
+  shade.addColorStop(0,wash[0]);shade.addColorStop(.59,wash[1]);shade.addColorStop(1,wash[2]);
   ctx.globalAlpha=1;ctx.fillStyle=shade;ctx.fillRect(0,0,p.w,600);
 }
 

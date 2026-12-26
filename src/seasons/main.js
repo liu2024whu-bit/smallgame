@@ -1,5 +1,6 @@
 import {createTheatre} from './gallery/atmosphere.js';
 import {createEditor} from './studio/editor.js';
+import {createPrelude} from './studio/prelude.js';
 import {createGallery} from './gallery/visit.js';
 import {keepsake,fullPrint} from './export/still.js';
 import {createFilm} from './export/film.js';
@@ -24,6 +25,7 @@ const opening=bindOpening(image,$('clue'),unseal,theatre.touch);
 const attach=photoEditor($,refresh,tell);
 const share=createShare($,save);
 const desk=createEditor($,{redraw:refresh,repaint,tell,restart});
+const prelude=createPrelude($,desk,theatre,{back:returnToBook,write:toDesk,save:()=>exportImage(true)});
 const gallery=createGallery($,theatre,attach,{
   view:()=>({card,photos,open,painting:painted,editing:mode==='write'}),
   save:()=>exportImage(true),notify:refresh
@@ -44,6 +46,11 @@ function placeArt(){
 }
 function redraw(){
   if(!card)return;
+  if(prelude.visible()){
+    if(photos.length)attach(photos,true,composeFor(card,true,photos.length),card);
+    theatre.showFrame();
+    return;
+  }
   layout=composeFor(card,open,photos.length);
   // The readable on-screen card and PNG use the same measured lines, positions and images.
   const pixels=Math.min(Math.ceil(Math.max(720,print.clientWidth*devicePixelRatio)),1440,Math.floor(12000*layout.width/layout.height));
@@ -60,6 +67,7 @@ function redraw(){
 }
 function refresh(){
   if(!card)return;
+  prelude.reflect();
   $('print-name').textContent=card.title.trim()||current.name;
   $('message').hidden=!open;
   $('salute').textContent=open?card.to:'';
@@ -78,7 +86,7 @@ function refresh(){
   $('reply').href='#reply/'+current.id;
   $('try').disabled=$('save').disabled=$('share').disabled=!painted;
   $('save-copy').disabled=!painted;
-  $('movie').disabled=$('save-print').disabled=$('take-plate').disabled=!painted;
+  $('movie').disabled=$('save-print').disabled=$('take-plate').disabled=$('scene-save').disabled=!painted;
   if(mode==='write')desk.summarize(photos,film.supported);
   gallery.sync();
   $('movie').hidden=card.motion==='still'||!film.supported;
@@ -93,7 +101,7 @@ function unseal(){
     sheet.animate?.([{opacity:.88,transform:'translateY(5px)'},{opacity:1}],{duration:510,easing:'ease-out'});
 }
 async function loadPaper(paper){
-  sheet.dataset.paper=paper;
+  studio.dataset.paper=sheet.dataset.paper=paper;
   page=null;
   if(!stock.has(paper))stock.set(paper,imageAt('assets/seasons/'+paper+'.webp').catch(()=>null));
   for(const button of $('papers').children)button.setAttribute('aria-pressed',button.dataset.paper===paper);
@@ -102,9 +110,10 @@ async function loadPaper(paper){
   if(card?.paper===paper){page=texture;redraw();}
 }
 function editor(){
+  $('close-edit').textContent=editingDraft.reply?'‹ 回到手账':'‹ 回到画里';
   $('edit-title').replaceChildren(current.name);
   const action=document.createElement('span');
-  action.className='action-name';action.textContent=' · 写张卡';
+  action.className='action-name';action.textContent=editingDraft.reply?' · 回信':' · 贺卡';
   $('edit-title').append(action);
   for(const key of inputs)$(key).value=card[key];
   $('tone').hidden=!current.alternative;
@@ -112,9 +121,23 @@ function editor(){
   $('puzzle').hidden=!gesture(current);
   $('play').checked=card.play;
 }
-async function show(data,kind,fromEditor=false){
+function toDesk(){
+  prelude.leave();
+  desk.select('word');
+  $('close-edit').focus({preventScroll:true});
+  window.scrollTo(0,0);
+  $('display').scrollTop=0;
+  redraw();
+}
+function toScene(){
+  prelude.enter(current,editingDraft);
+  window.scrollTo(0,0);
+  theatre.showFrame();
+}
+async function show(data,kind,fromEditor=false,scenic=false){
   const run=++ticket;
   clearTimeout(notice);$('alert').hidden=true;
+  prelude.leave();
   mode=kind;preview=fromEditor;
   if(mode==='write')editingDraft=data;
   card=data.card;photos=data.photos;current=occasion(card.id);
@@ -131,6 +154,7 @@ async function show(data,kind,fromEditor=false){
   opening.stop();
   painted=null;
   if(edit)editor();
+  if(scenic)prelude.enter(current,data);
   theatre.play(card,false,photos);
   desk.bind(card,edit?editingDraft:null);
   image.alt=current.name+' · '+current.title;
@@ -142,6 +166,7 @@ async function show(data,kind,fromEditor=false){
   const [scene]=await Promise.all([imageAt(current.art).catch(()=>null),fonts,stock.get(card.paper)]);
   if(run!==ticket)return;
   painted=scene;
+  if(scenic&&prelude.visible()&&scene&&!theatre.paused&&card.motion==='ink')theatre.bloom();
   if(!scene){
     card.play=false;opening.stop();
     tell('插画暂时没到，信里的话还在。');
@@ -203,7 +228,8 @@ $('tone').onclick=()=>{
 };
 $('play').onchange=()=>{card.play=$('play').checked;};
 $('try').onclick=()=>show({card:{...card},photos},'read',true);
-$('close-edit').onclick=$('finish').onclick=returnToBook;
+$('finish').onclick=returnToBook;
+$('close-edit').onclick=()=>editingDraft.reply?returnToBook():toScene();
 $('unfold').onclick=unseal;
 sheet.onclick=()=>{if(card&&!open&&!card.play)unseal();};
 $('save').onclick=$('save-copy').onclick=$('save-print').onclick=save;
@@ -213,8 +239,9 @@ $('share').onclick=()=>share({...card},[...photos],painted,page);
 for(const btn of document.querySelectorAll('[data-close]'))btn.onclick=()=>btn.closest('dialog').close();
 document.addEventListener('keydown',e=>{
   if(e.key!=='Escape'||document.querySelector('dialog[open]'))return;
-  if(gallery.leave())return;
-  if(!studio.hidden)returnToBook();
+  if(gallery.leave()||prelude.closeTools())return;
+  if(!studio.hidden&&mode==='write'&&!prelude.visible()&&!editingDraft.reply)toScene();
+  else if(!studio.hidden)returnToBook();
   else if(document.body.classList.contains('reading'))$('back').click();
 });
 async function collect(hash,run){
@@ -260,7 +287,7 @@ addEventListener('pageshow',checkExpiry);
 document.addEventListener('visibilitychange',checkExpiry);
 function route(){
   $('loading').hidden=true;
-  gallery.leave();desk.stop();ticket++;theatre.stop();opening.stop();cancelAnimationFrame(frame);
+  gallery.leave();prelude.leave();desk.stop();ticket++;theatre.stop();opening.stop();cancelAnimationFrame(frame);
   expiresAt=0;clearTimeout(expiryTimer);
   card=photos=current=editingDraft=null;
   print.width=1;$('output-art').width=1;
@@ -281,7 +308,7 @@ function route(){
       if(reply)draft.note='';
       drafts.set(key,{reply,card:draft,photos:[],closer:false,versions:[draft.note,item.alternative]});
     }
-    show(drafts.get(key),'write');
+    show(drafts.get(key),'write',false,kind==='write');
   }else if(kind==='read'&&occasion(id)){
     show({card:fresh(occasion(id)),photos:[]},'read');
   }else if(!hash||occasion(kind)){

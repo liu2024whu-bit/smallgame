@@ -2,6 +2,7 @@ import {createPen} from '../../christmas/hand-light.js';
 import {createChimes} from '../../christmas/sound.js';
 import {choice,sceneOf} from '../scenes.js';
 import {defaults,groups,fields,colors,theme,themeFor,themes,remember,personal} from './design.js';
+import {createChooser,decorateField} from './chooser.js';
 import {sketch,strokes} from './signature.js';
 import {sizes} from '../export/still.js';
 
@@ -69,11 +70,10 @@ export function createEditor($,{repaint,redraw,tell,restart}){
   $('clear-draft').onclick=()=>{$('start-over').close();stop();restart();};
   function editDesign(patch){
     card.design={...defaults(card),...patch};
-    if(card.motion==='still'&&Object.keys(patch).some(k=>!['view','vignette','pendant'].includes(k)))
-      card.motion='live';
     display();repaint();
   }
   $('placement').onchange=()=>editDesign({pendant:$('placement').selectedIndex});
+  const chooser=createChooser($,index=>editDesign(theme(card,index)));
   function next(delta){
     const now=themeFor(card);
     const index=now<0?(delta>0?0:themes.length-1):(now+delta+themes.length)%themes.length;
@@ -98,6 +98,10 @@ export function createEditor($,{repaint,redraw,tell,restart}){
     [...lightTabs.children].forEach((b,i)=>b.setAttribute('aria-pressed',i===n));
     for(const [key,{row}] of widgets)row.hidden=!groups[n][1].includes(key);
   }
+  // Escape dismisses the open picker before it can dismiss the whole editor.
+  $('light-controls').addEventListener('keydown',e=>{
+    if(e.key==='Escape'&&e.target.matches('option'))e.stopPropagation();
+  });
   for(const [i,[name,keys]] of groups.entries()){
     const tab=document.createElement('button');
     tab.textContent=name;tab.onclick=()=>showGroup(i);lightTabs.append(tab);
@@ -109,7 +113,7 @@ export function createEditor($,{repaint,redraw,tell,restart}){
       input.append(...values.map(option));
       input.onchange=()=>editDesign({[key]:Number(input.value)});
       row.append(input);$('light-controls').append(row);
-      widgets.set(key,{input,row});
+      widgets.set(key,{input,row,update:decorateField(input,key)});
     }
   }
   function display(){
@@ -117,7 +121,10 @@ export function createEditor($,{repaint,redraw,tell,restart}){
     $('look-name').textContent=index===0?sceneOf(card.id).name:index<0?'我的搭配':themes[index][0];
     $('look-name').style.setProperty('--glint',colors[style.palette]);
     $('look-mine').disabled=!personal(card.id);
-    for(const [key,{input}] of widgets)input.value=style[key];
+    for(const [key,{input,update}] of widgets){
+      input.value=style[key];update?.(card.id);
+    }
+    if(!$('studio-scene').hidden&&draft?.page==='scene')chooser(card.id,index);
     $('placement').selectedIndex=style.pendant;
     for(const b of modes.children)b.setAttribute('aria-pressed',b.dataset.motion===card.motion);
     $('lights').value=card.lights||'';
@@ -134,10 +141,16 @@ export function createEditor($,{repaint,redraw,tell,restart}){
     }
     $('studio').dataset.page=name;
     if(changed&&matchMedia('(max-width:850px)').matches)window.scrollTo(0,0);
-    if(name==='scene')before.set(card,{design:card.design,motion:card.motion,sketch:card.sketch,lights:card.lights});
+    if(name==='scene'){
+      before.set(card,{design:card.design,motion:card.motion,sketch:card.sketch,lights:card.lights});
+      chooser(card.id,themeFor(card));
+    }
     redraw();
   }
   for(const b of tabs)b.onclick=()=>select(b.dataset.page);
+  function setMotion(value){
+    card.motion=value;display();repaint();
+  }
   function bind(next,editing){
     stop();muted=false;card=next;draft=editing;
     audioLabel();
@@ -145,7 +158,7 @@ export function createEditor($,{repaint,redraw,tell,restart}){
     modes.replaceChildren(...choice(card.id).map(([value,label])=>{
       const button=document.createElement('button');
       button.dataset.motion=value;button.textContent=label;
-      button.onclick=()=>{card.motion=value;display();repaint();};
+      button.onclick=()=>setMotion(value);
       return button;
     }));
     $('cover').value=card.cover||'';
@@ -161,5 +174,5 @@ export function createEditor($,{repaint,redraw,tell,restart}){
   }
   $('format').onchange=$('edge').onchange=redraw;
   document.addEventListener('visibilitychange',()=>{if(document.hidden&&sounding){stop();audioLabel();}});
-  return {bind,stop,format,summarize,select,listen};
+  return {bind,stop,format,summarize,select,listen,next,setMotion};
 }

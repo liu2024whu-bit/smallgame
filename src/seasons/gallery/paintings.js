@@ -1,21 +1,24 @@
 import {cycle,fade,limit,motif as m,seed,tau} from './pigment.js';
+import {moment} from './moments.js';
+import {palette,weather,nightView,waterView} from './palette.js';
 
 const {sin,cos,exp}=Math;
 const planet=[0,4,2,3],rose=[1,6,0,4],sea=[2,4,5],jade=[0,5,4];
 const flutter={rose:[m.blush,m.rose,m.blush],flower:[m.blush,m.plum,m.blush],
   maple:[m.maple,m.ginkgo],gold:[m.gold],ginkgo:[m.ginkgo],leaf:[m.leaf],moon:[m.gold]};
-export function drift(p,t,objects,n,span=1){
-  const wind=[.13,-.27,.31][p.look.wind??0];
+export function drift(p,t,objects,n,span=1,air=p.air){
+  const wind=[.08,-.19,.22][p.look.wind??0];
+  const {left,right}=air;
   for(let i=0;i<n;i++){
     const z=seed(i+70),a=t*(.45+z*.32)+i*2.28;
-    const u=cycle(seed(i)+t*(.053+.051*z));
-    const x=cycle(seed(i+5)+wind*u+.073*sin(a)),y=(u*1.2-.11)*span;
-    const d=(14+30*z*z)*(objects[0]===m.gold?.63:1);
-    p.object(objects[i%objects.length],x,y,d,a*.51+.58*sin(a*1.27),fade(u)*(.61+.37*z),.63+.36*sin(a*.77));
+    const u=cycle(seed(i)+t*(.046+.046*z));
+    const x=left+(right-left)*seed(i+5)+wind*u+.043*sin(a),y=(u*1.11-.07)*span;
+    const d=(13+25*z*z)*(objects[0]===m.gold?.62:1);
+    p.object(objects[i%objects.length],x,y,d,a*.47+.54*sin(a*1.27),fade(u)*(.49+.38*z),.71+.28*sin(a*.77));
   }
 }
 function twinkle(p,t,n,night){
-  n*=p.look.dust??1;
+  n*=(p.look.dust??1)*(p.look.sky||p.look.flies?.56:1);
   for(let i=0;i<n;i++){
     const v=cycle(seed(i*3)+t*(.018+seed(i)*.045));
     const z=seed(i+292), shimmer=sin(t*(.6+z*.95)+i*794.31);
@@ -27,34 +30,25 @@ function twinkle(p,t,n,night){
   }
 }
 function shimmer(p,t,x,y,w,ink,deep){
-  for(let i=0;i<62;i++){
+  for(let i=0;i<41;i++){
     const f=seed(5+i), a=seed(i+655);
     const v=sin(t*(1+a)+i*31);
-    p.point(ink,x+(a-.5+v*.12)*w*(.4+f),y+f*deep,9+21*a,.21+.54*v*v,.14);
+    p.point(ink,x+(a-.5+v*.12)*w*(.4+f),y+f*deep,9+18*a,.14+.51*v*v,.14);
   }
 }
 function qixi(p,t,beat){
   const a=cycle((beat>=0?beat:t)/7);
   for(const [x,y] of [[.64,.17],[.69,.21]])p.star(2,x,y,52+8*cos(3*t+80*x),.97);
-  // Two bright heads leave opposite banks. Their reflected path follows the stone arch.
-  const arch=q=>.405-.175*sin(Math.PI*q)+.033*sin(6*q+.42*t);
-  const path=q=>[.27+.68*q,arch(q)];
-  p.trail(path,t,328,[2,3,4,0],.83,1.35);
-  for(let arm of [1,-1]){
-    const q=.5+arm*.5*cos(a*Math.PI);
-    const [x,y]=path(q);
-    p.star(arm>0?0:2,x,y,35+18*sin(a*Math.PI)**8,.98);
-    p.point(3,x,y,156,.43,1,1);
-  }
+  // Two lights follow the actual stone bridge and meet at the keystone.
   const stone=q=>[.39+.521*q,.623-.097*sin(Math.PI*q)];
-  p.trail(stone,t,208,[0,4,2],.98,.73);
+  if(!p.look.flow)p.trail(stone,t,106,[0,4,2],.74,.61);
   for(const arm of [-1,1]){
     const u=.5+arm*.5*cos(a*Math.PI);
     const [x,y]=stone(u);
     p.star(arm===1?0:2,x,y,35+16*sin(a*Math.PI)**6,.98);
-    p.trail(q=>stone(u+arm*(1-q)*.14*sin(a*Math.PI)),t,60,[0,2,4],.85,.51);
+    if(!p.look.flow)p.trail(q=>stone(u+arm*(1-q)*.14*sin(a*Math.PI)),t,60,[0,2,4],.85,.51);
   }
-  p.burst(.65,.526,(a-.48)*2.6,91,planet,42);
+  if(!p.look.sky)p.burst(.65,.526,(a-.48)*3.5,53,planet,21);
   shimmer(p,t,.69,.656,.064,2,.34);
   for(const [x,y] of [[.34,.86],[.45,.8]]){
     p.point(0,x,y,94, .71+.14*cos(4*t+23*x),1,1);
@@ -64,9 +58,10 @@ function qixi(p,t,beat){
 export function skyLamps(p,t,n,margin=false){
   for(let i=0;i<n;i++){
     const z=seed(i+51),u=cycle(i*.618+t*(.049+z*.031));
-    const x=margin?(.096+.143*seed(i))*(i%2?-1:1)+(i%2?1:0):.58+.40*seed(i*2);
-    const y=(margin?.57:.36)-u*(margin?.63:.4);
-    const d=(margin?24:16)*(1+z*z*1.65)*(1-u*.59);
+    const {left,right,horizon}=p.air;
+    const x=margin?(.081+.132*seed(i))*(i%2?-1:1)+(i%2?1:0):left+(right-left)*seed(i*2);
+    const y=(margin?.54:horizon)*(1.06-u*1.17);
+    const d=(margin?21:Math.min(14,51*horizon))*(1+z*z*1.65)*(1-u*.59);
     const dx=x+.023*sin(i*9+t*.63)+(p.look.wind===1?-.078:p.look.wind===2?.078:0)*u,a=fade(u);
     p.point(0,dx,y,d*2.83,.54*a,1,1);
     p.object(m.sky,dx,y,d,sin(2*i+.94*t)*.1,a);
@@ -77,7 +72,7 @@ export function skyLamps(p,t,n,margin=false){
 const street=[[.695,.188,211],[.795,.39,93],[.61,.47,78],[.54,.54,68],[.492,.577,55],[.46,.612,44],[.29,.62,229]];
 function lamps(p,t,s,beat){
   if(s.id==='spring'){
-    skyLamps(p,t,8);
+    if(!p.look.sky)skyLamps(p,t,4);
     shimmer(p,t,.81,.515,.093,0,.39);
   }else{
     const chase=beat>=0?beat:t;
@@ -100,10 +95,6 @@ function winter(p,t,s){
       p.star(0,x,y,45+sin(i*12+t*3)*6,1);
       p.point(0,x,y,102,.39+.07*cos(t*5),1,1);
     }
-    for(let i=0;i<3;i++){
-      const u=cycle(t*.25+.32*i);
-      p.burst(.2+i*.31,.18+(i%2)*.07,u,98,[[0,6],[5,4],[2,3,6]][i],34);
-    }
     return;
   }
   if(s.kind==='tree'){
@@ -122,8 +113,11 @@ function winter(p,t,s){
 export function snow(p,t,count){
   for(let i=0;i<count;i++){
     const z=seed(i+483),u=cycle(seed(i)+t*(.017+z*z*.084));
-    const x=cycle(seed(i+42)+.034*sin(z*133+t*.54)+(p.look.wind===1?-.27:p.look.wind===2?.27:0)*u);
-    p.point(4,x,u,3+z**5*11,.77*fade(u));
+    const {left,right,horizon,window}=p.air;
+    const wind=p.look.wind===1?-.21:p.look.wind===2?.21:0;
+    const offset=.032*sin(z*133+t*.54)+wind*u;
+    const x=window?left+(right-left)*(.13+.74*seed(i+42)+offset*.44):seed(i+42)+offset;
+    p.point(4,x,window?u*horizon:u,3+z**5*10,.79*fade(u));
   }
 }
 function steam(p,t,s){
@@ -137,15 +131,16 @@ function steam(p,t,s){
   if(s.id==='eve')p.point(0,.81,.09,166,.45+.19*sin(2*t),1,1);
 }
 function shower(p,t){
-  for(let i=0;i<98*p.look.density;i++){
-    const u=cycle(i*.618+t*(.49+seed(i)*.68));
-    p.point(2,seed(i*2)+.035*(1-u),u,2.6,fade(u)*.66,6);
-    if(i<6)p.wave(.20+.5*seed(i),.6+seed(i+24)*.34,46,cycle(i*.371+t*.58),4,.8);
+  const slant=[.019,.047,-.047][p.look.wind];
+  for(let i=0;i<76*p.look.density;i++){
+    const u=cycle(i*.618+t*(.49+seed(i)*.44));
+    p.point(4,seed(i*2)+slant*(1-u),u,1.9+seed(i),fade(u)*.55,5);
+    if(i<5)p.wave(.21+.46*seed(i),.6+seed(i+24)*.30,41,cycle(i*.371+t*.49),4,.67);
   }
 }
 function horizon(p,t,s){
   const boat=s.kind==='wake',x=s.x,y=s.y;
-  for(const k of [-1,1]){
+  if(!p.look.flow)for(const k of [-1,1]){
     p.trail(q=>[x-q*(boat?.3:.23),y+.026+q*(.017+k*.052)+.007*sin(t*3+16*q)],t,114,sea,.86,.55);
   }
   shimmer(p,t,x-.17,y+.026,boat?.62:.34,4,boat?.10:.09);
@@ -195,8 +190,7 @@ function smallLight(p,t,s){
   p.point(0,x,y,98,.48+.17*sin(3*t),1,1);
 }
 
-// Details that only appear while unsealing the letter. Keep the motion on the
-// illustration, where the sender can see exactly what the recipient will see.
+// The sender can rehearse each scene before putting it on paper.
 function petals(p,t,s,u){
   const cinema=s.kind==='projector';
   const x=cinema?.775:.302,y=cinema?.191:.355,d=cinema?.107:.177;
@@ -217,10 +211,12 @@ function petals(p,t,s,u){
 function reveal(p,t,s,beat){
   const u=beat/3.8;
   if(u<=0||u>=1)return;
+  moment(p,s,u);
   if(s.id==='valentine'||s.id==='may20')return petals(p,t,s,u);
   const a=fade(u);
   switch(s.kind){
     case 'firework':case 'candles':
+      if(p.look.sky===4&&s.kind==='firework'){p.burst(s.x,s.y,u,89,[0,4],27);break;}
       p.burst(.52,.32,u,188,[0,1,3,2,6],75);
       if(s.kind==='candles')for(let i=0;i<14;i++){
         const theta=tau*i/14,v=1-exp(-3*u),d=.24+.11*seed(i);
@@ -228,10 +224,10 @@ function reveal(p,t,s,beat){
       }
       break;
     case 'moon':
-      for(let i=0;i<14;i++){
-        const v=limit((u-.22*seed(i))/.78);
-        const x=s.x+.031*cos(v*8+i)+.13*(seed(i)-.5);
-        p.object(m.gold,x,s.y+.5*v,16+15*seed(9+i),i+v*4,fade(v));
+      for(let i=0;i<8;i++){
+        const v=limit((u-.42*seed(i))/.58);
+        const x=.58+.32*seed(i+77)+.035*cos(v*6+i)-.19*v;
+        p.object(m.gold,x,.13+.48*v,10+10*seed(9+i),i+v*4,.71*fade(v));
       }
       p.wave(.34,.682,130,(u-.56)/.44,0);
       break;
@@ -246,9 +242,11 @@ function reveal(p,t,s,beat){
       break;
     case 'maple':case 'ginkgo':case 'leaf':case 'gold':case 'flower':case 'rose':{
       const shapes=flutter[s.kind];
-      for(let i=0;i<13;i++){
-        const v=limit(u*1.36-seed(i)*.36);
-        p.object(shapes[i%shapes.length],v,.53+.22*sin(tau*v+i*.33)+.11*cos(i),20+25*seed(i),v*7+i,fade(v)*.91);
+      for(let i=0;i<7;i++){
+        const v=limit(u*1.39-seed(i)*.39),r=seed(i+21);
+        const x=s.x+(s.x>.5?-1:1)*(.21+.18*r)*v+.036*sin(v*7+i);
+        const y=s.y-.12*sin(v*3.1)+v*(.21+.22*r);
+        p.object(shapes[i%shapes.length],x,y,13+18*r,v*5+i,fade(v)*.75);
       }
       break;
     }
@@ -256,11 +254,17 @@ function reveal(p,t,s,beat){
 }
 
 export function picture(p,s,t,rich,beat){
-  const night=['canal','lake','pine','evening'].includes(s.view);
-  if(s.kind==='rain'&&!p.look.fall){shower(p,t);return;}
-  twinkle(p,t,rich?(night?86:59):28,night);
-  if(!p.look.fall&&flutter[s.kind])drift(p,t,flutter[s.kind],(rich?13:6)*p.look.density);
-  if(!p.look.fall&&s.view==='pine')snow(p,t,(rich?88:42)*p.look.density);
+  p.air=palette(s.id);
+  p.air.window=['steam','snow','radio','projector','chime','candles','luck','wake','sail'].includes(s.kind)
+    ||s.view==='desk'||['graduation','womens-day','mothers-day','thanks'].includes(s.id);
+  const night=nightView(s.view),climate=weather(s.view,p.look);
+  if(climate==='rain'){shower(p,t);reveal(p,t,s,beat);return;}
+  twinkle(p,t,rich?(night?57:32):18,night);
+  if(!p.look.fall&&flutter[s.kind]){
+    const moon=s.kind==='moon';
+    drift(p,t,flutter[s.kind],(rich?8:4)*p.look.density,moon?.81:1,moon?{left:.55,right:.92}:p.air);
+  }
+  if(climate==='snow')snow(p,t,(rich?66:32)*p.look.density);
   switch(s.kind){
     case 'bridge':qixi(p,t,beat);break;
     case 'moon':
@@ -270,58 +274,61 @@ export function picture(p,s,t,rich,beat){
     case 'lantern':lamps(p,t,s,beat);break;
     case 'steam':steam(p,t,s);break;
     case 'firework':
-      p.burst(s.x,s.y,cycle(t*.37+.16),145,[0,1,4]);
-      p.burst(.83,.14,cycle(t*.29+.47),105,[2,3,6]);
+      if(!p.look.sky){
+        const elapsed=beat<0?t:beat-3.8;
+        if(elapsed>=0)p.burst(s.x,s.y,cycle(elapsed*.23),109,[0,1,4],38);
+        if(elapsed>=2)p.burst(.83,.14,cycle((elapsed-2)*.19),72,[2,3,6],26);
+      }
       shimmer(p,t,s.x,.59,.16,1,.39);
       shimmer(p,t,.77,.57,.13,0,.33);break;
     case 'tree':case 'snow':case 'candles':winter(p,t,s);break;
     case 'flight':case 'swallow':case 'butterfly':flight(p,t,s,beat);break;
     case 'wake':case 'sail':horizon(p,t,s);break;
     case 'rose':case 'flower':case 'leaf':
-      p.trail(q=>[q,s.y+.12*sin(q*5-t*.52)],t,92,rose,.75,1.66);
+      if(!p.look.flow&&!p.look.sky)p.trail(q=>[s.x+(s.x>.5?-1:1)*q*.32,s.y-.09*sin(q*3)+q*.062],t,42,rose,.61,.86);
       p.point(0,s.x,s.y,172,.27+.16*cos(t*1.7),.91,1);break;
     case 'radio':case 'projector':case 'luck':case 'wisp':case 'chime':smallLight(p,t,s);break;
   }
   reveal(p,t,s,beat);
 }
 
-export function surrounds(p,s,t,rich,beat){
-  const lake=s.view==='lake',night=lake||s.view==='pine'||s.view==='canal'||s.view==='evening';
-  if(s.view==='rain'&&!p.look.fall){shower(p,t);return;}
-  twinkle(p,t,rich?(night?196:111):55,night);
-  if(!p.look.fall&&s.view==='pine')snow(p,t,(rich?169:78)*p.look.density);
-  if(!p.look.sky&&s.view==='canal')skyLamps(p,t,rich?11:5,true);
-  if(s.view==='summer'){
-    shimmer(p,t,.18,.63,.26,2,.18);
-    shimmer(p,t,.81,.65,.21,4,.21);
-    for(let j=0;j<6;j++)p.wave(j%2?.14:.87,.7+.15*seed(j),70,cycle(t*.22+seed(j)),4,.52);
-  }
-  if(lake||s.view==='canal'){
-    shimmer(p,t,.18,.60,.06,0,.25);
-    shimmer(p,t,.81,.62,.085,0,.34);
-  }
-  if(s.kind==='bridge'||s.kind==='moon'){
-    for(const [x,y] of (p.w<550?[[.18,.90],[.81,.94]]:[[.164,.729],[.791,.76],[.83,.843]])){
-      const k=sin(x*13+t*.57),xx=x+.014*k,d=(y-.59)*184+10;
-      for(let i=0;i<8;i++)p.point(0,xx+.01*cos(i*6+t),y+d*.00061+i*.006,10+d*.28*seed(i),.38*(1-i/8),.24);
-      p.point(0,xx,y,d*2.4,.45,1,1);
-      p.object(m.lotus,xx,y,d,.05*k,.88);
-      p.wave(xx,y+d*.00055,d*.89,cycle(t*.26+x*3),0,.67);
+export function surrounds(p,s,t,rich){
+  const {view,kind}=s,{sky,fall,density,view:chosen}=p.look;
+  p.air={left:0,right:1,horizon:.48};
+  const climate=weather(view,p.look);
+  if(climate==='rain'){shower(p,t);return;}
+  const night=nightView(view);
+  twinkle(p,t,rich?(night?125:66):38,night);
+  if(climate==='snow')snow(p,t,(rich?121:62)*density);
+  if(!sky&&view==='canal')skyLamps(p,t,rich?6:3,true);
+  if(waterView(view)){
+    const summer=view==='summer',ink=summer?2:view==='rain'?4:0;
+    for(const x of [.15,.85]){
+      shimmer(p,t,x,.60,summer?.23:.084,ink,.23);
+      if(summer)p.wave(x,.75,66,cycle(t*.21+x),4,.45);
     }
-    if(s.kind==='bridge'&&!p.look.flow){
-      p.trail(q=>[q,.238+.147*cos(3.38*q+.46)+.024*sin(q*13+.55*t)],t,504,planet,.92,2.34);
-      p.trail(q=>[q,.237+.155*cos(q*3.24+.56)+.033*sin(q*9-t*.3)],t,173,[2,4,6],.79,1.8);
+    if(view==='lake'&&(kind==='moon'||kind==='bridge')){
+      const pins=p.w<550?[[.18,.90],[.81,.94]]:[[.145,.729],[.847,.791]];
+      for(const [x,y] of pins){
+        const k=sin(x*13+t*.49),xx=x+.012*k,d=(y-.59)*118+19;
+        for(let i=0;i<8;i++)p.point(0,xx+.01*cos(i*6+t),y+d*.00061+i*.006,10+d*.28*seed(i),.37*(1-i/8),.24);
+        p.point(0,xx,y,d*2.4,.39,1,1);
+        p.object(m.lotus,xx,y,d,.05*k,.88);
+        p.wave(xx,y+d*.00055,d*.89,cycle(t*.23+x*3),0,.53);
+      }
     }
+  }else if(view==='evening'||view==='pine'){
+    // Window light and the warm edge of the candle on the wrapping table.
+    const y=view==='pine'?.57:.77;
+    p.point(0,.91,y,175,.26+.07*sin(t*2.1),1,1);
   }
-  if(s.kind==='firework'||s.kind==='candles'){
-    for(let i=0;i<4;i++)p.burst(i%2?.77:.22,p.w<550?.098+i*.013:i<2?.21:.31,cycle(t*.21+i*.25+.17),p.w<550?56:i<2?126:70,
-      [[0,1],[2,3],[5,0],[6,1]][i],i<2?88:42);
+  if(!chosen&&!sky&&(kind==='firework'||kind==='candles')){
+    for(let i=0;i<2;i++)p.burst(i?.86:.14,p.w<550?.095:.22,cycle(t*.158+i*.5+.17),
+      p.w<550?44:79,i?[2,3]:[0,1],28);
   }
-  if(!p.look.fall&&(flutter[s.kind]||s.view==='orchard'))drift(p,t,flutter[s.kind]||[m.blush,m.leaf],(rich?27:12)*p.look.density);
-  if(s.kind==='lantern'||s.kind==='firework'||s.kind==='tree'||s.kind==='bridge'||s.kind==='candles'){
-    if(beat>0&&beat<4)for(const j of [-1,1]){
-      const u=limit(beat/4);
-      p.trail(q=>[.5+j*(.2+.22*sin(Math.PI*q)),1-q],t,232,j<0?planet:rose,fade(u)*exp(-u),2.6);
-    }
+  if(!fall&&climate!=='snow'){
+    const leaves=!chosen&&flutter[kind]||(
+      view==='orchard'?[m.blush,m.leaf]:view==='autumn'?[m.maple,m.ginkgo]:null);
+    if(leaves)drift(p,t,leaves,(rich?17:8)*density);
   }
 }

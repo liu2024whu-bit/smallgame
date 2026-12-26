@@ -6,7 +6,8 @@ export const tau=2*PI;
 export const limit=x=>min(1,max(0,x));
 export const cycle=n=>n-Math.floor(n);
 export const seed=i=>cycle(sin(i*73.173+13.761)*19334.37);
-export const fade=u=>limit(u*7)*limit((1-u)*6);
+const ease=u=>u*u*(3-2*u);
+export const fade=u=>ease(limit(u*6))*ease(limit((1-u)*5));
 const palette=['#ffbc55','#ff7668','#93dfff','#c8a3ff','#fffbe6','#7bffc8','#fa88c9'];
 const sets=new Map();
 const accents=[palette,
@@ -21,7 +22,7 @@ const accents=[palette,
 function pigments(number){
   if(sets.has(number))return sets.get(number);
   const lamps=accents[number].map(tint=>[
-    swatch([[0,'#fffde9'],[.095,'#fff4d8'],[.2,tint],[.38,tint+'69'],[.7,tint+'17'],[1,tint+'00']]),
+    swatch([[0,'#fffde9'],[.08,'#fff4d8'],[.18,tint+'dd'],[.38,tint+'61'],[.7,tint+'17'],[1,tint+'00']]),
     swatch([[0,tint+'db'],[.25,tint+'81'],[.65,tint+'2d'],[1,tint+'00']]),
   ]);
   sets.set(number,lamps);
@@ -38,18 +39,18 @@ export function layer(ctx,width,height,atlas,gain=1,look={},t=0){
   ctx.scale(height/600,height/600);
   function point(ink,x,y,d,a,aspect=1,haze=0){
     if(a*gain<.009||d<.2)return;
-    if(look.pulse===1)a*=.76+.24*cos(t*2.7);
-    else if(look.pulse===2)a*=.32+.68*(.5+.5*cos(x*9-y*3-t*4))**2;
-    else if(look.pulse===3)a=Math.sqrt(a);
-    else if(look.pulse===4)a*=.6+.4*cos(Math.hypot(x-.5,y-.5)*23-5*t);
+    if(look.pulse===1)a*=.81+.19*cos(t*1.48+1.7*x+y);
+    else if(look.pulse===2)a*=.5+.5*(.5+.5*cos(x*8-y*3-t*2.1))**2;
+    else if(look.pulse===3)a*=1.08-.08*a;
+    else if(look.pulse===4)a*=.76+.24*cos(Math.hypot(x-.5,y-.5)*17-2.6*t);
     ctx.globalAlpha=min(1,a*gain);
     ctx.drawImage(lamps[ink][haze],x*w-d/2,y*600-d*aspect/2,d,d*aspect);
   }
   function star(ink,x,y,d,a){
     point(ink,x,y,d*3.1,a*.36,1,1);
     point(ink,x,y,d,a);
-    point(4,x,y,d*1.88,a*.8,.051);
-    point(4,x,y,d*.09,a*.8,14);
+    point(4,x,y,d*1.48,a*.59,.053);
+    point(4,x,y,d*.084,a*.6,12);
   }
   function object(index,x,y,d,angle=0,a=1,spread=1){
     if(!atlas?.naturalWidth||a<.01)return;
@@ -68,7 +69,7 @@ export function layer(ctx,width,height,atlas,gain=1,look={},t=0){
       const q=seed(i),z=seed(i+224),p=cycle(i/n+t*.074*(.7+z*.5));
       const [x,y]=path(p);
       const scatter=(z+seed(i+117)-1)*soft;
-      const a=(.49+.51*cos(18*p-t*3+q*21))*.69+.29;
+      const a=.56+.34*cos(14*p-t*1.9+q*21);
       point(colors[i%colors.length],x+scatter*5/w,y+scatter*.026,2+q*q*9,a*fade(p)*weight);
       if(i%31===0)star(colors[0],x,y,19,fade(p)*weight*a);
     }
@@ -84,19 +85,19 @@ export function layer(ctx,width,height,atlas,gain=1,look={},t=0){
   function burst(x,y,u,r,colors,n=55){
     if(u<=0||u>=1)return;
     const power=fade(u);
-    point(colors[0],x,y,r*2,power*(1-u)**4,.96,1);
+    point(colors[0],x,y,r*1.75,power*(1-u)**4*.66,.96,1);
     for(let i=0;i<n;i++){
-      const theta=i*2.39996;
+      const theta=i*2.39996+x*19+y*7;
       const size=r*(.62+seed(i)*.46)*(i%4===3?.53:1);
       const hue=colors[i%colors.length];
-      const a=power*(1-.45*u)*(.8+.2*sin(u*29+i));
+      const a=power*(1-.63*u)*(.83+.17*sin(u*19+i));
       const dx=cos(theta)*size/w,dy=sin(theta)*size/600;
-      for(let j=0;j<13;j++){
-        const at=u-j*(.006+.009*u);
+      for(let j=0;j<9;j++){
+        const at=u-j*(.009+.013*u);
         if(at<0)break;
         const s=1-Math.exp(-at*4.3);
         const px=x+dx*s,py=y+dy*s+at*at*r*.0013;
-        point(hue,px,py,j?5.4-j*.29:10,a*(1-j/13));
+        point(hue,px,py,j?5.8-j*.4:10,a*(1-j/9));
         if(!j&&i%11===0)star(4,px,py,19,a*.68);
       }
     }
