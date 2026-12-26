@@ -5,21 +5,27 @@ import {theme,themeFor} from '../src/seasons/studio/design.js';
 import {occasion,leaves} from '../src/seasons/catalog.js';
 import {fresh,encodeLetter,decodeLetter} from '../src/seasons/letter.js';
 import {linesFor} from '../src/seasons/printing.js';
-import {proofFor} from '../src/seasons/proofs.js';
+import {proofFor,proofSheets} from '../src/seasons/proofs.js';
 import {readFileSync} from 'node:fs';
 
-test('six seasonal proofs correspond to all prints, independent of calendar sorting',()=>{
+test('seasonal proofs correspond to all prints, independent of calendar sorting',()=>{
   const seen=new Set();
   for(const item of leaves){
     const {sheet,position}=proofFor(item.id);
     const key=sheet+position;
     assert(!seen.has(key));
     seen.add(key);
-    const file=readFileSync(new URL('../'+sheet,import.meta.url));
+  }
+  for(const {ids,columns,rows,sheet} of proofSheets){
+    const file=readFileSync(new URL('../'+sheet.split('?')[0],import.meta.url));
+    assert.equal(file.toString('ascii',12,16),'VP8X');
+    assert.equal(file.readUIntLE(24,3)+1,354*columns);
+    assert.equal(file.readUIntLE(27,3)+1,236*rows);
+    for(const id of ids)assert.equal(proofFor(id).size,columns*100+'% '+rows*100+'%');
     assert.equal(file.toString('ascii',8,12),'WEBP');
     assert.equal(file.readUInt32LE(4)+8,file.length);
   }
-  assert.equal(seen.size,36);
+  assert.equal(seen.size,leaves.length);
   assert.equal(new Set(leaves.map(i=>proofFor(i.id).sheet)).size,6);
 });
 test('trying a look and undoing it keeps custom weather, words and photo positions',()=>{

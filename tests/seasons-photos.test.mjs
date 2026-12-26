@@ -21,7 +21,7 @@ function fits({width,height,rows,pictures,photoArea:area}){
   }
 }
 
-test('all 36 cards preserve the artwork and text, even with all photos on one spot',()=>{
+test('all cards preserve the artwork and text, even with all photos on one spot',()=>{
   for(const item of leaves){
     const card=fresh(item);
     const cover=compose(card,false,6,measure);

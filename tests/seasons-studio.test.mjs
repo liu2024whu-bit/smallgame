@@ -73,7 +73,7 @@ test('the first and last lines, all six pictures and the whole plate fit the spr
 });
 
 test('a hanging photo keeps its own size and independent pin after the letter is opened',()=>{
-  const photos=[{},{}],card=fresh(leaves[17]);
+  const photos=[{},{}],card=fresh(leaves.find(item=>item.id==='qixi'));
   card.design={...neutral,pendant:1};
   card.pins=movePendant(card,photos,0,.61,.58);
   card.mounts=[[333,500,2],[667,500,0]];
@@ -85,7 +85,7 @@ test('a hanging photo keeps its own size and independent pin after the letter is
 test('every opening has the same solution in the public guide and the maintenance table',async()=>{
   const [guide,doc]=await Promise.all(['guide.html','docs/seasons-puzzles.md'].map(f=>
     readFile(new URL('../'+f,import.meta.url),'utf8')));
-  assert.equal(leaves.reduce((n,item)=>n+gesture(item).length,0),107);
+  assert.equal(leaves.reduce((n,item)=>n+gesture(item).length,0),149);
   const rows=doc.split(/\r?\n/).filter(l=>l.startsWith('| ')).slice(2);
   assert.equal(rows.length,leaves.length);
   for(const [i,{name,id}] of leaves.entries()){
@@ -96,7 +96,7 @@ test('every opening has the same solution in the public guide and the maintenanc
 });
 
 test('moving the pendant near the signature leaves the lights legible and the label can return',()=>{
-  const card={...fresh(leaves[17]),lights:'星河',pins:[[610,588]],design:{...neutral,pendant:1}};
+  const card={...fresh(leaves.find(item=>item.id==='qixi')),lights:'星河',pins:[[610,588]],design:{...neutral,pendant:1}};
   const [cx,cy,scale]=spaceForInk(card,[{}]);
   const dx=Math.max(0,900*Math.abs(cx-.61)-125*scale);
   const dy=Math.max(0,600*Math.abs(cy-.588)-63*scale);

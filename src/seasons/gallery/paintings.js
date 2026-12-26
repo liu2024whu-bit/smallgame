@@ -1,5 +1,6 @@
 import {cycle,fade,limit,motif as m,seed,tau} from './pigment.js';
 import {moment} from './moments.js';
+import {seasonal} from './seasonal.js';
 import {palette,weather,nightView,waterView} from './palette.js';
 
 const {sin,cos,exp}=Math;
@@ -258,16 +259,24 @@ export function picture(p,s,t,rich,beat){
   p.air.scene=s;
   p.air.cue=beat<0?t:beat;
   p.air.rain=p.look.fall===8&&p.look.density>0;
-  p.air.window=['steam','snow','radio','projector','chime','candles','luck','wake','sail'].includes(s.kind)
+  const plate=seasonal(s.id);
+  p.air.window=plate?!!plate.window:['steam','snow','radio','projector','chime','candles','luck','wake','sail'].includes(s.kind)
     ||s.view==='desk'||['graduation','womens-day','mothers-day','thanks'].includes(s.id);
   const night=nightView(s.view),climate=weather(s.view,p.look);
-  if(climate==='rain'){shower(p,t);reveal(p,t,s,beat);return;}
+  if(climate==='rain'&&!plate){shower(p,t);reveal(p,t,s,beat);return;}
   twinkle(p,t,rich?(night?57:32):18,night);
   if(!p.look.fall&&flutter[s.kind]){
     const moon=s.kind==='moon';
-    drift(p,t,flutter[s.kind],(rich?8:4)*p.look.density,moon?.81:1,moon?{left:.55,right:.92}:p.air);
+    const span=plate?.window?p.air.horizon:moon?.81:1;
+    drift(p,t,flutter[s.kind],(rich?8:4)*p.look.density,span,moon?{left:.55,right:.92}:p.air);
   }
   if(climate==='snow')snow(p,t,(rich?66:32)*p.look.density);
+  if(plate){
+    const u=beat>0&&beat<3.8?beat/3.8:0;
+    plate.idle(p,t,u);
+    if(u)plate.play(p,u);
+    return;
+  }
   switch(s.kind){
     case 'bridge':qixi(p,t,beat);break;
     case 'moon':

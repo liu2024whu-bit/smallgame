@@ -1,15 +1,14 @@
-// Ink proofs use the original print order, even when two festivals swap
-// dates. One small sheet per season, no extra request on the two-page desk.
-const tiles=[
-  ['newyear','laba','eve','spring','valentine','lantern'],
-  ['womens-day','arbor','equinox','qingming','reading','mothers-day'],
-  ['may20','childrens-day','dragon-boat','fathers-day','solstice','qixi'],
-  ['teachers-day','mid-autumn','autumn','national','chongyang','halloween'],
-  ['start-winter','thanks','winter-solstice','christmas-eve','christmas','year-end'],
-  ['birthday','meeting','graduation','exam','journey','ordinary'],
-];
-const prints=new Map(tiles.flatMap(items=>items.map((id,i)=>[id,{
-  sheet:'assets/seasons/proofs/'+items[0]+'.webp',
-  position:(i%3)*50+'% '+Math.floor(i/3)*100+'%',
+import {leaves,sections} from './catalog.js';
+
+// One request per chapter. Tile locations are independent of the order
+// in which the two calendars happen to fall this year.
+export const proofSheets=sections.map((_,n)=>{
+  const ids=leaves.filter(item=>item.section===n).map(item=>item.id);
+  return {ids,sheet:'assets/seasons/proofs/'+ids[0]+'.webp?v=338',columns:3,rows:Math.ceil(ids.length/3)};
+});
+const positions=new Map(proofSheets.flatMap(({ids,sheet,columns,rows})=>ids.map((id,i)=>[id,{
+  sheet,
+  position:(i%columns)*100/(columns-1)+'% '+Math.floor(i/columns)*100/Math.max(1,rows-1)+'%',
+  size:columns*100+'% '+rows*100+'%',
 }])));
-export const proofFor=id=>prints.get(id);
+export const proofFor=id=>positions.get(id);

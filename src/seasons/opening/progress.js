@@ -6,7 +6,12 @@ export function touches(step,x,y,padding=0){
   const contains=(a,b,w,h=w*1.5)=>Math.hypot(
     (x-a)/Math.max(padding,w),(y-b)/Math.max(padding*1.5,h)
   )<=1;
-  return contains(u,v,r,shape?.h)||!!shape?.parts?.some(part=>contains(...part));
+  if(contains(u,v,r,shape?.h)){
+    if(!padding||!shape.neighbour||Math.hypot((x-u)/r,(y-v)/shape.h)<=1)return true;
+    const [a,b]=shape.neighbour;
+    return Math.hypot(x-u,(y-v)/1.5)<=Math.hypot(x-a,(y-b)/1.5);
+  }
+  return !!shape?.parts?.some(part=>contains(...part));
 }
 
 // No changes are committed until the finger lifts. Sharing this transition

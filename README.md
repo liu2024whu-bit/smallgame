@@ -4,7 +4,7 @@
 
 [开始游戏](https://liu2024whu-bit.github.io/smallgame/) · [四季来信](https://liu2024whu-bit.github.io/smallgame/seasons.html) · [圣诞夜](https://liu2024whu-bit.github.io/smallgame/christmas.html) · [跨年夜](https://liu2024whu-bit.github.io/smallgame/christmas.html#newyear) · [羊年春节](https://liu2024whu-bit.github.io/smallgame/christmas.html#spring) · [通关手册（含解法）](https://liu2024whu-bit.github.io/smallgame/guide.html)
 
-从首页的「四季来信」翻开手账，36 张水彩画里都有一封信。手机竖屏时，一页摊开六张小画，点画翻开，左右轻扫就能翻页。[七夕](https://liu2024whu-bit.github.io/smallgame/seasons.html#qixi)沿河找星星，[春节](https://liu2024whu-bit.github.io/smallgame/seasons.html#spring)给小羊灯别一枝梅花。画里有些东西能一起找，有些可以拖到另一处。想先读信，也可以直接拆开。
+从首页的「四季来信」翻开手账，48 张水彩画里都有一封信，41 张有日子，另有 7 张随时可寄。目录左下角的「找日子」可以按月份翻，也认得「风筝」「五一」和「12/25」。手机竖屏时，点画翻开，左右轻扫就能翻页。[七夕](https://liu2024whu-bit.github.io/smallgame/seasons.html#qixi)沿河找星星，[春节](https://liu2024whu-bit.github.io/smallgame/seasons.html#spring)给小羊灯别一枝梅花。画里有些东西能一起找，有些可以拖到另一处。想先读信，也可以直接拆开。
 
 [写一张七夕贺卡](https://liu2024whu-bit.github.io/smallgame/seasons.html#write/qixi) · [贺卡图解及画中线索](https://liu2024whu-bit.github.io/smallgame/guide.html#seasons)
 
@@ -63,8 +63,9 @@
 
 ## 四季来信的维护
 
-- `src/seasons/` 的入口是 `main.js`。题签、两封短笺和稳定网址由 `catalog.js` 提供。`folio.js` 管手账翻页，`scenes.js` 记录每幅画的光源、主题和取景。`opening/` 单独管理 3∶2 画幅上的机关位置和操作顺序，修改后同步核对[图解](docs/seasons-puzzles.md)和 `guide.html`。
+- `src/seasons/` 的入口是 `main.js`。每幅画的日期、题签、短笺和布景资料放在 `prints/` 对应季节下，`catalog.js` 统一提供稳定的标识。`edition.js` 按日期编排和检索，`folio.js`、`finder.js` 分别处理翻页与查找，`proofs.js` 按固定标识定位缩略图。`opening/` 单独管理 3∶2 画幅上的机关位置和操作顺序，修改后同步核对[图解](docs/seasons-puzzles.md)和 `guide.html`。
 - `studio/` 管理编辑、搭配与手绘，`gallery/` 管理赏画、动效和粒子。`photos/` 处理取景、放大、挂件和纸面排布。`printing.js` 让预览和存图采用相同的字距与断行，`export/` 统一静态输出和短片构图。
-- `calendar.js` 按北京时间推荐两周内最近的日子。十二月翻到新岁时，显示下一年的日期。农历和节气对照香港天文台公历与农历年表（[2026](https://www.hko.gov.hk/tc/gts/time/calendar/text/files/T2026c.txt)、[2027](https://www.hko.gov.hk/tc/gts/time/calendar/text/files/T2027c.txt)、[2028](https://www.hko.gov.hk/tc/gts/time/calendar/text/files/T2028c.txt)、[2029](https://www.hko.gov.hk/tc/gts/time/calendar/text/files/T2029c.txt)、[2030](https://www.hko.gov.hk/tc/gts/time/calendar/text/files/T2030c.txt)）。新增年份时依照 `variableDays` 顺序补全当年的月日，腊八取春节前的腊月初八，端午等按非闰月计算。没有年表的年份保留节气和农历名，不推算公历日期。
+- `calendar.js` 按北京时间推荐两周内最近的日子。「找日子」里的「近些天」列出今天起 45 天内的日子。元旦进入这段时间时，「新岁」同步翻到下一年。农历和节气对照香港天文台公历与农历年表（[2026](https://www.hko.gov.hk/tc/gts/time/calendar/text/files/T2026c.txt)、[2027](https://www.hko.gov.hk/tc/gts/time/calendar/text/files/T2027c.txt)、[2028](https://www.hko.gov.hk/tc/gts/time/calendar/text/files/T2028c.txt)、[2029](https://www.hko.gov.hk/tc/gts/time/calendar/text/files/T2029c.txt)、[2030](https://www.hko.gov.hk/tc/gts/time/calendar/text/files/T2030c.txt)、[2031](https://www.hko.gov.hk/tc/gts/time/calendar/text/files/T2031c.txt)、[2032](https://www.hko.gov.hk/tc/gts/time/calendar/text/files/T2032c.txt)）。新增年份时在对应画的 `date.days` 和可选的 `date.also` 末尾补当年月日，腊八取春节前的腊月初八，端午等按非闰月计算。没有年表的年份保留节气和农历名，不推算公历日期。
+- [小年](https://www.shlgbj.gov.cn/view/7049)兼收腊月廿三和廿四，同一张画只列一次。另可查阅[二月二](https://wwj.zhengzhou.gov.cn/mtgz/9951923.jhtml)、[劳动节和青年节](https://app.www.gov.cn/govdata/gov/202411/12/521605/article.html)、[世界问候日](https://www.shcn.gov.cn/col7343/20241122/1271950.html)的日期资料。
 - `letter.js` 兼容旧的 `#s1.` 和 `#s2.`，`#s3.` 记录新样式和照片位置，`#s4.` 内嵌小图。`mail/` 提供小图与离线信，`share.js` 复用七日信箱和二维码。旧的冬日贺卡仍由 `letter.html` 读取，题签编号不随图册排序变化。
 - 发布前运行 `npm run pack:rooms`、`node tools/check.mjs` 和 `npm test`，再用桌面与手机尺寸核对读信、试收、照片和导出。公开手册插图只用未填入个人信息的公开页面。

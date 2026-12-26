@@ -34,7 +34,7 @@ test('the original eight letters still open at their original tap positions',()=
   }
 });
 
-test('all 36 sequences can be completed with one button and no movement',()=>{
+test('all sequences can be completed with one button and no movement',()=>{
   for(const item of leaves){
     const original=gesture(item);
     assert.ok(original.length>=(item.id==='birthday'?1:2)&&original.length<=4,item.id);
@@ -107,7 +107,7 @@ test('drops commit both steps or neither, and two taps reach the same clue',()=>
       assert.deepEqual(steps,scene.slice(i));
     }
   }
-  assert.equal(count,10);
+  assert.equal(count,12);
 });
 
 test('the two objects in a pair can trade places without changing the next reading',()=>{
@@ -127,7 +127,7 @@ test('the two objects in a pair can trade places without changing the next readi
       assert.equal(gesture(item)[i],step);
     }
   }
-  assert.equal(count,6);
+  assert.equal(count,8);
 });
 
 test('the player guide lists every occasion in folio order',()=>{

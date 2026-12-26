@@ -1,5 +1,5 @@
-@font-face{font-family:PostTitle;src:url('../assets/fonts/seasons-title.woff2?v=336') format('woff2');font-display:swap}
-@font-face{font-family:SeasonNote;src:url('../assets/fonts/seasons-note.woff2?v=336') format('woff2');font-display:swap}
+@font-face{font-family:PostTitle;src:url('../assets/fonts/seasons-title.woff2?v=338') format('woff2');font-display:swap}
+@font-face{font-family:SeasonNote;src:url('../assets/fonts/seasons-note.woff2?v=338') format('woff2');font-display:swap}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 :root{
@@ -38,23 +38,30 @@ h1{font-size:4cqw}
 #tabs button{position:relative;color:#594f43;min-height:max(42px,3.8cqw);min-width:15%}
 #tabs button[aria-pressed=true]{color:var(--rose)}
 #tabs button[aria-pressed=true]::after{content:"";position:absolute;bottom:-1px;left:13%;right:13%;border-bottom:2px solid}
-#list{flex:1;display:grid;grid-template-rows:repeat(6,1fr);min-height:0;padding-block:.32cqw}
+#list{flex:1;display:grid;grid-template-rows:repeat(var(--entries),minmax(0,1fr));min-height:0;padding-block:.32cqw}
 #list button{position:relative;text-align:left;padding-inline:.36cqw;display:grid;grid-template-columns:25% 39% 36%;align-items:center;
   font-size:clamp(17px,1.62cqw,26px);min-width:0;border-bottom:1px solid #987c5d2e;line-height:1.35;white-space:nowrap}
 #list span:first-child{font:clamp(13px,1.12cqw,19px) Georgia,var(--hand);color:var(--fine);font-variant-numeric:tabular-nums;letter-spacing:.05em}
 #list span:last-child{font-size:clamp(12px,1.16cqw,19px);color:#715e48;text-align:right}
 #list button[aria-pressed=true]{color:var(--rose)}
 #list button[aria-pressed=true]::before{content:'';position:absolute;left:-2.35cqw;background:url('../assets/illustrations/motifs.webp') 66.667% 0/400% 300%;width:2.12cqw;aspect-ratio:1;rotate:26deg;mix-blend-mode:multiply}
-.paging{position:relative;justify-content:center;gap:1.5cqw;margin-top:.6cqw;min-height:4cqw;color:var(--pine)}
+.paging{position:relative;justify-content:center;gap:.35cqw;margin-top:.6cqw;min-height:4cqw;color:var(--pine)}
 .paging #year{position:absolute;right:0;font-family:var(--hand)}
 .paging span{font:clamp(13px,1.08cqw,18px) Georgia;letter-spacing:.08em;color:var(--fine)}
+.paging #counter{word-spacing:.5em}
 .paging button{font:normal 28px/1 Georgia,serif;min-width:50px;min-height:43px}
+@media(min-width:630px) and (min-aspect-ratio:11/10){
+  #list[data-anytime] button{grid-template-columns:50% 50%}
+  #list[data-anytime] button span:first-child{display:none}
+}
+#list button[data-today] span:first-child{color:var(--rose)}
+#find-day{position:absolute;left:0;font:clamp(14px,1.24cqw,19px) var(--hand);display:flex;align-items:center;gap:.2em}
+#find-day::before{content:'';width:1.3em;aspect-ratio:1;background:url('../assets/seasons/keepsakes.webp') 66.667% 0/400% 400%;mix-blend-mode:multiply}
 .leaf header{gap:.4em;margin-bottom:1.1cqw;align-items:baseline}
 #name{font-size:clamp(22px,2.35cqw,42px);text-wrap:balance}
 #date{font-size:max(12px,1.12cqw);color:var(--rose);white-space:nowrap}
 #picture{display:block;position:relative;overflow:hidden;width:99%;margin-inline:auto;aspect-ratio:1.5;flex:none;border:.43cqw solid #fffaf0;
   background:#ecddc2;box-shadow:0 3px 8px #4e361730,0 0 1px #7b612e;transform:rotate(-1deg)}
-#picture{background-size:300% 200%}
 #print{width:100%;height:100%;object-fit:cover;position:absolute;inset:0}
 #open-label{position:absolute;z-index:1;bottom:0;right:0;left:0;text-align:right;padding:1.5em .88em .58em;color:#fffdf4;
   font-size:.84em;background:linear-gradient(transparent,#1d1615a8);text-shadow:0 1px 3px #372312;letter-spacing:.06em}
@@ -76,7 +83,8 @@ h1{font-size:4cqw}
   .home{padding:0;font-size:13px}
   #list button{font-size:max(14px,1.58cqw);grid-template-columns:23% 39% 38%;padding:0}
   #list span:first-child,#list span:last-child{font-size:max(11px,1.31cqw);letter-spacing:0}
-  .paging{gap:.35em;justify-content:flex-start}.paging button{min-width:35px}.paging span{font-size:12px}
+  .paging{gap:0}.paging #counter{font-size:11px;letter-spacing:0;word-spacing:.1em}
+  .paging #year{font-size:11px;letter-spacing:0}.paging #find-day{font-size:12px;gap:0}.paging #find-day::before{display:none}.paging button{min-width:35px}.paging span{font-size:12px}
   .leaf header{flex-wrap:wrap;gap:0}.leaf #name{font-size:max(18px,2.36cqw)}#date{font-size:max(11px,1.2cqw)}
   .leaf #sample{font-size:max(13px,1.53cqw);line-height:1.4;margin-top:1.2cqw}
   .leaf .green,#chapter{font-size:max(12px,1.53cqw);min-height:36px;padding-inline:.55em}
@@ -90,11 +98,7 @@ h1{font-size:4cqw}
   .contents header{margin-bottom:3cqw}
   h1{font-size:10.2cqw}.home{font-size:4cqw}
   #tabs button{min-height:48px;font-size:4.1cqw}
-  #list{padding-block:1.4cqw}
-  #list button{touch-action:pan-y pinch-zoom;font-size:4.66cqw;grid-template-columns:23% 39% 38%}
-  #list span:first-child,#list span:last-child{font-size:3.42cqw}
-  #list button[aria-pressed=true]::before{width:5.3cqw;left:-5.6cqw}
-  .paging{gap:3cqw;margin-top:4cqw}.paging span{font-size:3.6cqw}
+  .paging{margin-top:4cqw}.paging span{font-size:3.6cqw}
   .paging #year{font-size:3.2cqw}
   #back{display:block;min-height:44px;text-align:left;color:var(--pine);font-size:4.2cqw}
   .leaf header{flex-wrap:wrap;margin-bottom:4.6cqw;row-gap:1.3cqw}
@@ -115,24 +119,24 @@ h1{font-size:4cqw}
   #leaf-turn{margin-block:0}
 }
 
-/* The single-page edition opens like a sheet of six small prints. */
-@media(max-aspect-ratio:11/10),(max-width:629px) {
+/* The portrait edition is a contact sheet. The image always fits the
+   space left by its caption, without stretching the sheet or cropping a row. */
+@media(max-aspect-ratio:11/10),(max-width:629px){
   .contents{left:7%;width:86%;top:max(5.2%,env(safe-area-inset-top));bottom:max(4.6%,env(safe-area-inset-bottom))}
   .contents header{margin-bottom:1.6cqw}
   #tabs button{min-height:clamp(44px,6svh,53px)}
-  #list{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr));
-    column-gap:5cqw;padding:clamp(5px,1.8svh,16px) 0 .6cqw;row-gap:clamp(3px,1.2svh,15px)}
-  #list button{
-    display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:minmax(0,27cqw) auto;
-    align-content:center;justify-items:center;gap:clamp(4px,.65svh,8px) 0;min-height:0;
-    font-size:clamp(15px,4.35cqw,23px);line-height:1.4;border:0;padding:1cqw 0;
-    container-type:size
-  }
+  #list{--cols:2;--rows:4;grid-template-columns:repeat(var(--cols),minmax(0,1fr));grid-template-rows:repeat(var(--rows),minmax(0,1fr));
+    column-gap:5cqw;padding:clamp(6px,1.45svh,15px) 0 .6cqw;row-gap:clamp(4px,1.05svh,12px)}
+  #list[data-count="9"]{--cols:3;--rows:3;column-gap:2.6cqw}
+  #list button{touch-action:pan-y pinch-zoom;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto;
+    align-content:center;justify-items:center;gap:var(--gap) 0;min-height:0;
+    --gap:clamp(3px,.55svh,7px);--label:1.4em;
+    font-size:clamp(15px,4.25cqw,22px);line-height:1.4;border:0;padding:.6cqw 0;container-type:size}
   #list button::after{
-    content:'';grid-area:1 / 1 / 2 / -1;align-self:end;aspect-ratio:1.5;height:auto;
-    width:100%;width:min(100%,calc((100cqh - 1.4em - clamp(4px,.65svh,8px))*1.5));box-sizing:border-box;
+    content:'';grid-area:1 / 1 / 2 / -1;align-self:end;aspect-ratio:1.5;
+    width:min(100%,calc((100cqh - var(--label) - var(--gap))*1.5));box-sizing:border-box;
     border:clamp(3px,.8vw,5px) solid #fffaf0;
-    background:var(--proof) var(--tile) / 300% 200% no-repeat;
+    background:var(--proof) var(--tile) / var(--paper-size) no-repeat;
     box-shadow:0 2px 6px #54301e3d,0 0 1px #7d673d96;rotate:-1.2deg
   }
   #list button:nth-child(2n)::after{rotate:1.15deg}
@@ -141,24 +145,61 @@ h1{font-size:4cqw}
   #list button[aria-pressed=true]::before{display:none}
   #list button[aria-pressed=true]::after{box-shadow:0 0 0 1px #ac694a9e,0 3px 8px #57331a4a}
   #list button span:nth-child(2){grid-area:2/1;justify-self:start;font-size:inherit}
-  #list button span:first-child{grid-area:2/2;justify-self:end;font-size:clamp(12px,8.9cqw,18px);letter-spacing:.02em}
+  #list button span:first-child{grid-area:2/2;justify-self:end;font-size:clamp(12px,8.9cqw,17px);letter-spacing:.02em}
   #list button span:last-child{display:none}
-  @media(min-height:720px) and (max-aspect-ratio:54/100){
-    #list button{grid-template-rows:27cqw auto auto;row-gap:3px}
-    #list button span:last-child{
-      display:block;grid-area:3 / 1 / 4 / -1;justify-self:start;text-align:left;
-      font-size:clamp(13px,8.7cqw,17px);color:#796450
-    }
-    #list[data-anytime] button span:last-child{justify-self:center}
+  #list button[data-long] span:nth-child(2){font-size:min(1em,11.6cqw)}
+  #list[data-count="9"] button[data-long] span:nth-child(2){font-size:min(1em,19.3cqw)}
+  @media(min-height:740px) and (max-aspect-ratio:54/100){
+    #list[data-count="9"] button{--label:calc(3.75em + 2 * var(--gap));grid-template-rows:repeat(4,auto)}
+    #list[data-count="9"] button span:last-child{display:block;grid-area:4/1;justify-self:center;font-size:.81em;color:var(--fine)}
   }
+  #list[data-count="9"] button{grid-template: auto auto auto / 1fr;--label:calc(2.55em + var(--gap))}
+  #list[data-count="9"] button span:nth-child(2){justify-self:center}
+  #list[data-count="9"] button span:first-child{grid-area:3/1;justify-self:center;font-size:max(12px,.76em)}
   #list[data-anytime] button span:nth-child(2){grid-column:1/-1;justify-self:center}
   #list[data-anytime] button span:first-child{display:none}
-  .contents .paging{margin-top:1cqw}
+  #list[data-count="7"] button:last-child{grid-column:1/-1;width:47%;justify-self:center}
+  .contents .paging{margin-top:1cqw;gap:0}
   .contents .paging #year{font-size:clamp(12px,3.5cqw,18px)}
+  .contents .paging #counter{letter-spacing:.02em;word-spacing:.45em}
+  .contents .paging button{min-width:clamp(36px,11.8vw,54px)}
   @media(prefers-reduced-motion:no-preference){
     #list button::after{transition:translate .19s ease-out,rotate .21s ease-out}
     #list button:active::after{rotate:0deg;translate:0 -2px}
   }
+}
+
+/* On the narrowest landscape phones a full spread leaves each row
+   thinner than a fingertip. Keep a single page and turn the print sideways
+   relative to its caption instead. */
+@media(max-width:629px) and (min-aspect-ratio:11/10) and (max-height:505px){
+  #book{width:100vw;min-height:max(100svh,310px);background-position:84% 46%;background-size:249% auto}
+  .contents,.leaf{left:5.2%;width:89.6%;top:max(9px,env(safe-area-inset-top));bottom:max(9px,env(safe-area-inset-bottom))}
+  .contents header{margin:0}
+  h1{font-size:clamp(22px,5.6cqw,31px)}
+  .home{font-size:14px;padding:0}
+  #tabs button{min-height:35px;font-size:16px}
+  #list,#list[data-count="9"]{--cols:3;--rows:3;gap:4px 2.5cqw}
+  #list button,#list[data-count="9"] button{grid-template: auto auto / 44% 1fr;gap:0 6%;padding:0;
+    font-size:clamp(13px,2.7cqw,16px);border-bottom:1px solid #ad855e30}
+  #list button::after{grid-area:1/1/3/2;align-self:center;width:min(100%,143cqh);border-width:2px}
+  #list button span:nth-child(2),#list[data-count="9"] button span:nth-child(2),#list[data-anytime] button span:nth-child(2){
+    grid-area:1/2;justify-self:start;white-space:normal;text-wrap:balance}
+  #list button span:first-child,#list[data-count="9"] button span:first-child{grid-area:2/2;justify-self:start;font-size:11px}
+  #list button[data-long] span:nth-child(2),#list[data-count="9"] button[data-long] span:nth-child(2){font-size:min(13px,10cqw)}
+  #list[data-count="7"] button:last-child{grid-column:2;width:100%}
+  .contents .paging{margin:0}
+  .contents .paging #year,.contents .paging span{font-size:13px}
+  .contents .paging button{min-height:36px}
+  body.reading .leaf{display:grid;grid-template:1fr auto auto auto 1fr / minmax(0,1.28fr) minmax(0,1fr);gap:4px 3.6vw;align-content:center}
+  .leaf header{grid-area:1/2/3/3;align-self:end;gap:1px;margin:0}
+  #back,#date{min-width:0;font-size:13px}#name{font-size:24px;margin:4px 0}
+  #picture{grid-area:1/1/6/2;width:100%;align-self:center;margin:0;font-size:16px}
+  .leaf #sample{grid-area:3/2;margin:0;font-size:15px;line-height:1.5;max-height:26svh}
+  #leaf-turn{grid-area:4/2;margin:0;gap:8px}
+  #leaf-position{font-size:13px}
+  .leaf footer{grid-area:5/2;align-self:start;font-size:14px;margin:0;gap:4px}
+  .leaf .green{padding-inline:10px}
 }
 
 /* At the writing desk the print stays above the fold whenever possible. */
@@ -257,6 +298,61 @@ dialog header{margin-bottom:10px}
 dialog h2{font-size:26px}
 [data-close]{width:46px;height:46px;font:28px/1 Georgia;color:var(--pine)}
 dialog button{min-height:44px}
+/* Look up a day without losing the open spread. */
+#day-index[open]{display:flex;flex-direction:column;width:min(94vw,502px);height:min(89dvh,736px);
+  padding:clamp(9px,2.3vh,22px) clamp(14px,4.4vw,30px) 12px;overflow:hidden;
+  box-shadow:inset 0 0 0 4px #faf0d973,inset 0 0 0 5px #b399663d,0 13px 52px #21150642}
+#day-index header{margin:0 -9px .4em 0}
+#day-index h2{font-size:clamp(23px,6.5vw,31px)}
+#day-query{border:1px solid #ae90666b;background:#fffdf6ad;border-radius:3px;font-size:16px;min-height:44px;width:100%;padding:.25em .8em}
+#day-query::placeholder{color:var(--fine);opacity:.81}
+#months{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));padding-block:6px 4px}
+#months button{font-size:clamp(14px,4.1vw,17px);min-height:clamp(39px,5.5svh,46px);white-space:nowrap;color:var(--fine);line-height:1.2}
+#months button:nth-child(-n+3){grid-column:span 2;color:var(--pine);font-size:clamp(16px,4.5vw,19px)}
+#months button[aria-pressed=true]{color:var(--rose);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.42em}
+#index-caption{font-size:14px;color:var(--fine);border-block:1px solid #ab865d52;text-align:center;letter-spacing:.06em;padding-block:3px}
+#index-caption:empty{border-bottom:0;padding:0}
+#day-matches{min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#b49b747d transparent;text-align:center;flex:1;padding:0 2px 6px}
+#day-matches button[data-pick]{width:100%;display:grid;grid-template:auto auto/clamp(61px,18vw,89px) 1fr auto;align-items:center;
+  gap:1px clamp(9px,3.1vw,17px);padding:11px 2px;text-align:left;border-bottom:1px solid #ad855e42;line-height:1.32}
+#day-matches [data-pick]::before{content:'';grid-area:1/1/3/2;aspect-ratio:1.5;width:100%;box-sizing:border-box;
+  background:var(--proof) var(--tile) / var(--paper-size) no-repeat;
+  box-shadow:0 1px 3px #54301e40;border:2px solid #fffcf4;rotate:-1deg}
+#day-matches span{grid-area:1/2;color:var(--pine);font-size:clamp(16px,4.8vw,21px)}
+#day-matches em{grid-area:2/2;font:normal clamp(13px,3.7vw,15px)/1.3 var(--hand);color:var(--fine);text-wrap:balance}
+#day-matches small{grid-area:1/3/3/4;text-align:right;color:var(--rose);font:clamp(12px,3.45vw,15px) Georgia,var(--hand)}
+#day-matches button:focus-visible{outline-offset:-2px}
+#day-matches p{font-size:16px;padding:2em .75em .7em;color:var(--fine)}
+#day-matches button:not([data-pick]){color:var(--pine);text-decoration:underline;text-underline-offset:.35em}
+@media(hover:hover){
+  #months button:hover,#day-matches button:hover{color:var(--rose);background:#ba915817}
+}
+@media(max-width:370px){
+  #day-matches button[data-pick]{column-gap:8px;grid-template-columns:55px 1fr auto}
+  #day-matches small{max-width:6.3em;line-height:1.6;text-wrap:balance}
+}
+@media(max-height:545px){
+  #day-index[open]{width:min(95vw,780px);height:94dvh;display:grid;grid-template-columns:auto 1fr;
+    grid-template-rows:auto auto auto minmax(0,1fr);gap:4px 13px}
+  #day-index header{margin:0;display:contents}
+  #day-index h2{display:none}
+  #day-index [data-close]{grid-area:1/2;justify-self:end}
+  #day-query{grid-area:1/1/2/3;width:calc(100% - 52px);min-height:38px}
+  #months,#day-matches,#index-caption{grid-column:1/-1}
+  #months{display:flex;overflow:auto;padding:0;scrollbar-width:thin}
+  #months button{flex:0 0 54px;min-height:38px}
+  #months button:nth-child(-n+3){font-size:16px;flex-basis:65px}
+  #day-matches button[data-pick]{grid-template-columns:64px 1fr auto;padding:7px 5px}
+}
+
+@media(min-width:678px) and (max-height:545px){
+  #months button{flex:1 0 38px}
+  #months button:nth-child(-n+3){font-size:15px;flex-basis:54px}
+}
+#day-index[open].typing{margin:0 auto;top:calc(var(--offset) + 8px);height:calc(var(--space) - 16px);max-height:none;padding-block:9px}
+#day-index.typing #months,#day-index.typing #index-caption{display:none}
+#day-index.typing #day-matches{grid-row:2/-1}
+#day-index.typing header{margin-bottom:0}
 #send{text-align:center;font-size:16px}
 #send img{width:min(100%,31.5svh);display:block;margin:12px auto;box-shadow:0 2px 6px #50361e4a}
 #policy{display:grid;gap:14px}

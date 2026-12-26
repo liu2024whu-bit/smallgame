@@ -1,59 +1,62 @@
 import {proofFor} from './proofs.js';
 import {onSwipe} from './swipe.js';
 import {sceneOf} from './scenes.js';
-import {sections,leaves,occasion} from './catalog.js';
-import {suggestion,dayOf,lunar,folioYear} from './calendar.js';
+import {sections,occasion} from './catalog.js';
+import {chinaDay} from './calendar.js';
+import {makeEdition,pad,dateLabel} from './edition.js';
+import {createFinder,proofStyle} from './finder.js';
 import {gesture} from './opening.js';
 
 const $=id=>document.getElementById(id);
 const narrow=matchMedia('(max-aspect-ratio:11/10),(max-width:629px)');
-const pad=n=>String(n).padStart(2,'0');
-const when=(item,year)=>{
-  const day=dayOf(item.id,year);
-  return day?day.slice(0,2)+' / '+day.slice(2):lunar[item.id]||(item.section===5?'随时':'节气');
-};
 export function createFolio(read,write,theatre){
   const last=new Map();
-  const entriesOn=index=>leaves.filter(x=>x.section===index).sort((a,b)=>
-    dayOf(a.id,folioYear(index)).localeCompare(dayOf(b.id,folioYear(index))));
-  const picked=suggestion(leaves);
-  const order=sections.flatMap((_,i)=>entriesOn(i));
-  let item;
+  let item,edition;
+  function book(){
+    const day=chinaDay();
+    if(edition?.today!==day)edition=makeEdition(day);
+    return edition;
+  }
+  function rows(chapter,index){
+    const list=$('list');
+    const key=chapter.today+'-'+index;
+    if(list.dataset.section===key)return;
+    list.dataset.section=key;
+    const group=chapter.groups[index];
+    list.toggleAttribute('data-anytime',!group[0].date);
+    list.style.setProperty('--entries',group.length);
+    list.dataset.count=group.length;
+    const content=document.createDocumentFragment();
+    for(const leaf of group){
+      const option=document.createElement('button');
+      option.dataset.id=leaf.id;
+      const {when}=chapter.info.get(leaf.id),delta=chapter.nearest.get(leaf.id);
+      if(delta===0)option.dataset.today='';
+      if(leaf.name.length>=5)option.dataset.long='';
+      proofStyle(option,leaf.id);
+      for(const text of [delta===0?'今天':when,leaf.name,leaf.title]){
+        const part=document.createElement('span');
+        part.textContent=text;option.append(part);
+      }
+      option.onclick=()=>select(leaf,true);
+      content.append(option);
+    }
+    list.replaceChildren(content);
+  }
   function paint(open){
     document.body.classList.toggle('reading',open);
-    const index=item.section;
+    const chapter=book(),index=item.section;
+    const {order,pick,info}=chapter;
+    const {year,dates}=info.get(item.id);
     $('leaf-position').textContent=pad(order.indexOf(item)+1)+' / '+order.length;
-    const year=folioYear(index);
-    const isHere=picked.item.id===item.id;
-    $('counter').textContent=pad(index+1)+'　/　'+pad(sections.length);
+    $('counter').textContent=pad(index+1)+' / '+pad(sections.length);
     for(const [i,button] of [...$('tabs').children].entries())button.setAttribute('aria-pressed',i===index);
-    const list=$('list');
-    const key=year+'-'+index;
-    if(list.dataset.section!==key){
-      list.dataset.section=key;
-      list.toggleAttribute('data-anytime',index===5);
-      list.replaceChildren();
-      for(const leaf of entriesOn(index)){
-        const option=document.createElement('button');
-        option.dataset.id=leaf.id;
-        const proof=proofFor(leaf.id);
-        option.style.setProperty('--proof','url("'+new URL(proof.sheet,document.baseURI).href+'")');
-        option.style.setProperty('--tile',proof.position);
-        for(const text of [when(leaf,year),leaf.name,leaf.title]){
-          const part=document.createElement('span');
-          part.textContent=text;option.append(part);
-        }
-        option.onclick=()=>select(leaf,true);
-        list.append(option);
-      }
-    }
-    for(const opt of list.children)opt.setAttribute('aria-pressed',opt.dataset.id===item.id);
+    rows(chapter,index);
+    for(const opt of $('list').children)opt.setAttribute('aria-pressed',opt.dataset.id===item.id);
     $('name').textContent=item.title;
-    const day=dayOf(item.id,year);
-    const stamp=day?year+' / '+when(item,year):'';
-    const second=lunar[item.id]!==item.name&&lunar[item.id]||stamp;
+    const second=item.date?.lunar!==item.name&&item.date?.lunar||(dates.length?year+' / '+dateLabel(dates):'');
     $('date').textContent=[item.name,second].filter(Boolean).join(' · ');
-    $('year').textContent=index===5?'随时可寄':year+' 年';
+    $('year').textContent=item.date?year+' 年':'随时可寄';
     $('sample').textContent=item.caption||gesture(item)[0][0];
     $('print').alt=item.name+' · '+item.title;
     if(!narrow.matches||open)showPrint();
@@ -69,17 +72,20 @@ export function createFolio(read,write,theatre){
       window.scrollTo(0,0);
       $('name').focus({preventScroll:true});
     }
-    document.title=(isHere?'四季来信 · 第20圈以前':item.name+' · 四季来信');
+    document.title=pick.id===item.id?'四季来信 · 第20圈以前':item.name+' · 四季来信';
   }
   function showPrint(){
     const photo=$('print');
-    if(photo.getAttribute('src')!==item.art){
-      const proof=proofFor(item.id);
-      // While a swipe loads the full plate, never put the previous day under its new caption.
+    if(photo.getAttribute('src')!==item.art||photo.complete&&!photo.naturalWidth){
+      // Keep the correct proof while the larger plate travels, also on a
+      // slow connection or after a failed load. Never reuse yesterday's image.
+      const proof=proofFor(item.id),frame=$('picture');
       photo.style.visibility='hidden';
-      const frame=$('picture');
-      frame.style.backgroundImage=narrow.matches?'url("'+proof.sheet+'")':'';
+      const thumb='url("'+proof.sheet+'")';
+      frame.style.backgroundImage=narrow.matches?thumb:'';
+      photo.onerror=()=>{frame.style.backgroundImage=thumb;};
       frame.style.backgroundPosition=proof.position;
+      frame.style.backgroundSize=proof.size;
       photo.onload=()=>{
         if(!photo.naturalWidth)return;
         photo.style.visibility='';
@@ -105,7 +111,7 @@ export function createFolio(read,write,theatre){
   }
   function turn(index){
     index=(index+sections.length)%sections.length;
-    select(last.get(index)||entriesOn(index)[0],false);
+    select(last.get(index)||book().groups[index][0],false);
   }
   for(const [i,name] of sections.entries()){
     const button=document.createElement('button');
@@ -116,7 +122,7 @@ export function createFolio(read,write,theatre){
   $('next').onclick=()=>turn(item.section+1);
   $('prev').onclick=()=>turn(item.section-1);
   function nearby(step){
-    const at=order.indexOf(item);
+    const {order}=book(),at=order.indexOf(item);
     select(order[(at+step+order.length)%order.length],true,step);
   }
   $('day-prev').onclick=()=>nearby(-1);
@@ -131,9 +137,15 @@ export function createFolio(read,write,theatre){
     $('list').querySelector('[aria-pressed=true]').focus({preventScroll:true});
     window.scrollTo(0,0);
   };
+  createFinder($,book,leaf=>{
+    select(leaf,true);
+    if(!narrow.matches)$('picture').focus({preventScroll:true});
+  });
+  document.addEventListener('visibilitychange',()=>{
+    if(!document.hidden&&!$('book').hidden&&edition?.today!==chinaDay())paint(document.body.classList.contains('reading'));
+  });
   return (key,open=!!key)=>{
     $('book').hidden=false;
-    const next=occasion(key)||picked.item;
-    select(next,open);
+    select(occasion(key)||book().pick,open);
   };
 }

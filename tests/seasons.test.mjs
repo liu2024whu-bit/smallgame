@@ -14,15 +14,15 @@ import {letterPart} from '../src/christmas/routes.js';
 
 test('every folio entry has a stable address, a caption and its own complete print',()=>{
   assert.equal(sections.length,6);
-  assert.equal(leaves.length,36);
-  for(const [index] of sections.entries())assert.equal(leaves.filter(i=>i.section===index).length,6);
+  assert.equal(leaves.length,48);
+  for(const [index] of sections.entries())assert.ok(leaves.some(i=>i.section===index));
   assert.equal(new Set(leaves.map(i=>i.art)).size,leaves.length);
   for(const item of leaves){
     assert.equal(occasion(item.id),item);
     assert.ok(item.caption||gesture(item)?.length,item.id);
     assert.ok(item.text&&item.title);
     for(const alt of [true,false])assert.ok(fresh(item,alt).note.length<=180);
-    if(item.section<5)for(let year=2026;year<=2030;year++)
+    if(item.section<5)for(let year=2026;year<=2032;year++)
       assert.match(dayOf(item.id,year),/^\d{4}$/,item.id);
   }
   for(const src of [...leaves.map(i=>i.art),...papers.map(p=>'assets/seasons/'+p.id+'.webp'),...views.map(backdrop),atlasPath]){
@@ -76,14 +76,14 @@ test('China midnight, new-year transition, lunar dates and floating Sundays',()=
   assert.equal(chinaDay(Date.parse('2026-12-31T15:59:59Z')),'2026-12-31');
   assert.equal(chinaDay(Date.parse('2026-12-31T16:00:00Z')),'2027-01-01');
   for(const [day,id] of [['2026-12-25','christmas'],['2026-12-31','year-end'],['2027-01-01','newyear'],
-    ['2027-02-06','spring'],['2027-02-14','valentine'],['2027-08-08','qixi'],['2027-07-01','ordinary']])
+    ['2027-02-06','spring'],['2027-02-14','valentine'],['2027-08-08','qixi'],['2027-07-01','minor-heat'],['2027-07-08','ordinary']])
     assert.equal(suggestion(leaves,day).item.id,id);
   assert.equal(folioYear(4,'2026-12-31'),2026);
   assert.equal(folioYear(0,'2026-12-31'),2027);
   assert.deepEqual(['mothers-day','fathers-day','thanks'].map(k=>dayOf(k,2027)),['0509','0620','1125']);
   assert.equal(dayOf('dragon-boat',2028),'0528');
   assert.equal(dayOf('qixi',2028),'0826');
-  assert.equal(dayOf('qingming',2031),'');
+  assert.equal(dayOf('qingming',2031),'0405');
   assert.equal(dayOf('christmas',2031),'1225');
 });
 
@@ -110,8 +110,8 @@ test('links only carry the selected card and survive forwarding',()=>{
   for(const bad of ['','#write/qixi','#s1.____','#s1.'+'x'.repeat(2001)])assert.throws(()=>decodeLetter(bad));
 });
 
-test('search follows printed subjects and is optional on all 36 cards',()=>{
-  assert.equal(leaves.filter(gesture).length,36);
+test('search follows printed subjects and is optional on every card',()=>{
+  assert.equal(leaves.filter(gesture).length,leaves.length);
   for(const item of leaves){
     assert.equal(fresh(item).play,!!gesture(item));
     for(const step of gesture(item)??[]){

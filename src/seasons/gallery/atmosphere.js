@@ -2,6 +2,7 @@ import {intervals,surfacePixels} from './frames.js';
 import {atlasPath,layer,motif,fade,seed,tau} from './pigment.js';
 import {sceneOf,strength,backdrop} from '../scenes.js';
 import {picture,surrounds} from './paintings.js';
+import {seasonal} from './seasonal.js';
 import {defaults,background,inPicture,timeRate} from '../studio/design.js';
 import {drawPendants} from '../photos/pendants.js';
 import {scenery,tint,writing as lettering} from './light.js';
@@ -109,7 +110,9 @@ function takeOff(p,kind,x,y,u,breeze){
   }
 }
 function tap(p,source,x,y,u,outside){
-  const kind=subject(source,x,y,outside,p.look);
+  const plate=!outside&&!p.look.path&&seasonal(source.id);
+  const kind=plate?plate.touch(p,x,y,u):subject(source,x,y,outside,p.look);
+  if(!kind)return;
   const breeze=p.look.wind===1?-1:p.look.wind===2?1:0;
   const a=fade(u),direction=breeze||(x>.5?-1:1);
   if(foliage[kind]!==undefined)return scatter(p,kind,x,y,u,breeze);

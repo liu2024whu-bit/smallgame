@@ -7,16 +7,16 @@
   <meta name="referrer" content="no-referrer">
   <title>四季来信 · 第20圈以前</title>
   <link rel="icon" href="assets/mark.svg" type="image/svg+xml">
-  <link rel="preload" href="assets/fonts/seasons-title.woff2?v=336" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="styles/seasons.css?v=337">
-  <link rel="stylesheet" href="styles/seasons-opening.css?v=337">
-  <link rel="stylesheet" href="styles/seasons-photos.css?v=337">
-  <link rel="stylesheet" href="styles/seasons-mail.css?v=337">
-  <link rel="stylesheet" href="styles/seasons-studio.css?v=337">
-  <link rel="stylesheet" href="styles/seasons-chooser.css?v=337">
-  <link rel="stylesheet" href="styles/seasons-prelude.css?v=337">
+  <link rel="preload" href="assets/fonts/seasons-title.woff2?v=338" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="styles/seasons.css?v=338">
+  <link rel="stylesheet" href="styles/seasons-opening.css?v=338">
+  <link rel="stylesheet" href="styles/seasons-photos.css?v=338">
+  <link rel="stylesheet" href="styles/seasons-mail.css?v=338">
+  <link rel="stylesheet" href="styles/seasons-studio.css?v=338">
+  <link rel="stylesheet" href="styles/seasons-chooser.css?v=338">
+  <link rel="stylesheet" href="styles/seasons-prelude.css?v=338">
   <script type="module">
-    import('./src/packed/seasons.js?v=337').catch(()=>{
+    import('./src/packed/seasons.js?v=338').catch(()=>{
       const text=document.getElementById('loading');
       text.hidden=false;
       text.textContent='手账还没载好。网络恢复后，可以刷新这一页。';
@@ -32,6 +32,7 @@
       <nav id="tabs" aria-label="翻到某一季"></nav>
       <div id="list" role="group" aria-label="这一页的日子"></div>
       <footer class="paging">
+        <button id="find-day" aria-haspopup="dialog" aria-controls="day-index">找日子</button>
         <button id="prev" aria-label="上一页">‹</button>
         <span id="counter"></span><span id="year"></span>
         <button id="next" aria-label="下一页">›</button>
@@ -50,6 +51,13 @@
       <footer><a id="chapter" hidden></a><button class="green" id="write">做张贺卡</button></footer>
     </article>
   </main>
+  <dialog id="day-index" aria-labelledby="index-heading">
+    <header><h2 id="index-heading">找个日子</h2><button data-close aria-label="回到目录" autofocus>×</button></header>
+    <input id="day-query" type="search" autocomplete="off" aria-label="按日子、画名或日期查找" placeholder="比如 五一、风筝、8 月、12/25">
+    <nav id="months" aria-label="按月份挑选"></nav>
+    <p id="index-caption" aria-live="polite"></p>
+    <div id="day-matches" aria-label="找到的画" role="group"></div>
+  </dialog>
   <main id="studio" hidden>
     <section id="prelude" aria-labelledby="scene-title" hidden>
       <div id="stage-art"></div>

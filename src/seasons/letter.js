@@ -10,10 +10,8 @@ export const papers=[
   {id:'indigo',name:'星夜',ink:'#ffefd3',accent:'#ffce87',page:'#0e263c'},
   {id:'blossom',name:'花笺',ink:'#693931',accent:'#914934',page:'#ffe8da'},
 ];
-const night=new Set(['qixi','mid-autumn','newyear','year-end','christmas','christmas-eve','halloween']);
-const floral=new Set(['valentine','womens-day','mothers-day','equinox','may20','birthday']);
 export function fresh(item,warmer=false){
-  const paper=night.has(item.id)?'indigo':floral.has(item.id)?'blossom':'vellum';
+  const paper=item.paper;
   return {id:item.id,paper,title:item.title,to:'',note:warmer&&item.alternative||item.text,from:'',play:!!gesture(item),motion:'live',prints:[]};
 }
 

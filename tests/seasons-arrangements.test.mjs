@@ -43,7 +43,7 @@ function print(id,look,time=2.2){
   scenery(p,t,false);
   return {objects,drops,rings,air:p.air};
 }
-test('the new motifs reach all 36 illustrations and replace an existing flight of the same kind',()=>{
+test('the new motifs reach all illustrations and replace an existing flight of the same kind',()=>{
   for(const {id} of leaves){
     for(const [i,shape,count] of [[9,motif.blue,2],[10,motif.plane,1],[11,motif.lantern,2]]){
       const design=theme({id},i);
