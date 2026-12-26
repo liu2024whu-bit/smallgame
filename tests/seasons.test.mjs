@@ -6,8 +6,8 @@ import {chinaDay,dayOf,folioYear,suggestion} from '../src/seasons/calendar.js';
 import {touches,gesture} from '../src/seasons/opening.js';
 import {fresh,papers,encodeLetter,decodeLetter,linkTo,isParcel} from '../src/seasons/letter.js';
 import {sceneOf,views,backdrop,motions,choice,strength} from '../src/seasons/scenes.js';
-import {framing} from '../src/seasons/film.js';
-import {atlasPath} from '../src/seasons/pigment.js';
+import {framing} from '../src/seasons/export/film.js';
+import {atlasPath} from '../src/seasons/gallery/pigment.js';
 import {compose,linesFor} from '../src/seasons/printing.js';
 import {cardSeason,winterLetters} from '../src/christmas/stationery.js';
 import {letterPart} from '../src/christmas/routes.js';
@@ -110,8 +110,8 @@ test('links only carry the selected card and survive forwarding',()=>{
   for(const bad of ['','#write/qixi','#s1.____','#s1.'+'x'.repeat(2001)])assert.throws(()=>decodeLetter(bad));
 });
 
-test('search follows printed subjects and is optional on all eight cards',()=>{
-  assert.equal(leaves.filter(gesture).length,8);
+test('search follows printed subjects and is optional on all 36 cards',()=>{
+  assert.equal(leaves.filter(gesture).length,36);
   for(const item of leaves){
     assert.equal(fresh(item).play,!!gesture(item));
     for(const step of gesture(item)??[]){

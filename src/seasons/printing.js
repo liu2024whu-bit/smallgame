@@ -1,6 +1,9 @@
+import {arrangePhotos,drawPhotoMount} from './photos/layout.js';
+import {printedPhotos} from './studio/design.js';
 import {occasion} from './catalog.js';
 import {papers} from './letter.js';
 
+const faces=['SeasonNote, KaiTi, STKaiti, serif','STSong, SimSun, "Songti SC", serif','"PingFang SC", "Microsoft Yahei", sans-serif'];
 const fonts={body:'SeasonNote, KaiTi, STKaiti, serif',title:'PostTitle, KaiTi, STKaiti, serif'};
 const graphemes=typeof Intl.Segmenter==='function'?new Intl.Segmenter('zh',{granularity:'grapheme'}):null;
 const pieces=text=>graphemes?[...graphemes.segment(text)].map(p=>p.segment):[...text];
@@ -60,7 +63,7 @@ export function compose(card,inside,count,measure){
   }
   // A clue sits on the same paper as the print. Reserve room for two short lines,
   // also when a salutation is printed above them or the card has floral corners.
-  const clueY=!inside&&card.play?cursor+(card.to.trim()?39:-15):null;
+  const clueY=!inside&&card.play?cursor+(card.to.trim()||card.cover?39:-15):null;
   if(clueY!==null)cursor=clueY+75;
   const pictures=[];
   if(inside&&count){
@@ -133,30 +136,23 @@ export function drawCard(canvas,layout,card,photos,painting,stock,px,inside){
   }
   const title=card.title.trim()||occasion(card.id).name;
   ctx.fillStyle=paper.ink;
-  const face=title===occasion(card.id).title?fonts.title:fonts.body;
-  textLine(ctx,title,width/2,titleY,head,'center',width-margin*2-(card.paper==='blossom'?112:0),face);
+  const face=title===occasion(card.id).title?fonts.title:faces[card.face||0];
+  textLine(ctx,title,layout.titleX??width/2,titleY,head,'center',layout.titleMax??(width-margin*2-(card.paper==='blossom'?112:0)),face);
   for(const [line,x,y,size,align,accent] of rows){
     ctx.fillStyle=accent?paper.accent:paper.ink;
-    textLine(ctx,line,x,y,size,align,width-2*margin,fonts.body);
+    textLine(ctx,line,x,y,size,align,width-2*margin,faces[card.face||0]);
   }
-  if(!inside&&(layout.clueY===null||card.to.trim())){
+  if(!inside&&(layout.clueY===null||card.to.trim()||card.cover)){
     ctx.fillStyle=paper.accent;
-    textLine(ctx,card.to.trim()?'写给 '+card.to:occasion(card.id).name+' · 四季来信',width/2,layout.clueY===null?height-(card.paper==='blossom'?89:57):layout.clueY-45,26,'center',width-2*margin,fonts.body);
+    textLine(ctx,card.cover||(card.to.trim()?'写给 '+card.to:occasion(card.id).name+' · 四季来信'),width/2,layout.clueY===null?height-(card.paper==='blossom'?89:57):layout.clueY-45,26,'center',width-2*margin,fonts.body);
   }
-  pictures.forEach(({x,y,radius},i)=>{
-    const crop=photos[i];
-    ctx.save();
-    ctx.beginPath();ctx.arc(x,y,radius+4,0,Math.PI*2);
-    ctx.fillStyle=paper.accent;ctx.fill();
-    ctx.beginPath();ctx.arc(x,y,radius,0,Math.PI*2);ctx.clip();
-    ctx.drawImage(crop.photo,crop.x,crop.y,crop.side,crop.side,x-radius,y-radius,radius*2,radius*2);
-    ctx.restore();
-  });
+  pictures.forEach((pose,i)=>drawPhotoMount(ctx,pose,photos[i],card));
 }
 export function composeFor(card,inside,count){
+  if(!printedPhotos(card))count=0;
   const ctx=document.createElement('canvas').getContext('2d');
-  ctx.font='33px '+fonts.body;
-  return compose(card,inside,count,text=>ctx.measureText(text).width);
+  ctx.font='33px '+faces[card.face||0];
+  return arrangePhotos(compose(card,inside,count,text=>ctx.measureText(text).width),card,count);
 }
 export const fontsReady=()=>Promise.all([
   document.fonts.load('33px SeasonNote'),document.fonts.load('46px PostTitle'),

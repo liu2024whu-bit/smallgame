@@ -1,6 +1,8 @@
-import {createTheatre,develop} from './atmosphere.js';
-import {choice} from './scenes.js';
-import {createFilm} from './film.js';
+import {createTheatre} from './gallery/atmosphere.js';
+import {createEditor} from './studio/editor.js';
+import {createGallery} from './gallery/visit.js';
+import {keepsake,fullPrint} from './export/still.js';
+import {createFilm} from './export/film.js';
 import {createFolio} from './folio.js';
 import {occasion} from './catalog.js';
 import {bindOpening,gesture} from './opening.js';
@@ -21,6 +23,11 @@ const print=$('canvas'),image=$('illustration');
 const opening=bindOpening(image,$('clue'),unseal,theatre.touch);
 const attach=photoEditor($,refresh,tell);
 const share=createShare($,save);
+const desk=createEditor($,{redraw:refresh,repaint,tell,restart});
+const gallery=createGallery($,theatre,attach,{
+  view:()=>({card,photos,open,painting:painted,editing:mode==='write'}),
+  save:()=>exportImage(true),notify:refresh
+});
 const inputs=['title','to','note','from'];
 const fonts=fontsReady();
 let mode,current,card,photos,open,ticket=0,notice,layout,painted,page,preview=false,frame;
@@ -43,7 +50,13 @@ function redraw(){
   drawCard(print,layout,card,photos,painted,page,pixels,open);
   print.style.visibility='';
   placeArt();
-  attach(photos,mode==='write',layout);
+  attach(photos,mode==='write',layout,card);
+  if(mode==='write'&&!$('studio-keep').hidden&&painted){
+    const sample=$('output-art'),preview=keepsake(card,photos,painted,page,550,desk.format().wide);
+    sample.width=preview.width;sample.height=preview.height;
+    sample.getContext('2d').drawImage(preview,0,0);
+  }
+  theatre.showFrame();
 }
 function refresh(){
   if(!card)return;
@@ -65,7 +78,9 @@ function refresh(){
   $('reply').href='#reply/'+current.id;
   $('try').disabled=$('save').disabled=$('share').disabled=!painted;
   $('save-copy').disabled=!painted;
-  $('movie').disabled=!painted;
+  $('movie').disabled=$('save-print').disabled=$('take-plate').disabled=!painted;
+  if(mode==='write')desk.summarize(photos,film.supported);
+  gallery.sync();
   $('movie').hidden=card.motion==='still'||!film.supported;
   cancelAnimationFrame(frame);frame=requestAnimationFrame(redraw);
 }
@@ -73,7 +88,7 @@ function unseal(){
   open=true;opening.stop();refresh();
   if(mode!=='write')window.scrollTo(0,0);
   sheet.classList.remove('sealed');
-  theatre.bloom();
+  theatre.bloom();desk.listen(true);
   if(!matchMedia('(prefers-reduced-motion:reduce)').matches)
     sheet.animate?.([{opacity:.88,transform:'translateY(5px)'},{opacity:1}],{duration:510,easing:'ease-out'});
 }
@@ -87,21 +102,13 @@ async function loadPaper(paper){
   if(card?.paper===paper){page=texture;redraw();}
 }
 function editor(){
-  $('edit-title').textContent=current.name+' · 写张卡';
-  $('motions').replaceChildren(...choice(current.id).map(([value,label])=>{
-    const button=document.createElement('button');
-    button.dataset.motion=value;button.textContent=label;
-    button.setAttribute('aria-pressed',card.motion===value);
-    button.onclick=()=>{
-      card.motion=value;
-      for(const b of $('motions').children)b.setAttribute('aria-pressed',b===button);
-      theatre.play(card);theatre.bloom();refresh();
-    };
-    return button;
-  }));
+  $('edit-title').replaceChildren(current.name);
+  const action=document.createElement('span');
+  action.className='action-name';action.textContent=' · 写张卡';
+  $('edit-title').append(action);
   for(const key of inputs)$(key).value=card[key];
   $('tone').hidden=!current.alternative;
-  $('tone').textContent=editingDraft.closer?'平常一点':'多一点心意';
+  $('tone').textContent=editingDraft.closer?'换回前一封':'换个说法';
   $('puzzle').hidden=!gesture(current);
   $('play').checked=card.play;
 }
@@ -122,11 +129,12 @@ async function show(data,kind,fromEditor=false){
   studio.classList.toggle('writing',edit);
   sheet.classList.toggle('sealed',!open);
   opening.stop();
+  painted=null;
   if(edit)editor();
-  theatre.play(card);
+  theatre.play(card,false,photos);
+  desk.bind(card,edit?editingDraft:null);
   image.alt=current.name+' · '+current.title;
   image.src=current.art;
-  painted=null;
   if(!edit&&gesture(current)&&card.play)opening.start(current);
   if(!gesture(current))card.play=false;
   loadPaper(card.paper);
@@ -139,6 +147,9 @@ async function show(data,kind,fromEditor=false){
     tell('插画暂时没到，信里的话还在。');
   }
   refresh();
+  if(!edit&&card.firstPhoto&&photos.length)requestAnimationFrame(()=>{
+    if(run===ticket&&card&&!open&&!document.querySelector('dialog[open]'))attach.inspect(0);
+  });
 }
 function visit(kind,item){
   history.pushState({fromFolio:true},'','#'+kind+'/'+item.id);
@@ -151,19 +162,29 @@ function returnToBook(){
   route();
 }
 function save(){
+  exportImage(false);
+}
+function exportImage(picture){
+  if(!card||!painted){tell('画还没到，稍等一下。');return;}
+  let out;
   try{
-    if(!card||!painted){tell('画还没到，稍等一下。');return;}
-    const out=document.createElement('canvas');
-    const inside=composeFor(card,true,photos.length);
-    const px=Math.min(2160,Math.floor(12000*inside.width/inside.height),
-      Math.floor(Math.sqrt(14500000*inside.width/inside.height)));
-    drawCard(out,inside,card,photos,painted,page,px,true);
-    const ctx=out.getContext('2d');
-    // drawCard leaves the context in print units, including on long cards.
-    develop(ctx,inside.art,card,1.6,1.6);
-    download(out,'四季来信·'+current.name);
-    out.width=out.height=1;
-  }catch{tell('没能存下这张卡，试试减少空行或照片。');}
+    const {edge,wide}=desk.format();
+    const moment=theatre.paused?theatre.snapshot():undefined;
+    out=picture?fullPrint(card,photos,painted,edge,theatre.snapshot()):
+      keepsake(card,photos,painted,page,mode==='write'?edge:0,mode==='write'&&wide,moment);
+    download(out,'四季来信·'+current.name+(picture?'·画面':''));
+  }catch{tell('没能存下这张卡，试试小一些的尺寸。');}
+  finally{if(out)out.width=out.height=1;}
+}
+function restart(){
+  const {reply}=editingDraft;
+  const blank=fresh(current);
+  if(reply)blank.note='';
+  Object.assign(editingDraft,{card:blank,photos:[],page:'word',closer:false,versions:[blank.note,current.alternative]});
+  show(editingDraft,'write');
+}
+function repaint(){
+  theatre.play(card,false,photos);theatre.bloom();refresh();
 }
 
 for(const {id,name} of papers){
@@ -185,24 +206,38 @@ $('try').onclick=()=>show({card:{...card},photos},'read',true);
 $('close-edit').onclick=$('finish').onclick=returnToBook;
 $('unfold').onclick=unseal;
 sheet.onclick=()=>{if(card&&!open&&!card.play)unseal();};
-$('save').onclick=$('save-copy').onclick=save;
-$('movie').onclick=()=>film.start({...card},[...photos],painted,page);
-$('share').onclick=()=>share({...card},[...photos],painted);
+$('save').onclick=$('save-copy').onclick=$('save-print').onclick=save;
+$('take-plate').onclick=()=>exportImage(true);
+$('movie').onclick=()=>film.start({...card},[...photos],painted,page,desk.format());
+$('share').onclick=()=>share({...card},[...photos],painted,page);
 for(const btn of document.querySelectorAll('[data-close]'))btn.onclick=()=>btn.closest('dialog').close();
 document.addEventListener('keydown',e=>{
   if(e.key!=='Escape'||document.querySelector('dialog[open]'))return;
+  if(gallery.leave())return;
   if(!studio.hidden)returnToBook();
   else if(document.body.classList.contains('reading'))$('back').click();
 });
+async function collect(hash,run){
+  for(let tries=0;tries<2;tries++){
+    try{
+      return await receiveParcel(hash,text=>{
+        if(run===ticket)$('delivery').textContent=text;
+      },undefined,decodeLetter);
+    }catch(e){
+      if(tries||run!==ticket||/到期|收回|过期|没收全/.test(e.message))throw e;
+      $('delivery').textContent='信箱还没连上，稍后再取一次。';
+      await new Promise(resolve=>setTimeout(resolve,1350));
+      if(run!==ticket)throw e;
+    }
+  }
+}
 async function receive(hash){
   const run=ticket;
   book.hidden=studio.hidden=true;
   $('arrival').hidden=false;$('retry').hidden=true;
   $('delivery').textContent='正在取信…';
   try{
-    const message=isParcel(hash)?await receiveParcel(hash,text=>{
-      if(run===ticket)$('delivery').textContent=text;
-    },undefined,decodeLetter):decodeLetter(hash);
+    const message=isParcel(hash)?await collect(hash,run):decodeLetter(hash);
     const photos=await printsOf(message);
     if(run!==ticket)return;
     if(message.expires){
@@ -225,12 +260,13 @@ addEventListener('pageshow',checkExpiry);
 document.addEventListener('visibilitychange',checkExpiry);
 function route(){
   $('loading').hidden=true;
-  ticket++;theatre.stop();opening.stop();cancelAnimationFrame(frame);
+  gallery.leave();desk.stop();ticket++;theatre.stop();opening.stop();cancelAnimationFrame(frame);
   expiresAt=0;clearTimeout(expiryTimer);
   card=photos=current=editingDraft=null;
-  print.width=1;
+  print.width=1;$('output-art').width=1;
   attach([],false);
   $('words').textContent=$('signed').textContent=$('salute').textContent='';
+  $('envelope').open=false;
   image.removeAttribute('src');
   for(const popup of document.querySelectorAll('dialog[open]'))popup.close();
   $('alert').hidden=$('arrival').hidden=studio.hidden=true;
@@ -243,7 +279,7 @@ function route(){
       const reply=kind==='reply';
       const draft=fresh(item);
       if(reply)draft.note='';
-      drafts.set(key,{card:draft,photos:[],closer:false,versions:[draft.note,item.alternative]});
+      drafts.set(key,{reply,card:draft,photos:[],closer:false,versions:[draft.note,item.alternative]});
     }
     show(drafts.get(key),'write');
   }else if(kind==='read'&&occasion(id)){

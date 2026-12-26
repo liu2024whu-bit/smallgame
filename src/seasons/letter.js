@@ -1,3 +1,6 @@
+import {designString,decodeDesign,fields} from './studio/design.js';
+import {strokes} from './studio/signature.js';
+import {decodeTiny} from './mail/tiny.js';
 import {occasion} from './catalog.js';
 import {motions} from './scenes.js';
 import {gesture} from './opening.js';
@@ -18,26 +21,51 @@ export function fresh(item,warmer=false){
 // Only the checked tuple goes into a link, never a path, file, or other draft.
 const fail=()=>{throw Error('这张贺卡没收全，能再打开一次原链接吗？');};
 const bounded=(v,n)=>typeof v==='string'&&v.length<=n;
+function poses(values,n){
+  return Array.isArray(values)&&values.length>=1&&values.length<=6&&values.every(point=>
+    Array.isArray(point)&&point.length===n&&point.every((x,i)=>Number.isInteger(x)&&x>=0&&x<=(i===2?2:1000)));
+}
+function details(card){
+  const d=card.design;
+  if(d&&!Object.keys(fields).every(k=>Number.isInteger(d[k])&&d[k]>=0&&d[k]<fields[k].length-1))fail();
+  return [d?designString(d):'',card.face??0,card.tune??0,card.cover??'',card.lights??'',
+    card.sketch??'',card.mounts??null,card.pins??null,card.firstPhoto??false];
+}
+function extra(options){
+  if(!Array.isArray(options)||options.length!==9)fail();
+  const [design,face,tune,cover,lights,sketch,mounts,pins,firstPhoto]=options;
+  if(![0,1,2].includes(face)||![0,1,2,3].includes(tune)||!bounded(cover,24)||!bounded(lights,7)||
+    typeof sketch!=='string'||typeof firstPhoto!=='boolean'||typeof design!=='string')fail();
+  if(mounts!==null&&!poses(mounts,3)||pins!==null&&!poses(pins,2)||mounts&&pins&&mounts.length!==pins.length)fail();
+  const look=decodeDesign(design);
+  if(design&&!look||sketch&&(!strokes(sketch)||lights))fail();
+  return Object.fromEntries(Object.entries({design:look,face,tune,cover,lights,sketch,mounts,pins,firstPhoto}).filter(([,v])=>v));
+}
 function unpack(data){
-  if(!Array.isArray(data)||![7,8].includes(data.length))fail();
+  if(!Array.isArray(data)||![7,8,9].includes(data.length))fail();
   const [id,paper,title,to,note,from,play,motion='live']=data;
   if(!occasion(id)||!papers.some(p=>p.id===paper)||!bounded(title,16)||!bounded(to,12)||
     !bounded(note,180)||!bounded(from,12)||typeof play!=='boolean'||!motions.includes(motion))fail();
-  return {id,paper,title,to,note,from,play,motion,prints:[]};
+  return {id,paper,title,to,note,from,play,motion,prints:[],...data.length===9?extra(data[8]):{}};
 }
-export function encodeLetter({id,paper,title,to,note,from,play,motion='live'}){
+export function encodeLetter(card){
+  const {id,paper,title,to,note,from,play,motion='live'}=card;
   const tuple=[id,paper,title,to,note,from,play];
-  if(motion!=='live')tuple.push(motion);
+  const options=details(card);
+  if(options.some(Boolean))tuple.push(motion,options);
+  else if(motion!=='live')tuple.push(motion);
   unpack(tuple);
   const bytes=new TextEncoder().encode(JSON.stringify(tuple));
-  if(bytes.length>1500)throw Error('这张卡太长，先存成图片吧。');
-  return (tuple.length===7?'#s1.':'#s2.')+btoa(String.fromCharCode(...bytes)).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'');
+  if(bytes.length>1850)throw Error('这张卡太长，先存成图片吧。');
+  return ('#s'+(tuple.length-6)+'.')+btoa(String.fromCharCode(...bytes)).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'');
 }
 export function decodeLetter(hash){
-  if(!/^#s[12]\.[A-Za-z0-9_-]{20,2000}$/.test(hash))fail();
+  if(typeof hash!=='string')fail();
+  if(hash.startsWith('#s4.'))return decodeTiny(hash,decodeLetter);
+  if(!/^#s[123]\.[A-Za-z0-9_-]{20,2467}$/.test(hash)||hash[2]!=='3'&&hash.length>2004)fail();
   const bytes=Uint8Array.from(atob(hash.slice(4).replaceAll('-','+').replaceAll('_','/')),c=>c.charCodeAt(0));
   const tuple=JSON.parse(new TextDecoder('utf8',{fatal:true}).decode(bytes));
-  if(tuple?.length!==(hash[2]==='1'?7:8))fail();
+  if(tuple?.length!==6+Number(hash[2]))fail();
   return unpack(tuple);
 }
 export const isParcel=hash=>/^#[dwm][a-z0-9]{7}\./.test(hash);

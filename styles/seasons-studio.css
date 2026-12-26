@@ -1,0 +1,135 @@
+/* Writing desk. Only the current page is interactive, with permanent exits. */
+#studio.writing{grid-template-columns:minmax(0,548px) minmax(388px,483px);gap:clamp(23px,4.5vw,84px)}
+#editor{gap:12px;padding:clamp(19px,2vw,31px) clamp(21px,2.5vw,38px);font-size:17px;min-width:0;grid-template-columns:minmax(0,1fr);position:relative}
+#editor header{gap:8px;align-items:center}
+#editor h2{font-size:clamp(21px,2.2vw,28px)}
+#editor header #see-scene{padding-inline:8px;color:var(--pine);min-width:49px}
+#editor button,#editor summary,#editor select{touch-action:manipulation}
+#studio-tabs,#light-tabs{display:flex;justify-content:space-between;gap:3px;border-bottom:1px solid #91623740}
+#studio-tabs button,#light-tabs button{letter-spacing:.08em;min-height:44px;flex:1;border-bottom:2px solid transparent;color:#69533e;font-size:17px}
+#studio-tabs [aria-pressed=true],#light-tabs [aria-pressed=true]{color:var(--rose);border-bottom-color:#a75b41;font-weight:500}
+#studio-tabs [aria-pressed=true]{background:linear-gradient(transparent,#b8794a14)}
+#light-tabs{margin-block:2px 4px}
+#light-tabs button{font-size:15px;letter-spacing:.04em}
+.drawer{display:grid;gap:11px;align-content:start;min-width:0;grid-template-columns:minmax(0,1fr)}
+#editor select{min-width:0;max-width:100%;font:inherit;color:var(--pine);flex:1;cursor:pointer;
+  border:0;border-bottom:1px solid #ab895e80;border-radius:0;padding-block:5px;min-height:42px;background:#fffdf42e}
+#editor select:focus-visible,summary:focus-visible{outline:2px solid #677d63;outline-offset:3px}
+#editor select option{color:#493e31;background:#fff9ef}
+.duet{display:flex;gap:8px;align-items:center;justify-content:space-between;min-width:0}
+.duet label{flex:1}
+.duet button,#reset-draft,#start-over button,#spark-pen footer button{min-height:44px}
+.duet button:not(.green),#reset-draft{padding-inline:8px;color:var(--pine)}
+#desk-foot{display:flex;align-items:center;justify-content:space-between;column-gap:6px;color:var(--fine)}
+#desk-foot #reset-draft{color:var(--rose);white-space:nowrap;font-size:15px}
+#studio-tabs,#desk-foot,#editor header{margin-block:-4px}
+#editor footer{justify-content:space-between;display:flex;gap:8px}
+#editor footer>button:not(.green){padding-inline:8px;color:var(--pine)}
+#studio-word textarea{resize:vertical;height:7.25em;min-height:88px}
+#envelope summary{min-height:39px;cursor:pointer;display:flex;align-items:center;color:#78472f;font-size:16px}
+#envelope summary::-webkit-details-marker{display:none}
+#envelope summary::after{content:'＋';font:20px Georgia;margin-left:auto}
+#envelope[open] summary::after{content:'−'}
+#envelope[open] label{margin-top:5px}
+#look-name{font:400 clamp(24px,2.2vw,31px)/1.3 var(--title);letter-spacing:.08em;margin:2px 0;color:var(--pine)}
+#look-name::before,#look-name::after{content:'·';color:var(--glint);padding-inline:.45em}
+.arrangements{display:flex;align-items:center;justify-content:space-between;text-align:center;color:var(--fine);margin-block:1px}
+.arrangements small,.fine{font-size:14px;line-height:1.72;color:var(--fine)}
+.arrangements button{min-width:48px;min-height:56px;font:29px/1 Georgia;color:var(--pine)}
+#light-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 23px}
+#light-controls label,#options label,#envelope label{font-size:16px}
+#light-controls select{font-size:16px}
+#look-tools{border-top:1px solid #97744a42}
+#look-tools button{font-size:15px}
+#look-tools #look-reset,#erase-lights{color:var(--rose)}
+#in-glow{margin-block:5px}
+#studio-photo #options{border-bottom:1px solid #99754f4d}
+#studio-photo #options label{flex:0 1 155px}
+#studio-photo #photo-tools{align-content:start}
+#sample-output{display:grid;place-items:center;height:clamp(160px,30svh,280px);padding:14px;background:#b5925c1a}
+#sample-output canvas{max-width:100%;max-height:calc(clamp(160px,30svh,280px) - 28px);box-shadow:0 3px 10px #66442134}
+#edge{font-variant-numeric:tabular-nums}
+#ink-hint{position:absolute;inset:0;display:grid;place-items:center;color:#fff3dc;pointer-events:none}
+.ink-pad{position:relative;margin:10px auto 20px;width:min(100%,54svh);border-radius:4px;overflow:hidden;background:#141e31 url('../assets/seasons/indigo.webp') center/cover}
+.ink-pad canvas{display:block;width:100%;touch-action:none;cursor:crosshair}
+#start-over p{margin-block:20px}
+#spark-pen,#start-over{color:var(--fine)}
+#editor button:not(:disabled,.green):hover{color:var(--rose)}
+#projection #read-picture,#projection #look-photos,#projection #read-music{width:auto;min-width:50px;font:15px var(--hand);padding-inline:6px}
+#projection{background:#162435c7}
+#art.arranging{touch-action:none;cursor:grab}
+#art.arranging:active{cursor:grabbing}
+.in-gallery{overflow:hidden;touch-action:none}
+.in-gallery #studio,.in-gallery #display,.in-gallery #print-sheet{transform:none;animation:none;container-type:normal}
+.in-gallery #studio.writing #display{position:static;pointer-events:auto}
+.in-gallery #studio #display #print-sheet{width:100%;height:100%;max-height:none;position:fixed;inset:0;overflow:hidden}
+.in-gallery #studio #display #print-sheet #art{width:min(96vw,calc(147dvh - 133px))!important;height:auto!important;pointer-events:auto}
+.in-gallery #studio #display #print-sheet #art #illustration{pointer-events:none}
+.in-gallery #print-sheet{position:fixed;inset:0;z-index:4;display:flex;justify-content:center;align-items:center;
+  width:100%;height:100%;background:#0f1729a8;box-shadow:none;backdrop-filter:blur(9px)}
+.in-gallery #print-sheet>:not(#art){display:none}
+.in-gallery #print-sheet #art{position:relative;inset:auto!important;aspect-ratio:1.5;width:min(96vw,calc(147dvh - 133px))!important;height:auto!important;
+  margin-bottom:56px;box-shadow:0 3px 22px #11162470,0 0 0 2px #ebd5a690;border-radius:2px;background:#151d33}
+.in-gallery #illustration{visibility:visible;object-fit:cover}
+#gallery-tools{display:flex;align-items:center;justify-content:center;gap:clamp(8px,2vw,22px);position:fixed;bottom:max(17px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);
+  width:max-content;max-width:98%;background:#101f31c7;color:#fff4df;z-index:5;border-radius:24px;padding:1px 15px}
+#gallery-tools button{min-height:44px;min-width:43px;font-size:16px;white-space:nowrap}
+.in-gallery #editor,.in-gallery #reader-tools,.in-gallery #projection{visibility:hidden}
+@media(min-width:851px){
+  #studio.writing #display{position:sticky;top:22px;align-self:start;margin-block:auto}
+  #editor .drawer{min-height:min(374px,47svh)}
+  body:not(.in-gallery) #studio.writing #display{max-height:calc(100svh - 48px);overflow:auto;padding:12px;scrollbar-width:thin}
+  #studio.writing #print-sheet{flex-shrink:0}
+  #studio.writing #editor{position:static;align-self:start;margin-block:auto}
+  #studio.writing #print-sheet{width:min(100%,max(400px,69svh))}
+}
+@media(max-width:1040px) and (min-width:826px){
+  #projection{right:7px;top:7px;flex-wrap:wrap;justify-content:center;width:110px;gap:1px}
+}
+@media(max-width:850px){
+  #studio.writing{padding:14px max(12px,3vw) 30px;gap:21px}
+  #studio.writing #editor{max-width:555px;margin-inline:auto}
+  #editor{padding:19px clamp(15px,5vw,31px);gap:10px}
+  #studio.writing[data-page=scene],#studio.writing[data-page=photo]{flex-direction:column}
+  #studio.writing:is([data-page=scene],[data-page=photo]) #display{align-self:center;max-width:450px}
+  #studio.writing:is([data-page=scene],[data-page=photo]) #display{position:sticky;top:0;z-index:2;background:none}
+  body:not(.in-gallery) #studio.writing[data-page=photo] #display{max-height:min(36svh,340px);overflow:auto;scrollbar-width:thin;box-shadow:0 6px 15px #140e1a47}
+  #studio.writing[data-page=photo] #print-sheet{flex-shrink:0}
+  #studio.writing[data-page=scene] #print-sheet{width:min(93vw,48svh,520px);max-height:32svh;overflow:hidden;box-shadow:0 6px 15px #140e1a47}
+  #studio.writing[data-page=scene] #canvas,#studio.writing[data-page=scene] #message{display:none}
+  #studio.writing[data-page=scene] #art{position:relative;inset:auto!important;width:100%!important;height:auto!important;aspect-ratio:1.5}
+  #studio.writing[data-page=scene] #illustration{visibility:visible;pointer-events:none}
+  #studio.writing[data-page=scene] #display{pointer-events:none}
+  #studio.writing[data-page=scene] #art{pointer-events:auto}
+  .in-gallery #studio.writing #print-sheet{max-height:none}
+}
+@media(max-height:520px) and (max-width:850px){
+  #studio.writing:is([data-page=scene],[data-page=photo]) #display{position:relative}
+  #studio.writing[data-page=scene] #print-sheet{width:min(87vw,420px);max-height:none}
+}
+@media(max-width:420px){
+  #editor{font-size:16px}
+  #editor .pair{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #editor header button{font-size:14px}
+  #editor header h2{font-size:clamp(18px,5.2vw,21px);letter-spacing:0}
+  #editor header{gap:3px}
+  #editor footer button:not(.green),.duet button:not(.green){padding-inline:3px}
+  #editor #light-controls label{gap:4px;font-size:15px}
+  #light-controls{column-gap:12px}
+  #editor h2{font-size:21px}
+  #editor #studio-word label{gap:.38em}
+  #light-controls select,#studio-keep select,#options select,#film-size{font-size:14px}
+}
+@media(max-width:350px){
+  #editor h2{font-size:18px;letter-spacing:0}
+  #editor header{gap:0}
+  #editor #see-scene{padding:0}
+  #editor header #close-edit{font-size:13px}
+  #studio-keep .pair{grid-template-columns:1fr}
+  #studio-keep .duet{font-size:14px;gap:4px}
+  #studio-tabs button{font-size:16px}
+}
+@media(prefers-reduced-motion:no-preference){
+  .drawer:not([hidden]){animation:arrive .22s ease-out}
+  .in-gallery #art{animation:arrive .34s ease-out}
+}

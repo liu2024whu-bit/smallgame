@@ -4,11 +4,15 @@
 
 [开始游戏](https://liu2024whu-bit.github.io/smallgame/) · [四季来信](https://liu2024whu-bit.github.io/smallgame/seasons.html) · [圣诞夜](https://liu2024whu-bit.github.io/smallgame/christmas.html) · [跨年夜](https://liu2024whu-bit.github.io/smallgame/christmas.html#newyear) · [羊年春节](https://liu2024whu-bit.github.io/smallgame/christmas.html#spring) · [通关手册（含解法）](https://liu2024whu-bit.github.io/smallgame/guide.html)
 
-从首页的「四季来信」翻开手账。36 张水彩画里有节日、节气，也有生日、毕业和普通的一天。[七夕](https://liu2024whu-bit.github.io/smallgame/seasons.html#qixi)沿河找星星，[情人节](https://liu2024whu-bit.github.io/smallgame/seasons.html#valentine)去花店挑花。八张画藏着小机关，也可以直接读信。
+从首页的「四季来信」翻开手账，36 张水彩画里都有一封信。[七夕](https://liu2024whu-bit.github.io/smallgame/seasons.html#qixi)沿河找星星，[春节](https://liu2024whu-bit.github.io/smallgame/seasons.html#spring)给小羊灯别一枝梅花。画里有些东西能一起找，有些可以拖到另一处。想先读信，也可以直接拆开。
 
-元宵的灯从街口一路亮到兔子身边，毕业季的纸飞机从同学录飞向窗外。[写一张七夕贺卡](https://liu2024whu-bit.github.io/smallgame/seasons.html#write/qixi)，可以选「星河鹊桥」「微光」或「静画」。动效会随链接寄到，支持录制的浏览器还可以在本机导出 1080 × 1920 的无声短片。
+[写一张七夕贺卡](https://liu2024whu-bit.github.io/smallgame/seasons.html#write/qixi) · [贺卡图解及画中线索](https://liu2024whu-bit.github.io/smallgame/guide.html#seasons)
 
-写张贺卡时，棉纸、星夜和花笺都能试。每张卡最多夹六张照片。纯文字卡把内容放进链接片段，照片卡要经确认才会加密寄存七天。拿到链接或二维码的人都能看见内容。回信会另起一张空白卡，需要自行分享。草稿不跨刷新保存。[贺卡图解及画中线索](https://liu2024whu-bit.github.io/smallgame/guide.html#seasons)
+每张卡都有两封可改写的短笺、三种纸样、三种字迹和可选的铃声。每个日子都有独立的画中动效，也能选「静画」「微光」或「星尘成画」。九套布景可以细调光色、风向、飘落物和指尖回应。画一笔灯画，或用光写几个字，收信时也能看到。「记住这套」只保留当天的布景设置，正文、灯画、照片和回信草稿都不会跨刷新保存。
+
+最多六张照片或内置风景画片，可以夹在信里、挂在画里或两处都放，每一张能单独移动、换大小、重新取景。纯文字或小图可直接放在链接里，不加密。高清取景照需要确认后才会连同信件在本机加密寄存七天。下文的信箱说明同样适用。拿到完整链接或二维码的人可以看信和转发。
+
+「留存」支持横版、竖版、单幅插画、整张贺卡和最高 4K 短片。输出尺寸不改变原画分辨率。短片优先 MP4，设备支持时包含所选铃声，也可回退到无声视频。分享页还能留下微信长图或带相册的离线 HTML 来信。
 
 ## 冬日的三个互动场景
 
@@ -44,10 +48,21 @@
 
 本地预览可使用 Node.js 22 及以上版本，在此目录运行 `npm run serve`。项目使用原生 ESM，无运行依赖。主页网址加 `?source` 可直接调试分模块源码。提交脚本或样式修改前，首次使用 `npm install` 安装开发工具，运行 `npm run pack:rooms` 更新 `src/packed/` 中的五个页面脚本和 `styles/rooms.css`，再用 `node tools/check.mjs` 和 `npm test` 检查。生成文件随源码一起提交，GitHub Pages 可直接托管。
 
+## 项目文件
+
+| 查找内容 | 位置与用途 |
+| --- | --- |
+| 入口 | `index.html` 打开小屋，`seasons.html` 打开手账，`christmas.html` 和 `letter.html` 保留冬日场景与原有收信入口 |
+| 小屋 | `src/core/` 管进度与状态，`src/data/` 管坐标与文案，`src/puzzles/` 管机关规则，`src/ui/` 和 `src/services/` 负责操作与反馈 |
+| 节日 | `src/seasons/` 放四季来信，`src/christmas/` 放冬日互动场景与共享的铃声、照片、寄信工具 |
+| 画面 | `styles/` 是页面样式，`assets/` 收录场景、插画、字体、声音与图解素材 |
+| 图解 | `guide.html`、`src/data/guide.js` 和 `assets/guide/` 对应公开手册。[画里藏信](docs/seasons-puzzles.md)按日子整理了答案 |
+| 校验与发布 | `tests/` 放回归用例，`tools/` 放本地服务、构建与资源检查。编辑源文件后重新生成 `src/packed/`、`styles/rooms.css` 和收信页内联脚本 |
+
 ## 四季来信的维护
 
-- 图册在 `src/seasons/catalog.js`，每张画的英文标识也用在链接里。排序、标题和分组都能改，已发布的标识要保留。画幅为 3∶2，拆信步骤与命中范围在 `opening.js`，画内光源在 `scenes.js`，均以完整画幅定位。
-- `atmosphere.js` 管理画面尺寸、暂停、触摸与减少动态效果的偏好。`paintings.js` 和 `pigment.js` 负责绘制，预览、存图和 `film.js` 的短片共用这套画面。短片优先导出 MP4，也可按浏览器能力导出 WebM。
+- `src/seasons/` 的入口是 `main.js`。题签、两封短笺和稳定网址由 `catalog.js` 提供。`folio.js` 管手账翻页，`scenes.js` 记录每幅画的光源、主题和取景。`opening/` 单独管理 3∶2 画幅上的机关位置和操作顺序，修改后同步核对[图解](docs/seasons-puzzles.md)和 `guide.html`。
+- `studio/` 管理编辑、搭配与手绘，`gallery/` 管理赏画、动效和粒子。`photos/` 处理取景、放大、挂件和纸面排布。`printing.js` 让预览和存图采用相同的字距与断行，`export/` 统一静态输出和短片构图。
 - `calendar.js` 按北京时间推荐两周内最近的日子。十二月翻到新岁时，显示下一年的日期。农历和节气对照香港天文台公历与农历年表（[2026](https://www.hko.gov.hk/tc/gts/time/calendar/text/files/T2026c.txt)、[2027](https://www.hko.gov.hk/tc/gts/time/calendar/text/files/T2027c.txt)、[2028](https://www.hko.gov.hk/tc/gts/time/calendar/text/files/T2028c.txt)、[2029](https://www.hko.gov.hk/tc/gts/time/calendar/text/files/T2029c.txt)、[2030](https://www.hko.gov.hk/tc/gts/time/calendar/text/files/T2030c.txt)）。新增年份时依照 `variableDays` 顺序补全当年的月日，腊八取春节前的腊月初八，端午等按非闰月计算。没有年表的年份保留节气和农历名，不推算公历日期。
-- `folio.js` 负责翻页。`letter.js` 沿用 `#s1.` 格式寄送完整动效，`#s2.` 记录「静画」或「微光」，`printing.js` 让预览和 PNG 采用相同的排版。`photos.js` 只在本地取景，`share.js` 复用原有二维码和七日信箱。旧链接仍由 `letter.html` 读取，旧的冬日题签编号不随图册排序变化。
-- 改动后运行 `node --test tests/seasons.test.mjs tests/winter-share.test.mjs`，并在桌面和手机尺寸核对题签、拆信、试收与回信。公开手册的插图只取自未填入私人内容的公开页面。
+- `letter.js` 兼容旧的 `#s1.` 和 `#s2.`，`#s3.` 记录新样式和照片位置，`#s4.` 内嵌小图。`mail/` 提供小图与离线信，`share.js` 复用七日信箱和二维码。旧的冬日贺卡仍由 `letter.html` 读取，题签编号不随图册排序变化。
+- 发布前运行 `npm run pack:rooms`、`node tools/check.mjs` 和 `npm test`，再用桌面与手机尺寸核对读信、试收、照片和导出。公开手册插图只用未填入个人信息的公开页面。

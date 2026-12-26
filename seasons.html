@@ -8,9 +8,13 @@
   <title>四季来信 · 第20圈以前</title>
   <link rel="icon" href="assets/mark.svg" type="image/svg+xml">
   <link rel="preload" href="assets/illustrations/records-folio.webp" as="image">
-  <link rel="stylesheet" href="styles/seasons.css?v=333">
+  <link rel="stylesheet" href="styles/seasons.css?v=334">
+  <link rel="stylesheet" href="styles/seasons-opening.css?v=334">
+  <link rel="stylesheet" href="styles/seasons-photos.css?v=334">
+  <link rel="stylesheet" href="styles/seasons-mail.css?v=334">
+  <link rel="stylesheet" href="styles/seasons-studio.css?v=334">
   <script type="module">
-    import('./src/packed/seasons.js?v=333').catch(()=>{
+    import('./src/packed/seasons.js?v=334').catch(()=>{
       const text=document.getElementById('loading');
       text.hidden=false;
       text.textContent='手账还没载好。网络恢复后，可以刷新这一页。';
@@ -55,6 +59,9 @@
       <div id="projection" hidden>
         <button id="replay" hidden>重放</button>
         <button id="pause">暂停</button>
+        <button id="look-photos" hidden>照片</button>
+        <button id="read-picture">赏画</button>
+        <button id="read-music" hidden>铃声</button>
       </div>
       <div id="reader-tools" hidden>
         <button id="unfold" class="green">拆开来信</button>
@@ -64,29 +71,84 @@
       </div>
     </section>
     <section id="editor" aria-labelledby="edit-title" hidden>
-      <header><button id="close-edit">‹ 回到手账</button><h2 id="edit-title">写一张贺卡</h2></header>
-      <div id="papers" role="group" aria-label="贺卡样式"></div>
-      <div id="motions" role="group" aria-label="画里的动静"></div>
-      <label>题签<input id="title" maxlength="16" autocomplete="off" placeholder="留空时用节日名"></label>
-      <div class="pair">
-        <label>给<input id="to" placeholder="称呼" maxlength="12" autocomplete="off"></label>
-        <label>来自<input id="from" placeholder="落款" maxlength="12" autocomplete="off"></label>
-      </div>
-      <div class="note-row"><label for="note">想说的话</label><button id="tone" hidden>换个说法</button><span id="count"></span></div>
-      <textarea maxlength="180" id="note" rows="4" placeholder="也可以只寄一张画。"></textarea>
-      <div id="options">
-        <button id="pick">＋ 夹张照片</button>
-        <input type="file" id="file" hidden accept="image/jpeg,image/png,image/webp">
-        <label id="puzzle"><input type="checkbox" id="play">画里藏信</label>
-      </div>
-      <p id="local">草稿只留在这一页，刷新后会清空。</p>
-      <footer><button id="try">试着拆开</button><button id="save">存图片</button><button id="movie" hidden>存短片</button><button class="green" id="share">分享贺卡</button></footer>
+      <header><button id="close-edit">‹ 回到手账</button><h2 id="edit-title">写一张贺卡</h2><button id="see-scene">赏画</button></header>
+      <nav id="studio-tabs" aria-label="编辑贺卡">
+        <button data-page="word">写信</button><button data-page="scene">布景</button><button data-page="photo">照片</button><button data-page="keep">留存</button>
+      </nav>
+      <section class="drawer" id="studio-word">
+        <div id="papers" role="group" aria-label="贺卡样式"></div>
+        <label>题签<input id="title" maxlength="16" placeholder="留空时用节日名" autocomplete="off"></label>
+        <div class="pair">
+          <label>给<input id="to" placeholder="称呼" maxlength="12" autocomplete="off"></label>
+          <label>来自<input id="from" placeholder="落款" maxlength="12" autocomplete="off"></label>
+        </div>
+        <div class="note-row"><label for="note">想说的话</label><button id="tone" hidden>换个说法</button><span id="count"></span></div>
+        <textarea maxlength="180" id="note" rows="4" placeholder="也可以只寄一张画。"></textarea>
+        <div class="pair">
+          <label>字迹<select id="face"><option>手写</option><option>宋体</option><option>简净</option></select></label>
+          <label id="puzzle"><input type="checkbox" id="play">画里藏信</label>
+        </div>
+        <details id="envelope"><summary>封面与铃声</summary>
+          <label>封面<input id="cover" maxlength="24" placeholder="写一句拆信前的小字" autocomplete="off"></label>
+          <div class="duet"><label>铃声<select id="tune"><option>安静读信</option><option>风铃</option><option>星光</option><option>钟楼</option></select></label>
+            <button id="listen">试听</button></div>
+        </details>
+      </section>
+      <section class="drawer" id="studio-scene" hidden>
+        <div class="arrangements"><button id="look-prev" aria-label="上一套布景">‹</button>
+          <div><small>画里的四季</small><h3 id="look-name" aria-live="polite"></h3></div>
+          <button id="look-next" aria-label="下一套布景">›</button>
+        </div>
+        <div id="motions" role="group" aria-label="画里的动静"></div>
+        <div id="light-tabs" role="group" aria-label="调整画面"></div>
+        <div id="light-controls"></div>
+        <div class="duet" id="in-glow">
+          <label>灯画<input id="lights" maxlength="7" placeholder="用光写几个字" autocomplete="off"></label>
+          <button id="pen">手绘</button><button id="erase-lights" hidden>清除</button>
+        </div>
+        <div class="duet" id="look-tools"><button id="look-reset">还原</button><button id="look-mine">我的搭配</button><button id="look-store">记住这套</button></div>
+      </section>
+      <section class="drawer" id="studio-photo" hidden>
+        <div id="options">
+          <button id="pick">＋ 夹张照片</button><input type="file" id="file" hidden accept="image/jpeg,image/png,image/webp" multiple>
+          <label>位置<select id="placement" aria-label="照片位置"><option>夹在信里</option><option>挂在画里</option><option>两处都放</option></select></label>
+        </div>
+        <div id="photo-tools"></div>
+        <p class="fine" id="photo-help">可以从八张风景里挑一张，试试挂在画里的样子。</p>
+      </section>
+      <section class="drawer" id="studio-keep" hidden>
+        <div id="sample-output"><canvas id="output-art"></canvas></div>
+        <div class="pair">
+          <label>画幅<select id="format"><option>竖版</option><option>横版</option></select></label>
+          <label>长边<select id="edge"><option value="1920">1920</option><option value="2560">2560</option><option value="3840">3840 · 4K</option></select></label>
+        </div>
+        <div class="duet"><button id="save-print">存整张贺卡</button><button id="take-plate">只存画面</button><button id="movie" hidden>存短片</button></div>
+        <p class="fine" id="film-size"></p>
+        <p class="fine">「分享贺卡」里可以存微信长图和离线来信。照片由你决定是否寄出。</p>
+      </section>
+      <div id="desk-foot"><p id="local">草稿留在这一页，刷新后会清空。</p><button id="reset-draft">重写</button></div>
+      <footer><button id="try">试着拆开</button><button id="save">存图片</button><button class="green" id="share">分享贺卡</button></footer>
     </section>
   </main>
   <main id="arrival" role="status" hidden>
     <p id="delivery">正在取信…</p><button id="retry" hidden>再取一次</button>
     <a href="seasons.html">翻看四季来信</a>
   </main>
+  <dialog id="spark-pen" data-stroke-limit="24" aria-labelledby="pen-heading">
+    <header><h2 id="pen-heading">用光画一笔</h2><span id="ink-count" class="fine" aria-live="polite"></span><button id="ink-back" aria-label="返回布景">×</button></header>
+    <div class="ink-pad"><canvas width="600" height="600"></canvas><span id="ink-hint">手指划过的地方，会亮起来。</span></div>
+    <footer><button id="ink-undo">撤一笔</button><button id="ink-clear">重画</button><button class="green" id="ink-use">点亮</button></footer>
+  </dialog>
+  <dialog id="start-over" aria-labelledby="draft-heading">
+    <header><h2 id="draft-heading">重新写这一张？</h2></header>
+    <p>这一页的字、灯画和照片会清空。其他日子的信还在。</p>
+    <footer><button data-close>留着</button><button class="green" id="clear-draft">重新写</button></footer>
+  </dialog>
+  <div id="gallery-tools" hidden>
+    <button id="leave-picture">‹ 回到信纸</button>
+    <button id="gallery-pause">定格</button><button id="gallery-replay">重放</button>
+    <button id="gallery-picture">存画</button>
+  </div>
   <dialog id="film" aria-labelledby="movie-title">
     <header><h2 id="movie-title">留一段光景</h2><button data-close aria-label="关闭短片">×</button></header>
     <p id="film-note" role="status"></p>

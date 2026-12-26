@@ -1,0 +1,43 @@
+/* Always keep the controls on the uncropped plate, in the same coordinates
+   as the light painted by ink-light. The moving brush never catches a tap. */
+.opening-marks{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:1}
+#art.searching .touch-point{aspect-ratio:auto;min-height:44px;min-width:44px;outline-offset:1px}
+#art.searching[data-live=true] .touch-point{background:none;animation:none}
+#art.searching .touch-point:focus-visible{border-radius:50%;box-shadow:0 0 0 4px #614028d9}
+.opening-grip{position:absolute;translate:-50% -50%;min-width:44px;min-height:44px;border-radius:50%;pointer-events:auto}
+#art.searching .touch-point.can-drag,.opening-grip{touch-action:pinch-zoom;cursor:grab}
+#art.carrying .touch-point,#art.carrying #illustration,#art.carrying .opening-grip{cursor:grabbing}
+#art .touch-point.hinted::before{
+  content:"";position:absolute;inset:0;margin:auto;width:28px;aspect-ratio:1;border-radius:50%;
+  border:1.5px solid #fff9d5;box-shadow:0 0 1px 1px #69422888,0 0 14px #ffd584,inset 0 0 10px #ffeaaccc
+}
+#art.carrying .touch-point.hinted::before{display:none}
+.opening-token,.opening-lit{
+  position:absolute;translate:-50% -50%;width:clamp(29px,10%,50px);aspect-ratio:1;
+  filter:drop-shadow(0 1px 2px #653c256b)
+}
+.opening-token[data-token=drop]{
+  width:clamp(16px,5%,27px);rotate:45deg;border-radius:4% 60% 60%;
+  background:radial-gradient(circle at 31% 54%,#fff 4%,#d8f9ffe6 15%,#60adcdda 53%,#e5fdffea 77%);
+  border:1px solid #f4feffdc
+}
+.opening-token:is([data-token=plum],[data-token=ginkgo],[data-token=petal],[data-token=gold]){
+  background-image:url('../assets/seasons/keepsakes.webp');background-size:400% 400%;background-repeat:no-repeat
+}
+.opening-token[data-token=plum]{background-position:66.667% 0}
+.opening-token[data-token=ginkgo]{background-position:33.333% 33.333%}
+.opening-token[data-token=gold]{background-position:100% 0}
+.opening-token[data-token=petal]{background-position:0 0}
+.opening-token[data-token=spark],.opening-lit{
+  background:radial-gradient(#fffef2 4%,#fff0ad 10%,#ffcd6aa8 20%,#ffc44c44 46%,transparent 72%)
+}
+.opening-lit{width:clamp(32px,14%,64px);filter:none}
+.opening-lit::after,.opening-token[data-token=spark]::after{
+  content:"";position:absolute;inset:20%;background:#fffce4;
+  clip-path:polygon(50% 0,58% 41%,100% 50%,58% 59%,50% 100%,42% 59%,0 50%,42% 41%)
+}
+.opening-token.over-subject{filter:drop-shadow(0 0 4px #fff) drop-shadow(0 0 6px #ffca57)}
+@media(prefers-reduced-motion:no-preference){
+  #art[data-live=true] .opening-lit{animation:kindle .46s ease-out both}
+  @keyframes kindle{from{opacity:.25;scale:.5}50%{scale:1.3}to{opacity:1;scale:1}}
+}

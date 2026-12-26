@@ -24,7 +24,7 @@ for(const page of ['index.html','christmas.html','letter.html','guide.html','sea
 }
 const packed=spawnSync(process.execPath,['tools/pack.mjs','--check'],{cwd:root,encoding:'utf8'});
 if(packed.status)throw Error(packed.stderr);
-const winter=(await Promise.all(['christmas','bells','paper','letter','card','seasons'].map(file=>readFile(join(root,'styles',file+'.css'),'utf8')))).join('\n');
+const winter=(await Promise.all(['christmas','bells','paper','letter','card','seasons','seasons-studio','seasons-mail','seasons-photos','seasons-opening'].map(file=>readFile(join(root,'styles',file+'.css'),'utf8')))).join('\n');
 for(const [,path] of winter.matchAll(/url\('([^']+)'\)/g))await access(resolve(root,'styles',path.split('?')[0]));
 for(const [file,name] of [['ma-shan-zheng-winter','ma-shan-zheng'],['great-vibes-winter','great-vibes'],['room-title','ma-shan-zheng'],['winter-pen','wenkai'],['seasons-title','ma-shan-zheng'],['seasons-note','wenkai']]){
  const bytes=await readFile(join(root,'assets/fonts',file+'.woff2'));

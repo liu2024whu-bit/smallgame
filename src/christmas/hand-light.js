@@ -51,6 +51,7 @@ export function createPen(dialog,apply){
   const canvas=dialog.querySelector('canvas'),ctx=canvas.getContext('2d');
   const mark=brush(),size=canvas.width;
   const undo=dialog.querySelector('#ink-undo'),use=dialog.querySelector('#ink-use');
+  const limit=Number(dialog.dataset.strokeLimit)||160,counter=dialog.querySelector('#ink-count');
   let strokes=[],pointer=null;
   const clamp=n=>Math.min(1,Math.max(0,n));
   function point(e){
@@ -69,6 +70,7 @@ export function createPen(dialog,apply){
     }
   }
   function buttons(){
+    if(counter)counter.textContent=strokes.length+' / '+limit+' 笔';
     undo.disabled=use.disabled=!strokes.length;
     dialog.querySelector('#ink-hint').hidden=!!strokes.length;
   }
@@ -84,7 +86,7 @@ export function createPen(dialog,apply){
     dab(last||p,p);stroke.push(p);
   }
   canvas.onpointerdown=e=>{
-    if(e.button!==0||pointer!==null||strokes.length>=160)return;
+    if(e.button!==0||pointer!==null||strokes.length>=limit)return;
     pointer=e.pointerId;
     canvas.setPointerCapture(pointer);
     strokes.push([]);draw(e);buttons();

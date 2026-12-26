@@ -1,6 +1,6 @@
 // A layer uses normalised positions and a 600 unit vertical span, independent
 // of the device pixel ratio. All distribution and flight paths are repeatable.
-import {swatch} from '../christmas/sky-paper.js';
+import {swatch} from '../../christmas/sky-paper.js';
 const {PI,cos,sin,min,max}=Math;
 export const tau=2*PI;
 export const limit=x=>min(1,max(0,x));
@@ -8,24 +8,40 @@ export const cycle=n=>n-Math.floor(n);
 export const seed=i=>cycle(sin(i*73.173+13.761)*19334.37);
 export const fade=u=>limit(u*7)*limit((1-u)*6);
 const palette=['#ffbc55','#ff7668','#93dfff','#c8a3ff','#fffbe6','#7bffc8','#fa88c9'];
-let lamps;
-function pigments(){
-  return palette.map(tint=>[
+const sets=new Map();
+const accents=[palette,
+ ['#d2f5ff','#91d9ec','#7dbeff','#b6c8ff','#fffbf2','#84e5da','#c6d2ff'],
+ ['#ffd69b','#fb8299','#f7bba6','#f8accb','#fff2eb','#ffc0d4','#f085ad'],
+ ['#f3c9ff','#c296f1','#b4dbff','#b091ff','#fff9fa','#a1e3ec','#e796ee'],
+ ['#fde9a2','#e0e777','#b7ebee','#98dca4','#fff8d5','#79f6c7','#96f4aa'],
+ ['#ffd068','#ebb278','#f5dfa8','#efbf73','#fffbde','#fcce8a','#f5c882'],
+ ['#ffe271','#ff717a','#67cfff','#b98bff','#fff2d4','#62feba','#fe84c4'],
+ ['#ffbf6b','#ff6750','#ffaf88','#ee855a','#fffacd','#ffcc77','#f5697c'],
+ ['#ffd67b','#fc8542','#ffe7a1','#ffb85a','#ffeec8','#ffbd6c','#ffab78']];
+function pigments(number){
+  if(sets.has(number))return sets.get(number);
+  const lamps=accents[number].map(tint=>[
     swatch([[0,'#fffde9'],[.095,'#fff4d8'],[.2,tint],[.38,tint+'69'],[.7,tint+'17'],[1,tint+'00']]),
     swatch([[0,tint+'db'],[.25,tint+'81'],[.65,tint+'2d'],[1,tint+'00']]),
   ]);
+  sets.set(number,lamps);
+  return lamps;
 }
 export const atlasPath='assets/seasons/keepsakes.webp';
 export const motif={blush:0,rose:1,plum:2,gold:3,leaf:4,ginkgo:5,maple:6,bamboo:7,
   sky:8,lantern:9,lotus:10,plane:11,up:12,down:13,blue:14,star:15};
 // Sample inside each cell to avoid pigment from its neighbour during rotation.
 const cells=Array.from({length:16},(_,i)=>[(i%4)*208+1,Math.floor(i/4)*208+1]);
-export function layer(ctx,width,height,atlas,gain=1){
-  lamps??=pigments();
+export function layer(ctx,width,height,atlas,gain=1,look={},t=0){
+  const lamps=pigments(look.palette||0);
   const w=600*width/height;
   ctx.scale(height/600,height/600);
   function point(ink,x,y,d,a,aspect=1,haze=0){
     if(a*gain<.009||d<.2)return;
+    if(look.pulse===1)a*=.76+.24*cos(t*2.7);
+    else if(look.pulse===2)a*=.32+.68*(.5+.5*cos(x*9-y*3-t*4))**2;
+    else if(look.pulse===3)a=Math.sqrt(a);
+    else if(look.pulse===4)a*=.6+.4*cos(Math.hypot(x-.5,y-.5)*23-5*t);
     ctx.globalAlpha=min(1,a*gain);
     ctx.drawImage(lamps[ink][haze],x*w-d/2,y*600-d*aspect/2,d,d*aspect);
   }
@@ -47,6 +63,7 @@ export function layer(ctx,width,height,atlas,gain=1){
   }
   // A ribbon of separate grains. The brightest grains travel ahead of the rest.
   function trail(path,t,n,colors,weight=1,soft=1){
+    if(look.flow===4)return;
     for(let i=0;i<n;i++){
       const q=seed(i),z=seed(i+224),p=cycle(i/n+t*.074*(.7+z*.5));
       const [x,y]=path(p);
@@ -84,5 +101,5 @@ export function layer(ctx,width,height,atlas,gain=1){
       }
     }
   }
-  return {ctx,w,point,star,object,trail,wave,burst};
+  return {ctx,w,look,point,star,object,trail,wave,burst};
 }

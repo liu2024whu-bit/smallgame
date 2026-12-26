@@ -1,0 +1,165 @@
+import {createPen} from '../../christmas/hand-light.js';
+import {createChimes} from '../../christmas/sound.js';
+import {choice,sceneOf} from '../scenes.js';
+import {defaults,groups,fields,colors,theme,themeFor,themes,remember,personal} from './design.js';
+import {sketch,strokes} from './signature.js';
+import {sizes} from '../export/still.js';
+
+function option(label,value){
+  const control=document.createElement('option');
+  control.textContent=label;control.value=value;
+  return control;
+}
+export function createEditor($,{repaint,redraw,tell,restart}){
+  const pen=createPen($('spark-pen'),lines=>{
+    card.sketch=sketch(lines);delete card.lights;
+    display();repaint();
+  });
+  const chimes=createChimes(),modes=$('motions');
+  const tabs=[...$('studio-tabs').children],lightTabs=$('light-tabs');
+  const widgets=new Map(),before=new WeakMap();
+  let card,draft,group=0,sounding=false,muted=false,ending;
+  const format=()=>({edge:Number($('edge').value),wide:$('format').selectedIndex===1});
+  function audioLabel(){
+    $('read-music').hidden=!card.tune;
+    $('read-music').textContent=sounding?'静音':'铃声';
+    $('read-music').setAttribute('aria-pressed',String(sounding));
+    $('listen').disabled=!card.tune;
+  }
+  function stop(){
+    clearTimeout(ending);chimes.setEnabled(false);sounding=false;
+  }
+  function listen(complete=false){
+    if(!card.tune||muted)return;
+    sounding=chimes.setEnabled(true);
+    if(sounding){
+      clearTimeout(ending);
+      ending=setTimeout(()=>{sounding=false;audioLabel();},complete?9750:2300);
+      if(complete)chimes.celebrate(card.tune);
+      else chimes.opening(card.tune);
+    }else tell('这里暂时听不到铃声，画面还会继续。');
+    audioLabel();
+  }
+  $('read-music').onclick=()=>{
+    muted=sounding;
+    if(sounding){stop();audioLabel();}
+    else listen(true);
+  };
+  $('listen').onclick=()=>listen(true);
+  $('replay').addEventListener('click',()=>{if(!draft)listen(true);});
+  $('pause').addEventListener('click',()=>{
+    if(sounding&&$('pause').dataset.paused==='true'){stop();audioLabel();}
+  });
+  $('tune').onchange=()=>{
+    stop();card.tune=$('tune').selectedIndex;audioLabel();listen();redraw();
+  };
+  $('face').onchange=()=>{card.face=$('face').selectedIndex;redraw();};
+  $('cover').oninput=()=>{card.cover=$('cover').value;};
+  $('lights').oninput=()=>{
+    delete card.sketch;
+    card.lights=$('lights').value;
+    $('erase-lights').hidden=!card.lights;
+    repaint();
+  };
+  $('erase-lights').onclick=()=>{
+    delete card.sketch;delete card.lights;display();repaint();
+  };
+  $('pen').onclick=()=>pen(strokes(card.sketch));
+  $('reset-draft').onclick=()=>$('start-over').showModal();
+  $('clear-draft').onclick=()=>{$('start-over').close();stop();restart();};
+  function editDesign(patch){
+    card.design={...defaults(card),...patch};
+    if(card.motion==='still'&&Object.keys(patch).some(k=>!['view','vignette','pendant'].includes(k)))
+      card.motion='live';
+    display();repaint();
+  }
+  $('placement').onchange=()=>editDesign({pendant:$('placement').selectedIndex});
+  function next(delta){
+    const now=themeFor(card);
+    const index=now<0?(delta>0?0:themes.length-1):(now+delta+themes.length)%themes.length;
+    editDesign(theme(card,index));
+  }
+  $('look-prev').onclick=()=>next(-1);
+  $('look-next').onclick=()=>next(1);
+  $('look-store').onclick=()=>{
+    tell(remember(card)?'这套搭配记在这台设备上了。':'浏览器没有留住搭配，可以先存成图片。');display();
+  };
+  $('look-mine').onclick=()=>{
+    const saved=personal(card.id);
+    if(saved)editDesign(saved);
+  };
+  $('look-reset').onclick=()=>{
+    const old=before.get(card);
+    if(!old)return;
+    Object.assign(card,old);display();repaint();
+  };
+  function showGroup(n){
+    group=n;
+    [...lightTabs.children].forEach((b,i)=>b.setAttribute('aria-pressed',i===n));
+    for(const [key,{row}] of widgets)row.hidden=!groups[n][1].includes(key);
+  }
+  for(const [i,[name,keys]] of groups.entries()){
+    const tab=document.createElement('button');
+    tab.textContent=name;tab.onclick=()=>showGroup(i);lightTabs.append(tab);
+    for(const key of keys){
+      const [label,...values]=fields[key],row=document.createElement('label');
+      row.textContent=label;
+      const input=document.createElement('select');
+      input.id='look-'+key;
+      input.append(...values.map(option));
+      input.onchange=()=>editDesign({[key]:Number(input.value)});
+      row.append(input);$('light-controls').append(row);
+      widgets.set(key,{input,row});
+    }
+  }
+  function display(){
+    const style=defaults(card),index=themeFor(card);
+    $('look-name').textContent=index===0?sceneOf(card.id).name:index<0?'我的搭配':themes[index][0];
+    $('look-name').style.setProperty('--glint',colors[style.palette]);
+    $('look-mine').disabled=!personal(card.id);
+    for(const [key,{input}] of widgets)input.value=style[key];
+    $('placement').selectedIndex=style.pendant;
+    for(const b of modes.children)b.setAttribute('aria-pressed',b.dataset.motion===card.motion);
+    $('lights').value=card.lights||'';
+    $('lights').placeholder=card.sketch?'已点亮手绘':'用光写几个字';
+    $('erase-lights').hidden=!card.lights&&!card.sketch;
+    $('pen').textContent=card.sketch?'继续画':'手绘';
+  }
+  function select(name){
+    const changed=draft.page!==name;
+    draft.page=name;
+    for(const b of tabs){
+      const page=b.dataset.page,on=page===name;
+      b.setAttribute('aria-pressed',on);$('studio-'+page).hidden=!on;
+    }
+    $('studio').dataset.page=name;
+    if(changed&&matchMedia('(max-width:850px)').matches)window.scrollTo(0,0);
+    if(name==='scene')before.set(card,{design:card.design,motion:card.motion,sketch:card.sketch,lights:card.lights});
+    redraw();
+  }
+  for(const b of tabs)b.onclick=()=>select(b.dataset.page);
+  function bind(next,editing){
+    stop();muted=false;card=next;draft=editing;
+    audioLabel();
+    if(!draft)return;
+    modes.replaceChildren(...choice(card.id).map(([value,label])=>{
+      const button=document.createElement('button');
+      button.dataset.motion=value;button.textContent=label;
+      button.onclick=()=>{card.motion=value;display();repaint();};
+      return button;
+    }));
+    $('cover').value=card.cover||'';
+    $('face').selectedIndex=card.face||0;
+    $('tune').selectedIndex=card.tune||0;
+    showGroup(group);display();select(draft.page||'word');
+  }
+  function summarize(photos,supported){
+    const {edge,wide}=format(),{width,height}=sizes(edge,wide);
+    $('photo-help').textContent=photos.length?defaults(card).pendant?'点「赏画」能在大图里摆放挂件。':'想把照片藏进画里？「位置」里可以换个地方。':'可以从八张风景里挑一张，试试挂在画里的样子。';
+    $('film-size').textContent=card.motion==='still'?'这是一张静画，选「微光」或主题动效后也能录成短片。':
+      supported?'短片 '+width+' × '+height+(card.tune?'，设备支持时会录下铃声。':'，无声。')+' 长信会慢慢向下展开。':'这个浏览器支持存图。录制短片可以试试电脑浏览器。';
+  }
+  $('format').onchange=$('edge').onchange=redraw;
+  document.addEventListener('visibilitychange',()=>{if(document.hidden&&sounding){stop();audioLabel();}});
+  return {bind,stop,format,summarize,select,listen};
+}
