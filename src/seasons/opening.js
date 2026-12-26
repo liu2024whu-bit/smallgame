@@ -40,15 +40,15 @@ export function touches(step,x,y,padding=0){
   const [,u,v,r]=step;
   return Math.hypot(x-u,(y-v)/1.5)<=Math.max(r,padding);
 }
-export function bindOpening(image,caption,done){
+export function bindOpening(image,caption,done,touch){
   const spot=document.createElement('button');
   spot.className='touch-point';
   image.after(spot);
   let steps,index=0;
-  function light(x,y,hit){
-    if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;
+  function light(x,y){
+    if(image.parentElement.dataset.live!=='true'||matchMedia('(prefers-reduced-motion:reduce)').matches)return;
     const glow=document.createElement('i');
-    glow.className=hit?'fleck found':'fleck';
+    glow.className='fleck';
     glow.style.left=x*100+'%';glow.style.top=y*100+'%';
     image.after(glow);
     glow.addEventListener('animationend',()=>glow.remove(),{once:true});
@@ -62,7 +62,7 @@ export function bindOpening(image,caption,done){
   function advance(){
     if(!steps)return;
     const [,x,y]=steps[index];
-    light(x,y,true);
+    if(index+1<steps.length||steps!==scenes.graduation)touch(x,y);
     if(++index<steps.length)show();
     else {stop();done();}
   }
@@ -77,7 +77,7 @@ export function bindOpening(image,caption,done){
     const rect=image.getBoundingClientRect();
     const x=(e.clientX-rect.left)/rect.width,y=(e.clientY-rect.top)/rect.height;
     if(touches(steps[index],x,y,22/rect.width))advance();
-    else light(x,y,false);
+    else light(x,y);
   };
   stop();
   return {stop,start(item){

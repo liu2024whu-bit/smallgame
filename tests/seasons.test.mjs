@@ -5,6 +5,9 @@ import {sections,leaves,occasion} from '../src/seasons/catalog.js';
 import {chinaDay,dayOf,folioYear,suggestion} from '../src/seasons/calendar.js';
 import {touches,gesture} from '../src/seasons/opening.js';
 import {fresh,papers,encodeLetter,decodeLetter,linkTo,isParcel} from '../src/seasons/letter.js';
+import {sceneOf,views,backdrop,motions,choice,strength} from '../src/seasons/scenes.js';
+import {framing} from '../src/seasons/film.js';
+import {atlasPath} from '../src/seasons/pigment.js';
 import {compose,linesFor} from '../src/seasons/printing.js';
 import {cardSeason,winterLetters} from '../src/christmas/stationery.js';
 import {letterPart} from '../src/christmas/routes.js';
@@ -22,7 +25,7 @@ test('every folio entry has a stable address, a caption and its own complete pri
     if(item.section<5)for(let year=2026;year<=2030;year++)
       assert.match(dayOf(item.id,year),/^\d{4}$/,item.id);
   }
-  for(const src of [...leaves.map(i=>i.art),...[...papers.map(p=>p.id),'desk'].map(id=>'assets/seasons/'+id+'.webp')]){
+  for(const src of [...leaves.map(i=>i.art),...papers.map(p=>'assets/seasons/'+p.id+'.webp'),...views.map(backdrop),atlasPath]){
     const data=readFileSync(new URL('../'+src,import.meta.url));
     assert.equal(data.toString('ascii',8,12),'WEBP');
     assert.equal(data.readUInt32LE(4)+8,data.length);
@@ -31,6 +34,41 @@ test('every folio entry has a stable address, a caption and its own complete pri
       const size=data.readUInt32LE(i+4);
       i+=8+size+(size%2);
     }
+  }
+});
+
+test('the full collection has valid subjects, backdrops and link-safe motion settings',()=>{
+  const scenes=leaves.map(item=>sceneOf(item.id));
+  assert.equal(new Set(scenes.map(i=>i.name)).size,leaves.length);
+  assert.deepEqual(new Set(scenes.map(i=>i.view)),new Set(views));
+  assert.ok(strength('soft')>strength('still')&&strength('soft')<strength('live'));
+  for(const {id,name,kind,x,y} of scenes){
+    assert.ok(x>=0&&x<=1&&y>=0&&y<=1&&kind&&name,id);
+    assert.deepEqual(choice(id).map(([key])=>key),motions);
+    for(const motion of motions){
+      const card={...fresh(occasion(id)),motion};
+      const fragment=encodeLetter(card);
+      assert.ok(fragment.startsWith(motion==='live'?'#s1.':'#s2.'));
+      assert.deepEqual(decodeLetter(letterPart(fragment+'?from=timeline')),card);
+      assert.throws(()=>decodeLetter(fragment.replace(/^#s[12]/,motion==='live'?'#s2':'#s1')));
+    }
+  }
+  assert.throws(()=>encodeLetter({...fresh(occasion('qixi')),motion:'other'}));
+});
+
+test('portrait film centres short cards and pauses at both ends of a long letter',()=>{
+  const card=framing({width:1000,height:1450});
+  assert.equal(card.duration,8);
+  assert.equal(2*card.y(0)+card.h,1920);
+  assert.equal(card.y(0),card.y(8));
+  for(const height of [2400,4800,8000]){
+    const {w,h,duration,y}=framing({width:1000,height});
+    assert.ok(w<1080&&duration>8&&duration<=32);
+    assert.equal(y(0),75);
+    assert.equal(y(0),y(2));
+    assert.ok(y(duration/2)<y(2)&&y(duration/2)>y(duration));
+    assert.equal(y(duration),y(duration-2));
+    assert.ok(Math.abs(y(duration)+h-1845)<.01);
   }
 });
 

@@ -256,7 +256,7 @@ test('a preview, a sealed note and a blank insert keep the sender’s own text',
 test('illustrated stationery uses the same encrypted mailbox with its own decoder',async()=>{
   const {occasion}=await import('../src/seasons/catalog.js');
   const {fresh,encodeLetter,decodeLetter}=await import('../src/seasons/letter.js');
-  const card=fresh(occasion('qixi'));
+  const card={...fresh(occasion('qixi')),motion:'soft'};
   const {body,secret}=await sealParcel(card,[square],encodeLetter);
   const copy=await openParcel(await body.arrayBuffer(),secret,decodeLetter);
   assert.deepEqual(copy,{...card,prints:[square],high:true});

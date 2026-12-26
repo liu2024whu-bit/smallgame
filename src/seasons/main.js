@@ -1,4 +1,6 @@
-import {illuminate} from './atmosphere.js';
+import {createTheatre,develop} from './atmosphere.js';
+import {choice} from './scenes.js';
+import {createFilm} from './film.js';
 import {createFolio} from './folio.js';
 import {occasion} from './catalog.js';
 import {bindOpening,gesture} from './opening.js';
@@ -12,9 +14,11 @@ import {letterPart} from '../christmas/routes.js';
 const $=id=>document.getElementById(id);
 const stock=new Map(),drafts=new Map();
 const book=$('book'),studio=$('studio'),panel=$('editor'),sheet=$('print-sheet');
-const choose=createFolio(item=>visit('read',item),item=>visit('write',item));
+const theatre=createTheatre($);
+const film=createFilm($);
+const choose=createFolio(item=>visit('read',item),item=>visit('write',item),theatre);
 const print=$('canvas'),image=$('illustration');
-const opening=bindOpening(image,$('clue'),unseal);
+const opening=bindOpening(image,$('clue'),unseal,theatre.touch);
 const attach=photoEditor($,refresh,tell);
 const share=createShare($,save);
 const inputs=['title','to','note','from'];
@@ -61,14 +65,17 @@ function refresh(){
   $('reply').href='#reply/'+current.id;
   $('try').disabled=$('save').disabled=$('share').disabled=!painted;
   $('save-copy').disabled=!painted;
+  $('movie').disabled=!painted;
+  $('movie').hidden=card.motion==='still'||!film.supported;
   cancelAnimationFrame(frame);frame=requestAnimationFrame(redraw);
 }
 function unseal(){
   open=true;opening.stop();refresh();
   if(mode!=='write')window.scrollTo(0,0);
   sheet.classList.remove('sealed');
+  theatre.bloom();
   if(!matchMedia('(prefers-reduced-motion:reduce)').matches)
-    sheet.animate?.([{opacity:.68,transform:'translateY(6px)'},{opacity:1}],{duration:390,easing:'ease-out'});
+    sheet.animate?.([{opacity:.88,transform:'translateY(5px)'},{opacity:1}],{duration:510,easing:'ease-out'});
 }
 async function loadPaper(paper){
   sheet.dataset.paper=paper;
@@ -81,6 +88,17 @@ async function loadPaper(paper){
 }
 function editor(){
   $('edit-title').textContent=current.name+' · 写张卡';
+  $('motions').replaceChildren(...choice(current.id).map(([value,label])=>{
+    const button=document.createElement('button');
+    button.dataset.motion=value;button.textContent=label;
+    button.setAttribute('aria-pressed',card.motion===value);
+    button.onclick=()=>{
+      card.motion=value;
+      for(const b of $('motions').children)b.setAttribute('aria-pressed',b===button);
+      theatre.play(card);theatre.bloom();refresh();
+    };
+    return button;
+  }));
   for(const key of inputs)$(key).value=card[key];
   $('tone').hidden=!current.alternative;
   $('tone').textContent=editingDraft.closer?'平常一点':'多一点心意';
@@ -105,7 +123,7 @@ async function show(data,kind,fromEditor=false){
   sheet.classList.toggle('sealed',!open);
   opening.stop();
   if(edit)editor();
-  illuminate($('art'),current);
+  theatre.play(card);
   image.alt=current.name+' · '+current.title;
   image.src=current.art;
   painted=null;
@@ -140,6 +158,9 @@ function save(){
     const px=Math.min(2160,Math.floor(12000*inside.width/inside.height),
       Math.floor(Math.sqrt(14500000*inside.width/inside.height)));
     drawCard(out,inside,card,photos,painted,page,px,true);
+    const ctx=out.getContext('2d');
+    // drawCard leaves the context in print units, including on long cards.
+    develop(ctx,inside.art,card,1.6,1.6);
     download(out,'四季来信·'+current.name);
     out.width=out.height=1;
   }catch{tell('没能存下这张卡，试试减少空行或照片。');}
@@ -165,6 +186,7 @@ $('close-edit').onclick=$('finish').onclick=returnToBook;
 $('unfold').onclick=unseal;
 sheet.onclick=()=>{if(card&&!open&&!card.play)unseal();};
 $('save').onclick=$('save-copy').onclick=save;
+$('movie').onclick=()=>film.start({...card},[...photos],painted,page);
 $('share').onclick=()=>share({...card},[...photos],painted);
 for(const btn of document.querySelectorAll('[data-close]'))btn.onclick=()=>btn.closest('dialog').close();
 document.addEventListener('keydown',e=>{
@@ -203,7 +225,7 @@ addEventListener('pageshow',checkExpiry);
 document.addEventListener('visibilitychange',checkExpiry);
 function route(){
   $('loading').hidden=true;
-  ticket++;opening.stop();cancelAnimationFrame(frame);
+  ticket++;theatre.stop();opening.stop();cancelAnimationFrame(frame);
   expiresAt=0;clearTimeout(expiryTimer);
   card=photos=current=editingDraft=null;
   print.width=1;

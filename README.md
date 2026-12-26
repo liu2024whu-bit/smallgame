@@ -6,6 +6,8 @@
 
 从首页的「四季来信」翻开手账。36 张水彩画里有节日、节气，也有生日、毕业和普通的一天。[七夕](https://liu2024whu-bit.github.io/smallgame/seasons.html#qixi)沿河找星星，[情人节](https://liu2024whu-bit.github.io/smallgame/seasons.html#valentine)去花店挑花。八张画藏着小机关，也可以直接读信。
 
+元宵的灯从街口一路亮到兔子身边，毕业季的纸飞机从同学录飞向窗外。[写一张七夕贺卡](https://liu2024whu-bit.github.io/smallgame/seasons.html#write/qixi)，可以选「星河鹊桥」「微光」或「静画」。动效会随链接寄到，支持录制的浏览器还可以在本机导出 1080 × 1920 的无声短片。
+
 写张贺卡时，棉纸、星夜和花笺都能试。每张卡最多夹六张照片。纯文字卡把内容放进链接片段，照片卡要经确认才会加密寄存七天。拿到链接或二维码的人都能看见内容。回信会另起一张空白卡，需要自行分享。草稿不跨刷新保存。[贺卡图解及画中线索](https://liu2024whu-bit.github.io/smallgame/guide.html#seasons)
 
 ## 冬日的三个互动场景
@@ -44,7 +46,8 @@
 
 ## 四季来信的维护
 
-- 图册在 `src/seasons/catalog.js`，每张画的英文标识也用在链接里。排序、标题和分组都能改，已发布的标识要保留。画幅为 3∶2，拆信步骤与命中范围在 `opening.js`，画内光源在 `atmosphere.js`，均以完整画幅定位。
+- 图册在 `src/seasons/catalog.js`，每张画的英文标识也用在链接里。排序、标题和分组都能改，已发布的标识要保留。画幅为 3∶2，拆信步骤与命中范围在 `opening.js`，画内光源在 `scenes.js`，均以完整画幅定位。
+- `atmosphere.js` 管理画面尺寸、暂停、触摸与减少动态效果的偏好。`paintings.js` 和 `pigment.js` 负责绘制，预览、存图和 `film.js` 的短片共用这套画面。短片优先导出 MP4，也可按浏览器能力导出 WebM。
 - `calendar.js` 按北京时间推荐两周内最近的日子。十二月翻到新岁时，显示下一年的日期。农历和节气对照香港天文台公历与农历年表（[2026](https://www.hko.gov.hk/tc/gts/time/calendar/text/files/T2026c.txt)、[2027](https://www.hko.gov.hk/tc/gts/time/calendar/text/files/T2027c.txt)、[2028](https://www.hko.gov.hk/tc/gts/time/calendar/text/files/T2028c.txt)、[2029](https://www.hko.gov.hk/tc/gts/time/calendar/text/files/T2029c.txt)、[2030](https://www.hko.gov.hk/tc/gts/time/calendar/text/files/T2030c.txt)）。新增年份时依照 `variableDays` 顺序补全当年的月日，腊八取春节前的腊月初八，端午等按非闰月计算。没有年表的年份保留节气和农历名，不推算公历日期。
-- `folio.js` 负责翻页。`letter.js` 定义独立的 `#s1.` 格式，`printing.js` 让预览和 PNG 采用相同的排版。`photos.js` 只在本地取景，`share.js` 复用原有二维码和七日信箱。旧链接仍由 `letter.html` 读取，旧的冬日题签编号不随图册排序变化。
+- `folio.js` 负责翻页。`letter.js` 沿用 `#s1.` 格式寄送完整动效，`#s2.` 记录「静画」或「微光」，`printing.js` 让预览和 PNG 采用相同的排版。`photos.js` 只在本地取景，`share.js` 复用原有二维码和七日信箱。旧链接仍由 `letter.html` 读取，旧的冬日题签编号不随图册排序变化。
 - 改动后运行 `node --test tests/seasons.test.mjs tests/winter-share.test.mjs`，并在桌面和手机尺寸核对题签、拆信、试收与回信。公开手册的插图只取自未填入私人内容的公开页面。

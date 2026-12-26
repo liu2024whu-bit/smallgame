@@ -8,9 +8,9 @@
   <title>四季来信 · 第20圈以前</title>
   <link rel="icon" href="assets/mark.svg" type="image/svg+xml">
   <link rel="preload" href="assets/illustrations/records-folio.webp" as="image">
-  <link rel="stylesheet" href="styles/seasons.css?v=332">
+  <link rel="stylesheet" href="styles/seasons.css?v=333">
   <script type="module">
-    import('./src/packed/seasons.js?v=332').catch(()=>{
+    import('./src/packed/seasons.js?v=333').catch(()=>{
       const text=document.getElementById('loading');
       text.hidden=false;
       text.textContent='手账还没载好。网络恢复后，可以刷新这一页。';
@@ -18,6 +18,8 @@
   </script>
 </head>
 <body>
+  <div id="landscape" aria-hidden="true" hidden></div>
+  <canvas id="air" aria-hidden="true" hidden></canvas>
   <main id="book" hidden>
     <section class="contents" aria-label="选择日子">
       <header><h1>四季来信</h1><a class="home" href="./">‹ 回到小屋</a></header>
@@ -32,7 +34,7 @@
     <article class="leaf" aria-labelledby="name">
       <header><button id="back">‹ 目录</button><h2 id="name" tabindex="-1">拾一张画</h2><span id="date"></span></header>
       <button id="picture" aria-label="打开画里的信">
-        <img id="print" alt=""><span id="open-label">看看这封信</span>
+        <img id="print" alt=""><canvas id="book-light" aria-hidden="true"></canvas><span id="open-label">看看这封信</span>
       </button>
       <p id="sample"></p>
       <footer><a id="chapter" hidden></a><button class="green" id="write">写张贺卡</button></footer>
@@ -43,23 +45,28 @@
       <article id="print-sheet">
         <canvas aria-hidden="true" id="canvas"></canvas>
         <h2 class="sr" id="print-name"></h2>
-        <div id="art"><img id="illustration" alt="" draggable="false"></div>
+        <div id="art"><img id="illustration" alt="" draggable="false"><canvas id="ink-light" aria-hidden="true"></canvas></div>
         <div id="message" hidden>
           <div class="sr"><p id="salute"></p><p id="words"></p><p id="signed"></p></div>
           <div id="portraits"></div>
         </div>
         <p id="clue" aria-live="polite" hidden></p>
       </article>
+      <div id="projection" hidden>
+        <button id="replay" hidden>重放</button>
+        <button id="pause">暂停</button>
+      </div>
       <div id="reader-tools" hidden>
         <button id="unfold" class="green">拆开来信</button>
-        <button id="save-copy">保存贺卡</button>
+        <button id="save-copy">存图片</button>
         <button id="finish">返回编辑</button>
-        <a id="reply" href="seasons.html">我也写一张</a>
+        <a class="green" id="reply" href="seasons.html">我也写一张</a>
       </div>
     </section>
     <section id="editor" aria-labelledby="edit-title" hidden>
       <header><button id="close-edit">‹ 回到手账</button><h2 id="edit-title">写一张贺卡</h2></header>
       <div id="papers" role="group" aria-label="贺卡样式"></div>
+      <div id="motions" role="group" aria-label="画里的动静"></div>
       <label>题签<input id="title" maxlength="16" autocomplete="off" placeholder="留空时用节日名"></label>
       <div class="pair">
         <label>给<input id="to" placeholder="称呼" maxlength="12" autocomplete="off"></label>
@@ -73,13 +80,20 @@
         <label id="puzzle"><input type="checkbox" id="play">画里藏信</label>
       </div>
       <p id="local">草稿只留在这一页，刷新后会清空。</p>
-      <footer><button id="try">试着拆开</button><button id="save">存图片</button><button class="green" id="share">分享贺卡</button></footer>
+      <footer><button id="try">试着拆开</button><button id="save">存图片</button><button id="movie" hidden>存短片</button><button class="green" id="share">分享贺卡</button></footer>
     </section>
   </main>
   <main id="arrival" role="status" hidden>
     <p id="delivery">正在取信…</p><button id="retry" hidden>再取一次</button>
     <a href="seasons.html">翻看四季来信</a>
   </main>
+  <dialog id="film" aria-labelledby="movie-title">
+    <header><h2 id="movie-title">留一段光景</h2><button data-close aria-label="关闭短片">×</button></header>
+    <p id="film-note" role="status"></p>
+    <progress id="progress" aria-label="短片导出进度" max="100" value="0" hidden></progress>
+    <video id="preview-film" playsinline controls muted hidden></video>
+    <footer><button id="cancel-film" data-close>取消</button><a class="green" id="take-film" hidden>保存短片</a></footer>
+  </dialog>
   <dialog id="send" aria-labelledby="send-title">
     <header><h2 id="send-title">寄出这封信</h2><button data-close aria-label="关闭分享">×</button></header>
     <div id="policy" hidden>

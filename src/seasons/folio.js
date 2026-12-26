@@ -1,4 +1,4 @@
-import {illuminate} from './atmosphere.js';
+import {sceneOf} from './scenes.js';
 import {sections,leaves,occasion} from './catalog.js';
 import {suggestion,dayOf,lunar,folioYear} from './calendar.js';
 import {gesture} from './opening.js';
@@ -10,7 +10,7 @@ const when=(item,year)=>{
   const day=dayOf(item.id,year);
   return day?day.slice(0,2)+' / '+day.slice(2):lunar[item.id]||(item.section===5?'随时':'节气');
 };
-export function createFolio(read,write){
+export function createFolio(read,write,theatre){
   const last=new Map();
   const entriesOn=index=>leaves.filter(x=>x.section===index).sort((a,b)=>
     dayOf(a.id,folioYear(index)).localeCompare(dayOf(b.id,folioYear(index))));
@@ -49,8 +49,8 @@ export function createFolio(read,write){
     $('sample').textContent=item.caption||gesture(item)[0][0];
     $('print').alt=item.name+' · '+item.title;
     $('print').src=item.art;
-    illuminate($('picture'),item);
-    $('open-label').textContent=gesture(item)?'画里藏着一封信':'读读这封信';
+    theatre.play({id:item.id,motion:'live'},true);
+    $('open-label').textContent=gesture(item)?'画里藏着一封信':sceneOf(item.id).name+' · 拆信';
     $('picture').setAttribute('aria-label',item.name+'，'+$('open-label').textContent);
     $('chapter').hidden=!item.chapter;
     if(item.chapter){
