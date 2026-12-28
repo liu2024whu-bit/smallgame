@@ -1,3 +1,4 @@
+import {createAlbum} from './look-album.js';
 import { LANTERN_SKY } from './sky-paper.js';
 import { printOptions,printScene,encodePrint,showPrint } from './print.js';
 import { INKS, LOOKS, OPTIONS, SCENES, invitationLook, isPreset, restoreAtelier, restoreLook, newYearLook, clockLook, springLook, festivalRoute, festivalPreset, festivalChoice, sameLook } from './looks.js';
@@ -175,7 +176,7 @@ export function createAtelier({tree,sky,note,refresh,leaveShow}){
     const preset=isPreset(look),special=festivalPreset(season,look);
     if(!preset&&!special)custom=sameLook(look,previousCustom)?previousCustom:look;
     $('look').textContent=preset?LOOKS[look.palette].name:special||(season==='spring'?'我的花灯':season==='newyear'?'我的星光钟':'我的雪夜');
-    $('look').ariaLabel=$('look').textContent+'，换下一套搭配';
+    $('look').ariaLabel=$('look').textContent+'，打开画册';
     for(const button of $('options').querySelectorAll('button[data-part]')){
       button.setAttribute('aria-pressed',look[button.dataset.part]===Number(button.value));
     }
@@ -191,7 +192,7 @@ export function createAtelier({tree,sky,note,refresh,leaveShow}){
     note(look.palette%4);
     refreshMotion();
     try {localStorage.setItem(keys[season],JSON.stringify({edition:2,current:look,custom}));}
-    catch {$('detail').textContent='这幅雪景只能留到关上网页之前。';}
+    catch {$('detail').textContent='这套搭配暂时只能留到关上页面的时候。';}
   }
 
   function controls(index){
@@ -285,7 +286,9 @@ export function createAtelier({tree,sky,note,refresh,leaveShow}){
   }
   const cycle=delta=>apply(festivalChoice(season,look,custom,delta));
   $('previous').onclick=()=>cycle(-1);
-  $('next').onclick=$('look').onclick=()=>cycle(1);
+  $('next').onclick=()=>cycle(1);
+  const album=createAlbum($,next=>apply(next),freeze);
+  $('look').onclick=()=>album.open(season,look,custom);
   tabs.forEach((id,i)=>$(id).onclick=()=>controls(i));
   $('dress').onclick=()=>changeMode(true);
   const back=()=>changeMode(watching&&!midnight);
@@ -312,6 +315,7 @@ export function createAtelier({tree,sky,note,refresh,leaveShow}){
     back,
     get invited(){return !!invitation;},
     followLink(hash){
+      album.close();
       const next=invitationLook(hash);
       if(season!==festivalRoute(hash)){
         if(editing)changeMode(false);

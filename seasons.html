@@ -7,18 +7,18 @@
   <meta name="referrer" content="no-referrer">
   <title>四季来信 · 第20圈以前</title>
   <link rel="icon" href="assets/mark.svg" type="image/svg+xml">
-  <link rel="preload" href="assets/fonts/seasons-title.woff2?v=340" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="styles/seasons.css?v=340">
-  <link rel="stylesheet" href="styles/seasons-folio.css?v=340">
-  <link rel="stylesheet" href="styles/seasons-opening.css?v=340">
-  <link rel="stylesheet" href="styles/seasons-photos.css?v=340">
-  <link rel="stylesheet" href="styles/seasons-mail.css?v=340">
-  <link rel="stylesheet" href="styles/seasons-studio.css?v=340">
-  <link rel="stylesheet" href="styles/seasons-chooser.css?v=340">
-  <link rel="stylesheet" href="styles/seasons-prelude.css?v=340">
-  <link rel="stylesheet" href="styles/seasons-night.css?v=340">
+  <link rel="preload" href="assets/fonts/seasons-title.woff2?v=341" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="styles/seasons.css?v=341">
+  <link rel="stylesheet" href="styles/seasons-folio.css?v=341">
+  <link rel="stylesheet" href="styles/seasons-opening.css?v=341">
+  <link rel="stylesheet" href="styles/seasons-photos.css?v=341">
+  <link rel="stylesheet" href="styles/seasons-mail.css?v=341">
+  <link rel="stylesheet" href="styles/seasons-studio.css?v=341">
+  <link rel="stylesheet" href="styles/seasons-chooser.css?v=341">
+  <link rel="stylesheet" href="styles/seasons-prelude.css?v=341">
+  <link rel="stylesheet" href="styles/seasons-night.css?v=341">
   <script type="module">
-    import('./src/packed/seasons.js?v=340').catch(()=>{
+    import('./src/packed/seasons.js?v=341').catch(()=>{
       const text=document.getElementById('loading');
       text.hidden=false;
       text.textContent='四季来信还没载好。网络恢复后，可以刷新这一页。';
@@ -86,12 +86,13 @@
         </div>
         <div class="scene-buttons">
           <button id="stir"><span id="action-label"></span></button>
-          <button id="arrange">布置画面</button>
+          <button id="scene-ink" aria-pressed="false">星尘成画</button>
         </div>
         <div class="next-look" role="group" aria-label="换一套布景">
           <button id="scene-prev" aria-label="上一套布景">‹</button>
-          <button id="scene-look" aria-live="polite"></button>
+          <div id="quick-looks"></div>
           <button id="scene-next" aria-label="下一套布景">›</button>
+          <button id="arrange">布景<span id="scene-look" aria-live="polite"></span>›</button>
         </div>
       </div>
     </section>

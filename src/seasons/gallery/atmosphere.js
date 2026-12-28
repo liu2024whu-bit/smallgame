@@ -10,6 +10,8 @@ import {scenery,tint,writing as lettering} from './light.js';
 import {sequence} from './score.js';
 import {shell} from './pyrotechnics.js';
 import {gather} from './developing.js';
+import {afterglow,silk} from './afterglow.js';
+import {procession} from './procession.js';
 import {imageAt} from '../photos.js';
 
 const {min,sin,cos}=Math;
@@ -27,13 +29,20 @@ export function develop(ctx,rect,card,t,beat=-1,touches=[],outside=false,photos=
   const speed=t*rate;
   const p=layer(ctx,w,h,atlas,(motion||1)*[.59,1,1.36][look.glow],look,speed,small);
   p.miniature=!!rect.miniature;
+  p.margin=!!rect.margin;
   tint(p);
   if(motion){
     const render=outside?surrounds:picture;
-    if(card.motion==='ink'&&!outside&&!sealed)gather(p,image,beat);
+    const cue=beat<0?-1:beat*rate;
+    const full=!outside&&!sealed&&!p.miniature&&card.motion!=='soft';
+    if(full&&card.motion==='ink')gather(p,image,beat,scene);
     const shots=card.id==='year-end'&&card.salvo&&!outside&&!sealed&&beat>=0?sequence(card.salvo,0):null;
     const personal=shots&&beat<shots.at(-1).at+2.5;
-    render(p,personal?{...scene,personal}:scene,speed,card.motion!=='soft',beat<0?-1:beat*rate);
+    render(p,personal?{...scene,personal}:scene,speed,card.motion!=='soft',cue);
+    if(full&&!personal){
+      afterglow(p,scene,speed,cue);
+      if(cue>0&&cue<3.9)procession(p,scene,speed,cue);
+    }
     scenery(p,speed,outside);
     if(personal){
       for(const {x,y,at,hue} of shots)shell(p,.045+x*.91,.053+y*.408,beat-at,hue,87,.641);
@@ -199,6 +208,7 @@ export function responses(p,source,t,touches,outside){
     if(u<0||u>=1)continue;
     const {x,y,hand}=event;
     if(!hand)tap(p,source,x,y,u,outside);
+    else silk(p,event,u);
     // A brief point of contact is visible immediately, even before a delayed
     // petal opens. Reserve the continuous trail for actual pointer movement.
     if(!hand&&!spark){
@@ -222,7 +232,7 @@ function render(surface,card,time,beat,events,outer,photos,sealed,image,small){
   const ctx=surface.getContext('2d'),{width:w,height:h}=surface;
   if(!w||!h)return;
   ctx.clearRect(0,0,w,h);
-  if(card)develop(ctx,{w,h},card,time,beat,events,outer,photos,sealed,image,small);
+  if(card)develop(ctx,{w,h,margin:outer&&document.body.classList.contains('at-window')},card,time,beat,events,outer,photos,sealed,image,small);
 }
 // Only one animation clock is alive. Reflow, preview, navigation and visibility
 // changes don't allocate an extra loop, and motion preferences also apply on arrival.
@@ -230,7 +240,7 @@ export function createTheatre($){
   const reduce=matchMedia('(prefers-reduced-motion:reduce)');
   const spread=$('book-light'),inside=$('ink-light'),outside=$('air');
   let card,book=false,frame=0,visible=true,time=0,now=0,opened=-1,paused=false,lastTrail=0;
-  let photos=[];
+  let photos=[],tip;
   let overlay=inside,events=[],ripples=[],seen=true,writing=false;
   const replay=$('replay');
   replay.textContent='↻';replay.title='重放画里的动效';
@@ -327,13 +337,14 @@ export function createTheatre($){
       seen=true;
       observer.observe(overlay);sizing.observe(overlay);
     }
-    events=[];ripples=[];
+    events=[];ripples=[];tip=null;
     if(!book){
       const view=background(card);
       document.body.dataset.view=view;
       const windowScene=!card.design?.view&&document.body.classList.contains('at-window');
       const src=windowScene?plateURL(occasion(card.id)):backdrop(view);
       if(sky.dataset.src!==src){
+        delete sky.dataset.wash;
         sky.dataset.src=src;
         sky.style.backgroundImage='url("'+src+'")';
       }
@@ -359,25 +370,38 @@ export function createTheatre($){
   }
   function touch(x,y,hand=false){
     if(!card||card.motion==='still'||paused||book)return;
-    if(hand&&time-lastTrail<.041)return;
-    if(hand)lastTrail=time;
+    let dx=0,dy=0;
+    if(hand){
+      if(time-lastTrail<.031)return;
+      if(tip&&time-lastTrail<.158){
+        const distance=Math.hypot(x-tip.x,y-tip.y);
+        if(distance<.003)return;
+        if(distance<.24){dx=x-tip.x;dy=y-tip.y;}
+      }
+      lastTrail=time;tip={x,y};
+    }
     // Bound simultaneous fireworks separately from the short trail.
     if(!hand){
       const discrete=events.filter(e=>!e.hand);
       if(discrete.length>=3)events.splice(events.indexOf(discrete[0]),1);
     }
-    events=events.slice(hand?-14:-9);
-    events.push({x,y,time,hand,life:hand?.71:2.13});
+    // Long strokes must not cancel a recent launch.
+    if(hand&&events.length>=19){
+      const old=events.findIndex(e=>e.hand);
+      if(old!==-1)events.splice(old,1);
+    }
+    events.push({x,y,time,hand,dx,dy,life:hand?.57:2.13});
   }
   function position(e){
     const rect=art.getBoundingClientRect();
     return [(e.clientX-rect.left)/rect.width,(e.clientY-rect.top)/rect.height];
   }
   art.addEventListener('pointermove',e=>{
-    if(!e.isPrimary||book||!card||paused||card.motion==='still'||time-lastTrail<.041)return;
-    if(e.buttons&&!$('gallery-window').hidden||art.classList.contains('searching'))return;
+    if(!e.isPrimary||book||!card||paused||card.motion==='still'||time-lastTrail<.031)return;
+    if(e.buttons&&!$('gallery-window').hidden||art.classList.contains('searching')||art.classList.contains('arranging'))return;
     touch(...position(e),true);
   },{passive:true});
+  art.addEventListener('pointerleave',()=>{tip=null;});
   art.addEventListener('click',e=>{
     if(e.target===art)touch(...position(e));
   });
@@ -391,7 +415,7 @@ export function createTheatre($){
     ripples.push({time,life:3.7,x,y});
   });
   pause.onclick=()=>{paused=!paused;controls();resume();};
-  replay.onclick=()=>{time=0;events=[];ripples=[];lastTrail=-1;bloom();};
+  replay.onclick=()=>{time=0;events=[];ripples=[];lastTrail=-1;tip=null;bloom();};
   reduce.addEventListener('change',()=>{
     paused=reduce.matches;
     controls();resume();

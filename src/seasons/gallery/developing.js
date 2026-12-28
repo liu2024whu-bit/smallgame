@@ -1,52 +1,76 @@
-import {seed,limit,tau} from './pigment.js';
+import {seed,limit,tau,cycle} from './pigment.js';
 
-// Read only the public watercolour. Keep no canvas or pixels from the sender's photos.
-// A quiet margin near the subject opens first. Light travels out to the paper edge.
-const {sin,cos,hypot}=Math;
+// Sample the public illustration once, never the sender's photographs.
+// Group similar pigments together. The soft stars keep their own colour,
+// but thousands of small, round grains only need one fill per tone.
+const {sin,cos,hypot,min,max,round}=Math;
 const smooth=t=>t*t*(3-2*t);
 let plate,source;
-function sample(image){
+function sample(image,scene){
   const canvas=document.createElement('canvas');
-  const w=78,h=52;
-  canvas.width=w;canvas.height=h;
+  const cols=96,rows=64;
+  canvas.width=cols;canvas.height=rows;
   const ctx=canvas.getContext('2d');
-  ctx.drawImage(image,0,0,w,h);
-  const ink=ctx.getImageData(0,0,w,h).data;
-  const points=[];
-  for(let i=0;i<w*h;i++){
-    const x=(i%w+seed(i+4))/w,y=(Math.floor(i/w)+seed(i+7))/h;
-    const k=4*i,r=ink[k],g=ink[k+1],b=ink[k+2];
-    const warmth=(r+g+b)/765;
-    const tone='rgb('+[r,g,b].map(n=>Math.min(255,Math.round(34+n*1.04))).join(',')+')';
-    const angle=seed(i+678)*tau,d=seed(i+128);
-    points.push({x,y,tone,luma:warmth,dx:cos(angle)*d,dy:sin(angle)*d,
-      size:1.15+2.8*d*d,delay:.29*hypot(1.36*x-.68,y-.5)+.21*seed(i+37)});
+  ctx.drawImage(image,0,0,cols,rows);
+  const ink=ctx.getImageData(0,0,cols,rows).data;
+  const cx=scene.x,cy=scene.y;
+  const radius=hypot(max(cx,1-cx)*1.5,max(cy,1-cy));
+  const paint=new Map();
+  const channel=value=>min(255,33+round(value/29)*32);
+  for(let i=0;i<cols*rows;i++){
+    const ix=i%cols,iy=Math.floor(i/cols);
+    const x=(ix+seed(i+4))/cols,y=(iy+seed(i+7))/rows;
+    const k=4*i,r=channel(ink[k]),g=channel(ink[k+1]),b=channel(ink[k+2]);
+    const key=(r<<16)+(g<<8)+b;
+    if(!paint.has(key))paint.set(key,{tone:'rgb('+r+','+g+','+b+')',shade:.24+.7*(r+2*g+b)/1020,grains:[]});
+    const a=seed(i+678)*tau,z=seed(i+128);
+    const span=hypot(1.5*(x-cx),y-cy)/radius;
+    paint.get(key).grains.push({x,y,i,dx:cos(a)*z,dy:sin(a)*z,
+      size:1+1.84*z*z+.72*(r+2*g+b)/1020,delay:.43*span+.135*seed(i+37),
+      skip:(ix+iy)%2!==0});
   }
   source=image.currentSrc||image.src;
-  return plate=points;
+  return plate=Array.from(paint.values());
 }
 
-export function gather(p,image,beat){
-  if(!image?.naturalWidth||beat<0||beat>=2.7)return;
-  const points=plate&&source===(image.currentSrc||image.src)?plate:sample(image);
-  const {ctx,w}=p;
-  const t=beat/2.7;
-  const veil=smooth(limit((1-t)*1.73));
+export function gather(p,image,beat,scene){
+  if(!image?.naturalWidth||beat<0||beat>=3.05)return;
+  const batches=plate&&source===(image.currentSrc||image.src)?plate:sample(image,scene);
+  const {ctx,w,small}=p,t=beat/3.05;
+  // Fade into the film from the watercolour, then uncover the sharp original.
+  const veil=smooth(limit(t*8))*smooth(limit((1-t)*2.13));
+  if(veil<.002)return;
   ctx.save();
-  ctx.fillStyle='#101e37';ctx.globalAlpha=.91*veil;ctx.fillRect(0,0,w,600);
-  const stride=p.small?3:1;
-  for(let i=0;i<points.length;i+=stride){
-    const {x,y,dx,dy,tone,luma,size,delay}=points[i];
-    const u=1-smooth(limit((t-delay*.78)/.52));
-    const a=veil*(.83+.17*cos(i+beat*6))*(.52+.48*luma);
-    const px=x*w+(dx*202+43*sin(y*10+beat*2))*u;
-    const py=y*600+(dy*132+68+36*sin(x*8+beat*2))*u;
-    const r=size*(1.21-.58*u)*(p.small?1.52:1);
-    if(px< -r||px>w+r||py< -r||py>600+r||a<.018)continue;
-    if(i%17===0)p.point(i%3?0:2,px/w,py/600,28+32*u,a*.92);
-    if(i%121===0)p.star(4,px/w,py/600,32,a*.96);
-    ctx.fillStyle=tone;ctx.globalAlpha=a;
-    ctx.beginPath();ctx.arc(px,py,r,0,tau);ctx.fill();
+  const wash=ctx.createRadialGradient(scene.x*w,scene.y*600,0,scene.x*w,scene.y*600,760);
+  wash.addColorStop(0,'#282749');wash.addColorStop(.53,'#102340');wash.addColorStop(1,'#191830');
+  ctx.fillStyle=wash;ctx.globalAlpha=.94*veil;ctx.fillRect(0,0,w,600);
+  const wind=p.look.wind===1?-1:1;
+  for(const {tone,shade,grains} of batches){
+    ctx.beginPath();
+    for(const {x,y,i,dx,dy,size,delay,skip} of grains){
+      if(small&&skip)continue;
+      const u=1-smooth(limit((t-delay*.77)/.51));
+      const swirl=sin((x-scene.x)*6+sin(y*4)+t*5);
+      const px=x*w+(dx*132+wind*(85*swirl+63*cos(y*9-t*4)))*u;
+      const py=y*600+(dy*82+.52*(.55-y)*600+102*swirl+38*cos(x*14+t*2))*u;
+      const r=size*(1.24-.64*u)*(small?1.33:1)*(.87+.18*cos(i+beat*5));
+      if(px< -r||px>w+r||py< -r||py>600+r)continue;
+      if(i%23===0)p.point(i%3?0:2,px/w,py/600,14+30*u,veil*shade);
+      if(i%139===0)p.star(4,px/w,py/600,30,veil*shade);
+      ctx.moveTo(px+r,py);ctx.arc(px,py,r,0,tau);
+    }
+    ctx.fillStyle=tone;ctx.globalAlpha=veil*shade;
+    ctx.fill();
+  }
+  // Follow the expanding wave front in the print's own aspect ratio.
+  for(let i=0;i<(small?85:158);i++){
+    const a=cycle(i*.618+wind*t*.14)*tau;
+    const dist=(t-.07)*775+84*(seed(i)-.5);
+    if(dist<0)continue;
+    const x=scene.x+dist*cos(a)/w,y=scene.y+dist*sin(a)/600;
+    const power=veil*min(1,dist/112);
+    if(i%17===1)p.star(0,x,y,28+21*seed(i+25),power);
+    else p.point(i%3?4:2,x,y,6+14*seed(i+82),power);
   }
   ctx.restore();
 }

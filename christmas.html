@@ -21,13 +21,13 @@
   </script>
   <link rel="preload" href="assets/illustrations/winter-trimmings.webp" as="image">
   <link rel="preload" href="assets/illustrations/snow-lettering.webp" as="image">
-  <link rel="preload" href="assets/fonts/winter-pen.woff2?v=340" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/winter-pen.woff2?v=341" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="styles/base.css?v=332">
   <link rel="stylesheet" href="styles/bells.css?v=332">
-  <link rel="stylesheet" href="styles/paper.css?v=340">
-  <link rel="stylesheet" href="styles/christmas.css?v=340">
+  <link rel="stylesheet" href="styles/paper.css?v=341">
+  <link rel="stylesheet" href="styles/christmas.css?v=341">
   <link rel="stylesheet" href="styles/card.css?v=332">
-  <script type="module" id="winter-game" src="src/packed/winter.js?v=340"></script>
+  <script type="module" id="winter-game" src="src/packed/winter.js?v=341"></script>
   <script>
     // The page can paint before the module graph arrives. Honour the last
     // deliberate press once, including on a slow first visit from the room.
@@ -70,11 +70,15 @@
   <canvas id="lights" aria-hidden="true"></canvas>
   <nav class="winter-nav" aria-label="小屋和声音">
     <a id="to-seasons" href="seasons.html#book/christmas"><span aria-hidden="true">‹</span> 四季来信</a>
-    <button id="write" aria-haspopup="dialog" aria-controls="post">写贺卡</button>
     <button id="sound" aria-pressed="true">铃声开</button>
     <button id="motion" aria-pressed="true">动效开</button>
     <a id="guide-link" href="guide.html#christmas" target="_blank" rel="noopener">手册</a>
+    <button id="write" aria-haspopup="dialog" aria-controls="post">写贺卡</button>
   </nav>
+  <dialog id="look-album" aria-labelledby="album-title">
+    <header><h2 id="album-title">今夜的灯色</h2><button aria-label="收起画册" id="album-close">×</button></header>
+    <div id="album-prints"></div>
+  </dialog>
   <main>
     <div class="story">
       <p class="edition">圣诞夜</p>
@@ -99,7 +103,7 @@
       <button id="dress" aria-controls="atelier">布置雪夜</button>
       <div id="chooser" role="group" aria-label="整套搭配">
         <button id="previous" aria-label="上一套搭配">‹</button>
-        <button id="look" aria-live="polite">点灯中…</button>
+        <button id="look" aria-live="polite" aria-haspopup="dialog" aria-controls="look-album">点灯中…</button>
         <button id="next" aria-label="下一套搭配">›</button>
       </div>
       <a id="painted" href="seasons.html#write/christmas">水彩贺卡 · 小院里的树</a>

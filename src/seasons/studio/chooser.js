@@ -30,18 +30,20 @@ export function decorateField(input,key){
 function viewfinder(button,card){
   const canvas=button.firstChild,i=Number(button.dataset.theme);
   const {x,y}=looksFor(card.id)[i];
-  const zoom=i?2:1;
-  const offset=v=>i?Math.min(1,Math.max(0,(v*zoom-.5)/(zoom-1))):0;
-  const ox=offset(x),oy=offset(y);
+  const quick=button.parentElement.id==='quick-looks';
+  const zoom=i?(quick?2.75:2):1;
+  const horizontal=zoom*1.5*canvas.height/canvas.width;
+  const offset=(v,scale)=>i?Math.min(1,Math.max(0,(v*scale-.5)/(scale-1))):.5;
+  const ox=offset(x,horizontal),oy=offset(y,zoom);
   canvas.style.backgroundImage='url("'+plateURL(occasion(card.id))+'")';
-  canvas.style.backgroundSize=zoom*100+'%';
+  canvas.style.backgroundSize='auto '+zoom*100+'%';
   canvas.style.backgroundPosition=ox*100+'% '+oy*100+'%';
   canvas.style.setProperty('--wash',colors[card.design.palette]);
-  return {x:ox*canvas.width*(1-zoom),y:oy*canvas.height*(1-zoom),
-    w:canvas.width*zoom,h:canvas.height*zoom};
+  return {x:ox*canvas.width*(1-horizontal),y:oy*canvas.height*(1-zoom),
+    w:canvas.width*horizontal,h:canvas.height*zoom,miniature:quick};
 }
 
-function previews(rail){
+export function previews(rail){
   let current,waiting=false;
   const pending=new Map();
   const observer=new IntersectionObserver(entries=>{

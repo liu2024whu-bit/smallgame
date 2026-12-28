@@ -12,7 +12,7 @@ export function landmarks(item){
 }
 export function createRitual($,theatre,play){
   const art=$('art'),window=$('stage-art'),pin=$('glimmer'),phrase=$('scene-caption');
-  let path=[],line,words,clue,at=0,drag,active=false,complete=false;
+  let path=[],line,words,clue,at=0,drag,handled,active=false,complete=false;
   function available(){
     return active&&path.length&&art.parentElement===window&&!art.classList.contains('arranging');
   }
@@ -57,7 +57,7 @@ export function createRitual($,theatre,play){
     return [(e.clientX-rect.left)/rect.width,(e.clientY-rect.top)/rect.height,Math.max(.037,24/rect.width)];
   }
   window.addEventListener('pointerdown',e=>{
-    drag=null;
+    drag=null;handled=null;
     if(!e.isPrimary||e.button!==0||complete||!available()||!art.contains(e.target))return;
     if(e.target!==pin&&!touches(path[at],...point(e)))return;
     drag=e.pointerId;
@@ -70,7 +70,7 @@ export function createRitual($,theatre,play){
   });
   window.addEventListener('pointerup',e=>{
     if(drag!==e.pointerId||!available())return;
-    drag=null;
+    drag=null;handled=e.pointerId;
     const p=point(e),next=path[at+1];
     if(next&&touches(next,...p)){step();step();}
     else if(touches(path[at],...p))step();
@@ -79,6 +79,13 @@ export function createRitual($,theatre,play){
   window.addEventListener('lostpointercapture',e=>{
     if(e.pointerId===drag){drag=null;display();}
   });
+  // Pointer capture retargets the follow-up click to the painting.
+  // The ritual already played this tap, so do not launch it again.
+  window.addEventListener('click',e=>{
+    if(handled!=null&&e.detail&&e.target===art&&(e.pointerId==null||e.pointerId===handled)){
+      e.stopPropagation();handled=null;
+    }
+  },true);
   pin.onclick=e=>{
     // Synthetic clicks from keyboards and assistive technology have no coordinates.
     e.stopPropagation();

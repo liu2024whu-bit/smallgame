@@ -26,19 +26,30 @@ export const clockLook={...newYearLook,shape:CLOCK};
 export const springLook={...LOOKS[8],shape:LAMP,scene:3,fall:2,snow:1,fireflies:1};
 const newSkies={
   newyear:[['零点金雨',clockLook],['银河来客',{...clockLook,sky:4,palette:1,snow:0,garland:3,rhythm:4}],
-    ['流星许愿',{...clockLook,scene:1,sky:2,palette:3,trail:1,garland:1}]],
+    ['流星许愿',{...clockLook,scene:1,sky:2,palette:3,trail:1,garland:1}],
+    ['冰湖极光',{...clockLook,sky:1,palette:7,trail:2,garland:3,snow:0,rhythm:1}],
+    ['林间落雪',{...clockLook,scene:1,sky:0,palette:1,trail:0,fall:1,glow:1,snow:2,rhythm:4}],
+    ['十里烟花',{...clockLook,scene:0,palette:6,garland:2,glow:2,wind:2,trail:2,rhythm:0,snow:0}]],
   spring:[['万家灯火',springLook],['梅花映雪',{...springLook,sky:3,palette:4,fireflies:0,trail:1}],
-    ['一河星光',{...springLook,sky:4,palette:5,snow:0,garland:1,trail:0}]],
+    ['一河星光',{...springLook,sky:4,palette:5,snow:0,garland:1,trail:0}],
+    ['灯下初雪',{...springLook,sky:0,palette:1,wind:1,fall:1,snow:2,trail:0,garland:3,rhythm:1,fireflies:0}],
+    ['花雨迎春',{...springLook,sky:2,palette:2,wind:2,fall:2,snow:2,trail:1,garland:1,rhythm:4,fireflies:0}],
+    ['金灯照水',{...springLook,palette:5,sky:5,snow:0,trail:1,glow:2,fireflies:2,garland:2,rhythm:3}]],
 };
 export function festivalPreset(season,look){
   return newSkies[season]?.find(([,p])=>sameLook(p,look))?.[0];
 }
+export function lookAlbum(season,custom){
+  const entries=season==='christmas'?LOOKS.map(look=>[look.name,look]):newSkies[season].slice();
+  if(custom&&!entries.some(([,look])=>sameLook(look,custom))){
+    entries.push([season==='spring'?'我的花灯':season==='newyear'?'我的星光钟':'我的雪夜',custom]);
+  }
+  return entries;
+}
 export function festivalChoice(season,look,custom,delta){
-  if(season==='christmas')return nextLook(look,custom,delta);
-  const choices=newSkies[season].map(([,item])=>item);
-  if(custom&&!festivalPreset(season,custom))choices.push(custom);
-  const at=choices.findIndex(p=>sameLook(look,p));
-  return choices[(at+delta+choices.length)%choices.length];
+  const entries=lookAlbum(season,custom);
+  const at=entries.findIndex(([,item])=>sameLook(look,item));
+  return entries[(at+delta+entries.length)%entries.length][1];
 }
 export function festivalRoute(hash){
   if(hash==='#spring'||hash==='#write-spring')return 'spring';

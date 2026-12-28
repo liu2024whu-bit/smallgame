@@ -1,3 +1,4 @@
+import {glimmer,haloPoint,chimeWave,sidelight} from './lustre.js';
 import { rise } from './growth.js';
 import { CLOCK,LAMP } from './looks.js';
 import {springEdition} from './spring-edition.js';
@@ -109,6 +110,7 @@ function hand(dot,gold,light,size,angle,length,weight){
 
 // The two source coordinates are the painted axle and the top knot.
 // Every pass (including the offscreen 4K card) pivots on those points.
+const foil=[[1127,520],[1124,380],[1185,279],[1203,326],[1236,368],[1503,270],[1444,462]];
 function subject(ctx,stamp,spring,size,time,tilt,phase,gold,light,hot,opacity){
   if(spring){
     ctx.translate(0,-.415*size);
@@ -123,6 +125,16 @@ function subject(ctx,stamp,spring,size,time,tilt,phase,gold,light,hot,opacity){
     // Candlelight through the paper, centred behind the cut-out.
     stamp(gold,0,size*.364,size*.57,.21+.054*Math.sin(time*2.7)+.033*Math.sin(time*5.3));
     stamp(light,0,size*.65,size*.086,.35+.22*Math.sin(time*1.4));
+    // The centres are measured on the original print, relative to the knot.
+    // Moving lights follow the blossoms and the two gold cloud curls, never
+    // the sheep's face. Glints are intentionally scarce on the warm paper.
+    for(let i=0;i<foil.length;i++){
+      const [x,y]=foil[i];
+      const pulse=.5+.5*Math.cos(time*1.44-i*1.19);
+      const strength=.14+.52*pulse**4;
+      stamp(gold,(x-1328)*k,y*k,size*.067,strength*.52);
+      stamp(glimmer(),(x-1328)*k,y*k,size*.043,strength);
+    }
     return;
   }
   const k=size*.613/785;
@@ -133,9 +145,13 @@ function subject(ctx,stamp,spring,size,time,tilt,phase,gold,light,hot,opacity){
     ctx.globalCompositeOperation='lighter';
   }
   for(let i=0;i<12;i++){
-    const a=i*turn/12,x=size*.256*Math.sin(a),y=-size*.256*Math.cos(a);
+    const a=i*turn/12;
     const f=rise(Math.cos(a+time*.72)*3-1.9);
-    stamp(gold,x,y,size*.051,.15+f*.63);
+    const wave=chimeWave(phase,Math.cos(a));
+    const radius=size*(i===0?.233:.256);
+    const px=radius*Math.sin(a),py=-radius*Math.cos(a);
+    stamp(gold,px,py,size*(.055+.052*wave),.17+f*.53+.51*wave);
+    stamp(glimmer(),px,py,size*(.039+.045*wave),.17+f*.64+.65*wave);
   }
   const clock=clockTime(phase);
   if(phase>=0&&phase<.62){
@@ -152,7 +168,10 @@ function subject(ctx,stamp,spring,size,time,tilt,phase,gold,light,hot,opacity){
 export function createFestival(stamp,glow){
   const gold=glow('#ffbc59'),light=glow('#ffedbc',true),hot=glow('#ff643a');
   const trims=[null,light,gold,glow('#9cdfff',true)];
-  function draw(ctx,{style,cx,top,scale,time,phase,angle,progress,writing,brush,sway,glint,wire,points,flashAge}){
+  const sample={};
+  const cold=glow('#9de7ff'),pink=glow('#ff95b2'),mist=glow('#bc9cff'),jade=glow('#75ffdf');
+  const air=[cold,jade,pink,gold,mist,hot];
+  function draw(ctx,{style,cx,top,scale,time,phase,angle,progress,writing,brush,sway,glint,wire,points,flashAge,brushX,brushY,touch=0}){
     const spring=style.shape===LAMP;
     const growth=rise(progress/.43),fade=1-rise(writing/.83);
     const cy=top+scale*(spring?.429:.466);
@@ -165,37 +184,70 @@ export function createFestival(stamp,glow){
     ctx.globalCompositeOperation='lighter';
     ctx.translate(cx,top+scale*.889);
     ctx.scale(1,.078);
-    stamp(spring?hot:gold,tilt*scale*.66,0,scale*.73,.32*growth*fade);
-    ctx.restore();
-    ctx.save();
-    ctx.globalCompositeOperation='lighter';
-    ctx.translate(cx,cy+scale*(1-growth)*.066);
-    ctx.scale(.84+.16*growth,.84+.16*growth);
-    // A brief swirl, then one open halo with small travelling lights.
-    const width=[.058,.082,.073,0][style.trail];
-    const pace=style.trail===2?.28:style.trail===1?.08:0;
-    const stride=style.trail===1?9:style.trail===2?12:18;
-    for(let i=0;i<points.length;i++){
-      // The offline animation samples every 31st point. Full coordinates
-      // are only needed while the lights are gathering into an inscription.
-      if(!writing&&i%stride&&i%31)continue;
-      const p=points[i],seed=p.seed,a=seed+shift+spark*pace;
-      const radius=.371+width*(style.trail===1?Math.sin(seed*3.5+spark*.32+i%2*Math.PI)*.62:
-        style.trail===2?Math.cos(seed*5-spark*.93)*.54:Math.sin(seed*5+i))+.026*Math.cos(i*48);
-      const drift=1-rise((progress-.041*(i%9))/.54);
-      const u=(radius+.19*drift)*Math.sin(a+drift*1.33);
-      const v=(radius+.19*drift)*Math.cos(a+drift*1.33);
-      p.screenX=cx+scale*u;p.screenY=cy+scale*v;
-      if(i%stride||fade<=0)continue;
-      const flicker=.5+.46*Math.sin(spark*(1+seed*.25)+i*1.37);
-      const alpha=(.17+.53*flicker)*rise(progress*5)*fade*beat*shine;
-      const x=scale*u,y=scale*(spring?v*.92:v);
-      if(style.trail!==3){
-        stamp(i%4?glint:brush,x,y,scale*(.005+.005*flicker),alpha);
-        if(i%90===0)stamp(glint,x,y,.039*scale,.24*alpha);
+    const reflection=-tilt*scale*.66;
+    stamp(spring?hot:gold,reflection,0,scale*.73,.32*growth*fade);
+    // Break the reflection into short ripples directly under the tassel
+    // or the clock. A birch clearing only gets the broad pool of light.
+    if(style.scene>=2&&style.trail!==3&&growth*fade>.01){
+      for(let i=0;i<21;i++){
+        const depth=i/21;
+        const shimmer=.5+.5*Math.sin(spark*1.8+i*2.41);
+        const dx=Math.sin(i*13.8+spark*.31)*(.048+.16*depth);
+        const lightness=growth*fade*shine*beat*shimmer**2*(1-depth);
+        stamp(i%3?gold:light,reflection+scale*dx,scale*(depth*.81-.21),
+          scale*(.058+.084*shimmer),.52*lightness);
       }
     }
     ctx.restore();
+    // Work in the painter's coordinate space: both sides of the lantern
+    // swing on the knot, while a turning halo leaves the clock face upright.
+    const outer=scale*(.84+.16*growth);
+    const cosine=Math.cos(tilt),sine=Math.sin(tilt);
+    const spread=rise(progress*5)*fade*beat*shine;
+    const active=touch>0&&scale>0;
+    const stride=style.trail===1?11:style.trail===2?13:17;
+    for(let i=0;i<points.length;i++){
+      const visible=style.trail!==3&&spread>0&&i%stride===0;
+      // Every 31st grain is sampled by the folded card.
+      if(!visible&&i%31&&!(writing>0&&writing<1))continue;
+      const p=points[i],seed=p.seed;
+      const point=haloPoint(sample,i,seed,spring,style.trail,spark,shift,progress,phase);
+      const x=point.x*cosine-(point.y+.415)*sine;
+      const y=point.x*sine+(point.y+.415)*cosine-.415;
+      const px=p.screenX=cx+outer*x;
+      const py=p.screenY=cy+outer*y;
+      if(!visible)continue;
+      const flicker=.5+.5*Math.sin(spark*(1+seed*.25)+i*1.37);
+      const proximity=active?touch*rise(1-Math.hypot(px-brushX,py-brushY)/(scale*.19)):0;
+      const alpha=(.19+.66*flicker+.48*proximity)*spread*point.light;
+      const size=.005+.007*flicker**3+.007*proximity;
+      stamp(i%4?glint:brush,px,py,Math.max(2,outer*size),alpha);
+      if(i%7===0||proximity>.28){
+        stamp(glint,px,py,.043*outer,.27*alpha);
+        if(flicker>.8)stamp(glimmer(),px,py,.04*outer,alpha*rise((flicker-.8)*5));
+      }
+    }
+    if(style.trail!==3&&spread>.01){
+      // More distant flecks follow the season. Leave a quiet area in front of
+      // the knots and the clock face, even when the colour is set to bright.
+      const pigment=air[style.sky];
+      const wind=style.wind===1?-1:style.wind===2?1:0;
+      const count=scale<370?126:216;
+      const hue=style.garland===1?light:glint;
+      for(let i=0;i<count;i++){
+        const p=sidelight(sample,i,spring,style.sky,style.trail,spark,shift,wind);
+        const span=scale*(.75+.25*growth);
+        const x=cx+span*(cosine*p.x-sine*(p.y+.415));
+        const y=cy+span*(sine*p.x+cosine*(p.y+.415)-.415);
+        const flicker=.5+.5*Math.cos(i*1.745+spark*2.7);
+        const alpha=p.light*spread*(.35+.65*flicker);
+        const ink=i%4===1?hue:pigment;
+        const d=Math.max(3,scale*(.0065+.012*flicker**3)*p.size);
+        stamp(ink,x,y,d,alpha);
+        if(i%9===1)stamp(ink,x,y,d*5.4,alpha*.27);
+        if(i%21===0&&flicker>.55)stamp(glimmer(),x,y,d*3.6,alpha*rise((flicker-.55)*2.3));
+      }
+    }
     const r=rise((progress-.035)/.44);
     if(r*fade>.001){
       ctx.save();
@@ -206,20 +258,23 @@ export function createFestival(stamp,glow){
         stamp(brush,0,0,s*.86,fade*r);
       }
       const opacity=fade*r;
-      subject(ctx,(img,x,y,d,a)=>stamp(img,x,y,d,a*opacity),spring,s,time,tilt,phase,gold,light,hot,opacity);
+      subject(ctx,(img,x,y,d,a)=>stamp(img,x,y,d,a*opacity),spring,s,spark,tilt,phase,gold,light,hot,opacity);
       ctx.restore();
     }
     // The pins run on a single front-facing plane, so the very same arc
     // supports dragging, magnifying, printing and returning to the scene.
     ctx.globalCompositeOperation='lighter';
-    const z=shift+tilt,cos=Math.cos(z),sin=Math.sin(z);
+    const cos=Math.cos(shift),sin=Math.sin(shift);
     for(let i=0;i<wire.length;i++){
       const pin=wire[i],f=pin.along;
       if(!pin.festival||pin.festival.shape!==style.shape)pin.festival={shape:style.shape,...festivalPin(f)};
       const local=pin.festival;
       const x=(local.x*cos-local.y*sin)*(spring?.358:.382);
       const y=(local.x*sin+local.y*cos)*(spring?.346:.382)-.036;
-      pin.screenX=cx+x*scale;pin.screenY=cy+y*scale;
+      // A pin and its glow swing together about the knot. The glass itself
+      // keeps hanging vertically, just as on the rotating fir.
+      pin.screenX=cx+(x*cosine-(y+.415)*sine)*scale;
+      pin.screenY=cy+(x*sine+(y+.415)*cosine-.415)*scale;
       pin.depth=pin.distance=.041;
       pin.side=0;pin.height=y+.5;pin.hung=rise((progress-.24)*2.3);
       if(f<.1||f>.875||i%2||!fade)continue;
@@ -229,9 +284,15 @@ export function createFestival(stamp,glow){
       const x0=pin.screenX,y0=pin.screenY;
       const bead=i%(style.garland===1?8:16)===0;
       stamp(trims[style.garland]||(bead?light:brush),x0,y0,scale*(bead?.014:.005),a);
-      if(bead)stamp(glint,x0,y0,scale*.036,a*.42);
+      if(bead){
+        const nearby=active?touch*rise(1-Math.hypot(x0-brushX,y0-brushY)/(scale*.23)):0;
+        const struck=spring?0:chimeWave(phase,-(local.x*sin+local.y*cos));
+        const lift=Math.max(nearby,struck);
+        stamp(glint,x0,y0,scale*(.036+.04*lift),a*(.42+.47*lift));
+        if(lift>.01)stamp(glimmer(),x0,y0,scale*.065,lift*fade*formed);
+      }
     }
-    if(flashAge<1.5)stamp(light,cx,cy,scale*.89,.27*rise(1-flashAge));
+    if(flashAge<1.5)stamp(light,cx,cy,scale*.89,.27*rise(1-flashAge)*fade);
   }
   return draw;
 }

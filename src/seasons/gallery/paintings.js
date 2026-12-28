@@ -1,4 +1,5 @@
 import {cycle,fade,motif as m,seed} from './pigment.js';
+import {fringe} from './afterglow.js';
 import {harbour} from './pyrotechnics.js';
 import {glints} from './moments.js';
 import {seasonal} from './seasonal.js';
@@ -96,7 +97,8 @@ export function surrounds(p,s,t,rich){
   const night=nightView(view);
   twinkle(p,t,rich?(p.small?58:night?125:66):38,night);
   if(climate==='snow')snow(p,t,(rich&&!p.small?121:62)*density);
-  if(waterView(view)){
+  if(rich&&p.margin&&!chosen)fringe(p,s,t,night);
+  if(waterView(view)&&!(p.margin&&!chosen)){
     const summer=view==='summer',ink=summer?(!chosen&&kind==='dawn'?0:2):view==='rain'?4:0;
     for(const x of [.15,.85]){
       glints(p,x,.60,summer?.23:.084,.23,t,ink,p.small?27:41);

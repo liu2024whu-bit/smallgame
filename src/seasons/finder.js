@@ -1,5 +1,18 @@
-import {dateLabel} from './edition.js';
 import {proofFor} from './proofs.js';
+
+// A festival can span two days, including the last and first day of a month.
+export function whenText({dates,year},short=false){
+  if(!dates.length)return '';
+  const first=dates[0];
+  if(short&&dates.length===2&&first.slice(0,2)===dates[1].slice(0,2)){
+    return Number(first.slice(0,2))+'月'+Number(first.slice(2))+'、'+Number(dates[1].slice(2))+'日';
+  }
+  const range=dates.map((d,i)=>{
+    const month=i&&first.slice(0,2)===d.slice(0,2)?'':Number(d.slice(0,2))+'月';
+    return month+Number(d.slice(2))+'日';
+  });
+  return (short?'':year+'年')+range.join('、');
+}
 
 export function proofStyle(node,id){
   const {sheet,size,position}=proofFor(id);
@@ -27,13 +40,15 @@ export function createFinder($,edition,select){
     $('index-caption').textContent=soon?'今天是 '+Number(m)+' 月 '+Number(d)+' 日':matches.length?'共 '+matches.length+' 张画':'';
     const fragment=document.createDocumentFragment();
     for(const item of matches){
-      const {when,year,dates}=info.get(item.id),delta=nearest.get(item.id);
+      const day=info.get(item.id),delta=nearest.get(item.id);
       const row=document.createElement('button'),name=document.createElement('span'),whenNode=document.createElement('small'),title=document.createElement('em');
       row.dataset.pick=item.id;
       proofStyle(row,item.id);
       name.textContent=item.name;
-      const label=soon&&delta===0?'今天':soon&&delta===1?'明天':item.date&&dates.length?year+' / '+dateLabel(dates):when;
-      whenNode.textContent=label;
+      const relative=soon&&delta===0?'今天':soon&&delta===1?'明天':'';
+      if(day.dates.length){
+        whenNode.append(relative||day.year+'年',document.createElement('br'),whenText(day,true));
+      }else whenNode.textContent=day.when;
       title.textContent=item.date?.lunar&&item.date.lunar!==item.name?item.date.lunar:item.title;
       row.append(name,whenNode,title);
       row.onclick=()=>{dialog.close();select(item);};
@@ -42,7 +57,7 @@ export function createFinder($,edition,select){
     list.replaceChildren(fragment);
     if(!matches.length){
       const empty=document.createElement('p');
-      empty.textContent=searching?'这几个字没找着。换个叫法，或许就有了。':'这个月还留着一页空白。';
+      empty.textContent=searching?'没翻到这一页，试试节日名或日期？':'这个月还留着一页空白。';
       const reset=document.createElement('button');
       reset.textContent='翻看全年';reset.onclick=()=>filter('all');
       list.append(empty,reset);
@@ -59,10 +74,23 @@ export function createFinder($,edition,select){
     button.onclick=()=>filter(id);
     tabs.append(button);
   }
+  list.addEventListener('keydown',e=>{
+    if(e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||e.isComposing)return;
+    if(!e.key.startsWith('Arrow'))return;
+    const results=[...list.querySelectorAll('[data-pick]')],i=results.indexOf(e.target);
+    if(i<0)return;
+    const cols=results[1]?.offsetTop===results[0].offsetTop?2:1;
+    const step={ArrowDown:cols,ArrowUp:-cols,ArrowLeft:-1,ArrowRight:1}[e.key];
+    if(!step)return;
+    e.preventDefault();
+    if(i+step<0)input.focus();
+    else results[Math.min(i+step,results.length-1)].focus();
+  });
+  input.enterKeyHint='search';
   input.oninput=e=>{if(!e.isComposing)render();};
   input.oncompositionend=render;
   input.addEventListener('keydown',e=>{
-    if(e.isComposing)return;
+    if(e.isComposing||e.keyCode===229)return;
     if(e.key==='Enter')list.querySelector('[data-pick]')?.click();
     if(e.key==='ArrowDown'){e.preventDefault();list.querySelector('button')?.focus();}
   });
