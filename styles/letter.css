@@ -6,7 +6,7 @@ body{font:16px/1.55 system-ui,sans-serif}
 button{color:inherit;border:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-@font-face{font-family:WinterBrush;src:url('../assets/fonts/ma-shan-zheng-winter.woff2?v=343') format('woff2');font-display:swap}
+@font-face{font-family:WinterBrush;src:url('../assets/fonts/ma-shan-zheng-winter.woff2?v=344') format('woff2');font-display:swap}
 @font-face{font-family:WinterScript;src:url('../assets/fonts/great-vibes-winter.woff2?v=331') format('woff2');font-display:swap}
 body{background:#0e2038;color:#fff1cc;min-height:100vh;min-height:100dvh;display:grid;place-items:center}
 body::before{content:'';position:fixed;inset:-16px;z-index:-1;background:linear-gradient(#08172ac7,#1229459c 72%,#101d2ee0),var(--winter,none) center/cover;filter:blur(13px)}

@@ -26,6 +26,9 @@ function pigments(number){
   const lamps=accents[number].map(tint=>[
     swatch([[0,'#fffde9'],[.08,'#fff4d8'],[.18,tint+'dd'],[.38,tint+'61'],[.7,tint+'17'],[1,tint+'00']]),
     swatch([[0,tint+'db'],[.25,tint+'81'],[.65,tint+'2d'],[1,tint+'00']]),
+    // A tiny centre of light with a rim of pigment. On pale paper a plain
+    // white glint disappears, particularly when scaled to a phone screen.
+    swatch([[0,'#fffef3'],[.127,'#fffdea'],[.232,tint],[.36,tint+'a1'],[.49,'#99582735'],[.72,tint+'12'],[1,tint+'00']]),
   ]);
   sets.set(number,lamps);
   return lamps;

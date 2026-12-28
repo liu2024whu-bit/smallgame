@@ -1,6 +1,7 @@
 import { defaultMounts, hangPhotos, hitPhoto, glassCenter, pinNear, wirePoint, fillMounts, pictureAngle } from './lockets.js';
 import { createFestival,festivalArt,festivalHit,festivalMounts,isFestival,placeLambs,illuminateLambs } from './festival.js';
 import {garlandLight,glimmer} from './lustre.js';
+import {wake,flare,tipLight,coast} from './branch-light.js';
 import { TINTS } from './stationery.js';
 import { chimeLights } from './sound.js';
 import { makeStarfield } from './starfield.js';
@@ -274,7 +275,11 @@ export function createTree(canvas,stage,{moving,manual=false}){
   const crownLight=createCrown(stamp);
   let sway=0,swingRate=0,stroke=0,brushX=0,brushY=0,brushed=-1;
   function rest(){sway=swingRate=stroke=0;}
-  let echo=null,flash=null;
+  let echo=null,flash=null,lightWave=null;
+  function brushLights(height){
+    if(!moving||open||isFestival(style.shape)||style.rhythm===3||style.trail===3)return;
+    if(!lightWave||time-lightWave.start>lightWave.climb+.36)lightWave=wake(time,height);
+  }
   function trace(x,y){
     brushX=x;brushY=y;brushed=time;
     if(style.rhythm!==4||!scale)return;
@@ -315,6 +320,7 @@ export function createTree(canvas,stage,{moving,manual=false}){
   function grow(replay=false){
     if(open||!moving||paused)return;
     burst=-10;
+    lightWave=null;
     velocity=0;
     spread=0;
     unfurl=retint=morph=1;
@@ -340,7 +346,7 @@ export function createTree(canvas,stage,{moving,manual=false}){
       retint=moving&&last?0:1;
     }
     if(updated.shape!==style.shape){
-      fir.reshape();dust.reshape();
+      fir.reshape();dust.reshape();lightWave=null;
       startStars=starBlend;startBare=bare;
       const f=morph*morph*(3-2*morph);
       for(const p of points){
@@ -351,6 +357,7 @@ export function createTree(canvas,stage,{moving,manual=false}){
       }
       morph=moving&&last&&!isFestival(style.shape)&&!isFestival(updated.shape)?0:1;
     }
+    if(updated.rhythm!==style.rhythm||updated.trail!==style.trail)lightWave=null;
     if(updated.ornament!==style.ornament)unfurl=moving&&last?0:1;
     if(!updated.speed)velocity=0;
     Object.assign(style,updated);
@@ -494,6 +501,7 @@ export function createTree(canvas,stage,{moving,manual=false}){
     const mix=rise(spread);
     const growing=progress<1;
     const root=rise(progress/.25);
+    if(lightWave&&time-lightWave.start>lightWave.climb+.36)lightWave=null;
     const pulse=time-burst;
     const notes=chimeLights(manual?song:time-song,tune);
     let accent=0;
@@ -717,7 +725,11 @@ export function createTree(canvas,stage,{moving,manual=false}){
           const distance=Math.hypot(px/width-flash.x,(py/height-flash.y)*height/width);
           sweep+=rise(1-Math.abs(flashAge-distance*.87-.09)*3.7)*2.4;
         }
-        const lift=sweep*.52+music;
+        const glintPass=lightWave?flare(lightWave,time,p.along):0;
+        const lift=sweep*.52+music+glintPass*(.62+.62*rise(p.along*5))*(1-.82*behind);
+        if(glintPass>.1&&depth>0){
+          stamp(bulb||sparkle,px,py,size*2.8,clear*brightness*fade*glintPass*.36);
+        }
         const specular=clear*brightness*fade*(ring?.76:1);
         if(bulb){
           const pearl=factor*(.011+.007*p.along)*perspective;
@@ -798,7 +810,7 @@ export function createTree(canvas,stage,{moving,manual=false}){
     const crown=crownAt(progress);
     if(growing&&!rewinding)flyingStar();
     crownLight.draw(ctx,{cx,top,scale,angle,sway,time,glint,sparkle,lit,
-      fade:crown.lit*(1-mix)*(1-heart)*(1-writing),pulse:crown.pulse+accent,
+      fade:crown.lit*(1-mix)*(1-heart)*(1-writing),pulse:crown.pulse+accent+(lightWave?tipLight(lightWave,time)*.62:0),
       formed:rise((progress-CROWN_AT+.072)/.185)});
     fireflies(clear);
     snow(1,snowCount,windowX,windowY);
@@ -874,7 +886,7 @@ export function createTree(canvas,stage,{moving,manual=false}){
       spread=clamp(spread+dt*(open?1.32:-1.32));
       if(!drag&&!held&&!editing){
         const resume=rise((time-pauseUntil)/.35);
-        angle+=dt*(resume*rotation[style.speed]*(isFestival(style.shape)?.61:1)+velocity);
+        angle+=dt*resume*rotation[style.speed]*(isFestival(style.shape)?.61:1)+velocity*coast(dt);
         velocity*=Math.exp(-dt*3.4);
       }
     }else{
@@ -1006,7 +1018,7 @@ export function createTree(canvas,stage,{moving,manual=false}){
       if(!last)spread=Number(opened);
       if(!complete||!animate){burst=-10;song=-10;}
       if(!animate||opened){
-        velocity=0;rest();brushed=-1;echo=null;flash=null;
+        velocity=0;rest();brushed=-1;echo=null;flash=null;lightWave=null;
         dust.reset();
       }
       moving=animate;open=opened;lit=complete;
@@ -1018,6 +1030,7 @@ export function createTree(canvas,stage,{moving,manual=false}){
     turn(amount){
       completeGrowth();velocity=0;
       if(moving){
+        brushLights(.72);
         const arc=amount+(seek?seek.from+seek.arc-angle:0);
         seek={from:angle,arc,start:time,duration:.26};
         pauseUntil=time+.6;
@@ -1037,6 +1050,12 @@ export function createTree(canvas,stage,{moving,manual=false}){
       completeGrowth();
       if(moving){
         trace(x,y);
+        const travel=(drag.travel||0)+Math.abs(x-drag.x);
+        if(travel>Math.max(13,scale*.051)&&!drag.lit){
+          brushLights((y-top)/scale);
+          drag.lit=true;
+        }
+        drag.travel=travel;
         dust.sweep(x,y,x-drag.x,time,scale);
       }
       // Positive rotation moves the nearest branches to the left.
@@ -1045,7 +1064,7 @@ export function createTree(canvas,stage,{moving,manual=false}){
       const rate=Math.max(-4,Math.min(4,1000*delta/dt));
       velocity+=(rate-velocity)*(1-Math.exp(-dt/38));
       if(moving)stroke+=delta;
-      angle+=delta;drag={x,time:now};request();
+      angle+=delta;drag.x=x;drag.time=now;request();
     },
     release(cancelled=false){
       if(cancelled||!style.speed||!moving||(drag&&performance.now()-drag.time>85))velocity=0;

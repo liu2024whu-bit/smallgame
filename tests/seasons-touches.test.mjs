@@ -7,15 +7,24 @@ import {motif} from '../src/seasons/gallery/pigment.js';
 import {fields,neutral} from '../src/seasons/studio/design.js';
 
 // Record the paint commands for one input, independently of the ambient scene.
-function trace(id,{path=0,x=.5,y=.5,u=.42,wind=0,hand=false,outside='',original=false,small=true,spark=0}={}){
+function trace(id,{path=0,x=.5,y=.5,u=.42,wind=0,hand=false,contact=false,outside='',original=false,small=true,spark=0}={}){
   const source=sceneOf(id),scene=outside?{...source,view:outside}:source;
   const marks={object:[],point:[],burst:[],wave:[],star:[]};
   const p={w:900,small,look:{...neutral,path,wind,spark,view:original?0:views.indexOf(outside)+1}};
   for(const k in marks)p[k]=(...args)=>marks[k].push(args);
-  responses(p,scene,2*u,[{x,y,hand,time:0,life:2}],!!outside);
+  responses(p,scene,2*u,[{x,y,hand,contact,time:0,life:2}],!!outside);
   return marks;
 }
 
+test('the graduation scene takes over the flight without losing the contact light',()=>{
+  const tap=options=>trace('graduation',{x:.296,y:.19,u:.12,...options});
+  assert.equal(tap({x:.428,y:.697}).object.length,0);
+  assert.equal(tap().object.length,1);
+  const opening=tap({contact:true});
+  assert.equal(opening.object.length,0);
+  assert.ok(opening.point.length);
+  assert.ok(tap({contact:true,spark:1}).object.some(([shape])=>shape===motif.blush));
+});
 test('every explicit tap overrides the scene, including a lake and a rainy picture',()=>{
   assert.deepEqual(fields.path.slice(1),['随画','烟花','纸灯','蝴蝶','花雨','纸飞机']);
   for(const id of ['qingming','qixi','birthday','ordinary']){

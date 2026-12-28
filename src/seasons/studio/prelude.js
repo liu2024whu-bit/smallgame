@@ -9,12 +9,6 @@ import {onSwipe} from '../swipe.js';
 import {lunar} from '../calendar.js';
 import {background,inPicture} from './design.js';
 import {nightView} from '../gallery/palette.js';
-import {motif} from '../gallery/pigment.js';
-
-const ornaments={rose:motif.rose,leaf:motif.leaf,flower:motif.blush,lotus:motif.lotus,
-  maple:motif.maple,ginkgo:motif.ginkgo,steam:motif.plum,lantern:motif.lantern,
-  butterfly:motif.blue,swallow:motif.up,flight:motif.plane,bridge:motif.up,
-  moon:motif.gold,wisp:motif.bamboo,luck:motif.leaf,sail:motif.up,wake:motif.bamboo};
 
 // The stage borrows the actual picture. Keeping its element, canvas and clock
 // means a pendant has the same hit area here, in the letter and in the gallery.
@@ -121,7 +115,7 @@ export function createPrelude($,desk,theatre,{back,write,read,save,showNight}){
     miniatures(item.id);
     // Keep the text opposite the painted subject and the gesture's starting point.
     $('stage-art').dataset.plate=item.id;
-    const mark=ornaments[item.scene.kind]??motif.star;
+    const mark=lines.motif;
     stage.style.setProperty('--mark',mark%4*100/3+'% '+Math.floor(mark/4)*100/3+'%');
     $('occasion').textContent=[item.name,lunar[item.id]!==item.name&&lunar[item.id]].filter(Boolean).join('　·　');
     $('scene-title').textContent=item.title;

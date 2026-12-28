@@ -111,6 +111,21 @@ function twinLights(p,u){
     p.star(i?2:0,x+(.666-x)*v,y+(.187-y)*v-.014*sin(u*2*PI),37,fade(u));
   }
 }
+function bridgeReflected(p,u){
+  if(u<=0||u>=1)return;
+  // An inverted arch appears only after the threads meet. Short ripples
+  // break up the reflection before reaching the two floating lights.
+  const n=p.small?16:31;
+  for(let i=0;i<n;i++){
+    const d=2*i/(n-1)-1;
+    const t=(u-.36*Math.abs(d))/.64;
+    if(t<0||t>1)continue;
+    const x=.673+.089*d+.003*sin(14*t+i);
+    const y=.695+.122*(1-d*d)+.012*sin(11*t+3*i)+.04*t;
+    p.point(i%2?0:2,x,y,21+23*seed(i+16),fade(t)*.95,.131);
+  }
+  if(u>.3)chase(p,blossoms,(u-.3)/.7,0,104);
+}
 function moonlight(p,t){
   glints(p,.345,.603,.095,.171,t,0,28);
   p.point(4,.332,.2,292,.24+.08*cos(1.1*t),.94,1);
@@ -126,6 +141,32 @@ function osmanthus(p,u){
   }
   p.point(0,.44,.778,113,.69*fade((u-.629)/.371),.24,1);
   if(u>.48)reflect(p,(u-.48)/.52,.343,.707,0);
+}
+function moonCup(p,u){
+  const v=(u-.318)/.682;
+  if(v<=0||v>=1)return;
+  // Moonlight breaks on the lake in short horizontal strokes, then in the tea.
+  for(let j=0;j<(p.small?18:31);j++){
+    const q=(v-.26*seed(26+j))/.74;
+    if(q<=0||q>=1)continue;
+    const x=.34+.076*(seed(j)-.5)*q+.008*cos(8*q+j);
+    p.point(j%4?0:4,x,.588+.2*q,33+23*q,fade(q)*.86,.108);
+  }
+  if(v>.53)p.wave(.437,.78,28,(v-.53)/.47,0,.88);
+}
+function trickOrTreat(p,u){
+  // First the lantern, then two tiny catchlights. A last glint curls around
+  // the striped sweet, leaving the facial features unpainted.
+  chase(p,[[.913,.151],[.456,.22],[.329,.594],[.454,.598],[.379,.737]],u,0,146);
+  if(u>.49)chase(p,[[.504,.49],[.551,.524],[.673,.691]],(u-.49)/.51,5,38);
+  if(u>.61){
+    for(let i=0;i<13;i++){
+      const v=(u-.61-.008*i)/.294;
+      if(v<=0||v>=1)continue;
+      const a=PI*v*3.68,r=.023*v;
+      p.point(i%3?0:4,.691+r*cos(a),.688+1.5*r*sin(a),15-i*.45,fade(v));
+    }
+  }
 }
 function wick(p,x,y,t){
   const flicker=.82+.096*sin(7*t)+.063*sin(17*t+.32);
@@ -146,7 +187,30 @@ function starTree(p,t){
     shine(p,x,y,i===3?99:70,.27+.12*cos(t*1.73+i),0);
   }
 }
+function snowPath(p,u){
+  if(u<=0||u>=1)return;
+  // Warm pools under the garden lanterns show through the falling snow.
+  const pins=[[.94,.785],[.735,.652],[.576,.787],[.129,.625],[.393,.621]];
+  chase(p,pins,u,0,83);
+  for(let i=0;i<pins.length-1;i++){
+    const [x,y]=pins[i],a=fade((u-.12*i)/.64);
+    p.point(0,x,y+.058,92,.63*a,.25,1);
+    p.point(4,x,y,21,a);
+  }
+}
+function ribbon(p,u){
+  if(u<.27)return;
+  const q=(u-.27)/.73;
+  gleam(p,[.608,.532],[.799,.715],q/.64,1,.089,34);
+  if(q>.44){
+    const t=(q-.44)/.56;
+    shine(p,.796,.703,85,.92*fade(t));
+    chase(p,[[.789,.638],[.834,.57],[.894,.583],[.847,.776],[.865,.887]],t,1,51);
+    p.point(0,.474,.704,127,.69*fade(t),.23,1);
+  }
+}
 function treeTop(p,u){
+  snowPath(p,u/.68);
   chase(p,branches,u,0,106);
   const a=sin(PI*limit((u-.49)/.51));
   p.point(0,.427,.069,191,.41*a*a,1,1);
@@ -213,6 +277,7 @@ export const festivalNights={
     play(p,u){
       descent(p,u/.43);
       if(u>.259)weave(p,(u-.259)/.741);
+      bridgeReflected(p,(u-.708)/.292);
     },
     touch(p,x,y,u){
       if(y<.41)twinLights(p,u);
@@ -228,6 +293,7 @@ export const festivalNights={
     play(p,u){
       p.point(0,.338,.198,322,.48*fade(u),1,1);
       osmanthus(p,u);
+      moonCup(p,u);
     },
     touch(p,x,y,u){
       if(y>.754&&x>.348&&x<.533)return 'steam';
@@ -242,6 +308,7 @@ export const festivalNights={
       p.point(0,.591,.578,76,.23+.106*cos(3*t),1,1);
     },
     play(p,u){
+      ribbon(p,u);
       flurry(p,u,0,.279,.949);
       shine(p,.484,.423,137,.92*fade(u));
       chase(p,[[.578,.573],[.671,.634],[.802,.638],[.794,.842]],u,0,81);
@@ -267,10 +334,7 @@ export const festivalNights={
       for(const x of [.318,.451])p.point(0,x,.591,106,a,.88,1);
       p.point(0,.381,.739,175,a,.401,1);
     },
-    play(p,u){
-      chase(p,[[.913,.151],[.456,.22],[.329,.615],[.447,.612],[.379,.737]],u,0,146);
-      if(u>.49)chase(p,[[.514,.495],[.551,.524],[.673,.716]],(u-.49)/.51,5,51);
-    },
+    play:trickOrTreat,
     touch(p,x,y,u){
       if(x<.149)return 'maple';
       if(x>.455&&x<.664&&y<.602)chase(p,[[.509,.494],[.55,.523]],u,5,39);

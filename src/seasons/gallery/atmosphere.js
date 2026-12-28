@@ -207,8 +207,8 @@ export function responses(p,source,t,touches,outside){
     const u=(t-event.time)/event.life;
     if(u<0||u>=1)continue;
     const {x,y,hand}=event;
-    if(!hand)tap(p,source,x,y,u,outside);
-    else silk(p,event,u);
+    if(hand)silk(p,event,u);
+    else if(!event.contact)tap(p,source,x,y,u,outside);
     // A brief point of contact is visible immediately, even before a delayed
     // petal opens. Reserve the continuous trail for actual pointer movement.
     if(!hand&&!spark){
@@ -366,6 +366,11 @@ export function createTheatre($){
     document.body.removeAttribute('data-view');
   }
   function bloom(){
+    // The full scene takes over the object animation. Retain the fingertip
+    // flash, moving trail and any path chosen in the editor.
+    if(card&&seasonal(card.id)&&!defaults(card).path){
+      for(const event of events)if(!event.hand)event.contact=true;
+    }
     opened=time;controls();resume();
   }
   function touch(x,y,hand=false){

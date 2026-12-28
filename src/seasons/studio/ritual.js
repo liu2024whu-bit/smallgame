@@ -60,8 +60,8 @@ export function createRitual($,theatre,play){
     drag=null;handled=null;
     if(!e.isPrimary||e.button!==0||complete||!available()||!art.contains(e.target))return;
     if(e.target!==pin&&!touches(path[at],...point(e)))return;
-    drag=e.pointerId;
-    art.setPointerCapture(drag);
+    drag={id:e.pointerId,x:e.clientX,y:e.clientY};
+    art.setPointerCapture(drag.id);
     if(at+1<path.length){
       pin.style.left=path[at+1][1]*100+'%';
       pin.style.top=path[at+1][2]*100+'%';
@@ -69,15 +69,17 @@ export function createRitual($,theatre,play){
     }
   });
   window.addEventListener('pointerup',e=>{
-    if(drag!==e.pointerId||!available())return;
+    if(drag?.id!==e.pointerId||!available())return;
+    const tap=Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<10;
     drag=null;handled=e.pointerId;
     const p=point(e),next=path[at+1];
-    if(next&&touches(next,...p)){step();step();}
+    if(tap)step();
+    else if(next&&touches(next,...p)){step();step();}
     else if(touches(path[at],...p))step();
     else display();
   });
   window.addEventListener('lostpointercapture',e=>{
-    if(e.pointerId===drag){drag=null;display();}
+    if(e.pointerId===drag?.id){drag=null;display();}
   });
   // Pointer capture retargets the follow-up click to the painting.
   // The ritual already played this tap, so do not launch it again.
@@ -102,7 +104,7 @@ export function createRitual($,theatre,play){
     if(!path.length)return play();
     if(!available()){finish();return;}
     // The action button is the one-tap alternative to drawing across the scene.
-    for(const [,x,y] of path)theatre.touch(x,y);
+    for(const [,x,y] of path.slice(at))theatre.touch(x,y);
     finish();
   }
   return {start,enable,perform,get finished(){return complete;}};

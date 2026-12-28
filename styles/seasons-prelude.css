@@ -7,8 +7,9 @@
 .at-window:has([data-backdrop=original]) #landscape[data-wash] canvas{
   display:block;position:absolute;inset:0;width:100%;height:100%
 }
-.at-window:has([data-backdrop=original]) #landscape::after{
-  content:'';position:absolute;inset:0;background:var(--fiber) center/cover;mix-blend-mode:multiply;opacity:.23
+.at-window:has([data-backdrop=original]) #prelude::after{
+  content:'';position:absolute;inset:0;pointer-events:none;background:var(--fiber) center/cover;
+  mix-blend-mode:multiply;opacity:.21;z-index:-1
 }
 .at-window #studio.writing{
   position:fixed;inset:0;width:100%;height:100%;display:block;overflow:hidden;isolation:isolate;
@@ -30,8 +31,18 @@
 .at-window #studio[data-ink=day]:has([data-plate=newyear]){--seal:#a1442c;--accent:#824c30;--paper:252 236 209;--deep:#363d48}
 .at-window #studio[data-ink=night]:has([data-plate=qixi]){--paper:22 31 69;--seal:#ffedc8}
 .at-window #studio[data-ink=day]:has([data-plate=valentine],[data-plate=mothers-day]){--paper:255 234 222;--seal:#973e46}
+.at-window #studio[data-ink=day]:has([data-plate=womens-day],[data-plate=reading],[data-plate=teachers-day]){
+  --accent:#614464;--seal:#755167;--paper:254 242 229;--deep:#493637
+}
+.at-window #studio[data-ink=day]:has([data-plate=arbor],[data-plate=equinox],[data-plate=start-spring]){
+  --accent:#416032;--seal:#456341;--paper:248 247 218;--deep:#273d30
+}
 .at-window #studio[data-side=right]{--center:79.25%;--flow:270deg}
 .at-window #display,.at-window #studio[data-making=scene] #editor{display:none}
+/* Keep stray foreground petals out of the reading area. The opaque part
+   sits outside the lettering; the interactive painting is a separate layer. */
+.at-window:has([data-side=left]) #air{mask-image:radial-gradient(ellipse 24% 36% at 21% 45%,#0001 42%,#000)}
+.at-window:has([data-side=right]) #air{mask-image:radial-gradient(ellipse 24% 36% at 79% 45%,#0001 42%,#000)}
 #prelude{touch-action:pan-y pinch-zoom;position:absolute;inset:0;color:var(--deep);
   text-shadow:0 1px 6px var(--soft-shadow);line-height:1.55}
 #prelude::before{
@@ -63,7 +74,7 @@
   background:radial-gradient(closest-side,#fffef6 5%,#ffe9ac 11%,#f8ca626e 26%,transparent 83%);
   filter:drop-shadow(0 0 7px #f9cc7fcb) drop-shadow(0 1px 1px #9b4f2c);touch-action:pinch-zoom
 }
-#glimmer::before{content:'';width:25%;aspect-ratio:1;background:#ffffeb;clip-path:polygon(50% 0,63% 37%,100% 50%,63% 63%,50% 100%,37% 63%,0 50%,37% 37%)}
+#glimmer::before{content:'';width:47%;aspect-ratio:1;background:url('../assets/seasons/keepsakes.webp') 100% 100%/400% 400%;filter:brightness(1.16)}
 #glimmer[data-next=true]{scale:1.27}
 #prelude header{
   position:absolute;top:0;left:0;right:0;z-index:1;
@@ -181,6 +192,7 @@
 @media(max-aspect-ratio:11/10),(max-width:629px) and (orientation:portrait){
   .at-window #studio.writing{--center:50%;--rim:3.6%;--top:max(7px,env(safe-area-inset-top));--paint:min(100vw,62dvh);
     --chip:clamp(44px,min(13vw,6.45dvh),66px);--bottom:max(1.9dvh,env(safe-area-inset-bottom))}
+  .at-window:has([data-side]) #air{mask-image:linear-gradient(#0003,#0001 26%,#000 39%,#000 73%,#0004 87%)}
   #prelude #scene-write{padding:.13em .77em;min-height:38px}
   #prelude::before,#studio[data-ink=night] #prelude::before{
     background:linear-gradient(rgb(var(--paper)/.71),rgb(var(--paper)/.55) 29%,transparent 47%,transparent 65%,rgb(var(--paper)/.76) 91%);
