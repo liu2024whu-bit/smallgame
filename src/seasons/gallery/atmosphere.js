@@ -1,6 +1,7 @@
 import {intervals,surfacePixels} from './frames.js';
 import {atlasPath,layer,motif,fade,seed,tau} from './pigment.js';
 import {sceneOf,strength,backdrop} from '../scenes.js';
+import {occasion,plateURL} from '../catalog.js';
 import {picture,surrounds} from './paintings.js';
 import {seasonal} from './seasonal.js';
 import {defaults,background,inPicture,timeRate} from '../studio/design.js';
@@ -30,17 +31,12 @@ export function develop(ctx,rect,card,t,beat=-1,touches=[],outside=false,photos=
   if(motion){
     const render=outside?surrounds:picture;
     if(card.motion==='ink'&&!outside&&!sealed)gather(p,image,beat);
-    const shots=card.salvo&&!outside&&!sealed&&beat>=0?sequence(card.salvo,0):null;
+    const shots=card.id==='year-end'&&card.salvo&&!outside&&!sealed&&beat>=0?sequence(card.salvo,0):null;
     const personal=shots&&beat<shots.at(-1).at+2.5;
     render(p,personal?{...scene,personal}:scene,speed,card.motion!=='soft',beat<0?-1:beat*rate);
     scenery(p,speed,outside);
     if(personal){
-      const clock=card.id==='newyear';
-      for(const {x,y,at,hue} of shots){
-        // The clock is solid. Its night sky starts at the right-hand edge.
-        shell(p,clock?.513+x*.445:.045+x*.91,.053+y*(clock?.33:.408),
-          beat-at,hue,clock?69:87,clock?.522:.641);
-      }
+      for(const {x,y,at,hue} of shots)shell(p,.045+x*.91,.053+y*.408,beat-at,hue,87,.641);
     }
     if(touches.length)responses(p,scene,t,touches,outside);
   }
@@ -60,31 +56,18 @@ const outdoors={desk:'flight',pine:'snow',orchard:'flower',lake:'bridge',canal:'
 function subject(source,x,y,outside,look){
   if(look.path)return taps[look.path];
   if(outside){
-    if(!look.view&&source.kind==='firework')return y>.57?'reflection':'firework';
+    if(!look.view){
+      if(source.kind==='firework')return y>.57?'reflection':'firework';
+      if(source.kind==='dawn')return y>.57?'reflection':'dawn';
+      if(source.kind==='bridge'||source.kind==='moon')return y>.57?'reflection':source.kind;
+      if(source.view==='canal')return y>.57?'reflection':source.id==='spring'?'flower':'wisp';
+    }
     if(source.view==='lake'&&y>.57)return 'lotus';
     if(source.view==='summer'&&y>.57)return 'wake';
     if(source.view==='rain'&&y<.56)return 'drop';
     return outdoors[source.view];
   }
-  // Use the same coordinates as the opening clues, without moving the
-  // touch or changing which object counts for the puzzle.
-  switch(source.kind){
-    case 'bridge':return y>.65&&x>.21?'lotus':'bridge';
-    case 'moon':
-      if(y>.77&&x>.35&&x<.54)return 'steam';
-      if(y>.58&&y<.77&&x>.12)return 'reflection';
-      break;
-    case 'firework':if(y>.55&&y<.84&&(source.id==='year-end'||x>.48))return 'reflection';break;
-    case 'steam':if(source.id==='winter-solstice'&&x<.34&&y>.68)return 'gold';break;
-    case 'swallow':if(x>.72&&y>.46&&y<.63)return 'butterfly';break;
-    case 'lantern':if(source.id==='spring'&&(x<.15||y<.16))return 'flower';break;
-    case 'wake':return y>.43||x<.48?'bamboo':'wake';
-    case 'sail':return x>.42&&y>.33&&y<.57?'wake':'swallow';
-    case 'rain':return y<.56||x<.2&&y<.8?'drop':'rain';
-    case 'snow':if(source.id==='start-winter'&&x>.69&&y>.46)return 'steam';break;
-    case 'radio':if(x>.58&&y>.45)return 'steam';break;
-    case 'flower':if(source.id==='reading'&&x>.74&&y<.46)return 'steam';break;
-  }
+  if(source.kind==='firework'&&y>.55&&y<.84)return 'reflection';
   return source.kind;
 }
 function scatter(p,kind,x,y,u,breeze){
@@ -131,6 +114,11 @@ function tap(p,source,x,y,u,outside){
   switch(kind){
     case 'lantern':case 'butterfly':case 'flight':case 'swallow':
       return takeOff(p,kind,x,y,u,breeze);
+    case 'dawn':
+      p.point(0,x,y,158+104*u,a*.62,.69,1);
+      p.point(4,x,y,45,a);
+      p.star(4,x,y,44,a);
+      break;
     case 'firework':
       p.burst(x,y,u,149,[1,0,2,6,4],p.small?35:52);break;
     case 'lotus':{
@@ -342,9 +330,12 @@ export function createTheatre($){
     events=[];ripples=[];
     if(!book){
       const view=background(card);
-      if(document.body.dataset.view!==view){
-        document.body.dataset.view=view;
-        sky.style.backgroundImage='url("'+backdrop(view)+'")';
+      document.body.dataset.view=view;
+      const windowScene=!card.design?.view&&document.body.classList.contains('at-window');
+      const src=windowScene?plateURL(occasion(card.id)):backdrop(view);
+      if(sky.dataset.src!==src){
+        sky.dataset.src=src;
+        sky.style.backgroundImage='url("'+src+'")';
       }
     }
     controls();

@@ -65,3 +65,24 @@ test('Custom trees survive cycling in both directions and invalid settings fall 
     assert.deepEqual(nextLook(look,custom,delta),custom);
   }
 });
+
+test('the original invitations stay in their own scene and lead back to matching painted cards',async()=>{
+  const {HEADINGS,festivals,cardSeason}=await import('../src/christmas/stationery.js');
+  const {festivalRoute}=await import('../src/christmas/looks.js');
+  const {occasion}=await import('../src/seasons/catalog.js');
+  for(const [season,leaf] of [['christmas','christmas'],['newyear','year-end'],['spring','spring']]){
+    const topic=festivals[season];
+    assert.equal(festivalRoute('#'+season),season);
+    assert.equal(festivalRoute(topic.route),season);
+    assert.equal(cardSeason({heading:topic.heading}),season);
+    assert.equal(topic.leaf,leaf);
+    assert.equal(occasion(topic.leaf).id,leaf);
+    assert.match(topic.painting,/\p{Script=Han}/u);
+    assert.doesNotMatch(topic.caption,/[a-z]/i);
+  }
+  const printed=['christmas','christmas','christmas','christmas','newyear','newyear','spring','spring','spring'];
+  for(const [heading,season] of printed.entries()){
+    assert.equal(cardSeason({heading}),season);
+    assert.doesNotMatch(HEADINGS[heading][1],/[a-z]/i);
+  }
+});

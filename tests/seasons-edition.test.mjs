@@ -26,7 +26,7 @@ test('the index preserves two festivals on the same day and two days for one pai
 
 test('keywords include everyday names, painting titles, aliases and month numbers',()=>{
   const book=makeEdition('2026-12-26');
-  for(const [word,id] of Object.entries({'风筝':'dragon-head',五一:'labour',五四:'youth','12/25':'christmas',二月二:'dragon-head',
+  for(const [word,id] of Object.entries({'风筝':'dragon-head',五一:'labour',丁未:'spring',三阳开泰:'spring',三羊开泰:'spring',五四:'youth','12/25':'christmas',二月二:'dragon-head',
     留一盏灯:'goodnight','5２０':'may20','元旦':'newyear','放假':'labour','Across the stars':'qixi','立春':'start-spring'}))
     assert.equal(book.results(word)[0]?.id,id,word);
   assert.deepEqual(book.results('2/30'),[]);

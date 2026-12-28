@@ -1,5 +1,5 @@
 import { defaultMounts, hangPhotos, hitPhoto, glassCenter, pinNear, wirePoint, fillMounts, pictureAngle } from './lockets.js';
-import { createFestival,festivalArt,festivalHit,festivalMounts,isFestival } from './festival.js';
+import { createFestival,festivalArt,festivalHit,festivalMounts,isFestival,placeLambs,illuminateLambs } from './festival.js';
 import { TINTS } from './stationery.js';
 import { chimeLights } from './sound.js';
 import { makeStarfield } from './starfield.js';
@@ -261,7 +261,7 @@ export function createTree(canvas,stage,{moving,manual=false}){
     x:Math.random(),y:Math.random(),speed:.011+Math.random()*.049,size:2.7+Math.random()**3*12,
   }));
   let width,height,scale,cx,top;
-  let wordX,wordY,wordScale,wishAt=null;
+  let wordX,wordY,wordScale,wishAt=null,withLambs=false;
   let open=false,lit=false,spread=0,angle=0,velocity=0,drag=null;
   const distant=makeStarfield(stamp,compact);
   let time=0,last=0,lastGrowth=0,burst=-10,frame=0,song=-10;
@@ -303,6 +303,7 @@ export function createTree(canvas,stage,{moving,manual=false}){
     ctx.globalAlpha=clamp(opacity);
     ctx.drawImage(sprite,x-size/2,y-size/2,size,size);
   }
+  function lightFoil(x,y,d,a){stamp(paints.reflected,x,y,d,a);}
   function completeGrowth(){
     if(progress<1)dustStart=time;
     progress=1;
@@ -325,7 +326,7 @@ export function createTree(canvas,stage,{moving,manual=false}){
     completeGrowth();
     const updated={...style,...next};
     if(!manual&&!isFestival(updated.shape)&&(!artwork.fir.length||isFestival(style.shape)))prepareBoughs();
-    if(isFestival(updated.shape)&&updated.shape!==style.shape)occasionReady=festivalArt().then(request);
+    if(isFestival(updated.shape)&&updated.shape!==style.shape)occasionReady=festivalArt(updated.shape).then(request);
     const changed=updated.palette!==style.palette;
     if(changed){
       paints=palette(updated.palette);sparkle=paints.sparkle;
@@ -535,6 +536,7 @@ export function createTree(canvas,stage,{moving,manual=false}){
         const y=p.screenY+(wordY+wordScale*letters[k+1]-p.screenY)*reach;
         stamp(ink,x,y,scale*(p.light?.015:.01),(.45+.16*Math.cos(time+p.seed))*reach);
       }
+      if(withLambs&&writing>0)illuminateLambs(ctx,wordX,wordY,wordScale,writing,lightFoil);
       if(pinsOnWire.length)mounts=hangPhotos(pinsOnWire,scale,levels,time,sway);
       if(paintPhotos&&writing<1){
         ctx.save();ctx.globalCompositeOperation='source-over';ctx.globalAlpha=1-writing;
@@ -816,8 +818,8 @@ export function createTree(canvas,stage,{moving,manual=false}){
     if(wishAt!==null){
       const t=time-wishAt;
       wordX=cx;wordY=top+scale*.435;wordScale=scale*.72;
-      writing=moving?Math.min(rise(t/1.14),rise((4.6-t)/1.24)):0;
-      if(!moving||t>=4.6){wishAt=null;letters=null;}
+      writing=moving?Math.min(rise(t/1.14),rise((4.6-t)/1.24)):1;
+      if(moving&&t>=4.6){wishAt=null;letters=null;withLambs=false;}
     }
     if(moving){
       time+=dt;
@@ -909,6 +911,7 @@ export function createTree(canvas,stage,{moving,manual=false}){
     inscription(words){
       handmade=Array.isArray(words);
       letters=handmade?inkTargets(words,points.length):sampleLetters(words,points.length);
+      withLambs=placeLambs(letters,style.shape,words);
     },
     paint(dt,amount=0,pulse=-10,formed=1,elapsed=-1,clock=-1){
       phase=clock;
@@ -940,9 +943,10 @@ export function createTree(canvas,stage,{moving,manual=false}){
     get ready(){return Promise.all([ready,occasionReady]);},
     clock(value){phase=value;if(!moving)request();},
     wish(words){
-      const active=words&&moving;
+      const active=!!words;
       wishAt=active?time:null;
       letters=active?sampleLetters(words,points.length):null;
+      withLambs=placeLambs(letters,style.shape,words);
       if(active){ink=glow('#ffe19a',true);completeGrowth();}
       writing=0;request();
     },

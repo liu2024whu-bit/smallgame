@@ -33,7 +33,7 @@ export function paperFields(fields,note){
 
 // The house, the sample invitations and the sender's preview use the
 // same sheet. Personal salutations and the body are always plain text.
-export function createPaper({greeting,note,signature,reply,year=false,spring=false,edition='Merry Christmas'}){
+export function createPaper({greeting,note,signature,reply,year=false,spring=false,edition=HEADINGS[0][1]}){
   const theme=spring?'spring':year?'newyear':'christmas';
   const paper=document.createElement('dialog');
   paper.id='letter';
@@ -42,7 +42,7 @@ export function createPaper({greeting,note,signature,reply,year=false,spring=fal
   paper.setAttribute('aria-labelledby','greeting');
   paper.innerHTML='<article tabindex="0" aria-label="信纸" autofocus>'+
     '<div class="letter-page">'+
-      '<header><p class="edition" lang="en"></p><h2 id="greeting"></h2></header>'+
+      '<header><p class="edition"></p><h2 id="greeting"></h2></header>'+
       '<div class="handwriting"></div><p class="postscript"></p>'+
       '<canvas class="vignette" aria-hidden="true"></canvas>'+
     '</div></article>'+
@@ -52,7 +52,6 @@ export function createPaper({greeting,note,signature,reply,year=false,spring=fal
   const page=find('.letter-page');
   page.classList.toggle('midnight',year);
   page.classList.toggle('spring-paper',spring);
-  if(spring)find('.edition').lang='zh-CN';
   const art=illustrate(page,theme);
   const keep=find('#keep-note'),status=find('.paper-status');
   keep.onclick=async()=>{

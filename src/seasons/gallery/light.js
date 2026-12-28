@@ -101,7 +101,7 @@ function eaves(p,t,outside){
 // Little rings belong to a painted water surface. Where there is only a
 // window, beads run down the pane and disappear before reaching its sill.
 const water={
-  newyear:[.72,.66],spring:[.73,.63],qingming:[.48,.76],'dragon-boat':[.75,.37],
+  newyear:[.741,.674],spring:[.73,.63],qingming:[.48,.76],'dragon-boat':[.75,.37],
   qixi:[.67,.82],'mid-autumn':[.61,.69],'year-end':[.38,.74],journey:[.69,.52],
 };
 function drizzle(p,t,outside){
@@ -194,7 +194,7 @@ let previous,dots;
 let room;
 export function spaceForInk(card,photos){
   const center=card.sketch?[.5,.48,1]:card.id==='year-end'?[.525,.392,1]:
-    card.id==='newyear'?[.733,.374,1]:[.5,.51,1];
+    card.id==='newyear'?[.54,.088,1]:[.5,.51,1];
   if(!photos.length||!inPicture(card))return center;
   const pins=pendantPins(card,photos);
   const key=[card.id,card.lights||'',!!card.sketch,...pins.flat(),...(card.mounts||[]).map(p=>p[2])].join('|');
@@ -236,9 +236,9 @@ export function writing(p,card,t,beat,photos){
   const [cx,cy,scale]=spaceForInk(card,photos);
   const power=fixed?1:limit(at*5.1);
   if(!card.sketch){
-    const night=card.id==='year-end',clock=card.id==='newyear';
-    const width=(night?.61:clock?.415:.79)*scale;
-    const height=(night?.133:clock?.115:.167)*scale;
+    const night=card.id==='year-end',morning=card.id==='newyear';
+    const width=(night?.61:morning?.5:.79)*scale;
+    const height=(night?.133:morning?.105:.167)*scale;
     return inscription(p,card.lights,{x:cx,y:cy,width,height},t,power,a,fixed?0:limit((at-.63)*8));
   }
   if(previous!==card.sketch){

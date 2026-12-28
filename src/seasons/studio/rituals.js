@@ -1,0 +1,72 @@
+// The little gestures before writing use landmarks on the same uncut painting.
+// A label selects its complete hit area, including any secondary ellipses.
+// A scene's short inscription can travel in the existing light field.
+export const rituals={
+  newyear:[['金色倒影','朝阳'],'早呀，元旦快乐！','顺着这道金光，\n能找到山头的太阳吗？'],
+  laba:[['木勺'],'两颗红枣，都舀进你碗里了。'],
+  eve:[['饺子'],'第一只饺子，给你。过年好！'],
+  spring:[['小羊灯'],'小羊来拜年啦，给你添个福！'],
+  valentine:[['玫瑰'],'花香也能一起送去就好了。'],
+  lantern:[['兔子灯','红灯笼'],'跟着兔子，逛到了街那头。','小兔子抬起头，\n在看哪一盏灯？'],
+  'start-spring':[['梅枝水滴'],'滴答一声，院里开春了。'],
+  'little-year':[['喜鹊窗花'],'喜上眉梢，过个好年！'],
+
+  'womens-day':[['低处的紫花','桌上的书'],'这半天，慢慢过。','花影落在书上，\n正好翻到昨天那一页。'],
+  arbor:[['树梢的嫩叶'],'新叶子已经会招手了。'],
+  equinox:[['白墙黑瓦的村庄'],'屋檐下的老邻居回来了。'],
+  qingming:[['水面的涟漪'],'又是一年，惟愿安好。'],
+  reading:[['书签上的花','左边的书页'],'下回，就从这朵花读起。','左边这一页，\n正好空了一角。'],
+  'mothers-day':[['康乃馨'],'妈，最甜的那瓣给你。'],
+  labour:[['小船的红旗'],'风正好，小船可以出发了。'],
+  youth:[['篮球','篮筐'],'好球！再来一局？','还剩三秒，\n来得及投最后一球。'],
+  'dragon-head':[['风筝的龙头','风筝的尾巴'],'二月二，抬头见喜！','风顺着龙鳞，\n一直吹到尾巴尖。'],
+
+  may20:[['电影票','放映机的光'],'等散了场，咱们走慢点。','票根收好了，\n后排亮起一束光。'],
+  'childrens-day':[['小风车','大风车'],'这回，飞得比树还高！','小风车转起来了，\n大的那只呢？'],
+  'dragon-boat':[['龙舟'],'一鼓作气，好样的！'],
+  'fathers-day':[['左旋钮','右旋钮'],'这句，爸肯定会跟着唱。','还有点沙沙声，\n右边的旋钮能微调。'],
+  solstice:[['风铃的纸条','玻璃风铃'],'叮，今晚的风是凉的。','纸条动了，\n上头的玻璃铃铛也在晃。'],
+  qixi:[['双星','石桥'],'接住啦。七夕快乐！','星光落下去，\n刚好够织半座桥。'],
+  'start-summer':[['彩绳里的立夏蛋'],'立夏蛋晃了晃，夏天来了。'],
+  'minor-heat':[['风扇开关'],'啊，终于吹到我了。'],
+
+  'teachers-day':[['雏菊','蓝本子'],'老师，这一朵，送给您。','花放在哪儿好呢？\n那摞蓝本子上吧。'],
+  'mid-autumn':[['明月','茶盏'],'今夜这盏茶，有桂花香。','月亮照着桂花枝，\n茶盏里还空着呢。'],
+  autumn:[['飘落的银杏叶'],'长椅上又多了一把小扇子。'],
+  national:[['左上角的红叶'],'这片红叶，夹在信里给你。'],
+  chongyang:[['石阶','山上的亭子'],'年年登高，岁岁安康。','再走一段，\n就到亭子了。'],
+  halloween:[['南瓜灯'],'抓到啦，是只小馋猫！'],
+  'start-autumn':[['草帽'],'帽檐底下，先凉快了些。'],
+  'white-dew':[['叶尖的露珠'],'这么轻，连白鹭都没惊动。'],
+
+  'start-winter':[['圆圈里的灯光'],'捧着热可可，再看会儿雪吧。'],
+  thanks:[['苹果派'],'最酥的那一角，特意留给你。'],
+  'winter-solstice':[['勺里的芝麻汤圆'],'小心烫，芝麻馅儿流出来了。'],
+  'christmas-eve':[['蜡烛','红苹果'],'雪落在窗外，愿你一夜好眠。','一点烛光，\n映得苹果更红了。'],
+  christmas:[['最下面的星星','树顶的星星'],'整棵树都亮了。圣诞快乐！','最后一颗，\n在树梢上等你。'],
+  'heavy-snow':[['亮着的窗'],'雪再大，也认得回家的路。'],
+  hello:[['车铃'],'叮铃！好久不见。'],
+
+  birthday:[['烛火'],'愿望先保密，等它悄悄实现。'],
+  meeting:[['粉色车票','银杏叶'],'一翻到这页，就想起了你。','那年秋天的银杏，\n还留着一片。'],
+  graduation:[['同学录','窗户'],'飞远些，替我去看看。','纸飞机折好了，\n窗外的风正合适。'],
+  exam:[['台灯的开关链','四叶草'],'祝你答得顺手，考得如愿。','灯光一照，\n那片叶子藏不住了。'],
+  journey:[['帆船'],'帆鼓起来了。祝你一路顺风！'],
+  ordinary:[['绣球花'],'蝴蝶来过了，猫还没醒。'],
+  goodnight:[['床头灯'],'灯调暗了。晚安，明天见。'],
+};
+
+export const inscriptions={
+  newyear:'元旦快乐',laba:'岁岁安康',eve:'阖家团圆',spring:'三阳开泰',valentine:'情人节快乐',
+  lantern:'月圆人团圆','start-spring':'春来万事新','little-year':'喜上眉梢',
+  'womens-day':'自在如风',arbor:'一起长大',equinox:'春光正好',qingming:'愿一切安好',
+  reading:'开卷有喜','mothers-day':'妈妈辛苦了',labour:'五一快乐',youth:'永远少年','dragon-head':'抬头见喜',
+  may20:'想和你看电影','childrens-day':'六一快乐','dragon-boat':'端午安康','fathers-day':'爸，节日快乐',
+  solstice:'夏日清凉',qixi:'七夕快乐','start-summer':'夏日安好','minor-heat':'清凉一夏',
+  'teachers-day':'桃李芬芳','mid-autumn':'花好月圆',autumn:'秋日安好',national:'国庆快乐',
+  chongyang:'福寿安康',halloween:'有糖吃啦','start-autumn':'秋收满满','white-dew':'天凉添衣',
+  'start-winter':'愿你冬日暖',thanks:'谢谢你呀','winter-solstice':'团团圆圆',
+  'christmas-eve':'岁岁平安',christmas:'圣诞快乐','heavy-snow':'瑞雪兆丰年',hello:'好久不见',
+  birthday:'生日快乐',meeting:'相识有幸',graduation:'前程似锦',exam:'金榜题名',journey:'一路顺风',
+  ordinary:'今天也开心',goodnight:'晚安，好梦',
+};

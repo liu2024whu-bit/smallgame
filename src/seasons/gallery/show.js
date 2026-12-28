@@ -5,8 +5,10 @@ import {imageAt} from '../photos.js';
 import {plateURL,occasion} from '../catalog.js';
 
 export async function midnightPlates(id,image){
-  const get=which=>which===id&&image?image:imageAt(plateURL(occasion(which)));
-  const [clock,river]=await Promise.all([get('newyear'),get('year-end')]);
+  const [clock,river]=await Promise.all([
+    imageAt('assets/seasons/midnight-clock.webp'),
+    id==='year-end'&&image?image:imageAt(plateURL(occasion('year-end'))),
+  ]);
   return {clock,river};
 }
 

@@ -83,8 +83,8 @@ function paintCode(canvas,url,landscape,look,due,puzzle,year,springHeading){
   ctx.fillRect(0,0,size,364);
   ctx.fillStyle=INKS[look.palette];
   ctx.textAlign='center';
-  ctx.font=springHeading?'45px WinterPen, KaiTi, serif':'68px WinterScript, Georgia, serif';
-  ctx.fillText(springHeading?springHeading[1]:year?'Happy New Year':'Winter Wishes',size/2,88);
+  ctx.font='45px WinterPen, KaiTi, serif';
+  ctx.fillText(springHeading?springHeading[1]:year?'2027 · 零点':'圣诞夜',size/2,88);
   ctx.fillStyle='#fff9e4';
   ctx.font='80px WinterBrush, KaiTi, serif';
   ctx.fillText(springHeading?[...springHeading[0]].join(' '):year?'新 年 快 乐':'雪 夜 来 信',size/2,186);

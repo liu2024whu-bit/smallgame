@@ -1,19 +1,54 @@
 import { rise } from './growth.js';
 import { CLOCK,LAMP } from './looks.js';
+import {springEdition} from './spring-edition.js';
 import { countdown } from './midnight.js';
 
 // One face-on illustration per occasion. Pins describe an illuminated
 // garland around the rim, never a position on the dial or the painted lamb.
 const turn=Math.PI*2;
 export const isFestival=shape=>shape===CLOCK||shape===LAMP;
-let loading,sheet;
-export function festivalArt(){
+let loading,sheet,printing,lambs;
+export function festivalArt(shape){
   if(!loading){
     const art=new Image();
     art.src='assets/illustrations/festival-lights.webp';
     loading=art.decode().then(()=>{sheet=art;},()=>{loading=null;});
   }
-  return loading;
+  if(shape!==LAMP)return loading;
+  if(!printing){
+    const print=new Image();
+    print.src=springEdition.print;
+    printing=print.decode().then(()=>{lambs=print;},()=>{printing=null;});
+  }
+  return Promise.all([loading,printing]);
+}
+
+// The same space is reserved on the lamp, in the reader and in exported frames.
+// Scale once when sampling, so the light trails also end on the lifted lettering.
+export function placeLambs(targets,shape,words){
+  if(!targets||shape!==LAMP||words!==springEdition.wishes[0])return false;
+  for(let i=0;i<targets.length;i+=3){
+    targets[i]*=.72;
+    targets[i+1]=targets[i+1]*.72-.279;
+  }
+  return true;
+}
+export function illuminateLambs(ctx,x,y,span,writing,shine){
+  const lit=rise((writing-.39)/.6);
+  if(!lambs||!lit)return;
+  const w=span*.66,h=w*lambs.naturalHeight/lambs.naturalWidth;
+  const top=y+span*.192-h/2;
+  ctx.save();
+  ctx.globalCompositeOperation='source-over';
+  ctx.globalAlpha=lit*.94;
+  ctx.drawImage(lambs,x-w/2,top,w,h);
+  ctx.globalCompositeOperation='lighter';
+  const a=rise((writing-.54)/.45);
+  // Three little glints follow the curls stamped into the gold paper.
+  shine(x-w*.25,top+h*.39,w*.145,rise(a*2.2)*.21);
+  shine(x+w*.085,top+h*.276,w*.175,rise(a*2.2-.6)*.3);
+  shine(x+w*.312,top+h*.329,w*.14,rise(a*2.2-1.2)*.22);
+  ctx.restore();
 }
 export function clockTime(elapsed){
   // The clock waits at 23:52. Wind it to the final three seconds, then

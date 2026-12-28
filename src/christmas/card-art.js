@@ -1,4 +1,4 @@
-import { HEADINGS, TINTS, ALBUMS, yearCard, springCard } from './stationery.js';
+import { HEADINGS, TINTS, ALBUMS, yearCard } from './stationery.js';
 import { printScene } from './print.js';
 import { isFestival,festivalArt } from './festival.js';
 import { loadOrnaments } from './ornaments.js';
@@ -119,12 +119,8 @@ function lettering(ctx,{recipient,wish,signature,tint=0,heading:style=0,face=0},
   ctx.textAlign='center';
   ctx.shadowColor='#04132c';ctx.shadowBlur=12*ctx.getTransform().a;
   ctx.fillStyle=accent;
-  ctx.font=springCard({heading:style})?(vertical?54:42)+'px WinterPen,KaiTi,serif':(vertical?78:66)+'px WinterScript,Georgia,serif';
-  ctx.save();
-  ctx.translate(x,y);
-  ctx.rotate(-.045);
-  ctx.fillText(yearCard({heading:style})?script+'  2027':script,0,0,titleWidth*.8);
-  ctx.restore();
+  ctx.font=(vertical?54:42)+'px WinterPen,KaiTi,serif';
+  ctx.fillText(script,x,y,titleWidth*.8);
   const heading=recipient?'给 '+recipient:title;
   const family=face?familyNote:recipient?serif:brushFont(heading);
   const limit=recipient?88:vertical?126:114;
@@ -618,7 +614,7 @@ export async function cardArt(canvas,look,angle,{reader=false,animateEditor=fals
     update(image(SCENES[look.scene]).then(img=>{landscape=img;}),(w,h)=>landscapeOn(paper,w,h)),
     update(image('assets/illustrations/christmas-locket.webp').then(img=>{rim=mountOnNight(img);})),
     update(winterArt(look.sky).then(images=>{skyPaper=images;}),(w,h)=>night.layout(look.sky,w,h,look.wind,skyPaper)),
-    update(prepareInk(),typeset),update(isFestival(look.shape)?festivalArt():loadOrnaments()),
+    update(prepareInk(),typeset),update(isFestival(look.shape)?festivalArt(look.shape):loadOrnaments()),
   ];
   if(reader){
     let timer;

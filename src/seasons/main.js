@@ -22,7 +22,7 @@ const stock=new Map(),drafts=new Map();
 const book=$('book'),studio=$('studio'),panel=$('editor'),sheet=$('print-sheet');
 const theatre=createTheatre($);
 const film=createFilm($);
-const choose=createFolio(item=>visit('read',item),item=>visit('write',item),theatre);
+const choose=createFolio(enterTopic,theatre);
 const print=$('canvas'),image=$('illustration');
 const rack=paperRack($,schedulePrint);
 const opening=bindOpening(image,$('clue'),unseal,theatre.touch);
@@ -41,7 +41,7 @@ const showNight=createNight($,{
     visit('reply',current);
   },
 });
-const prelude=createPrelude($,desk,theatre,{back:returnToBook,write:toDesk,save:()=>exportImage(true),showNight});
+const prelude=createPrelude($,desk,theatre,{back:returnToBook,write:toDesk,read:()=>tryLetter(true),save:()=>exportImage(true),showNight});
 const gallery=createGallery($,theatre,attach,{
   view:()=>({card,photos,open,painting:painted,editing:mode==='write'}),
   save:()=>exportImage(true),notify:refresh,returned:prelude.reflect
@@ -97,7 +97,6 @@ function redraw(){
 }
 function refresh(){
   if(!card)return;
-  prelude.reflect();
   rack.sync(mode==='write'&&!prelude.visible()&&editingDraft.page==='word');
   $('message').hidden=!open;
   updateWords();
@@ -107,7 +106,7 @@ function refresh(){
   $('unfold').classList.toggle('green',!card.play);
   $('unfold').textContent=card.play?'直接读信':'拆开来信';
   $('save-copy').hidden=!open;
-  $('finish').textContent=preview?'返回编辑':'回到手账';
+  $('finish').textContent=preview?(returnPoint?.scene?'回到画里':'返回编辑'):'四季来信';
   $('reply').hidden=preview||!open;
   $('reply').textContent=mode==='delivered'?'回一封信':'我也写一张';
   $('reply').href='#reply/'+current.id;
@@ -117,6 +116,7 @@ function refresh(){
   studio.toggleAttribute('data-hanging',mode==='write'&&card.design?.pendant===1);
   if(mode==='write')desk.summarize(photos,film.supported);
   gallery.sync();
+  prelude.reflect();
   $('movie').hidden=card.motion==='still'||!film.supported;
   const night=midnight(card.id);
   $('midnight').hidden=!night||!open||mode==='write';
@@ -143,7 +143,7 @@ async function loadPaper(paper){
   if(run===ticket&&card?.paper===paper){page=texture;schedulePrint();}
 }
 function editor(){
-  $('close-edit').textContent=editingDraft.reply?'‹ 回到手账':'‹ 回到画里';
+  $('close-edit').textContent=editingDraft.reply?'‹ 四季来信':'‹ 回到画里';
   $('edit-title').replaceChildren(current.name);
   const action=document.createElement('span');
   action.className='action-name';action.textContent=editingDraft.reply?' · 回信':' · 贺卡';
@@ -156,6 +156,7 @@ function editor(){
 }
 function toDesk(){
   prelude.leave();
+  theatre.play(card,false,photos);
   desk.select('word');
   $('close-edit').focus({preventScroll:true});
   window.scrollTo(0,0);
@@ -164,6 +165,7 @@ function toDesk(){
 }
 function toScene(){
   prelude.enter(current,editingDraft);
+  theatre.play(card,false,photos);
   window.scrollTo(0,0);
   theatre.showFrame();
 }
@@ -218,6 +220,11 @@ async function show(data,kind,{fromEditor=false,scenic=false,unfolded=false,salv
     if(run===ticket&&card&&!open&&!document.querySelector('dialog[open]'))attach.inspect(0);
   });
 }
+function enterTopic(item){
+  history.replaceState(null,'','#book/'+item.id);
+  if(item.chapter)location.assign(item.chapter[1]);
+  else visit('write',item);
+}
 function visit(kind,item){
   history.pushState({fromFolio:true},'','#'+kind+'/'+item.id);
   route();
@@ -226,7 +233,7 @@ function returnToBook(){
   if(preview){
     const point=returnPoint;
     returnPoint=null;
-    show(editingDraft,'write');
+    show(editingDraft,'write',{scenic:!!point?.scene});
     const run=ticket;
     requestAnimationFrame(()=>{
       if(!point||run!==ticket||mode!=='write'||prelude.visible())return;
@@ -238,7 +245,7 @@ function returnToBook(){
     return;
   }
   if(history.state?.fromFolio){history.back();return;}
-  history.replaceState(null,'','#'+current.id);
+  history.replaceState(null,'','#book/'+current.id);
   route();
 }
 function save(){
@@ -319,7 +326,7 @@ $('tone').onclick=()=>{
 $('play').onchange=()=>{card.play=$('play').checked;};
 let returnPoint;
 function tryLetter(unfolded){
-  returnPoint={scroll:scrollY,inside:$('display').scrollTop,focus:document.activeElement,field:$('note').scrollTop};
+  returnPoint={scene:prelude.visible(),scroll:scrollY,inside:$('display').scrollTop,focus:document.activeElement,field:$('note').scrollTop};
   show({card:{...card},photos},'read',{fromEditor:true,unfolded});
 }
 $('try').onclick=()=>tryLetter(false);
@@ -340,7 +347,6 @@ document.addEventListener('keydown',e=>{
   if(gallery.leave()||prelude.closeTools())return;
   if(!studio.hidden&&mode==='write'&&!prelude.visible()&&!editingDraft.reply)toScene();
   else if(!studio.hidden)returnToBook();
-  else if(document.body.classList.contains('reading'))$('back').click();
 });
 async function collect(hash,run){
   for(let tries=0;tries<2;tries++){
@@ -371,7 +377,10 @@ async function receive(hash){
       expiresAt=message.expires;
       expiryTimer=setTimeout(checkExpiry,remaining+200);
     }
-    await show({card:message,photos},'delivered');
+    // January links from the clock edition belong to the midnight painting.
+    const revision=new URLSearchParams(location.search).get('v');
+    const oldClock=message.id==='newyear'&&(message.salvo||message.title==='零点来信'||/^\d{3}$/.test(revision)&&+revision<340);
+    await show({card:oldClock?{...message,id:'year-end'}:message,photos},'delivered');
   }catch{
     if(run!==ticket)return;
     $('delivery').textContent=isParcel(hash)?'没能取到这封信。可能已经过了七天，也可能是网络暂时没接上。':'这张贺卡没收全，试试重新打开完整链接。';
@@ -398,7 +407,12 @@ function route(){
   for(const popup of document.querySelectorAll('dialog[open]'))popup.close();
   $('alert').hidden=$('arrival').hidden=studio.hidden=true;
   const hash=letterPart(location.hash)||location.hash;
-  const [kind,id]=hash.slice(1).split('/');
+  let [kind,id]=hash.slice(1).split('/');
+  const shortcut=occasion(kind);
+  if(shortcut){
+    if(shortcut.chapter){location.replace(shortcut.chapter[1]);return;}
+    id=shortcut.id;kind='write';
+  }
   const response=pendingReply;pendingReply=null;
   if((kind==='write'||kind==='reply')&&occasion(id)){
     const item=occasion(id);
@@ -413,9 +427,9 @@ function route(){
     show(drafts.get(key),'write',{scenic:kind==='write',salvo});
   }else if(kind==='read'&&occasion(id)){
     show({card:fresh(occasion(id)),photos:[]},'read');
-  }else if(!hash||occasion(kind)){
+  }else if(!hash||kind==='book'){
     document.body.classList.remove('at-desk');
-    choose(kind);
+    choose(id);
     window.scrollTo(0,0);
   }else receive(hash);
 }

@@ -1,7 +1,7 @@
 /* Stationery shared by the tree, the sender's proof and the recipient. */
 @font-face {
   font-family:WinterPen;
-  src:url('../assets/fonts/winter-pen.woff2?v=331') format('woff2');
+  src:url('../assets/fonts/winter-pen.woff2?v=340') format('woff2');
   font-display:swap;
 }
 #letter,#souvenir {
@@ -37,14 +37,13 @@
   --ink:#493127;--heading:#9c3322;--script:#a06532;
   padding-bottom:calc(var(--sheet-width)*.452);
 }
-#letter .letter-page.spring-paper .edition {font:1em/1.4 WinterPen,var(--font-note);letter-spacing:.095em;margin-bottom:.45em}
 .letter-page .vignette {
   position:absolute;inset:0;width:100%;height:100%;max-height:none;max-width:none;
   pointer-events:none;z-index:-1;box-shadow:none;animation:none;
 }
 .letter-page header{margin:0 0 1em;max-width:86%}
 .letter-page p{margin:0}
-.letter-page .edition{color:var(--script);font:1.4em/1.15 WinterScript,Georgia,serif;margin:0 0 .23em}
+.letter-page .edition{color:var(--script);font:1em/1.4 WinterPen,var(--font-note);letter-spacing:.095em;margin:0 0 .45em}
 .letter-page h2{margin:0;font:1.81em/1.18 var(--brush);color:var(--heading);letter-spacing:.06em}
 .letter-page .salutation{font-family:WinterPen,var(--font-note);font-size:1.48em;letter-spacing:.025em}
 .letter-page .handwriting{white-space:pre-wrap}
@@ -87,7 +86,7 @@
     padding:3.5% 31% 4% 6%;
   }
   #letter .letter-page header{margin-bottom:.66em;max-width:100%}
-  #letter .letter-page .edition{font-size:1.28em;margin-bottom:.15em}
+  #letter .letter-page .edition{margin-bottom:.15em}
   #letter .letter-page h2{font-size:1.45em}
   #letter .handwriting p+p{margin-top:.38em}
   #letter[open]{gap:3px}

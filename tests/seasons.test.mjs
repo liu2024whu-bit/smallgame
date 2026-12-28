@@ -91,7 +91,8 @@ test('old winter headings keep their edition, and new occasions never inherit on
   assert.deepEqual([0,2,4,5,6,8,9].map(heading=>cardSeason({heading})),
     ['christmas','christmas','newyear','newyear','spring','spring',undefined]);
   assert.equal(occasion('christmas').text,winterLetters[0].note);
-  assert.equal(occasion('year-end').chapter[1],occasion('newyear').chapter[1]);
+  assert.equal(occasion('year-end').chapter[1],'christmas.html#newyear');
+  assert.equal(occasion('newyear').chapter,undefined);
 });
 
 test('links only carry the selected card and survive forwarding',()=>{

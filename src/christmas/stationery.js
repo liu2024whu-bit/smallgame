@@ -1,18 +1,20 @@
+import {springEdition} from './spring-edition.js';
+
 // The public invitations and their matching guide examples share these texts.
 export const winterLetters=[
   {greeting:'圣诞快乐',note:'有时候想想，挺神奇的。\n刚认识那会儿，哪会想到，这么多年以后，我有点什么事，还是想第一个跟你讲。\n能相识这么久，很开心。\n圣诞快乐呀。'},
-  {year:true,greeting:'新年快乐',edition:'Happy New Year',note:'希望你在 2027 年，有好多忍不住想讲给别人听的好消息。\n至于找谁讲嘛，我先排个队。\n元旦快乐呀。'},
+  {year:true,greeting:'新年快乐',edition:'2027 · 零点',note:'希望你在 2027 年，有好多忍不住想讲给别人听的好消息。\n至于找谁讲嘛，我先排个队。\n元旦快乐呀。'},
   {spring:true,greeting:'过年好',edition:'丁未 · 正月初一',note:'刚剥了个橘子，特别甜。\n本来想分你一半，写到这儿，只剩两瓣了。\n下次见面，给你挑个大的。\n羊年快乐呀。'},
 ];
 
 // IDs are also used by links already in circulation. Add new choices at the end.
 export const HEADINGS=[
-  ['圣诞快乐','Merry Christmas'],
-  ['平安喜乐','Christmas Night'],
-  ['冬日来信','Winter Wishes'],
-  ['新年快乐','Warm Wishes'],
-  ['新年快乐','Happy New Year'],
-  ['元旦快乐','Happy New Year'],
+  ['圣诞快乐','圣诞夜'],
+  ['平安喜乐','圣诞夜'],
+  ['冬日来信','雪夜 · 灯下'],
+  ['新年快乐','冬日 · 灯下'],
+  ['新年快乐','2027 · 零点'],
+  ['元旦快乐','2027 · 一月一日'],
   ['过年好','丁未 · 正月初一'],
   ['羊年大吉','丁未 · 新春'],
   ['除夕快乐','丙午 · 除夕'],
@@ -25,11 +27,14 @@ export const cardSeason=fields=>legacy[fields.heading??0];
 export const yearCard=fields=>cardSeason(fields)==='newyear';
 export const springCard=fields=>cardSeason(fields)==='spring';
 export const festivals={
-  christmas:{title:'圣诞',heading:0,example:0,lamp:'平安喜乐',route:'#write-bells',cover:'轻点雪夜，拆开来信',subject:'圣诞树'},
-  newyear:{title:'元旦',heading:yearTitle,example:1,lamp:'2027',route:'#write-newyear',cover:'一起倒数，等零点烟花',subject:'星光钟'},
-  spring:{title:'新春',heading:springTitle,example:2,lamp:'岁岁平安',route:'#write-spring',cover:'轻点花灯，看看新年心愿',subject:'小羊灯'},
+  christmas:{title:'圣诞',leaf:'christmas',painting:'小院里的树',caption:'圣诞夜',
+    heading:0,example:0,lamp:'平安喜乐',route:'#write-bells',cover:'轻点雪夜，拆开来信',subject:'圣诞树'},
+  newyear:{title:'跨年',leaf:'year-end',painting:'湖上烟花',caption:'跨年夜 · 2027',
+    heading:yearTitle,example:1,lamp:'2027',route:'#write-newyear',cover:'一起倒数，等零点烟花',subject:'星光钟'},
+  spring:{title:'新春',leaf:'spring',painting:springEdition.painting,caption:springEdition.stem+springEdition.animal+'年 · 正月初一',
+    heading:springTitle,example:2,lamp:springEdition.wishes[0],route:'#write-spring',cover:'轻点花灯，看看新年心愿',subject:springEdition.subject},
 };
-export const wishes=['岁岁平安','常常见面','一夜好梦','好事成双','吃嘛嘛香','去看山海'];
+export const wishes=springEdition.wishes;
 export const TINTS=['','#ffe0a2','#b7ecff','#ffcbd4'];
 export const ALBUMS=[
   [],

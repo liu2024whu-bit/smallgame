@@ -1,7 +1,8 @@
 import {backdrop,sceneOf,views} from '../scenes.js';
 import {occasion,plateURL} from '../catalog.js';
 import {develop,pigmentsReady} from '../gallery/atmosphere.js';
-import {background,colors,theme,themes} from './design.js';
+import {colors} from './design.js';
+import {looksFor,studyDesign} from './studies.js';
 
 // CSS custom properties can be consumed in a stylesheet one folder below the page.
 const landscape=view=>'url("'+new URL(backdrop(view),document.baseURI).href+'")';
@@ -24,23 +25,34 @@ export function decorateField(input,key){
   };
 }
 
-// Only the visible prints need their light. Reuse them while the sender edits this card.
-// The queue contains public artwork and preset values only, never photos or writing.
-function previews(samples){
+// Each small frame looks into the same painting. Its crop is applied to the
+// light canvas as well as the image, so a lamp stays on its actual wick.
+function viewfinder(button,card){
+  const canvas=button.firstChild,i=Number(button.dataset.theme);
+  const {x,y}=looksFor(card.id)[i];
+  const zoom=i?2:1;
+  const offset=v=>i?Math.min(1,Math.max(0,(v*zoom-.5)/(zoom-1))):0;
+  const ox=offset(x),oy=offset(y);
+  canvas.style.backgroundImage='url("'+plateURL(occasion(card.id))+'")';
+  canvas.style.backgroundSize=zoom*100+'%';
+  canvas.style.backgroundPosition=ox*100+'% '+oy*100+'%';
+  canvas.style.setProperty('--wash',colors[card.design.palette]);
+  return {x:ox*canvas.width*(1-zoom),y:oy*canvas.height*(1-zoom),
+    w:canvas.width*zoom,h:canvas.height*zoom};
+}
+
+function previews(rail){
   let current,waiting=false;
   const pending=new Map();
   const observer=new IntersectionObserver(entries=>{
     for(const {target,isIntersecting} of entries){
-      const i=Number(target.dataset.theme);
       if(!isIntersecting){pending.delete(target);continue;}
-      const card={id:current,motion:'live',design:theme({id:current},i)};
-      const canvas=target.firstChild;
-      canvas.style.backgroundImage=i?landscape(background(card)):'url("'+plateURL(occasion(current))+'")';
-      canvas.style.setProperty('--wash',colors[card.design.palette]);
-      pending.set(target,card);
+      const i=Number(target.dataset.theme);
+      const card={id:current,motion:'live',design:studyDesign({id:current},i)};
+      pending.set(target,{card,rect:viewfinder(target,card)});
     }
     schedule();
-  },{root:samples[0].parentElement,rootMargin:'0px 12%'});
+  },{root:rail,rootMargin:'0px 12%'});
   function schedule(){
     if(waiting||!pending.size)return;
     waiting=true;
@@ -49,28 +61,19 @@ function previews(samples){
   function draw(){
     waiting=false;
     const start=performance.now();
-    for(const [button,card] of pending){
+    for(const [button,{card,rect}] of pending){
       pending.delete(button);
       observer.unobserve(button);
-      const canvas=button.firstChild;
-      const rect={w:canvas.width,h:canvas.height,miniature:button!==samples[0]};
-      develop(canvas.getContext('2d'),rect,card,2.2,-1,[],rect.miniature);
+      develop(button.firstChild.getContext('2d'),rect,card,2.2);
       if(performance.now()-start>=3)break;
     }
     schedule();
   }
   return id=>{
-    observer.disconnect();
+    observer.disconnect();observer.takeRecords();
     pending.clear();
-    for(const button of samples){
-      const canvas=button.firstChild;
-      if(current&&canvas.style.backgroundImage){
-        canvas.style.removeProperty('background-image');
-        canvas.getContext('2d').clearRect(0,0,canvas.width,canvas.height);
-      }
-      observer.observe(button);
-    }
     current=id;
+    for(const button of rail.children)observer.observe(button);
   };
 }
 
@@ -87,17 +90,23 @@ export function createChooser($,choose){
   header.parentElement.prepend(header);
   header.after(all);
   let current,selected,expanded=false,anchor=0,frame;
-  const samples=themes.map(([label],i)=>{
-    const button=document.createElement('button'),canvas=document.createElement('canvas');
-    canvas.width=i?264:480;canvas.height=i?176:320;canvas.setAttribute('aria-hidden','true');
-    button.dataset.theme=i;
-    button.setAttribute('aria-pressed','false');button.tabIndex=-1;
-    button.append(canvas,document.createTextNode(label));
-    button.onclick=()=>choose(i);
-    rail.append(button);
-    return button;
-  });
-  const illustrate=previews(samples);
+  let samples=[];
+  const illustrate=previews(rail);
+  function populate(id){
+    samples=looksFor(id).map(({name},i)=>{
+      const button=document.createElement('button'),canvas=document.createElement('canvas');
+      canvas.width=i?264:480;canvas.height=i?176:320;canvas.setAttribute('aria-hidden','true');
+      button.dataset.theme=i;
+      button.setAttribute('aria-pressed','false');button.tabIndex=-1;
+      button.append(canvas,document.createTextNode(name));
+      button.onclick=()=>choose(i);
+      return button;
+    });
+    rail.replaceChildren(...samples);
+    rail.scrollLeft=rail.scrollTop=0;
+    anchor=0;
+    illustrate(id);
+  }
   new ResizeObserver(()=>{if(current&&rail.clientWidth)reveal();}).observe(rail);
   // Keep neighbouring samples under the finger. Scroll just enough when crossing an edge.
   function reveal(){
@@ -118,8 +127,7 @@ export function createChooser($,choose){
   }
   function spread(on){
     expanded=on;
-    if(on)drawer.style.setProperty('--album-height',drawer.clientHeight+'px');
-    else drawer.style.removeProperty('--album-height');
+    // Five thumbnails fit in two rows. Let the tray follow them on rotation.
     drawer.toggleAttribute('data-album',on);
     all.setAttribute('aria-expanded',on);
     all.setAttribute('aria-label',on?'收起布景小样':'查看全部'+samples.length+'套布景');
@@ -158,8 +166,8 @@ export function createChooser($,choose){
   return (id,index,entering=false)=>{
     const changed=current!==id;
     if(!changed&&selected===index&&!entering)return;
-    if(expanded&&(changed||entering))spread(false);
-    if(changed){current=id;illustrate(id);}
+    if(changed){current=id;populate(id);}
+    if(changed||expanded&&entering)spread(false);
     position.textContent=index<0?'共 '+samples.length+' 套':(index+1)+' / '+samples.length;
     samples[selected]?.setAttribute('aria-pressed',false);
     samples[anchor].tabIndex=-1;

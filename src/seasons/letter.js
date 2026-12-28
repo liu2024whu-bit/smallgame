@@ -33,7 +33,8 @@ function details(card){
 function extra(options,id){
   if(!Array.isArray(options)||![9,10].includes(options.length))fail();
   const [design,face,tune,cover,lights,sketch,mounts,pins,firstPhoto,salvo]=options;
-  if(options.length===10&&(!midnight(id)||!validScore(salvo)))fail();
+  // Older January cards used the midnight scene. Their existing links stay readable.
+  if(options.length===10&&(!(midnight(id)||id==='newyear')||!validScore(salvo)))fail();
   if(![0,1,2].includes(face)||![0,1,2,3].includes(tune)||!bounded(cover,24)||!bounded(lights,7)||
     typeof sketch!=='string'||typeof firstPhoto!=='boolean'||typeof design!=='string')fail();
   if(mounts!==null&&!poses(mounts,3)||pins!==null&&!poses(pins,2)||mounts&&pins&&mounts.length!==pins.length)fail();

@@ -167,7 +167,7 @@ export function createAtelier({tree,sky,note,refresh,leaveShow}){
     look=restoreLook(next);
     document.body.classList.toggle('sky-lanterns',look.sky===LANTERN_SKY);
     document.body.classList.toggle('sky-fireworks',look.sky===3);
-    line.textContent=season==='spring'?'小羊捎来一盏灯。':season==='newyear'?'刚好，赶得上倒数。':look.sky===LANTERN_SKY?'轻点夜空，纸灯就亮了。':look.sky===3?'轻碰夜空，树上的灯也会跟着亮。':ordinary;
+    line.textContent=season==='spring'?'小羊捎来一盏灯。':season==='newyear'?'来得正好。':look.sky===LANTERN_SKY?'轻点夜空，纸灯就亮了。':look.sky===3?'轻碰夜空，树上的灯也会跟着亮。':ordinary;
     document.body.style.setProperty('--script-ink',INKS[look.palette]);
     tree.style(look);
     resetSave();
@@ -274,7 +274,7 @@ export function createAtelier({tree,sky,note,refresh,leaveShow}){
     const story=document.querySelector('.story');
     story.hidden=edit;
     if(edit)document.querySelector('.stage').append($('chooser'));
-    else story.insertBefore($('chooser'),$('encore'));
+    else story.insertBefore($('chooser'),$('painted'));
     $('viewfinder').hidden=!watch;
     $('resume').textContent=show?(season==='spring'?'‹ 回到河边':'‹ 回到湖边'):'‹ 继续布置';
     $('open-year').hidden=true;

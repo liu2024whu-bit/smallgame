@@ -28,33 +28,30 @@ function setWish(){
   const value=wishes[wishIndex];
   $('choose-wish').textContent=value;
   $('choose-wish').ariaLabel=value+'，换一个心愿';
-  if(atelier.spring)$('arrival-line').textContent='「'+value+'」\n灯刚过桥，信就到了。';
+  if(atelier.spring)$('arrival-line').textContent='「'+value+'」\n'+(wishIndex===0?'三只小羊，一起来拜年啦。':'灯刚过桥，信就到了。');
 }
 function sceneText(){
   const {newYear:year,spring,season}=atelier;
   const edition=document.querySelector('.story .edition');
   document.body.classList.toggle('new-year',year);
   document.body.classList.toggle('spring',spring);
-  edition.lang=spring?'zh-CN':'en';
-  edition.textContent=spring?'丁未羊年 · 正月初一':year?'Happy New Year':'Merry Christmas';
+  const {leaf,painting,caption}=festivals[season];
+  edition.textContent=caption;
   const artwork=document.querySelector('.story h1 img');
   artwork.hidden=spring||year||!!artwork.dataset.failed;
   $('occasion-title').hidden=!artwork.hidden;
   $('occasion-title').textContent=spring?'花灯迎春':year?'零点来信':artwork.alt;
   document.title=($('occasion-title').textContent||'雪夜来信')+' · 第20圈以前';
-  $('second-line').textContent=spring?'灯上写着':year?'零点见，2027。':'有封信，藏在这棵树里。';
-  $('arrival-line').innerHTML=year?'<strong>2027</strong><br>第一封信，到了。':'最后一声铃响，<br>信从树梢飘了下来。';
+  $('second-line').textContent=spring?'灯上写着':year?'一起数到明年吧。':'有封信，藏在这棵树里。';
+  $('arrival-line').innerHTML=year?'<strong>2027</strong><br>新年第一封信到了。':'最后一声铃响，<br>信从树梢飘了下来。';
   $('choose-wish').hidden=!spring;
   setWish();
-  for(const key of Object.keys(festivals)){
-    const tab=$('to-'+key);
-    if(key===season)tab.setAttribute('aria-current','page');
-    else tab.removeAttribute('aria-current');
-  }
   $('atelier').ariaLabel=$('dress').textContent=spring?'布置花灯':year?'布置夜空':'布置雪夜';
   $('branches').textContent=spring?'花灯':year?'星光钟':'圣诞树';
   $('weather').textContent=spring||year?'夜色':'雪夜';
-  $('to-seasons').href='seasons.html#'+season;
+  $('to-seasons').href='seasons.html#book/'+leaf;
+  $('painted').href='seasons.html#write/'+leaf;
+  $('painted').textContent='另一幅画 · '+painting;
   $('guide-link').href='guide.html#'+season;
   $('again').textContent=spring?'再许个愿':year?'再倒数一次':'再玩一次';
   letter?.close();
@@ -72,7 +69,7 @@ function sendWish(){
   tree.wish(wishes[wishIndex]);
   sky.wish(tree.crown.x/innerWidth);
   cue('opening',1);
-  $('notice').textContent=wishes[wishIndex]+'。花灯飞起来了，来信可以拆啦。';
+  $('notice').textContent=wishes[wishIndex]+'。小羊把信捎来了。';
   focus('read');
 }
 function leaveShow(){

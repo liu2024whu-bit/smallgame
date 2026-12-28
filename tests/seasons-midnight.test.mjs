@@ -1,14 +1,16 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {occasion} from '../src/seasons/catalog.js';
-import {sequence,shot,maxShots,lengthOfShow,zero,validScore,crossing} from '../src/seasons/gallery/score.js';
+import {midnight,sequence,shot,maxShots,lengthOfShow,zero,validScore,crossing} from '../src/seasons/gallery/score.js';
 import {leapDuration} from '../src/seasons/gallery/tide.js';
 import {frameFor} from '../src/seasons/gallery/midnight.js';
 import {encodeLetter,decodeLetter,fresh} from '../src/seasons/letter.js';
 import {sceneHistory} from '../src/seasons/studio/history.js';
 
 const wishes=Array.from({length:maxShots},(_,i)=>shot(i*.13,(i*1.43)%1,i?5:0,i%5));
-test('midnight and new year share the same beats without changing previous links',()=>{
+test('only year-end offers fireworks, while old January links still decode',()=>{
+  assert.equal(midnight('newyear'),false);
+  assert.equal(midnight('year-end'),true);
   for(const id of ['newyear','year-end']){
     const original=fresh(occasion(id));
     assert.equal(encodeLetter(original).slice(0,4),'#s1.');
@@ -43,7 +45,7 @@ test('score limits and event order are preserved at portrait, landscape and expo
   }
 });
 
-test('only the two midnight scenes accept a bounded numeric score',()=>{
+test('numeric scores are restricted to year-end and legacy January cards',()=>{
   const base=fresh(occasion('year-end'));
   for(const salvo of [null,'1',[],[...wishes,wishes[0]],[[1,2,0,0,1]],[[2,3,1,1]],[[0,0,0,5]],
     [[1,-1,0,0]],[[101,12,0,0]],[[1,1.5,0,0]],[[5,1,0,'*']],[[1,1,0,1],[1,1,17,1]]]){
@@ -53,7 +55,7 @@ test('only the two midnight scenes accept a bounded numeric score',()=>{
 });
 
 test('one undo restores the previous fireworks and lettering together',()=>{
-  const card=fresh(occasion('newyear')),history=sceneHistory(card);
+  const card=fresh(occasion('year-end')),history=sceneHistory(card);
   history.apply({lights:'第一场',salvo:wishes});
   history.apply({lights:'第二场',salvo:wishes.slice(0,1)});
   assert.ok(history.undo());assert.equal(card.lights,'第一场');

@@ -29,6 +29,8 @@ export const fields={
 const keys=Object.keys(fields);
 export const colors=['#d09246','#83b1d0','#d9768e','#aa86c5','#5f9978','#deb474','#c8839d','#b64f3f','#d9773a'];
 export const neutral=Object.freeze(Object.fromEntries(keys.map(k=>[k,['density','speed','glow','dust'].includes(k)?1:0])));
+// The older palette addresses are kept for existing editions. Only the
+// settings travel in a link. The visible chooser uses the painting's own studies.
 export const themes=[
  ['画中原景',{}],
  ['风过花窗',{palette:2,fall:1,pulse:1,dust:0,vignette:1,spark:1,path:3}],

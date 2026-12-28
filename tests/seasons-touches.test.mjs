@@ -7,10 +7,10 @@ import {motif} from '../src/seasons/gallery/pigment.js';
 import {fields,neutral} from '../src/seasons/studio/design.js';
 
 // Record the paint commands for one input, independently of the ambient scene.
-function trace(id,{path=0,x=.5,y=.5,u=.42,wind=0,hand=false,outside='',small=true,spark=0}={}){
+function trace(id,{path=0,x=.5,y=.5,u=.42,wind=0,hand=false,outside='',original=false,small=true,spark=0}={}){
   const source=sceneOf(id),scene=outside?{...source,view:outside}:source;
   const marks={object:[],point:[],burst:[],wave:[],star:[]};
-  const p={w:900,small,look:{...neutral,path,wind,spark,view:views.indexOf(outside)+1}};
+  const p={w:900,small,look:{...neutral,path,wind,spark,view:original?0:views.indexOf(outside)+1}};
   for(const k in marks)p[k]=(...args)=>marks[k].push(args);
   responses(p,scene,2*u,[{x,y,hand,time:0,life:2}],!!outside);
   return marks;
@@ -47,11 +47,33 @@ test('flower rain falls in the wind and a moving finger leaves only the chosen s
   assert.deepEqual(hand.object.map(([shape])=>shape),[motif.gold]);
   for(const u of [-.01,1,2])assert.ok(Object.values(trace('exam',{u})).every(a=>!a.length));
 });
-test('a lotus floats on the painted river, never on a substituted desk or a star in the sky',()=>{
-  assert.ok(trace('qixi',{y:.81}).object.some(([shape])=>shape===motif.lotus));
+test('Qixi lights the two painted blossoms, an extra lotus requires a custom lake',()=>{
+  const water=trace('qixi',{y:.81});
+  assert.ok(water.wave.length);
+  assert.ok(!water.object.some(([shape])=>shape===motif.lotus));
   assert.ok(trace('qixi',{outside:'lake',y:.84}).object.some(([shape])=>shape===motif.lotus));
   assert.ok(!trace('qixi',{outside:'desk',y:.84}).object.some(([shape])=>shape===motif.lotus));
   assert.ok(trace('qixi',{y:.16}).star.length>=2);
+});
+test('the default waterside carries each festival’s own reflection',()=>{
+  for(const id of ['qixi','mid-autumn','lantern','spring','eve','newyear']){
+    const action=y=>trace(id,{y,outside:sceneOf(id).view,original:true});
+    const river=action(.82);
+    assert.ok(river.wave.length,id);
+    for(const marks of [river,action(.22)]){
+      assert.ok(!marks.object.some(([m])=>m===motif.lotus||m===motif.sky),id);
+    }
+  }
+});
+test('morning light catches the ferry, river and sunrise separately',()=>{
+  const ferry=trace('newyear',{x:.338,y:.55});
+  assert.ok(ferry.wave.length&&ferry.star.length);
+  assert.ok(ferry.star.every(([,x,y])=>x>.16&&x<.51&&y>.52&&y<.6));
+  const sky=trace('newyear',{x:.74,y:.34});
+  assert.ok(sky.point.some(([,x,y])=>x===.74&&y===.34));
+  assert.ok(sky.point.some(([,x,y])=>x>.65&&y>.5));
+  assert.ok(trace('newyear',{x:.742,y:.698}).wave.length);
+  assert.ok(!sky.burst.length&&!ferry.burst.length);
 });
 test('the kitchen, cinema, radio, bell, clover and snow window do not make water rings',()=>{
   for(const id of ['laba','eve','winter-solstice','may20','fathers-day','solstice','exam',

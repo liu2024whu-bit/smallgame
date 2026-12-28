@@ -64,11 +64,10 @@ export function willow(p,x,y,t,r){
     }
   }
 }
-export function harbour(p,id,t){
-  const clock=id==='newyear',level=clock?.522:.641;
-  const offset=clock?.61:.29;
-  shell(p,offset,clock?.14:.18,t%6.5,0,clock?91:112,level);
-  shell(p,clock?.882:.733,clock?.116:.15,(t+4.69)%6.5,clock?1:3,69,level);
-  if(!clock)shell(p,.548,.17,(t+2.89)%6.5,1,84,level);
-  reflections(p,t,clock?.73:.51,level+.018,clock?.39:.81,.73);
+export function harbour(p,t){
+  const level=.641;
+  shell(p,.29,.18,t%6.5,0,112,level);
+  shell(p,.733,.15,(t+4.69)%6.5,3,69,level);
+  shell(p,.548,.17,(t+2.89)%6.5,1,84,level);
+  reflections(p,t,.51,level+.018,.81,.73);
 }

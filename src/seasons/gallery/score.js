@@ -1,6 +1,6 @@
 // One sky in different aspect ratios. A score contains relative positions,
 // a pause in tenths of a second and a colour, never screen or device data.
-export const midnight=id=>id==='year-end'||id==='newyear';
+export const midnight=id=>id==='year-end';
 export const maxShots=8,zero=2.85;
 export function validScore(a){
   return Array.isArray(a)&&a.length>0&&a.length<=maxShots&&a.every((row,i)=>

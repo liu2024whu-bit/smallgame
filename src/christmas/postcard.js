@@ -1,3 +1,4 @@
+import {springEdition} from './spring-edition.js';
 import { printOptions,encodePrint,showPrint } from './print.js';
 import { foldLetter } from './night-letter.js';
 import { SCENES } from './looks.js';
@@ -21,9 +22,9 @@ const greetings=[[
   '新年的第一场烟花，\n给你留了个好位置。',
   '今年也多见几次面吧。\n哪怕只够吃一顿早饭。',
   '希望明年这时候，\n你正忙着挑哪件好事先讲。',
-  '元旦快乐。\n祝你睡到自然醒，醒来还有好消息。',
+  '零点一到，\n第一声新年快乐就送给你。',
 ],[
-  '过年啦。\n来拜个年，顺便讨颗糖。',
+  springEdition.salutation,
   '窗外的灯一盏盏亮了。\n今年也要常常见面呀。',
   '愿你这一年，\n有空回家吃饭，也有空去远方。',
   '饺子出锅啦。\n第一碗给你，多放了两只。',

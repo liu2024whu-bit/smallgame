@@ -1,4 +1,5 @@
-import {plateURL} from '../catalog.js';
+import {createRitual} from './ritual.js';
+import {inscriptions} from './rituals.js';
 import {midnight} from '../gallery/score.js';
 import {invitationFor} from './invitations.js';
 import {onSwipe} from '../swipe.js';
@@ -8,11 +9,33 @@ import {nightView} from '../gallery/palette.js';
 
 // The stage borrows the actual picture. Keeping its element, canvas and clock
 // means a pendant has the same hit area here, in the letter and in the gallery.
-export function createPrelude($,desk,theatre,{back,write,save,showNight}){
+export function createPrelude($,desk,theatre,{back,write,read,save,showNight}){
   const root=$('studio'),art=$('art'),stage=$('prelude'),editor=$('editor');
   const motion=$('scene-motion'),stir=$('stir'),caption=$('action-label');
   const reduce=matchMedia('(prefers-reduced-motion:reduce)');
   let draft,lines;
+  const keep=$('keep-inscription');
+  function offer(){
+    $('scene-letter').hidden=!ritual.finished;
+    const {card}=draft,words=inscriptions[card.id];
+    keep.hidden=!ritual.finished||!words||!!card.sketch||!!card.lights&&card.lights!==words;
+    if(keep.hidden)return;
+    const written=card.lights===words;
+    keep.textContent=written?'收起画中的字':'题上「'+words+'」';
+    keep.setAttribute('aria-pressed',String(written));
+  }
+  keep.onclick=()=>{
+    const {card}=draft;
+    if(!card.sketch)desk.keepShow({lights:card.lights?undefined:inscriptions[card.id]});
+  };
+  const ritual=createRitual($,theatre,()=>{
+    draft.ritualDone=true;
+    offer();
+    if(!theatre.paused&&draft.card.motion!=='still'){
+      theatre.bloom();
+      if(draft.card.tune)desk.listen(true);
+    }
+  });
   const visible=()=>!stage.hidden;
   const adjusting=()=>root.dataset.making==='arrange';
   function reflect(){
@@ -23,7 +46,8 @@ export function createPrelude($,desk,theatre,{back,write,save,showNight}){
     motion.textContent=quiet?'播放':'暂停';
     motion.setAttribute('aria-label',quiet?'播放动效':'暂停动效');
     caption.textContent=card.motion==='ink'&&!midnight(card.id)?'星尘成画':lines.action;
-    stir.hidden=quiet&&!midnight(card.id);
+    ritual.enable(!adjusting()&&!midnight(card.id)&&!(inPicture(card)&&draft.photos.length));
+    offer();
     const name=$('look-name').textContent;
     if($('scene-look').textContent!==name){
       if(!reduce.matches&&!adjusting()&&$('scene-look').textContent){
@@ -36,11 +60,13 @@ export function createPrelude($,desk,theatre,{back,write,save,showNight}){
     }
     root.dataset.ink=nightView(background(card))?'night':'day';
     $('stage-art').classList.toggle('has-photos',inPicture(card)&&draft.photos.length>0);
+    root.dataset.backdrop=card.design?.view?'chosen':'original';
   }
   function leave(){
     if(!visible())return;
+    ritual.enable(false);
     stage.hidden=$('arrange-done').hidden=true;
-    delete root.dataset.making;delete root.dataset.ink;
+    delete root.dataset.making;delete root.dataset.ink;delete root.dataset.side;delete root.dataset.backdrop;
     document.body.classList.remove('at-window');
     editor.inert=false;
     $('message').before(art);
@@ -60,17 +86,15 @@ export function createPrelude($,desk,theatre,{back,write,save,showNight}){
     reflect();
   }
   function enter(item,data){
-    $('stage-art').style.setProperty('--painting','url("'+new URL(plateURL(item),document.baseURI).href+'")');
     draft=data;lines=invitationFor(item.id);
-    // On narrow screens, a tree or a lamp near the edge needs more sky.
+    // Keep the text opposite the painted subject and the gesture's starting point.
     $('stage-art').dataset.plate=item.id;
     $('occasion').textContent=[item.name,lunar[item.id]!==item.name&&lunar[item.id]].filter(Boolean).join('　·　');
     $('scene-title').textContent=item.title;
     $('scene-title').dataset.length=item.title.length;
-    $('flourish').textContent=lines.script;
-    $('scene-caption').textContent=lines.first+'\n'+lines.second;
-    const mark=stir.firstElementChild;
-    mark.style.backgroundPosition=(lines.motif%4*100/3)+'% '+Math.floor(lines.motif/4)*100/3+'%';
+    ritual.start(item,lines.first+'\n'+lines.second,data.ritualDone);
+    const west=['mid-autumn','womens-day','mothers-day','solstice','autumn','national','halloween','christmas','ordinary','fathers-day','minor-heat','spring','lantern','little-year'];
+    root.dataset.side=west.includes(item.id)?'right':'left';
     stage.hidden=false;
     document.body.classList.add('at-window');
     $('stage-art').append(art);
@@ -78,11 +102,12 @@ export function createPrelude($,desk,theatre,{back,write,save,showNight}){
     arrange(false);
     $('scene-title').focus({preventScroll:true});
   }
-  $('arrange').onclick=()=>arrange(true);
+  $('arrange').onclick=$('scene-look').onclick=()=>arrange(true);
   $('to-scene').onclick=()=>arrange(false);
-  onSwipe(stage,e=>visible()&&!adjusting()&&!e.target.closest('button,a,.arranging'),desk.next);
+  onSwipe(stage,e=>visible()&&!adjusting()&&!e.target.closest('button,a,#art'),desk.next);
   $('scene-prev').onclick=()=>desk.next(-1);
   $('scene-next').onclick=()=>desk.next(1);
+  $('scene-letter').onclick=read;
   $('scene-save').onclick=save;
   $('scene-write').onclick=$('to-desk').onclick=write;
   $('to-folio').onclick=back;
@@ -95,9 +120,7 @@ export function createPrelude($,desk,theatre,{back,write,save,showNight}){
   };
   stir.onclick=()=>{
     if(midnight(draft.card.id))return showNight();
-    if(theatre.paused||draft.card.motion==='still')return;
-    theatre.bloom();
-    if(draft.card.tune)desk.listen(true);
+    ritual.perform();
   };
   reduce.addEventListener('change',reflect);
   function closeTools(){

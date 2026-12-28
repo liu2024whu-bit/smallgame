@@ -1,18 +1,13 @@
-import {cycle,fade,seed} from './pigment.js';
+import {cycle,fade,seed,motif as m} from './pigment.js';
+import {shine,chase,gleam,petal,plume} from './moments.js';
+import {festivalNights} from './festival-nights.js';
+import {atTable} from './at-table.js';
+import {dawn} from './dawn.js';
+import {openAir} from './open-air.js';
 
 const {sin,cos,PI}=Math;
 // Measured on the full plate. Only light and loose material move; the pictures
 // stay intact when shown as a thumbnail, an enlarged card or a film frame.
-function shine(p,x,y,size,a,ink=0){
-  p.point(ink,x,y,size,a,1,1);
-  p.star(ink,x,y,size*.32,a);
-}
-function chase(p,pins,u,ink,size){
-  for(let i=0;i<pins.length;i++){
-    const v=u*1.95-i*.95/(pins.length-1);
-    if(v>0&&v<1)shine(p,...pins[i],size,Math.pow(sin(v*PI),2),ink);
-  }
-}
 function bead(p,x,y,water,u){
   if(u<.44){
     const v=u/.44;
@@ -27,7 +22,7 @@ function bead(p,x,y,water,u){
 // A short breeze turns a few illuminated flecks, never the painted fan or blade.
 function breeze(p,x,y,u,span,ink){
   const dx=p.look.wind===1?-x*span:(1-x)*span;
-  for(let i=0;i<11;i++){
+  for(let i=0;i<10;i++){
     const v=(u-.29*seed(i))/.71;
     if(v<=0||v>=1)continue;
     const r=seed(i+2);
@@ -75,9 +70,15 @@ function evening(p,u){
 // An action is played on demand or, more quietly, with the changing daylight.
 // Touch callbacks may borrow a material from the usual palette instead.
 const plates={
+  ...atTable,...openAir,...festivalNights,
+  newyear:dawn,
   'start-spring':{
     idle(p,t){p.star(4,.518,.613,32,.57+.39*cos(t*2.15));},
-    play(p,u){bead(p,.516,.628,.846,u);p.point(0,.507,.207,136,.47*fade(u),1,1);},
+    play(p,u){
+      p.point(0,.507,.207,136,.47*fade(u),1,1);
+      bead(p,.516,.628,.846,u);
+      if(u>.25)petal(p,m.blush,(u-.25)/.75,.24,.177,.201,.624,27,1,.023);
+    },
     touch(p,x,y,u){
       if(x<.44)return 'flower';
       if(x>.625)return 'leaf';
@@ -87,7 +88,11 @@ const plates={
   'start-summer':{
     window:true,
     idle(p,t){chase(p,cherries,cycle(t*.114),4,26);},
-    play(p,u){breeze(p,.23,.279,u,.71,4);chase(p,knots,u,0,41);},
+    play(p,u){
+      breeze(p,.23,.279,u,.71,4);
+      chase(p,knots,u,0,41);
+      if(u>.401)chase(p,cherries,(u-.401)/.599,4,46);
+    },
     touch(p,x,y,u){
       if(x>.76&&y>.6)return 'steam';
       if(x>.62)chase(p,knots,u,0,57);
@@ -97,7 +102,11 @@ const plates={
   },
   'start-autumn':{
     idle(p,t){p.point(0,.203,.295,152,.24+.08*sin(t*1.18),1,1);},
-    play(p,u){shine(p,.428,.241,67,fade(u),4);grain(p,u);},
+    play(p,u){
+      shine(p,.428,.241,67,fade(u),4);
+      grain(p,u);
+      p.point(0,.77,.512,174,.49*fade(u-.17),.74,1);
+    },
     touch(p,x,y,u){
       if(x<.33)return 'gold';
       if(y>.47)grain(p,u);
@@ -106,7 +115,11 @@ const plates={
   },
   'heavy-snow':{
     idle(p,t){p.point(0,.845,.314,228,.27+.09*sin(t*1.7),1,1);},
-    play(p,u){chase(p,windows,u,0,120);p.point(0,.847,.3,317,.58*fade(u),1,1);},
+    play(p,u){
+      chase(p,windows,u,0,120);
+      p.point(0,.847,.3,247,.47*fade(u),1,1);
+      if(u>.334)chase(p,snowPrints,(u-.334)/.666,2,42);
+    },
     touch(p,x,y,u){
       if(x>.69&&y<.55)shine(p,x,y,213,fade(u));
       else if(y>.79&&x>.31)chase(p,snowPrints,u,2,37);
@@ -117,7 +130,11 @@ const plates={
   labour:{
     window:true,
     idle(p,t){p.point(0,.813,.443,167,.29+.08*cos(t*1.7),1,1);},
-    play(p,u){chase(p,hull,u,0,83);},
+    play(p,u){
+      p.point(4,.758,.457,164,.59*fade(u),.82,1);
+      chase(p,hull,u,0,83);
+      if(u>.147)plume(p,.538,.398,(u-.147)/.853,.183);
+    },
     touch(p,x,y,u){
       if(x>.659)chase(p,hull,u,0,71);
       else if(x>.48&&y>.334&&y<.586)return 'steam';
@@ -126,7 +143,10 @@ const plates={
   },
   youth:{
     idle(p,t){p.point(4,.304,.21,65,.37+.15*sin(t*2),1,1);},
-    play(p,u){note(p,.289,.651,u,.483);},
+    play(p,u){
+      note(p,.289,.651,u,.483);
+      if(u>.14)gleam(p,[.801,.58],[.302,.21],(u-.14)/.86,0,.276);
+    },
     touch(p,x,y,u){
       if(x>.7&&y>.43){
         const v=1-u;
@@ -137,7 +157,10 @@ const plates={
   },
   'dragon-head':{
     idle(p,t){p.wave(.884,.766,64,cycle(t*.3),4,.7);},
-    play(p,u){chase(p,scalePetals,u,0,72);},
+    play(p,u){
+      chase(p,scalePetals,u,0,72);
+      if(u>.41)gleam(p,[.425,.143],[.238,.792],(u-.41)/.59,4,.039);
+    },
     touch(p,x,y,u){
       if(y<.43&&x>.25)chase(p,scalePetals,u,0,72);
       else return y>.65&&x>.38?'wake':'gold';
@@ -146,11 +169,15 @@ const plates={
   'little-year':{
     window:true,
     idle(p,t){p.point(0,.666,.21,119,.38+.13*sin(t*1.5),1,1);},
-    play(p,u){chase(p,paper,u,0,64);p.point(1,.239,.268,248,.35*fade(u),1,1);},
+    play(p,u){
+      chase(p,paper,u,0,64);
+      p.point(1,.239,.268,231,.32*fade(u),1,1);
+      if(u>.27)gleam(p,[.239,.268],[.674,.682],(u-.27)/.73,0,.081);
+    },
     touch(p,x,y,u){
       if(x<.42&&y<.58)chase(p,paper,u,0,65);
       else if(y<.51)return 'flower';
-      else return 'gold';
+      else chase(p,[[.688,.633],[.737,.676],[.611,.705]],u,0,76);
     },
   },
   'minor-heat':{
@@ -176,7 +203,10 @@ const plates={
   },
   hello:{
     idle(p,t){p.star(0,.711,.417,29,.51+.4*sin(t*2.3));},
-    play(p,u){note(p,.713,.428,u,.364);},
+    play(p,u){
+      note(p,.713,.428,u,.364);
+      if(u>.31)petal(p,m.ginkgo,(u-.31)/.69,.422,.123,.022,.57,37,1,.017);
+    },
     touch(p,x,y,u){
       if(x>.63&&y>.314&&y<.627)note(p,.713,.428,u,.364);
       else return 'ginkgo';

@@ -1,8 +1,9 @@
 import {sceneHistory} from './history.js';
 import {createPen} from '../../christmas/hand-light.js';
 import {createChimes} from '../../christmas/sound.js';
-import {choice,sceneOf} from '../scenes.js';
-import {defaults,groups,fields,colors,theme,themeFor,themes,remember,personal} from './design.js';
+import {choice} from '../scenes.js';
+import {looksFor,studyDesign,studyIndex} from './studies.js';
+import {defaults,groups,fields,colors,remember,personal} from './design.js';
 import {createChooser,decorateField} from './chooser.js';
 import {sketch,strokes} from './signature.js';
 import {sizes} from '../export/still.js';
@@ -77,11 +78,12 @@ export function createEditor($,{repaint,redraw,tell,restart}){
   }
   $('placement').onchange=()=>editDesign({pendant:$('placement').selectedIndex});
   function choose(index){
-    if(index!==look)editDesign(theme(card,index),index);
+    if(index!==look)editDesign(studyDesign(card,index),index);
   }
   const chooser=createChooser($,choose);
   function next(delta){
-    choose(look<0?(delta>0?0:themes.length-1):(look+delta+themes.length)%themes.length);
+    const count=looksFor(card.id).length;
+    choose(look<0?(delta>0?0:count-1):(look+delta+count)%count);
   }
   $('look-prev').onclick=()=>next(-1);
   $('look-next').onclick=()=>next(1);
@@ -138,10 +140,10 @@ export function createEditor($,{repaint,redraw,tell,restart}){
       widgets.set(key,{input,row,update:decorateField(input,key)});
     }
   }
-  function showLook(index=themeFor(card)){
+  function showLook(index=studyIndex(card)){
     look=index;
     const style=defaults(card);
-    const name=index===0?sceneOf(card.id).name:index<0?'我的搭配':themes[index][0];
+    const name=looksFor(card.id)[index]?.name??'我的搭配';
     if($('look-name').textContent!==name)$('look-name').textContent=name;
     $('look-name').style.setProperty('--glint',colors[style.palette]);
     for(const [key,{input,update}] of widgets){

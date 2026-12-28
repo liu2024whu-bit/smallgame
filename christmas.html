@@ -5,10 +5,14 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#082039">
   <title>雪夜来信 · 第20圈以前</title>
-  <meta name="description" content="圣诞夜摇铃，跨年夜和湖上的钟一起倒数。到了羊年春节，挑一个心愿，放一盏花灯。每一晚，都能写成一封信。">
+  <meta name="description" content="灯亮了，有一封信等你来拆。">
   <link rel="icon" href="assets/mark.svg" type="image/svg+xml">
   <script>
     const scene=location.hash.endsWith('newyear')?'shore':location.hash.endsWith('spring')?'river':'cottage';
+    if(scene!=='cottage'){
+      document.documentElement.classList.add('await-season');
+      document.title=(scene==='river'?'花灯迎春':'零点来信')+' · 第20圈以前';
+    }
     for(const href of ['assets/scenes/christmas-'+scene+'.webp','assets/illustrations/'+(scene==='cottage'?'fir-boughs':'festival-lights')+'.webp']){
       const link=document.createElement('link');
       Object.assign(link,{rel:'preload',as:'image',href});
@@ -17,13 +21,13 @@
   </script>
   <link rel="preload" href="assets/illustrations/winter-trimmings.webp" as="image">
   <link rel="preload" href="assets/illustrations/snow-lettering.webp" as="image">
-  <link rel="preload" href="assets/fonts/great-vibes-winter.woff2?v=331" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/winter-pen.woff2?v=340" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="styles/base.css?v=332">
   <link rel="stylesheet" href="styles/bells.css?v=332">
-  <link rel="stylesheet" href="styles/paper.css?v=332">
-  <link rel="stylesheet" href="styles/christmas.css?v=332">
+  <link rel="stylesheet" href="styles/paper.css?v=340">
+  <link rel="stylesheet" href="styles/christmas.css?v=340">
   <link rel="stylesheet" href="styles/card.css?v=332">
-  <script type="module" id="winter-game" src="src/packed/winter.js?v=334"></script>
+  <script type="module" id="winter-game" src="src/packed/winter.js?v=340"></script>
   <script>
     // The page can paint before the module graph arrives. Honour the last
     // deliberate press once, including on a slow first visit from the room.
@@ -39,6 +43,7 @@
         button.setAttribute('aria-busy','true');
       }
       function release(){
+        document.documentElement.classList.remove('await-season');
         document.removeEventListener('click',waitForScene,true);
         pending?.removeAttribute('aria-busy');
       }
@@ -64,7 +69,7 @@
   <canvas id="sky" aria-hidden="true"></canvas>
   <canvas id="lights" aria-hidden="true"></canvas>
   <nav class="winter-nav" aria-label="小屋和声音">
-    <a id="to-seasons" href="seasons.html#christmas"><span aria-hidden="true">‹</span> 四季来信</a>
+    <a id="to-seasons" href="seasons.html#book/christmas"><span aria-hidden="true">‹</span> 四季来信</a>
     <button id="write" aria-haspopup="dialog" aria-controls="post">写贺卡</button>
     <button id="sound" aria-pressed="true">铃声开</button>
     <button id="motion" aria-pressed="true">动效开</button>
@@ -72,12 +77,7 @@
   </nav>
   <main>
     <div class="story">
-      <nav class="occasions" aria-label="选择节日">
-        <a id="to-christmas" href="#christmas" aria-current="page">圣诞夜</a>
-        <a id="to-newyear" href="#newyear">跨年夜</a>
-        <a id="to-spring" href="#spring">羊年春节</a>
-      </nav>
-      <p class="edition" lang="en">Merry Christmas</p>
+      <p class="edition">圣诞夜</p>
       <h1><img src="assets/illustrations/snow-lettering.webp" width="2172" height="724" alt="雪夜来信"><span id="occasion-title" hidden></span></h1>
       <div id="arrival">
         <p class="verse"><span id="first-line">风吹过，铃铛轻轻响。</span><br><span id="second-line">有封信，藏在这棵树里。</span><button id="choose-wish" hidden></button></p>
@@ -102,6 +102,7 @@
         <button id="look" aria-live="polite">点灯中…</button>
         <button id="next" aria-label="下一套搭配">›</button>
       </div>
+      <a id="painted" href="seasons.html#write/christmas">水彩贺卡 · 小院里的树</a>
       <div class="choices" id="encore" hidden><button id="replay">再听一遍</button><button id="again">再玩一次</button></div>
     </div>
     <section id="atelier" aria-label="布置雪夜" hidden>

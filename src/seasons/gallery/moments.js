@@ -1,89 +1,59 @@
-import {fade,limit,motif as m,seed,tau} from './pigment.js';
-const {sin,cos}=Math;
+import {fade,seed,limit} from './pigment.js';
 
-// A little performance shared by the writer's button, the opening and the film.
-// Coordinates are on the untrimmed illustration, in the same space as the keepsakes.
-export function moment(p,s,u){
-  const a=fade(u);
-  switch(s.kind){
-    case 'bridge':{
-      const x=.538+.098*u+.009*sin(5*u),y=.95-.213*u,d=102-65*u;
-      const light=a*(.8+.17*sin(12*u));
-      p.wave(x,y+d/2540,d*1.48,u,0);
-      p.wave(x,y+d/2540,d*1.26,(u-.18)*1.29,0);
-      for(let i=1;i<=15;i++){
-        const k=i/15;
-        p.point(i%3?0:4,x+k*.009*sin(i+24*u),y+d*(.00033+k*.0011),d*(.44-.2*k),a*(1-k)*.76,.16);
-      }
-      p.point(0,x,y,d*2.4,light,1,1);
-      p.object(m.lotus,x,y,d,.033*sin(u*12),a);
-      p.star(0,x,y-d*.00018,.35*d,light);
-      break;
-    }
-    case 'lantern':{
-      if(s.id!=='spring')break; // The rabbit procession already has its own light chase.
-      for(let i=0;i<3;i++){
-        const v=limit((u-i*.11)/.78),k=fade(v);
-        const x=.656+i*.075+.031*sin(v*4+i),y=.411-.407*v;
-        const d=(54-11*i)*(1-.54*v);
-        p.point(0,x,y,d*2.6,k*.8,1,1);
-        p.object(m.sky,x,y,d,.105*sin(v*5+i),k);
-        p.star(0,x,y+.0005*d,d*.57,k);
-      }
-      break;
-    }
-    case 'steam':
-      for(let i=0;i<51;i++){
-        const k=limit(1.49*u-i/107),x=s.x+.035*sin(7*k+i*.02)+.046*cos(i*2.4)+.062*k*k;
-        p.point(4,x,s.y-k*.4,13+51*k,.16*fade(k),1.52,1);
-        if(i%6===0)p.point(0,x,s.y-k*.39,13,fade(k)*.73);
-      }
-      break;
-    case 'radio':case 'chime':{
-      const origin=s.kind==='chime'?s.x:.36;
-      for(let j=0;j<3;j++){
-        const v=limit(u*1.5-.22*j);
-        for(let i=0;i<43;i++){
-          const q=i/43,r=v-q*.17;
-          if(r<0)continue;
-          const x=origin+.47*r,y=s.y+.108*sin(r*7+j)-.11*r+.018*cos(i*2.4);
-          p.point([0,2,4][j],x,y,4+13*(1-q),fade(r)*(1-q));
-          if(!i)p.star(0,x,y,47,fade(v));
-        }
-      }
-      break;
-    }
-    case 'luck':
-      for(let i=0;i<4;i++){
-        const v=limit(u*1.9-.29*i),angle=(i+.5)*tau/4;
-        const x=s.x+.033*sin(angle),y=s.y+.054*cos(angle);
-        p.point(5,x,y,93,.73*fade(v),1,1);
-        p.star(0,x,y,46,fade(v));
-      }
-      break;
-    case 'wisp':
-      p.point(0,.365,.638,256,.82*a,1,1);
-      for(let i=0;i<28;i++){
-        const k=limit(1.4*u-.39*seed(i)),x=.37+.16*sin(i*.39+5*k)*k,y=.64-.49*k;
-        p.point(0,x,y,14+10*seed(4*i),fade(k));
-      }
-      break;
-    case 'snow':{
-      const {left,right,horizon}=p.air;
-      for(let i=0;i<62;i++){
-        const v=limit(u*1.56-.55*seed(i)),x=left+(right-left)*(.13+.72*seed(i+66)+.072*sin(i+v*6));
-        p.point(4,x,horizon*v,6+11*seed(5*i),fade(v)*.93);
-      }
-      break;
-    }
-    case 'rain':
-      for(let i=0;i<6;i++){
-        const v=(u-.11*i)*2.3;
-        if(v<0||v>1)continue;
-        const x=.42+.27*seed(i+9),y=.56+.37*seed(i+4);
-        p.wave(x,y,92,v,4);
-        p.wave(x,y,64,(v-.15)*1.17,4,.62);
-      }
-      break;
+const {sin,cos,PI}=Math;
+export function shine(p,x,y,size,a,ink=0){
+  p.point(ink,x,y,size,a,1,1);
+  p.star(ink,x,y,size*.32,a);
+}
+// The same pins can be lit in the painting, in a recording or under a finger.
+export function chase(p,pins,u,ink,size){
+  if(u<=0||u>=1)return;
+  for(let i=0;i<pins.length;i++){
+    const v=u*1.95-i*.95/(pins.length-1);
+    if(v>0&&v<1)shine(p,...pins[i],size,sin(v*PI)**2,ink);
+  }
+}
+export function glints(p,x,y,w,deep,t,ink,n=16){
+  for(let i=0;i<n;i++){
+    const z=seed(3*i),s=sin(t*(1+z)+i*31);
+    p.point(ink,x+(seed(5+i)-.5+.075*s)*w,y+z*deep,10+23*z,.11+.61*s*s,.13);
+  }
+}
+// Watercolour vapour rises from the liquid, bending more as it cools.
+export function plume(p,x,y,u,height=.28,sway=.036){
+  for(let i=0;i<(p.small?9:14);i++){
+    const v=(u-.28*seed(i+53))/.72;
+    if(v<=0||v>=1)continue;
+    const drift=sway*(sin(6*v+i*.14)+.77*(seed(i+3)-.5))*(.24+v);
+    p.point(4,x+drift,y-height*v,23+v*47,.29*fade(v)*(1-.56*v),1.46,1);
+  }
+}
+// A single loose petal takes the breeze. Only its paper-thin edge turns.
+export function petal(p,shape,u,x,y,dx,dy,size,phase=0,lift=.064){
+  if(u<=0||u>=1)return;
+  const gust=sin(PI*u);
+  const wind=p.look.wind===1?-1:p.look.wind===2?1:0;
+  const xx=x+dx*u+(.034*sin(6*u+phase)+wind*.031)*gust;
+  const yy=y+dy*(.51+.49*u)*u-lift*gust;
+  p.object(shape,xx,yy,size,phase+3*u,fade(u),.68+.31*cos(8*u+phase));
+}
+// A small wake of glints that sweeps past a real detail, without an outline.
+export function gleam(p,from,to,u,ink,lift=.08,size=36){
+  const [x,y]=from,[X,Y]=to;
+  for(let i=0;i<(p.small?7:12);i++){
+    const q=(u-.012*i)/.86;
+    if(q<=0||q>=1)continue;
+    const v=.5-.5*cos(q*PI),a=x+(X-x)*v,b=y+(Y-y)*v-lift*sin(PI*v);
+    if(!i)p.star(ink,a,b,size,fade(q));
+    else p.point(ink,a,b+.006*sin(i*2.4)*sin(PI*q),size*.42,.79*(1-i/12)*fade(q));
+  }
+}
+// A few flakes in the open air. A window frame must never snow into the room.
+export function flurry(p,u,left,right,floor){
+  for(let i=0;i<(p.small?14:30);i++){
+    const v=limit(u*1.47-.47*seed(i));
+    if(!v||v===1)continue;
+    const x=left+(right-left)*(.12+.76*seed(4*i)+.091*sin(v*7+i));
+    p.point(4,x,floor*v,7+12*seed(i+6),fade(v));
   }
 }
