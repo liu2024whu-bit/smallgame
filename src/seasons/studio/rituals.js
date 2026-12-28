@@ -2,14 +2,14 @@
 // A label selects its complete hit area, including any secondary ellipses.
 // A scene's short inscription can travel in the existing light field.
 export const rituals={
-  newyear:[['金色倒影','朝阳'],'早呀，元旦快乐！','顺着这道金光，\n能找到山头的太阳吗？'],
-  laba:[['木勺'],'两颗红枣，都舀进你碗里了。'],
+  newyear:[['金色倒影','朝阳'],'早呀，元旦快乐！','江上这条金色的小路，\n一直通到山那头。'],
+  laba:[['木勺'],'这碗红枣多，给你。'],
   eve:[['饺子'],'第一只饺子，给你。过年好！'],
-  spring:[['小羊灯'],'小羊来拜年啦，给你添个福！'],
+  spring:[['小羊灯'],'小羊灯亮了，给你拜个年！'],
   valentine:[['玫瑰'],'花香也能一起送去就好了。'],
-  lantern:[['兔子灯','红灯笼'],'跟着兔子，逛到了街那头。','小兔子抬起头，\n在看哪一盏灯？'],
+  lantern:[['兔子灯','红灯笼'],'兔子挑了盏最大的。元宵快乐！','小兔子抬起头，\n在看哪一盏灯？'],
   'start-spring':[['梅枝水滴'],'滴答一声，院里开春了。'],
-  'little-year':[['喜鹊窗花'],'喜上眉梢，过个好年！'],
+  'little-year':[['喜鹊窗花'],'窗花一贴，年就近了。'],
 
   'womens-day':[['低处的紫花','桌上的书'],'这半天，慢慢过。','花影落在书上，\n正好翻到昨天那一页。'],
   arbor:[['树梢的嫩叶'],'新叶子已经会招手了。'],

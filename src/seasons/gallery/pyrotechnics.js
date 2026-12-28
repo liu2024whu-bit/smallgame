@@ -1,6 +1,7 @@
-import {limit,seed,fade,cycle} from './pigment.js';
+import {seed,fade,cycle} from './pigment.js';
+import {blossom} from './blossoms.js';
 
-const colours=[[0,4,0],[6,1,0],[2,4,2],[3,6,4],[5,2,0]];
+const colours=[[0,4,0],[6,1,0],[2,4,2],[3,6,4],[5,5,2]];
 const {sin,cos,max,min}=Math;
 
 // A launch and its reflection have one clock. The fragments break up at
@@ -25,7 +26,8 @@ export function shell(p,x,y,age,hue,radius,shore=.64,weight=1){
   }
   const u=(age-.5)/1.94;
   if(u<0||u>=1)return;
-  p.burst(x,y,u,radius,tones,p.small?40:55);
+  const r=min(radius,(shore-y)*600/(hue===0?1.68:1.1));
+  blossom(p,x,y,u,max(radius*.37,r),tones,hue,weight);
   const dawn=fade(u)*weight;
   if(u<.35)p.star(head,x,y,radius*.48,dawn*(1-u/.35));
   const n=p.small?21:42;

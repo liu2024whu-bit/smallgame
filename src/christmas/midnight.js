@@ -55,7 +55,7 @@ export function midnightLight(){
       const dy=loosen*(k-.33)*.55+.002*twinkle;
       const px=x+span*(p.x+dx),py=y+span*(p.y+dy);
       const glow=alpha*(.66+.31*twinkle)*(.17+.83*settle);
-      dot(inks[k>.85?2:k>.76?1:0],px,py,unit*(5.9+2.3*k),glow);
+      dot(inks[k>.85?2:k>.76?1:0],px,py,unit*(5.7+2.4*k),glow*.79);
       if(k>.94)dot(inks[0],px,py,unit*(19+8*twinkle),glow*.41);
     }
     if(!arrived||card)return;

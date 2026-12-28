@@ -8,6 +8,33 @@ import {openAir} from './open-air.js';
 const {sin,cos,PI}=Math;
 // Measured on the full plate. Only light and loose material move; the pictures
 // stay intact when shown as a thumbnail, an enlarged card or a film frame.
+function eaves(p,u){
+  gleam(p,[.92,.176],[.642,.238],u/.57,0,.057,29);
+  chase(p,[[.442,.355],[.521,.355],[.639,.35]],u/.6,4,52);
+  if(u>.14&&u<.7)shine(p,.325,.381,28,fade((u-.14)/.56),4);
+  if(u>.38){
+    const v=(u-.38)/.62;
+    chase(p,[[.565,.775],[.6,.693],[.648,.744],[.874,.839],[.904,.78]],v,5,72);
+    for(let j=0;j<7;j++){
+      const t=(v-j*.039)/.76;
+      if(t>0&&t<1)p.point(0,.552+.273*seed(j)+.065*t,.798-.126*t-.068*seed(j+40),15,fade(t));
+    }
+  }
+}
+function paperCut(p,u){
+  gleam(p,[.329,.15],[.187,.454],u/.39,0,.009,34);
+  // Light falls through the paper cut-out, then runs off the open blades.
+  if(u>.3){
+    const sun=(u-.3)/.7;
+    for(let j=0;j<(p.small?5:11);j++){
+      const q=(sun-.24*seed(14+j))/.76;
+      if(q<0||q>1)continue;
+      p.point(j%4?0:4,.222+q*.221+.115*seed(j+1),.413+.346*q+.092*seed(j),10+7*seed(2*j),.82*fade(q));
+    }
+    gleam(p,[.19,.803],[.285,.844],(sun-.18)/.82,4,.003,35);
+    chase(p,[[.143,.835],[.288,.846],[.424,.892],[.544,.92]],sun,0,59);
+  }
+}
 function bead(p,x,y,water,u){
   if(u<.44){
     const v=u/.44;
@@ -76,10 +103,12 @@ const plates={
     idle(p,t){p.star(4,.518,.613,32,.57+.39*cos(t*2.15));},
     play(p,u){
       p.point(0,.507,.207,136,.47*fade(u),1,1);
+      eaves(p,u);
       bead(p,.516,.628,.846,u);
       if(u>.25)petal(p,m.blush,(u-.25)/.75,.24,.177,.201,.624,27,1,.023);
     },
     touch(p,x,y,u){
+      if(x<.44&&x>.18&&y>.31&&y<.601)return chase(p,[[.325,.381],[.279,.557],[.208,.607]],u,0,45);
       if(x<.44)return 'flower';
       if(x>.625)return 'leaf';
       bead(p,.516,.628,.846,u);
@@ -170,13 +199,15 @@ const plates={
     window:true,
     idle(p,t){p.point(0,.666,.21,119,.38+.13*sin(t*1.5),1,1);},
     play(p,u){
+      paperCut(p,u);
       chase(p,paper,u,0,64);
       p.point(1,.239,.268,231,.32*fade(u),1,1);
-      if(u>.27)gleam(p,[.239,.268],[.674,.682],(u-.27)/.73,0,.081);
+      if(u>.57)shine(p,.674,.682,75,.76*fade((u-.57)/.43));
     },
     touch(p,x,y,u){
       if(x<.42&&y<.58)chase(p,paper,u,0,65);
       else if(y<.51)return 'flower';
+      else if(x<.535)gleam(p,[.14,.836],[.286,.848],u,0,.008,37);
       else chase(p,[[.688,.633],[.737,.676],[.611,.705]],u,0,76);
     },
   },

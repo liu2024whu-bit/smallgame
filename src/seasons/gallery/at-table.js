@@ -2,7 +2,7 @@ import {cycle,fade,limit,motif as m,seed} from './pigment.js';
 import {shine,chase,gleam,plume,petal,flurry} from './moments.js';
 
 const {sin,cos,PI}=Math;
-const dates=[[.361,.437],[.454,.404],[.551,.439],[.582,.604],[.413,.562]];
+const dates=[[.698,.488],[.6,.448],[.465,.405],[.336,.44],[.38,.531],[.58,.604]];
 const windows=[[.581,.154],[.63,.129],[.655,.141],[.805,.066]];
 const oranges=[[.666,.615],[.724,.701],[.766,.663]];
 const carnations=[[.103,.334],[.14,.122],[.242,.259],[.322,.093],[.447,.208]];
@@ -16,6 +16,46 @@ const tickets=[[.194,.622],[.232,.777],[.438,.563]];
 const buds=[[.583,.52],[.677,.631]];
 const rose=[...buds,[.819,.777]];
 const snowHouses=[[.401,.321],[.471,.323],[.556,.393],[.675,.372]];
+function ladle(p,u){
+  gleam(p,[.949,.211],[.688,.49],u/.48,0,.009,39);
+  if(u>.26){
+    const v=(u-.26)/.74;
+    // The ripple stops at the porcelain rim; a second glint reaches its glaze.
+    p.wave(.644,.503,47,v,0,.91);
+    if(v>.16)p.wave(.644,.503,39,(v-.16)/.84,4,.78);
+    chase(p,[[.65,.719],[.5,.789],[.462,.742],[.372,.715]],v,0,56);
+  }
+}
+function reunion(p,u){
+  // The firework stays behind the centre pane. Warm light catches the pleats.
+  for(let i=0;i<(p.small?18:32);i++){
+    const v=(u-.17*seed(i+19))/.57;
+    if(v<0||v>1)continue;
+    const a=2.4*i,r=(.026+.036*seed(i+11))*(1-(1-v)**3);
+    const x=.569+.66*r*cos(a),y=.112+r*sin(a)+.043*v*v;
+    p.point(i%3===0?1:0,x,y,12,fade(v)*.94);
+    if(i%3===0)p.point(4,x,y,21,.59*fade(v),1.13,1);
+  }
+  if(u>.24){
+    const v=(u-.24)/.76;
+    chase(p,[[.332,.401],[.44,.329],[.566,.355],[.709,.414],[.628,.47],[.471,.479]],v,0,80);
+    gleam(p,[.255,.426],[.797,.468],v,4,-.169,29);
+  }
+}
+function florist(p,u){
+  // Warm light comes in through the shop door; a petal lands in the sun.
+  const v=limit(u/.77);
+  p.point(0,.351,.761,243,.46*fade(v),.34,1);
+  for(let i=0;i<(p.small?12:22);i++){
+    const q=(u-.23*seed(i+38))/.77;
+    if(q<=0||q>=1)continue;
+    const x=.348+.136*seed(i*2)+.061*q;
+    const y=.686-.36*seed(i*2+1)-.111*q+.033*cos(q*5+i);
+    p.point(i%2?4:0,x,y,7+seed(i+12)*13,fade(q)*(.61+.25*cos(13*q+i)));
+  }
+  gleam(p,[.363,.385],[.426,.371],u/.48,0,.043,29);
+  petal(p,m.rose,u,.551,.496,-.222,.337,36,1,.054);
+}
 function warm(p,x,y,t,h){
   plume(p,x,y,cycle(t*.173),h,.029);
   plume(p,x+.041,y-.019,cycle(t*.173+.49),h*.76,-.023);
@@ -81,6 +121,7 @@ export const atTable={
     window:true,
     idle(p,t){warm(p,.47,.393,t,.268);},
     play(p,u){
+      ladle(p,u);
       chase(p,dates,u,0,55);
       plume(p,.52,.389,u,.337,.084);
       p.point(4,.761,.377,139,.44*fade(u),.62,1);
@@ -99,6 +140,7 @@ export const atTable={
       p.point(0,.803,.067,191,.38+.09*cos(2.2*t),.91,1);
     },
     play(p,u){
+      reunion(p,u);
       chase(p,windows,u,0,98);
       plume(p,.504,.386,u,.36,.069);
       for(const x of [.319,.722])p.point(0,x,.64,211,.46*fade(u),.92,1);
@@ -285,10 +327,12 @@ export const atTable={
     idle(p,t){p.point(1,.657,.604,177,.16+.114*cos(t*1.4),1,1);},
     play(p,u){
       chase(p,rose,u,1,123);
-      flowers(p,buds,u,13);
+      florist(p,u);
+      flowers(p,buds,u,7);
       if(u>.39)gleam(p,[.682,.642],[.816,.775],(u-.39)/.61,0,.035);
     },
     touch(p,x,y,u){
+      if(x<.49&&y>.231)return gleam(p,[.363,.385],[.426,.371],u,0,.043,31);
       if(x>.704&&y>.707)chase(p,rose,u,0,114);
       else return 'rose';
     },

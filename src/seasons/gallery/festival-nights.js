@@ -1,16 +1,40 @@
 import {cycle,fade,limit,motif,seed} from './pigment.js';
-import {shine,chase,glints,petal,flurry} from './moments.js';
+import {shine,chase,glints,petal,flurry,gleam} from './moments.js';
 
 const {sin,cos,PI}=Math;
 const plum=[[.169,.532],[.251,.584],[.31,.545],[.463,.517]];
 const quay=[[.621,.35],[.652,.347],[.682,.346],[.716,.345],[.742,.349],[.766,.351],[.803,.338],[.84,.294],[.936,.285]];
 const riverLights=quay.slice(2);
-const street=[[.695,.188],[.792,.386],[.61,.47],[.541,.54],[.492,.577],[.46,.61]];
-const rabbit=[[.345,.404],[.275,.438],[.289,.651],[.403,.517]];
+const street=[[.695,.188],[.976,.295],[.792,.386],[.61,.47],[.541,.54],[.51,.502],[.466,.607]];
+const rabbit=[[.231,.332],[.277,.451],[.281,.623],[.228,.66],[.27,.686]];
 const stars=[[.641,.166],[.691,.206]];
 const blossoms=[[.344,.875],[.45,.814]];
 const branches=[[.395,.619],[.502,.53],[.461,.325],[.427,.069]];
 const gate=[[.213,.446],[.223,.358],[.183,.287],[.126,.264],[.082,.303],[.05,.392]];
+function ramLight(p,u){
+  // The gold foil spirals inward. From there the light crosses to the bridge.
+  for(let j=0;j<(p.small?11:19);j++){
+    const q=(u-j*.007)/.392;
+    if(q<=0||q>=1)continue;
+    const a=q*9.66-1.03,r=.141*(1-q)+.008;
+    const x=.35+r*.667*cos(a),y=.294+r*sin(a);
+    if(!j)shine(p,x,y,93,fade(q));
+    else p.point(j%4?0:4,x,y,19-.58*j,fade(q)*(1-j/19));
+  }
+  for(let j=0;j<4;j++){
+    const v=(u-.09*j)/.73;
+    petal(p,j===2?motif.rose:motif.blush,v,.202+.31*seed(21+j),.046,.19,.62+.21*seed(44+j),19+2*j,j,.017);
+  }
+  for(let i=0;i<6;i++){
+    const v=(u-.378-i*.048)/.382;
+    if(v<=0||v>=1)continue;
+    const x=quay[i][0];
+    for(let j=0;j<6;j++){
+      const d=seed(21*i+j);
+      p.point(0,x+.007*sin(18*v+j),.473+.16*d,29+34*d,fade(v)*(.57+.32*sin(j+15*v)),.118);
+    }
+  }
+}
 function wool(p,u){
   // A warm core appears under the translucent paper before touching the red knot.
   p.point(0,.31,.502,296,.56*fade(u),.79,1);
@@ -145,6 +169,7 @@ export const festivalNights={
     },
     play(p,u){
       wool(p,u);
+      ramLight(p,u);
       chase(p,quay,(u-.29)/.71,0,77);
       if(u>.47)reflect(p,(u-.47)/.53,.681,.545,0);
     },
@@ -163,6 +188,11 @@ export const festivalNights={
     play(p,u){
       chase(p,street,u/.77,0,128);
       if(u>.34)bunny(p,(u-.34)/.66);
+      if(u>.45){
+        gleam(p,[.701,.81],[.536,.879],(u-.45)/.29,0,-.02,33);
+        chase(p,[[.703,.807],[.55,.877],[.455,.786],[.392,.869],[.209,.847]],(u-.45)/.55,0,73);
+        petal(p,motif.blush,(u-.54)/.46,.12,.435,.177,.499,31,.3,.012);
+      }
       shine(p,.695,.188,252,.63*fade(u/.6));
     },
     touch(p,x,y,u){

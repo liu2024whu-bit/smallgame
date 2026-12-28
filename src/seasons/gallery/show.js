@@ -1,6 +1,7 @@
 import {maxShots,shot,zero} from './score.js';
 import {frameFor,paintNight} from './midnight.js';
 import {surfacePixels} from './frames.js';
+import {flowerPicker} from './flower-picker.js';
 import {imageAt} from '../photos.js';
 import {plateURL,occasion} from '../catalog.js';
 
@@ -16,6 +17,7 @@ export async function midnightPlates(id,image){
 // An opened letter can receive live fireworks without changing its link.
 export function createNight($,{view,keep,save,listen,reply}){
   const dialog=$('midnight-sky'),canvas=$('night-sky'),bottom=$('night-bottom');
+  const choice=flowerPicker($);
   const voice=$('night-voice'),wish=$('night-wish'),undo=$('night-undo');
   const replay=$('night-replay'),done=$('night-done'),picture=$('night-save');
   const ctx=canvas.getContext('2d',{alpha:false});
@@ -30,6 +32,7 @@ export function createNight($,{view,keep,save,listen,reply}){
   }
   function feedback(){
     const count=draft.salvo?.length||0;
+    if(current.editing)choice.show(count);
     undo.disabled=!count;
     if(!current.editing){
       done.hidden=!current.respond||!replyShots.length;
@@ -37,8 +40,8 @@ export function createNight($,{view,keep,save,listen,reply}){
       return;
     }
     voice.textContent=count===maxShots?'八朵都放好了':
-      count?'信里有 '+count+' 朵烟花':
-      '想把烟花放在哪儿？';
+      count?'信里有 '+count+' 朵烟花，还能添 '+(maxShots-count)+' 朵。':
+      '夜空这么大，第一朵开在哪儿？';
   }
   function reveal(){
     if(shown)return;
@@ -75,7 +78,7 @@ export function createNight($,{view,keep,save,listen,reply}){
     render();queue();
   }
   function light(x,y){
-    if(!plates)return;
+    if(!plates||choice.close())return;
     if(time<zero)time=zero+.01;
     const {water}=frameFor(canvas.width/canvas.height);
     if(y>=water){
@@ -88,7 +91,7 @@ export function createNight($,{view,keep,save,listen,reply}){
     const count=current.editing?(draft.salvo?.length||0):replyShots.length;
     if(current.editing&&count>=maxShots){if(shown)feedback();return;}
     const row=shot(x,(y-.072)/(water-.139),count?time-(previous??time-.6):0,
-      current.editing?count%5:((count+2)%5));
+      current.editing?choice.index(count):((count+2)%5));
     previous=time;automatic=false;
     const event={x:row[0]/100,y:row[1]/100,hue:row[3],at:time};
     // The instant display is separate from playback. Replaying starts from
@@ -138,7 +141,7 @@ export function createNight($,{view,keep,save,listen,reply}){
     if(editing)keep({lights,sketch,salvo});
     else if(respond&&answer.length)reply(answer);
   };
-  replay.onclick=()=>{canvas.focus({preventScroll:true});run(false);};
+  replay.onclick=()=>{choice.close();canvas.focus({preventScroll:true});run(false);};
   $('night-close').onclick=()=>dialog.close();
   picture.onclick=async()=>{
     const run=serial;
@@ -175,6 +178,7 @@ export function createNight($,{view,keep,save,listen,reply}){
   async function enter(){
     if(dialog.open)return;
     const runID=++serial;
+    choice.reset();
     current=view();draft={...current.card};replyShots=[];plates=null;painting=false;
     wish.value=draft.lights||'';
     wish.placeholder=draft.sketch?'留着手绘':'写几个字给对方';

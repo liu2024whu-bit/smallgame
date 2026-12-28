@@ -7,7 +7,7 @@ export default [
     caption:'新年头一天，在江边等日出。',
     text:'早呀，元旦快乐！\n今年的第一顿早饭，想约你一起吃。\n要是起晚了，午饭也行。',
     alternative:'元旦快乐！\n新的一年，祝你吃得香，睡得好。\n惦记着的那几件事，也都有好消息。',
-    invitation:{script:'Happy New Year',first:'天刚亮，',second:'江面上就多了一道金光。',action:'看日出',motif:15},
+    invitation:{script:'Happy New Year',first:'头班船开了。',second:'瞧，江面上那道金光。',action:'看日出',motif:15},
     scene:{view:'summer',name:'江上日出',kind:'dawn',x:.74,y:.34},
     air:[.12,.92,.47,0,1],
   },

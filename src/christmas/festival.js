@@ -1,4 +1,6 @@
+import {gilt} from './lantern-light.js';
 import {glimmer,haloPoint,chimeWave,sidelight} from './lustre.js';
+import {village,strokeOfTwelve} from './dial.js';
 import { rise } from './growth.js';
 import { CLOCK,LAMP } from './looks.js';
 import {springEdition} from './spring-edition.js';
@@ -153,6 +155,7 @@ function subject(ctx,stamp,spring,size,time,tilt,phase,gold,light,hot,opacity){
     stamp(gold,px,py,size*(.055+.052*wave),.17+f*.53+.51*wave);
     stamp(glimmer(),px,py,size*(.039+.045*wave),.17+f*.64+.65*wave);
   }
+  village(stamp,gold,light,size,time,phase);
   const clock=clockTime(phase);
   if(phase>=0&&phase<.62){
     const from=clockTime(-1),sweep=rise(phase/.62);
@@ -259,6 +262,11 @@ export function createFestival(stamp,glow){
       }
       const opacity=fade*r;
       subject(ctx,(img,x,y,d,a)=>stamp(img,x,y,d,a*opacity),spring,s,spark,tilt,phase,gold,light,hot,opacity);
+      if(spring&&style.trail!==3&&opacity>.01){
+        gilt((sprite,x,y,d,a)=>stamp(sprite,x,y,d,a*opacity),gold,light,s*.835/887,spark);
+      }else if(!spring&&style.trail!==3&&phase>=0&&opacity>.01){
+        strokeOfTwelve((sprite,x,y,d,a)=>stamp(sprite,x,y,d,a*opacity),gold,light,cold,s,phase);
+      }
       ctx.restore();
     }
     // The pins run on a single front-facing plane, so the very same arc

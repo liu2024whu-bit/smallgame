@@ -1,7 +1,7 @@
 import {cycle,fade,seed} from './pigment.js';
 import {shine,chase} from './moments.js';
 
-const {sin,PI}=Math;
+const {sin,cos,PI}=Math;
 const windows=[[.424,.548],[.393,.552],[.37,.555],[.325,.557],[.29,.558],[.255,.558],[.228,.559]];
 
 // The farther reach is almost still. The same shaft of light breaks into
@@ -31,6 +31,43 @@ function crossing(p,t,a){
     p.point(4,.162-.157*v,.643+v*(.046*seed(i+3)-.01),14+25*v,fade(v)*(.33+.61*a),.16);
   }
 }
+// Warm breaks in the mist travel with the light from the ridge. The
+// reflected glints widen as they approach the foreground, leaving a gap
+// where the pier covers the left of the river.
+function firstLight(p,u){
+  if(p.air?.rain||u<=0||u>=1)return;
+  const sky=fade(u),t=PI*u,level=.742;
+  const n=p.small?76:132;
+  for(let j=0;j<n;j++){
+    const a=seed(341+j),z=seed(241+j),k=seed(643+j);
+    const q=(u-.21*a)/.77;
+    if(q<=0||q>=1)continue;
+    const d=(1-cos(PI*q))*.5;
+    const x=level+(.42+.7*k)*(a-.64)*(a>.64?.598:.89)*d;
+    const y=.343-(.026+.155*z)*d-.016*sin(q*4+j);
+    const hot=fade(q)*(.4+.6*sin(t*2.1+j)**4);
+    if(j%12===0)p.star(0,x,y,22+z*22,hot);
+    else p.point(j%4?0:4,x,y,7+11*z,hot,.68);
+    if(j%8===0)p.point(0,x,y,125+86*z,hot*.17,.21,1);
+  }
+  const ray=(u-.12)/.84;
+  if(ray>0&&ray<1){
+    for(let j=0;j<(p.small?27:42);j++){
+      const depth=ray-.31*seed(908+j);
+      if(depth<=0)continue;
+      const w=.038+depth*depth*.156;
+      const x=level+w*(seed(1048+j)-.5);
+      const y=.5+.409*depth;
+      const a=fade(ray)*(.4+.6*sin(t*4+j)**2);
+      p.point(j%2?0:4,x,y,16+depth*25,a,.145);
+      if(j%7===0)p.star(4,x,y,17+18*depth,a);
+    }
+  }
+  // There are three gulls over the ferry. The last wakes the bell tower.
+  chase(p,[[.585,.235],[.468,.19],[.307,.176],[.161,.317]],(u-.24)/.72,4,74);
+  p.point(0,.74,.344,262,.37*sky,.105,1);
+}
+
 export const dawn={
   idle(p,t,u){
     const a=sin(PI*u)**2;
@@ -43,12 +80,17 @@ export const dawn={
   play(p,u){
     chase(p,windows,(u-.19)/.81,0,49);
     if(p.air?.rain)return;
+    firstLight(p,u);
     const a=fade(u);
     p.point(4,.74,.34,95,a*.69);
     p.point(0,.74,.48,302,a*.43,.24,1);
     p.point(0,.74,.5+.403*u,129,a*.68,.68,1);
   },
   touch(p,x,y,u){
+    if(y<.35&&x<.61){
+      chase(p,[[.305,.175],[.465,.197],[.58,.232]],u,4,88);
+      return;
+    }
     if(y>.433&&y<.646&&x>.132&&x<.527){
       chase(p,windows,u,0,54);
       p.wave(.144,.652,69,u,4);
