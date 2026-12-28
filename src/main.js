@@ -1,3 +1,4 @@
+/*! 第20圈以前 · 四季来信 | SR20 · Small Room Contributors | See LICENSE */
 import {mountGame} from './app.js';
 import {createFolderStorage,bindFolderLifecycle} from './services/folder-storage.js';
 import {createSaveShelf} from './services/save-shelf.js';

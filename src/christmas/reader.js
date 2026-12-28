@@ -1,3 +1,4 @@
+/*! 第20圈以前 · 四季来信 | SR20 · Small Room Contributors | See LICENSE */
 import { previewDraft } from './preview.js';
 import { letterPart } from './routes.js';
 import { download } from './direct.js';

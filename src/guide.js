@@ -1,3 +1,4 @@
+/*! 第20圈以前 · 四季来信 | SR20 · Small Room Contributors | See LICENSE */
 import {GUIDE_CHAPTERS,GUIDE_ENTRIES,GUIDE_ACTIVITY_NOTES} from './data/guide.js';
 import {PUZZLE_BY_ID} from './data/puzzles.js';
 import {KEEPSAKES} from './data/keepsakes.js';

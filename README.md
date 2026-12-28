@@ -65,6 +65,12 @@
 | 图解 | `guide.html`、`src/data/guide.js` 和 `assets/guide/` 对应公开手册。[画里藏信](docs/seasons-puzzles.md)按日子整理了答案 |
 | 校验与发布 | `tests/` 放回归用例，`tools/` 放本地服务、构建与资源检查。编辑源文件后重新生成 `src/packed/`、`styles/rooms.css` 和收信页内联脚本 |
 
+## 使用与授权
+
+从 **3.42.0** 起，本项目有权按此条款发布的原创内容（含沿用的旧内容）仅供个人非商业游玩、制卡和分享成品。其他用途须事先取得书面授权，详见[个人使用许可](LICENSE)。此前已授出的 MIT 许可不变，见[原许可](LICENSES/legacy-MIT.txt)。第三方作品和字体沿用各自的权利声明。
+
+项目署名沿用 Small Room Contributors。可在同一提交的 `edition.json` 核对公开版本摘要。运行 `node tools/pack.mjs --check` 会重算摘要并核对构建结果。SHA-256 摘要用于比对内容，核对来源时请以原仓库对应的提交为准。
+
 ## 四季来信的维护
 
 - `src/seasons/` 的入口是 `main.js`。每幅画的日期、题签、短笺和布景资料放在 `prints/` 对应季节下，`catalog.js` 统一提供稳定的标识。`edition.js` 按日期编排和检索，`folio.js`、`finder.js` 分别处理翻页与查找，`proofs.js` 按固定标识定位缩略图。`opening/` 单独管理 3∶2 画幅上的机关位置和操作顺序，修改后同步核对[图解](docs/seasons-puzzles.md)和 `guide.html`。

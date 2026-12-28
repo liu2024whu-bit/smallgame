@@ -1,0 +1,29 @@
+{
+  "credit": "第20圈以前 · 四季来信 · Small Room Contributors",
+  "version": "3.42.0",
+  "project": "https://github.com/liu2024whu-bit/smallgame",
+  "license": "LICENSE",
+  "groups": {
+    "pages": {
+      "count": 5,
+      "sha256": "71ccf8bc5d85d26caf6f8b11ff7bf8783ba5e1951d257c2f246f7a410dc22044"
+    },
+    "code": {
+      "count": 482,
+      "sha256": "bec70b6a840a5ae11528ceebc42016d3680597b2a51e2c4cac5c890904157e8b"
+    },
+    "styles": {
+      "count": 69,
+      "sha256": "f169c8ad38d9450dc4281b7b5649297790d9a366ed1fc6beabf0cb9031110903"
+    },
+    "artwork": {
+      "count": 373,
+      "sha256": "8c75b2843582c952ed0fc89780a4a235bd15609f66f62a0d4351b5856b4fde51"
+    },
+    "notices": {
+      "count": 5,
+      "sha256": "dbd5a5ef6af72933d29e19577a7ce902f38bbe996bfc71c436900cd413fe2a2f"
+    }
+  },
+  "sha256": "3c290e0487b45c8d9a927f5c09e13897cd905bda1e7a191caf2582b4c8c80562"
+}

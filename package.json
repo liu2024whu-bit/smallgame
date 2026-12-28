@@ -1,7 +1,8 @@
 {
   "name": "twentieth-ring-web",
-  "version": "3.41.0",
+  "version": "3.42.0",
   "private": true,
+  "license": "SEE LICENSE IN LICENSE",
   "type": "module",
   "devDependencies": {"rolldown": "1.4.0"},
   "scripts": {

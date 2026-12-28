@@ -1,21 +1,29 @@
-MIT License
+第20圈以前 · 四季来信
+个人使用许可（自公开版 3.42.0 起）
+Small Room Contributors
 
-Copyright (c) 2026 Small Room Contributors
+一、适用范围
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+本许可适用于本项目自 3.42.0 起提供的版本中，项目权利人拥有并有权按本许可发布的全部原创内容，包括沿用、修改和新创作的代码、文字、场景设计、插画和动效。已获得的许可、他人的权利和适用法律规定的权利不受影响。
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+二、可以做的事
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+个人可以免费、非商业地游玩本项目，制作自己的贺卡、图片和短片，并通过链接、二维码或导出的成品与他人分享。收件人可以打开、欣赏和保存这些成品。允许上述用途所需的正常加载、运行和缓存。成品分享不要求另加水印。
+
+三、其他用途
+
+超出第二条的使用，须事先取得相应权利人的书面授权。例如，将新增内容用于商业宣传、付费服务、二次开发、另行部署或再分发，或单独提取素材另作他用。未经授权不得移除或冒用本许可适用内容中的项目署名、许可或出处信息。未明确授予的权利由相应权利人保留。
+
+仓库公开展示不扩大上述许可。GitHub 服务条款允许的站内查看、派生仓库（Fork）等行为，以及适用法律保障的权利，不受本许可限制。
+
+四、既有许可与第三方权利
+
+此前按 MIT 发布的版本（截至 3.41.0，提交 b29562fb88ef51a695f7f50f753a5a9034c30123）保留其原有许可，全文见 LICENSES/legacy-MIT.txt。持有该许可者仍可依其条款使用所涵盖的内容。项目权利人无权改授的贡献和依原许可使用的部分继续适用各自原有许可。
+
+二维码库沿用 src/vendor/qrcodegen.js 中的 MIT 许可。字体沿用 assets/fonts/ 下相应的 OFL 文件。第三方角色、图像、音乐、商标及其他作品的权利归各自权利人所有，本项目不代为授权。
+
+用户提供的照片、文字等内容仍归原权利人所有。本许可不要求转让这些内容的权利。请仅使用有权制作和分享的素材。
+
+五、授权与版本出处
+
+本项目的公开维护仓库为 https://github.com/liu2024whu-bit/smallgame 。其他用途请通过仓库维护者取得相应权利人的书面授权。仓库公开页面请勿提交私人照片、个人联系方式或密钥。

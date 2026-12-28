@@ -1,3 +1,4 @@
+/*! 第20圈以前 · 四季来信 | SR20 · Small Room Contributors | See LICENSE */
 import {midnight} from './gallery/score.js';
 import {createNight} from './gallery/show.js';
 import {createTheatre} from './gallery/atmosphere.js';
