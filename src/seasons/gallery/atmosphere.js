@@ -6,6 +6,8 @@ import {seasonal} from './seasonal.js';
 import {defaults,background,inPicture,timeRate} from '../studio/design.js';
 import {drawPendants} from '../photos/pendants.js';
 import {scenery,tint,writing as lettering} from './light.js';
+import {sequence} from './score.js';
+import {shell} from './pyrotechnics.js';
 import {gather} from './developing.js';
 import {imageAt} from '../photos.js';
 
@@ -28,8 +30,18 @@ export function develop(ctx,rect,card,t,beat=-1,touches=[],outside=false,photos=
   if(motion){
     const render=outside?surrounds:picture;
     if(card.motion==='ink'&&!outside&&!sealed)gather(p,image,beat);
-    render(p,scene,speed,card.motion!=='soft',beat<0?-1:beat*rate);
+    const shots=card.salvo&&!outside&&!sealed&&beat>=0?sequence(card.salvo,0):null;
+    const personal=shots&&beat<shots.at(-1).at+2.5;
+    render(p,personal?{...scene,personal}:scene,speed,card.motion!=='soft',beat<0?-1:beat*rate);
     scenery(p,speed,outside);
+    if(personal){
+      const clock=card.id==='newyear';
+      for(const {x,y,at,hue} of shots){
+        // The clock is solid. Its night sky starts at the right-hand edge.
+        shell(p,clock?.513+x*.445:.045+x*.91,.053+y*(clock?.33:.408),
+          beat-at,hue,clock?69:87,clock?.522:.641);
+      }
+    }
     if(touches.length)responses(p,scene,t,touches,outside);
   }
   if(!outside&&!sealed){
@@ -239,7 +251,10 @@ export function createTheatre($){
   const pause=$('pause');
   const touchScreen=matchMedia('(pointer:coarse), (max-width:850px)');
   const art=$('art'),plate=$('illustration'),sheet=$('print-sheet');
-  let previousAir=0,dirty=false,airDirty=false;
+  let previousAir=0,dirty=false,airDirty=false,zoom=1;
+  function setZoom(value){
+    zoom=value;fit(inside);
+  }
   const active=()=>card&&!document.hidden&&visible;
   function queue(){
     if(!frame&&active())frame=requestAnimationFrame(draw);
@@ -251,7 +266,7 @@ export function createTheatre($){
   }
   function fit(surface){
     const [w,h]=surfacePixels(surface.clientWidth,surface.clientHeight,devicePixelRatio,
-      surface===outside,touchScreen.matches);
+      surface===outside,touchScreen.matches,surface===inside?zoom:1);
     if(!w||!h||w===surface.width&&h===surface.height)return;
     surface.width=w;surface.height=h;
     invalidate(surface===outside);
@@ -398,7 +413,7 @@ export function createTheatre($){
   function showFrame(){
     if(card&&!book)invalidate();
   }
-  return {play,stop,bloom,touch,showFrame,controls,resume,
+  return {play,stop,bloom,touch,showFrame,controls,resume,setZoom,
     get time(){return time;},get paused(){return paused;},
     snapshot(){return {time,beat:opened<0?-1:time-opened,events:[...events]};}};
 

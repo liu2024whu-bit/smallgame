@@ -4,6 +4,7 @@ import {decodeTiny} from './mail/tiny.js';
 import {occasion} from './catalog.js';
 import {motions} from './scenes.js';
 import {gesture} from './opening.js';
+import {midnight,validScore} from './gallery/score.js';
 
 export const papers=[
   {id:'vellum',name:'棉纸',ink:'#344f46',accent:'#965c38',page:'#fff5df'},
@@ -27,30 +28,31 @@ function details(card){
   const d=card.design;
   if(d&&!Object.keys(fields).every(k=>Number.isInteger(d[k])&&d[k]>=0&&d[k]<fields[k].length-1))fail();
   return [d?designString(d):'',card.face??0,card.tune??0,card.cover??'',card.lights??'',
-    card.sketch??'',card.mounts??null,card.pins??null,card.firstPhoto??false];
+    card.sketch??'',card.mounts??null,card.pins??null,card.firstPhoto??false,...(card.salvo===undefined?[]:[card.salvo])];
 }
-function extra(options){
-  if(!Array.isArray(options)||options.length!==9)fail();
-  const [design,face,tune,cover,lights,sketch,mounts,pins,firstPhoto]=options;
+function extra(options,id){
+  if(!Array.isArray(options)||![9,10].includes(options.length))fail();
+  const [design,face,tune,cover,lights,sketch,mounts,pins,firstPhoto,salvo]=options;
+  if(options.length===10&&(!midnight(id)||!validScore(salvo)))fail();
   if(![0,1,2].includes(face)||![0,1,2,3].includes(tune)||!bounded(cover,24)||!bounded(lights,7)||
     typeof sketch!=='string'||typeof firstPhoto!=='boolean'||typeof design!=='string')fail();
   if(mounts!==null&&!poses(mounts,3)||pins!==null&&!poses(pins,2)||mounts&&pins&&mounts.length!==pins.length)fail();
   const look=decodeDesign(design);
   if(design&&!look||sketch&&(!strokes(sketch)||lights))fail();
-  return Object.fromEntries(Object.entries({design:look,face,tune,cover,lights,sketch,mounts,pins,firstPhoto}).filter(([,v])=>v));
+  return Object.fromEntries(Object.entries({design:look,face,tune,cover,lights,sketch,mounts,pins,firstPhoto,salvo}).filter(([,v])=>v));
 }
 function unpack(data){
   if(!Array.isArray(data)||![7,8,9].includes(data.length))fail();
   const [id,paper,title,to,note,from,play,motion='live']=data;
   if(!occasion(id)||!papers.some(p=>p.id===paper)||!bounded(title,16)||!bounded(to,12)||
     !bounded(note,180)||!bounded(from,12)||typeof play!=='boolean'||!motions.includes(motion))fail();
-  return {id,paper,title,to,note,from,play,motion,prints:[],...data.length===9?extra(data[8]):{}};
+  return {id,paper,title,to,note,from,play,motion,prints:[],...data.length===9?extra(data[8],id):{}};
 }
 export function encodeLetter(card){
   const {id,paper,title,to,note,from,play,motion='live'}=card;
   const tuple=[id,paper,title,to,note,from,play];
   const options=details(card);
-  if(options.some(Boolean))tuple.push(motion,options);
+  if(options.length>9||options.some(Boolean))tuple.push(motion,options);
   else if(motion!=='live')tuple.push(motion);
   unpack(tuple);
   const bytes=new TextEncoder().encode(JSON.stringify(tuple));

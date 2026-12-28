@@ -36,6 +36,31 @@ test('motion retains finer detail on the print than on the background',()=>{
     assert.ok(w<=1920&&w*h<2261000);
   }
 });
+test('a settled lens refines ink and mounted pictures without touching the background',()=>{
+  for(const [ratio,small] of [[1,true],[2,true],[1.25,false]]){
+    const size=scale=>surfacePixels(360,240,ratio,false,small,scale);
+    const normal=size(1);
+    assert.deepEqual(size(2),normal.map(n=>n*2));
+    assert.deepEqual(size(1),surfacePixels(360,240,ratio,false,small));
+    const sky=scale=>surfacePixels(360,740,ratio,true,small,scale);
+    assert.deepEqual(sky(3.5),sky(1));
+    assert.deepEqual(size(project(full,centre,centre,.5,phone).scale),normal);
+  }
+});
+test('the lens has a bounded frame budget even at maximum pinch and high device density',()=>{
+  const zoom=project(full,centre,centre,6,phone).scale;
+  assert.deepEqual(surfacePixels(390,260,3,false,true,zoom),[1920,1280]);
+  assert.deepEqual(surfacePixels(1560,1040,3,false,false,zoom),[2400,1600]);
+  for(const small of [true,false]){
+    let prior=0;
+    for(const scale of [1,1.01,1.25,1.5,2,2.25,2.5,3,zoom]){
+      const [w,h]=surfacePixels(1024,1024,2,false,small,scale);
+      assert.ok(w*h>=prior);
+      assert.ok(w*h<=(small?2460000:3842000));
+      prior=w*h;
+    }
+  }
+});
 test('a touch restores the full clock and the hidden print follows only the background',()=>{
   const rates=(visible,touch)=>intervals(false,false,true,true,visible,touch);
   const [front,air]=rates(true,false);

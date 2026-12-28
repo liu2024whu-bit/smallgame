@@ -1,5 +1,5 @@
 import {backdrop,sceneOf,views} from '../scenes.js';
-import {occasion} from '../catalog.js';
+import {occasion,plateURL} from '../catalog.js';
 import {develop,pigmentsReady} from '../gallery/atmosphere.js';
 import {background,colors,theme,themes} from './design.js';
 
@@ -35,7 +35,7 @@ function previews(samples){
       if(!isIntersecting){pending.delete(target);continue;}
       const card={id:current,motion:'live',design:theme({id:current},i)};
       const canvas=target.firstChild;
-      canvas.style.backgroundImage=i?landscape(background(card)):'url("'+occasion(current).art+'")';
+      canvas.style.backgroundImage=i?landscape(background(card)):'url("'+plateURL(occasion(current))+'")';
       canvas.style.setProperty('--wash',colors[card.design.palette]);
       pending.set(target,card);
     }

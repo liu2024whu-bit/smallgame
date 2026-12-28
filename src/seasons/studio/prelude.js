@@ -1,3 +1,5 @@
+import {plateURL} from '../catalog.js';
+import {midnight} from '../gallery/score.js';
 import {invitationFor} from './invitations.js';
 import {onSwipe} from '../swipe.js';
 import {lunar} from '../calendar.js';
@@ -6,7 +8,7 @@ import {nightView} from '../gallery/palette.js';
 
 // The stage borrows the actual picture. Keeping its element, canvas and clock
 // means a pendant has the same hit area here, in the letter and in the gallery.
-export function createPrelude($,desk,theatre,{back,write,save}){
+export function createPrelude($,desk,theatre,{back,write,save,showNight}){
   const root=$('studio'),art=$('art'),stage=$('prelude'),editor=$('editor');
   const motion=$('scene-motion'),stir=$('stir'),caption=$('action-label');
   const reduce=matchMedia('(prefers-reduced-motion:reduce)');
@@ -20,8 +22,8 @@ export function createPrelude($,desk,theatre,{back,write,save}){
     motion.setAttribute('aria-pressed',String(!quiet));
     motion.textContent=quiet?'播放':'暂停';
     motion.setAttribute('aria-label',quiet?'播放动效':'暂停动效');
-    caption.textContent=card.motion==='ink'?'星尘成画':lines.action;
-    stir.hidden=quiet;
+    caption.textContent=card.motion==='ink'&&!midnight(card.id)?'星尘成画':lines.action;
+    stir.hidden=quiet&&!midnight(card.id);
     const name=$('look-name').textContent;
     if($('scene-look').textContent!==name){
       if(!reduce.matches&&!adjusting()&&$('scene-look').textContent){
@@ -58,7 +60,7 @@ export function createPrelude($,desk,theatre,{back,write,save}){
     reflect();
   }
   function enter(item,data){
-    $('stage-art').style.setProperty('--painting','url("'+new URL(item.art,document.baseURI).href+'")');
+    $('stage-art').style.setProperty('--painting','url("'+new URL(plateURL(item),document.baseURI).href+'")');
     draft=data;lines=invitationFor(item.id);
     // On narrow screens, a tree or a lamp near the edge needs more sky.
     $('stage-art').dataset.plate=item.id;
@@ -92,6 +94,7 @@ export function createPrelude($,desk,theatre,{back,write,save}){
     reflect();
   };
   stir.onclick=()=>{
+    if(midnight(draft.card.id))return showNight();
     if(theatre.paused||draft.card.motion==='still')return;
     theatre.bloom();
     if(draft.card.tune)desk.listen(true);

@@ -1,3 +1,5 @@
+import {midnight} from './gallery/score.js';
+import {createNight} from './gallery/show.js';
 import {createTheatre} from './gallery/atmosphere.js';
 import {createEditor} from './studio/editor.js';
 import {paperRack} from './studio/rack.js';
@@ -6,7 +8,7 @@ import {createGallery} from './gallery/visit.js';
 import {keepsake,fullPrint} from './export/still.js';
 import {createFilm} from './export/film.js';
 import {createFolio} from './folio.js';
-import {occasion} from './catalog.js';
+import {occasion,plateURL} from './catalog.js';
 import {bindOpening,gesture} from './opening.js';
 import {papers,fresh,decodeLetter,isParcel} from './letter.js';
 import {drawCard,composeFor,fontsReady} from './printing.js';
@@ -27,7 +29,19 @@ const opening=bindOpening(image,$('clue'),unseal,theatre.touch);
 const attach=photoEditor($,refresh,tell);
 const share=createShare($,save);
 const desk=createEditor($,{redraw:refresh,repaint,tell,restart});
-const prelude=createPrelude($,desk,theatre,{back:returnToBook,write:toDesk,save:()=>exportImage(true)});
+const showNight=createNight($,{
+  view:()=>({card,painting:painted,editing:mode==='write',respond:!preview&&mode!=='write',edge:desk.format().edge}),
+  save:download,
+  keep:patch=>{desk.keepShow(patch);if(prelude.visible())toDesk();},
+  listen:()=>desk.listen(true),
+  reply:shots=>{
+    // Only taps made by this reader enter the reply. Restore an existing
+    // local draft and keep its previous effects on the undo stack.
+    pendingReply={id:card.id,shots};
+    visit('reply',current);
+  },
+});
+const prelude=createPrelude($,desk,theatre,{back:returnToBook,write:toDesk,save:()=>exportImage(true),showNight});
 const gallery=createGallery($,theatre,attach,{
   view:()=>({card,photos,open,painting:painted,editing:mode==='write'}),
   save:()=>exportImage(true),notify:refresh,returned:prelude.reflect
@@ -35,7 +49,7 @@ const gallery=createGallery($,theatre,attach,{
 const inputs=['title','to','note','from'];
 const fonts=fontsReady();
 let mode,current,card,photos,open,ticket=0,notice,layout,painted,page,preview=false,frame;
-let editingDraft,expiresAt=0,expiryTimer;
+let editingDraft,expiresAt=0,expiryTimer,pendingReply;
 function tell(message){
   const toast=$('alert');
   toast.hidden=false;toast.textContent=message;
@@ -104,6 +118,10 @@ function refresh(){
   if(mode==='write')desk.summarize(photos,film.supported);
   gallery.sync();
   $('movie').hidden=card.motion==='still'||!film.supported;
+  const night=midnight(card.id);
+  $('midnight').hidden=!night||!open||mode==='write';
+  $('night-edit').hidden=!night;
+  $('night-film').hidden=!night||$('movie').hidden;
   schedulePrint();
 }
 function unseal(){
@@ -149,7 +167,7 @@ function toScene(){
   window.scrollTo(0,0);
   theatre.showFrame();
 }
-async function show(data,kind,{fromEditor=false,scenic=false,unfolded=false}={}){
+async function show(data,kind,{fromEditor=false,scenic=false,unfolded=false,salvo=null}={}){
   const run=++ticket;
   const samePlate=current?.id===data.card.id&&painted;
   clearTimeout(inputTimer);inputTimer=0;
@@ -170,17 +188,24 @@ async function show(data,kind,{fromEditor=false,scenic=false,unfolded=false}={})
   sheet.classList.toggle('sealed',!open);
   opening.stop();
   if(!samePlate)painted=null;
-  if(edit)editor();
+  if(edit){
+    editor();
+    $('film-intro').checked=editingDraft.intro??true;
+  }
   if(scenic)prelude.enter(current,data);
   theatre.play(card,false,photos);
   desk.bind(card,edit?editingDraft:null);
+  if(edit&&salvo){
+    desk.keepShow({salvo});
+    tell('烟花已经放进回信了。');
+  }
   image.alt=current.name+' · '+current.title;
-  if(!samePlate)image.src=current.art;
+  if(!samePlate)image.src=plateURL(current);
   if(!open&&gesture(current)&&card.play)opening.start(current);
   if(!gesture(current))card.play=false;
   loadPaper(card.paper);
   window.scrollTo(0,0);
-  const [scene]=await Promise.all([samePlate||imageAt(current.art).catch(()=>null),fonts,stock.get(card.paper)]);
+  const [scene]=await Promise.all([samePlate||imageAt(plateURL(current)).catch(()=>null),fonts,stock.get(card.paper)]);
   if(run!==ticket)return;
   painted=scene;
   if(scenic&&prelude.visible()&&scene&&!theatre.paused&&card.motion==='ink')theatre.bloom();
@@ -242,7 +267,7 @@ function restart(){
   const {reply}=editingDraft;
   const blank=fresh(current);
   if(reply)blank.note='';
-  Object.assign(editingDraft,{card:blank,photos:[],page:'word',closer:false,versions:[blank.note,current.alternative]});
+  Object.assign(editingDraft,{card:blank,photos:[],page:'word',intro:true,closer:false,versions:[blank.note,current.alternative]});
   show(editingDraft,'write');
 }
 function repaint(){
@@ -305,7 +330,9 @@ $('unfold').onclick=unseal;
 sheet.onclick=()=>{if(card&&!open&&!card.play)unseal();};
 $('save').onclick=$('save-copy').onclick=$('save-print').onclick=save;
 $('take-plate').onclick=()=>exportImage(true);
-$('movie').onclick=()=>film.start({...card},[...photos],painted,page,desk.format());
+$('film-intro').onchange=()=>editingDraft.intro=$('film-intro').checked;
+$('movie').onclick=()=>film.start({...card},[...photos],painted,page,
+  {...desk.format(),intro:midnight(card.id)&&$('film-intro').checked});
 $('share').onclick=()=>share({...card},[...photos],painted,page);
 for(const btn of document.querySelectorAll('[data-close]'))btn.onclick=()=>btn.closest('dialog').close();
 document.addEventListener('keydown',e=>{
@@ -372,6 +399,7 @@ function route(){
   $('alert').hidden=$('arrival').hidden=studio.hidden=true;
   const hash=letterPart(location.hash)||location.hash;
   const [kind,id]=hash.slice(1).split('/');
+  const response=pendingReply;pendingReply=null;
   if((kind==='write'||kind==='reply')&&occasion(id)){
     const item=occasion(id);
     const key=kind+'/'+id;
@@ -381,7 +409,8 @@ function route(){
       if(reply)draft.note='';
       drafts.set(key,{reply,card:draft,photos:[],closer:false,versions:[draft.note,item.alternative]});
     }
-    show(drafts.get(key),'write',{scenic:kind==='write'});
+    const salvo=kind==='reply'&&response?.id===id&&midnight(id)?response.shots:null;
+    show(drafts.get(key),'write',{scenic:kind==='write',salvo});
   }else if(kind==='read'&&occasion(id)){
     show({card:fresh(occasion(id)),photos:[]},'read');
   }else if(!hash||occasion(kind)){

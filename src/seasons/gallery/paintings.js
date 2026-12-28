@@ -1,4 +1,5 @@
 import {cycle,fade,limit,motif as m,seed,tau} from './pigment.js';
+import {harbour} from './pyrotechnics.js';
 import {moment} from './moments.js';
 import {seasonal} from './seasonal.js';
 import {palette,weather,nightView,waterView} from './palette.js';
@@ -39,9 +40,9 @@ function shimmer(p,t,x,y,w,ink,deep){
 }
 function qixi(p,t,beat){
   const a=cycle((beat>=0?beat:t)/7);
-  for(const [x,y] of [[.64,.17],[.69,.21]])p.star(2,x,y,52+8*cos(3*t+80*x),.97);
+  for(const [x,y] of [[.641,.166],[.691,.206]])p.star(2,x,y,52+8*cos(3*t+80*x),.97);
   // Two lights follow the actual stone bridge and meet at the keystone.
-  const stone=q=>[.39+.521*q,.623-.097*sin(Math.PI*q)];
+  const stone=q=>[.49+.328*q,.586-.064*sin(Math.PI*q)];
   if(!p.look.flow)p.trail(stone,t,106,[0,4,2],.74,.61);
   for(const arm of [-1,1]){
     const u=.5+arm*.5*cos(a*Math.PI);
@@ -49,9 +50,9 @@ function qixi(p,t,beat){
     p.star(arm===1?0:2,x,y,35+16*sin(a*Math.PI)**6,.98);
     if(!p.look.flow)p.trail(q=>stone(u+arm*(1-q)*.14*sin(a*Math.PI)),t,60,[0,2,4],.85,.51);
   }
-  if(!p.look.sky)p.burst(.65,.526,(a-.48)*3.5,53,planet,21);
+  if(!p.look.sky)p.burst(.654,.522,(a-.48)*3.5,53,planet,21);
   shimmer(p,t,.69,.656,.064,2,.34);
-  for(const [x,y] of [[.34,.86],[.45,.8]]){
+  for(const [x,y] of [[.344,.862],[.45,.803]]){
     p.point(0,x,y,94, .71+.14*cos(4*t+23*x),1,1);
     p.wave(x,y+.055,61,cycle(t/3+x*4),0);
   }
@@ -74,7 +75,15 @@ const street=[[.695,.188,211],[.795,.39,93],[.61,.47,78],[.54,.54,68],[.492,.577
 function lamps(p,t,s,beat){
   if(s.id==='spring'){
     if(!p.look.sky&&!p.air.rain)skyLamps(p,t,4);
-    shimmer(p,t,.81,.515,.093,0,.39);
+    // Trace the sunset and each paper lantern, including their ripples.
+    shimmer(p,t,.685,.458,.068,0,.17);
+    shimmer(p,t,.842,.491,.071,0,.27);
+    for(const [i,x] of [.62,.652,.682,.715,.744,.769,.844,.937,.986].entries()){
+      const y=i<6?.352:i===6?.31:.293;
+      const hot=sin(.9*t-i*.38)**6;
+      p.point(0,x,y,i<6?32:65,.36+.47*hot,1,1);
+    }
+    p.point(0,.316,.532,270,.24+.13*cos(t*1.41),.89,1);
   }else{
     const chase=beat>=0?beat:t;
     for(const [i,[x,y,d]] of street.entries()){
@@ -216,10 +225,11 @@ function reveal(p,t,s,beat){
   if(s.id==='valentine'||s.id==='may20')return petals(p,t,s,u);
   const a=fade(u);
   switch(s.kind){
-    case 'firework':case 'candles':
-      if(p.look.sky===4&&s.kind==='firework'){p.burst(s.x,s.y,u,89,[0,4],27);break;}
+    case 'firework':
+      return; // The painted shells and ripples share the opening clock in harbour().
+    case 'candles':
       p.burst(.52,.32,u,188,[0,1,3,2,6],75);
-      if(s.kind==='candles')for(let i=0;i<14;i++){
+      for(let i=0;i<14;i++){
         const theta=tau*i/14,v=1-exp(-3*u),d=.24+.11*seed(i);
         p.object(m.star,.53+cos(theta)*d*v,.18+sin(theta)*d*v+.65*u*u,21+20*seed(i),theta+u*4,a);
       }
@@ -286,13 +296,8 @@ export function picture(p,s,t,rich,beat){
     case 'lantern':lamps(p,t,s,beat);break;
     case 'steam':steam(p,t,s);break;
     case 'firework':
-      if(!p.look.sky&&!p.air.rain){
-        const elapsed=beat<0?t:beat-3.8;
-        if(elapsed>=0)p.burst(s.x,s.y,cycle(elapsed*.23),109,[0,1,4],38);
-        if(elapsed>=2)p.burst(.83,.14,cycle((elapsed-2)*.19),72,[2,3,6],26);
-      }
-      shimmer(p,t,s.x,.59,.16,1,.39);
-      shimmer(p,t,.77,.57,.13,0,.33);break;
+      if(!s.personal&&!p.look.sky&&!p.air.rain)harbour(p,s.id,beat<0?t:beat);
+      break;
     case 'tree':case 'snow':case 'candles':winter(p,t,s);break;
     case 'flight':case 'swallow':case 'butterfly':
       if(!(p.look.sky===7&&s.kind==='butterfly'||p.look.sky===8&&s.kind==='flight'))

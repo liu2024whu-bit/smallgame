@@ -1,3 +1,4 @@
+import {inscription} from './lettering.js';
 import {cycle,fade,limit,seed,motif as m} from './pigment.js';
 import {drift,snow,skyLamps} from './paintings.js';
 import {strokes} from '../studio/signature.js';
@@ -187,27 +188,16 @@ export function tint(p){
   ctx.globalAlpha=1;ctx.fillStyle=shade;ctx.fillRect(0,0,p.w,600);
 }
 
-// Build the dots from the actual handwriting. Retain only the current card.
 let previous,dots;
-function inscription(text){
-  const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');
-  canvas.width=560;canvas.height=106;
-  ctx.font='84px SeasonNote,serif';ctx.textAlign='center';ctx.textBaseline='middle';
-  ctx.fillText(text,280,53,542);
-  const data=ctx.getImageData(0,0,560,106).data;
-  const points=[];
-  for(let x=0;x<560;x+=3)for(let y=0;y<106;y+=3)
-    if(data[(y*560+x)*4+3]>81)points.push((x-280)/700,(y-53)/466,x/560);
-  return points;
-}
 // Preserve a full line of light when a photo is moved over the middle.
 // Use resting pins so the letters do not chase the swinging clasps.
 let room;
 export function spaceForInk(card,photos){
-  const center=[.5,card.sketch?.48:.51,1];
+  const center=card.sketch?[.5,.48,1]:card.id==='year-end'?[.525,.392,1]:
+    card.id==='newyear'?[.733,.374,1]:[.5,.51,1];
   if(!photos.length||!inPicture(card))return center;
   const pins=pendantPins(card,photos);
-  const key=[card.lights||'',!!card.sketch,...pins.flat(),...(card.mounts||[]).map(p=>p[2])].join('|');
+  const key=[card.id,card.lights||'',!!card.sketch,...pins.flat(),...(card.mounts||[]).map(p=>p[2])].join('|');
   if(room?.key===key)return room.place;
   const w=card.sketch?322:Math.min(366,[...card.lights].length*56+13);
   const h=card.sketch?180:63;
@@ -216,9 +206,9 @@ export function spaceForInk(card,photos){
     const rw=w*scale,rh=h*scale;
     for(const y of [center[1],.36,.66,.24,.76,.16,.84,.43,.58]){
       if(600*Math.min(y,1-y)<rh+15)continue;
-      for(const x of [.5,.38,.62,.27,.73]){
+      for(const x of [center[0],.5,.38,.62,.27,.73]){
         if(900*Math.min(x,1-x)<rw+12)continue;
-        const shift=Math.hypot(x-.5,y-center[1]);
+        const shift=Math.hypot(x-center[0],y-center[1]);
         let cost=shift+1.1*(1-scale);
         for(const [i,[u,v]] of pins.entries()){
           const size=card.mounts?.[i]?.[2]??1;
@@ -239,20 +229,25 @@ export function writing(p,card,t,beat,photos){
   if(card.tune&&beat>0)
     for(const {height,power} of chimeLights(beat,card.tune))p.star(0,.15+.67*height,.87-.18*power,48,power);
   if(!card.lights&&!card.sketch)return;
-  const key=card.sketch?'p'+card.sketch:'w'+card.lights;
-  if(previous!==key){
-    dots=card.sketch?inkTargets(strokes(card.sketch),465):inscription(card.lights);
-    previous=key;
-  }
   const phase=beat<0?t:beat;
-  // Let the picture breathe between two appearances.
   const fixed=card.motion==='still',at=cycle(phase/9);
   const a=fixed?1:fade(at)*limit((.74-at)*9);
-  if(!dots||!a)return;
+  if(!a)return;
   const [cx,cy,scale]=spaceForInk(card,photos);
   const power=fixed?1:limit(at*5.1);
+  if(!card.sketch){
+    const night=card.id==='year-end',clock=card.id==='newyear';
+    const width=(night?.61:clock?.415:.79)*scale;
+    const height=(night?.133:clock?.115:.167)*scale;
+    return inscription(p,card.lights,{x:cx,y:cy,width,height},t,power,a,fixed?0:limit((at-.63)*8));
+  }
+  if(previous!==card.sketch){
+    dots=inkTargets(strokes(card.sketch),465);
+    previous=card.sketch;
+  }
+  if(!dots)return;
   p.ctx.save();p.ctx.globalAlpha=.54*a;
-  const field=p.ctx.createRadialGradient(cx*p.w,cy*600,12,cx*p.w,cy*600,caseRadius(card)*scale);
+  const field=p.ctx.createRadialGradient(cx*p.w,cy*600,12,cx*p.w,cy*600,313*scale);
   field.addColorStop(0,'#22182a');field.addColorStop(.58,'#241d38c0');field.addColorStop(1,'#19132900');
   p.ctx.fillStyle=field;p.ctx.fillRect(0,0,p.w,600);p.ctx.restore();
   for(let i=0;i<dots.length;i+=3){
@@ -264,4 +259,3 @@ export function writing(p,card,t,beat,photos){
     if(i%57===0)p.star(4,x,y,21,a*(.56+.4*sin(t*2+i)));
   }
 }
-function caseRadius(card){return card.sketch?313:468;}

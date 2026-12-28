@@ -4,7 +4,7 @@ import {leaves,sections} from './catalog.js';
 // in which the two calendars happen to fall this year.
 export const proofSheets=sections.map((_,n)=>{
   const ids=leaves.filter(item=>item.section===n).map(item=>item.id);
-  return {ids,sheet:'assets/seasons/proofs/'+ids[0]+'.webp?v=338',columns:3,rows:Math.ceil(ids.length/3)};
+  return {ids,sheet:'assets/seasons/proofs/'+ids[0]+'.webp?v=339',columns:3,rows:Math.ceil(ids.length/3)};
 });
 const positions=new Map(proofSheets.flatMap(({ids,sheet,columns,rows})=>ids.map((id,i)=>[id,{
   sheet,

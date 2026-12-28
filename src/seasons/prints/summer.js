@@ -59,7 +59,7 @@ export default [
     tags:'中国情人节 鹊桥 牛郎织女 星星 河灯 七夕节',
     text:'刚才看见两颗挨得很近的星星。\n拍了三次，照片里都只有一片黑。\n只好写给你看了。',
     alternative:'星星没拍清楚。要不，下次一起看？',
-    invitation:{script:'Across the Stars',first:'两颗星星从桥的两头出发，',second:'不早不晚，刚好在桥心碰面。',action:'放盏河灯',motif:10},
+    invitation:{script:'Across the Stars',first:'一颗从这头，一颗从那头。',second:'两颗星在桥上碰了面。',action:'放盏河灯',motif:10},
     scene:{view:'lake',name:'星河鹊桥',kind:'bridge',x:.67,y:.17},
     air:[.38,.96,.4,0,1],
   },

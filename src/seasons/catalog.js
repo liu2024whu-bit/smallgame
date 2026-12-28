@@ -14,3 +14,5 @@ export const leaves=Object.values(books).flatMap((prints,section)=>prints.map(pr
 })));
 const lookup=new Map(leaves.map(item=>[item.id,item]));
 export const occasion=id=>lookup.get(id);
+const plates=new Set(['qixi','spring','year-end','newyear']);
+export const plateURL=item=>item.art+(plates.has(item.id)?'?v=339':'');

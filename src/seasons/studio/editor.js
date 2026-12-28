@@ -208,5 +208,8 @@ export function createEditor($,{repaint,redraw,tell,restart}){
   }
   $('format').onchange=$('edge').onchange=redraw;
   document.addEventListener('visibilitychange',()=>{if(document.hidden&&sounding){stop();audioLabel();}});
-  return {bind,stop,format,summarize,select,listen,next,setMotion};
+  function keepShow(patch){
+    if(history.apply(patch))restore();
+  }
+  return {bind,stop,format,summarize,select,listen,next,setMotion,keepShow};
 }

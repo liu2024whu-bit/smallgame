@@ -7,16 +7,17 @@
   <meta name="referrer" content="no-referrer">
   <title>四季来信 · 第20圈以前</title>
   <link rel="icon" href="assets/mark.svg" type="image/svg+xml">
-  <link rel="preload" href="assets/fonts/seasons-title.woff2?v=338" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="styles/seasons.css?v=338">
-  <link rel="stylesheet" href="styles/seasons-opening.css?v=338">
-  <link rel="stylesheet" href="styles/seasons-photos.css?v=338">
-  <link rel="stylesheet" href="styles/seasons-mail.css?v=338">
-  <link rel="stylesheet" href="styles/seasons-studio.css?v=338">
-  <link rel="stylesheet" href="styles/seasons-chooser.css?v=338">
-  <link rel="stylesheet" href="styles/seasons-prelude.css?v=338">
+  <link rel="preload" href="assets/fonts/seasons-title.woff2?v=339" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="styles/seasons.css?v=339">
+  <link rel="stylesheet" href="styles/seasons-opening.css?v=339">
+  <link rel="stylesheet" href="styles/seasons-photos.css?v=339">
+  <link rel="stylesheet" href="styles/seasons-mail.css?v=339">
+  <link rel="stylesheet" href="styles/seasons-studio.css?v=339">
+  <link rel="stylesheet" href="styles/seasons-chooser.css?v=339">
+  <link rel="stylesheet" href="styles/seasons-prelude.css?v=339">
+  <link rel="stylesheet" href="styles/seasons-night.css?v=339">
   <script type="module">
-    import('./src/packed/seasons.js?v=338').catch(()=>{
+    import('./src/packed/seasons.js?v=339').catch(()=>{
       const text=document.getElementById('loading');
       text.hidden=false;
       text.textContent='手账还没载好。网络恢复后，可以刷新这一页。';
@@ -101,6 +102,7 @@
       </article>
       <div id="reading-rail">
         <div id="projection" hidden>
+          <button id="midnight" aria-haspopup="dialog" hidden>一起跨年</button>
           <button id="replay" hidden>重放</button>
           <button id="pause">暂停</button>
           <button id="look-photos" hidden>照片</button>
@@ -154,6 +156,7 @@
           <label>灯画<input id="lights" maxlength="7" placeholder="用光写几个字" autocomplete="off"></label>
           <button id="pen">手绘</button><button id="erase-lights" hidden>清除</button>
         </div>
+        <button id="night-edit" aria-haspopup="dialog" hidden>给这封信放场烟花</button>
         <div class="duet" id="look-tools"><button id="look-undo" title="撤回上次布景调整" disabled>撤回</button><button id="look-redo" title="重做布景调整" disabled>重做</button><button id="look-reset">还原</button><button id="look-mine">我的搭配</button><button id="look-store">记住这套</button></div>
       </section>
       <section class="drawer" id="studio-photo" hidden>
@@ -171,6 +174,7 @@
           <label>长边<select id="edge"><option value="1920">1920</option><option value="2560">2560</option><option value="3840">3840 · 4K</option></select></label>
         </div>
         <div class="duet"><button id="save-print">存整张贺卡</button><button id="take-plate">只存画面</button><button id="movie" hidden>存短片</button></div>
+        <label id="night-film" hidden><input type="checkbox" id="film-intro"> 短片开头放一场跨年烟花</label>
         <p class="fine" id="film-size"></p>
         <p class="fine">「分享贺卡」里可以存微信长图和离线来信。照片由你决定是否寄出。</p>
       </section>
@@ -193,6 +197,25 @@
     <p>这一页的字、灯画和照片会清空。其他日子的信还在。</p>
     <footer><button data-close>留着</button><button class="green" id="clear-draft">重新写</button></footer>
   </dialog>
+  <dialog id="midnight-sky" aria-labelledby="night-name">
+    <canvas id="night-sky" tabindex="0" role="button" aria-label="空格放烟花，方向键下让水面亮起来"></canvas>
+    <div id="night-top">
+      <button id="night-close">‹ 回到信里</button>
+      <div id="night-name">一起跨年</div>
+      <button id="night-save" disabled>存画</button>
+    </div>
+    <p id="night-voice" role="status"></p>
+    <div id="night-bottom" hidden>
+      <div id="night-compose" hidden>
+        <input id="night-wish" placeholder="写几个字给对方" maxlength="7" aria-label="写在夜空的祝福，最多七个字" autocomplete="off" enterkeyhint="done">
+        <button id="night-undo" disabled>撤一朵</button>
+      </div>
+      <div id="night-actions">
+        <button id="night-replay">再看一遍</button>
+        <button id="night-done">写进信里</button>
+      </div>
+    </div>
+  </dialog>
   <div id="gallery-window" hidden></div>
   <div id="gallery-tools" hidden role="group" aria-label="赏画">
     <button id="leave-picture">‹ 回到信纸</button>
@@ -200,7 +223,7 @@
     <button id="gallery-picture">存画</button>
   </div>
   <dialog id="film" aria-labelledby="movie-title">
-    <header><h2 id="movie-title">留一段光景</h2><button data-close aria-label="关闭短片">×</button></header>
+    <header><h2 id="movie-title">贺卡短片</h2><button data-close aria-label="关闭短片">×</button></header>
     <p id="film-note" role="status"></p>
     <progress id="progress" aria-label="短片导出进度" max="100" value="0" hidden></progress>
     <video id="preview-film" playsinline controls muted hidden></video>

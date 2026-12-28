@@ -8,7 +8,7 @@ export function createGallery($,theatre,photosUI,{save,view,notify,returned}){
   const art=$('art'),tools=$('gallery-tools'),sheet=$('print-sheet');
   const pane=$('gallery-window'),studio=$('studio');
   let drag,prior,tap=false;
-  const lens=createLens($,()=>!!drag);
+  const lens=createLens($,()=>!!drag,theatre.setZoom);
   function controls(){
     const {card}=view();
     $('gallery-pause').textContent=theatre.paused?'继续':'定格';
@@ -19,10 +19,11 @@ export function createGallery($,theatre,photosUI,{save,view,notify,returned}){
     if(tools.hidden)return false;
     drag=null;
     document.body.classList.remove('in-gallery');
-    lens.reset();delete pane.dataset.title;
+    delete pane.dataset.title;
     pane.hidden=tools.hidden=true;
     studio.inert=false;
     prior.parent.insertBefore(art,prior.sibling);
+    lens.reset();
     returned();
     theatre.resume();
     const last=prior;

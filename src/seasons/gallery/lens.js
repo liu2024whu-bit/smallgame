@@ -12,10 +12,23 @@ export function project(start,from,to,factor,rect){
 }
 
 const mid=([a,b])=>b?{x:(a.x+b.x)/2,y:(a.y+b.y)/2,span:Math.max(4,Math.hypot(a.x-b.x,a.y-b.y))}:{...a,span:1};
-export function createLens($,isHeld){
+export function createLens($,isHeld,setZoom){
   const frame=$('gallery-window'),art=$('art'),button=$('gallery-zoom');
   const pointers=new Map();
   let rect,position=full,start,from,lastTap,blocked=false;
+  // Moving the picture only changes its transform. Resize the moving ink
+  // once at pinch release or after the last event in a wheel/key sequence.
+  let density=1,pending;
+  function settle(defer=false){
+    clearTimeout(pending);
+    if(density===position.scale)return;
+    if(defer&&position.scale>1){
+      pending=setTimeout(settle,120);
+      return;
+    }
+    density=position.scale;
+    setZoom(density);
+  }
   function paint(view){
     const changed=(view.scale>1)!==(position.scale>1);
     position=view;
@@ -26,7 +39,7 @@ export function createLens($,isHeld){
     button.textContent=view.scale>1?'全图':'放大';
   }
   function reset(){
-    pointers.clear();lastTap=null;blocked=false;paint(full);
+    pointers.clear();lastTap=null;blocked=false;paint(full);settle();
   }
   function fit(){
     if(frame.hidden)return;
@@ -38,9 +51,10 @@ export function createLens($,isHeld){
   new ResizeObserver(fit).observe(frame);
   const point=e=>({x:e.clientX-rect.x,y:e.clientY-rect.y});
   const centre={x:0,y:0};
-  function zoom(factor,at=centre){
+  function zoom(factor,at=centre,defer=false){
     if(!rect||frame.hidden)return;
     paint(project(position,at,at,factor,rect));
+    settle(defer);
   }
   const toggle=at=>zoom(position.scale===1?2:0,at);
   button.onclick=()=>toggle(centre);
@@ -49,6 +63,7 @@ export function createLens($,isHeld){
   }
   frame.addEventListener('pointerdown',e=>{
     if(!rect||e.button!==0||pointers.size>1||isHeld())return;
+    clearTimeout(pending);
     if(!pointers.size)blocked=false;
     if(pointers.size){blocked=true;lastTap=null;}
     pointers.set(e.pointerId,point(e));rebase();
@@ -70,6 +85,7 @@ export function createLens($,isHeld){
   });
   function end(e){
     if(!pointers.delete(e.pointerId))return;
+    settle();
     if(pointers.size){rebase();return;}
     if(e.type!=='pointerup'||blocked||e.target!==art)return;
     const at=point(e),time=performance.now();
@@ -83,11 +99,11 @@ export function createLens($,isHeld){
   },true);
   frame.addEventListener('wheel',e=>{
     if(e.ctrlKey||!rect)return;
-    e.preventDefault();zoom(Math.exp(-e.deltaY*(e.deltaMode===1?.044:.0023)),point(e));
+    e.preventDefault();zoom(Math.exp(-e.deltaY*(e.deltaMode===1?.044:.0023)),point(e),true);
   },{passive:false});
   document.addEventListener('keydown',e=>{
     if(frame.hidden||e.altKey||e.metaKey||e.ctrlKey||document.querySelector('dialog[open]'))return;
-    if(['+','=','-','0'].includes(e.key))zoom(e.key==='0'?0:e.key==='-'?1/1.45:1.45);
+    if(['+','=','-','0'].includes(e.key))zoom(e.key==='0'?0:e.key==='-'?1/1.45:1.45,centre,true);
     else if(position.scale>1&&['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key)){
       const x=({ArrowLeft:58,ArrowRight:-58})[e.key]||0,y=({ArrowUp:58,ArrowDown:-58})[e.key]||0;
       paint(project(position,centre,{x,y},1,rect));

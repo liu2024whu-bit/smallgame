@@ -6,6 +6,9 @@ import {backdrop} from '../scenes.js';
 import {develop,pigmentsReady} from '../gallery/atmosphere.js';
 import {imageAt} from '../photos.js';
 import {limit} from '../gallery/pigment.js';
+import {lengthOfShow} from '../gallery/score.js';
+import {midnightPlates} from '../gallery/show.js';
+import {paintNight} from '../gallery/midnight.js';
 
 const ease=n=>.5-.5*Math.cos(Math.PI*limit(n));
 const type='video/webm;codecs=vp8';
@@ -59,11 +62,13 @@ function recorder(canvas,draw,ms,signal,progress){
   });
 }
 
-async function expose(card,photos,painting,stock,signal,onProgress,{edge,wide}){
+async function expose(card,photos,painting,stock,signal,onProgress,{edge,wide,intro=false}){
   const baseLayout=composeFor(card,true,photos.length);
   const layout=wide?spread(baseLayout):baseLayout;
   const {width,height}=sizes(edge,wide);
-  const [background]=await Promise.all([imageAt(backdrop(viewOf(card))),pigmentsReady()]);
+  const [background,night]=await Promise.all([imageAt(backdrop(viewOf(card))),
+    intro?midnightPlates(card.id,painting):null,pigmentsReady()]);
+  const lead=night?lengthOfShow(card.salvo):0;
   signal.throwIfAborted();
   const canvas=document.createElement('canvas'),plate=document.createElement('canvas');
   canvas.width=width;canvas.height=height;
@@ -74,7 +79,15 @@ async function expose(card,photos,painting,stock,signal,onProgress,{edge,wide}){
   const bw=background.width*resize,bh=background.height*resize;
   const left=(width-w)/2;
   drawCard(plate,layout,card,photos,painting,stock,Math.min(w*1.1,Math.floor(9000*layout.width/layout.height),Math.floor(Math.sqrt(13000000*layout.width/layout.height))),true);
-  function draw(_,t){
+  function draw(_,time){
+    const t=time-lead;
+    if(t<0){
+      paintNight(ctx,width,height,night,card,time);
+      if(t>-.44){
+        ctx.save();ctx.fillStyle='#091631';ctx.globalAlpha=ease(1+t/.44);ctx.fillRect(0,0,width,height);ctx.restore();
+      }
+      return;
+    }
     ctx.drawImage(background,(width-bw)/2,(height-bh)/2,bw,bh);
     develop(ctx,{w:width,h:height},card,t,t,[],true);
     ctx.save();
@@ -85,20 +98,24 @@ async function expose(card,photos,painting,stock,signal,onProgress,{edge,wide}){
     ctx.scale(scale,scale);
     develop(ctx,layout.art,card,t,t,[],false,photos,false,painting);
     ctx.restore();
+    if(lead&&t<.44){
+      ctx.save();ctx.fillStyle='#091631';ctx.globalAlpha=1-ease(t/.44);
+      ctx.fillRect(0,0,width,height);ctx.restore();
+    }
   }
   try{
     if(globalThis.VideoEncoder&&globalThis.VideoFrame){
       const audio=!!(card.tune&&globalThis.AudioEncoder&&globalThis.AudioData&&globalThis.OfflineAudioContext);
       for(const sound of (audio?[true,false]:[false])){
         try{
-          const result=await renderFrames({canvas,draw,signal,onProgress,sound,tune:card.tune},duration*1000);
+          const result=await renderFrames({canvas,draw,signal,onProgress,sound,tune:card.tune},(duration+lead)*1000);
           if(result)return {...result,sound};
         }catch(error){if(signal.aborted||!sound&&!captureSupported())throw error;}
       }
     }
     if(!captureSupported())throw Error();
     signal.throwIfAborted();
-    return await recorder(canvas,draw,duration*1000,signal,onProgress);
+    return await recorder(canvas,draw,(duration+lead)*1000,signal,onProgress);
   }finally{canvas.width=plate.width=1;}
 }
 
@@ -121,7 +138,7 @@ export function createFilm($){
       clear();dialog.showModal();
       const controller=task=new AbortController();
       const signal=controller.signal;
-      note.textContent='正在把画里的光留在短片里，先别切走这一页。';
+      note.textContent='正在生成短片。留在这一页就好。';
       bar.value=0;bar.hidden=false;
       $('cancel-film').textContent='取消';
       try{
@@ -134,10 +151,10 @@ export function createFilm($){
         note.textContent=(format.wide?'横版':'竖版')+' · '+format.edge+' · '+result.extension.toUpperCase()+
           (result.sound?' · 有铃声':card.tune?' · 这个浏览器只录到了画面。':' · 无声');
       }catch{
-        if(!signal.aborted)note.textContent=format.edge>1920?'这台设备没能录下这个尺寸，可以换成 1920 再试。':'这次没能录好。也可以寄出链接，画里的光一样会动。';
+        if(!signal.aborted)note.textContent=format.edge>1920?'这台设备没能录下这个尺寸，可以换成 1920 再试。':'短片没能录好。用链接分享也能看到动效。';
       }finally{
         if(task===controller){
-          task=null;bar.hidden=true;$('cancel-film').textContent='合上';
+          task=null;bar.hidden=true;$('cancel-film').textContent='关闭';
         }
       }
     },

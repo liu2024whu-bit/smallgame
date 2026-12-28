@@ -6,6 +6,10 @@
 
 从首页的「四季来信」翻开手账，48 张水彩画里都有一封信，41 张有日子，另有 7 张随时可寄。目录左下角的「找日子」可以按月份翻，也认得「风筝」「五一」和「12/25」。手机竖屏时，点画翻开，左右轻扫就能翻页。[七夕](https://liu2024whu-bit.github.io/smallgame/seasons.html#qixi)沿河找星星，[春节](https://liu2024whu-bit.github.io/smallgame/seasons.html#spring)给小羊灯别一枝梅花。画里有些东西能一起找，有些可以拖到另一处。想先读信，也可以直接拆开。
 
+[一起跨年](https://liu2024whu-bit.github.io/smallgame/seasons.html#write/year-end) · [烟花怎么寄](https://liu2024whu-bit.github.io/smallgame/guide.html#midnight)
+
+跨年夜和元旦都可以在夜空点出自己的烟花。点「写进信里」后，烟花会跟着链接或二维码一起寄出去。拆开信的人也能放几朵，带进自己的回信里。「留存」可以把倒数、烟花和信纸一起录成短片。
+
 [写一张七夕贺卡](https://liu2024whu-bit.github.io/smallgame/seasons.html#write/qixi) · [贺卡图解及画中线索](https://liu2024whu-bit.github.io/smallgame/guide.html#seasons)
 
 「做张贺卡」会先展开整幅画。七夕可以放盏河灯，春节可以放天灯，生日那天可以许个愿。手机上左右轻扫可以换布景。布景页能撤回和重做，换了主意也不必重写信或重新选照片。「赏画」里能双指放大、拖动看细节，电脑上也能用滚轮。来信和回信直接打开，不必经过布景页。

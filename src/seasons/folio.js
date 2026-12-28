@@ -1,7 +1,7 @@
 import {proofFor} from './proofs.js';
 import {onSwipe} from './swipe.js';
 import {sceneOf} from './scenes.js';
-import {sections,occasion} from './catalog.js';
+import {sections,occasion,plateURL} from './catalog.js';
 import {chinaDay} from './calendar.js';
 import {makeEdition,pad,dateLabel} from './edition.js';
 import {createFinder,proofStyle} from './finder.js';
@@ -76,7 +76,7 @@ export function createFolio(read,write,theatre){
   }
   function showPrint(){
     const photo=$('print');
-    if(photo.getAttribute('src')!==item.art||photo.complete&&!photo.naturalWidth){
+    if(photo.getAttribute('src')!==plateURL(item)||photo.complete&&!photo.naturalWidth){
       // Keep the correct proof while the larger plate travels, also on a
       // slow connection or after a failed load. Never reuse yesterday's image.
       const proof=proofFor(item.id),frame=$('picture');
@@ -91,7 +91,7 @@ export function createFolio(read,write,theatre){
         photo.style.visibility='';
         frame.style.removeProperty('background-image');
       };
-      photo.src=item.art;
+      photo.src=plateURL(item);
     }
     theatre.play({id:item.id,motion:'live'},true);
   }

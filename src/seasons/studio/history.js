@@ -2,9 +2,9 @@ import {defaults,designString} from './design.js';
 
 // Keep scenery and light strokes here. Photos and the letter are independent.
 // A saved look or a link carries only the chosen result, never the stack.
-const snapshot=({design,motion,sketch,lights})=>({design,motion,sketch,lights});
+const snapshot=({design,motion,sketch,lights,salvo})=>({design,motion,sketch,lights,salvo});
 function matches(a,b){
-  return a.motion===b.motion&&a.sketch===b.sketch&&a.lights===b.lights&&
+  return a.motion===b.motion&&a.sketch===b.sketch&&a.lights===b.lights&&a.salvo===b.salvo&&
     designString(defaults(a))===designString(defaults(b));
 }
 export function sceneHistory(card,limit=24){
