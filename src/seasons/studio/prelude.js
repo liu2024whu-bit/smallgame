@@ -50,8 +50,15 @@ export function createPrelude($,desk,theatre,{back,write,read,save,showNight,ope
     const label=[item.name,lunar[item.id]!==item.name&&lunar[item.id]].filter(Boolean).join('　·　');
     $('occasion').textContent=label;
     $('occasion').hidden=label===title;
-    $('scene-title').textContent=title;
-    $('scene-title').dataset.length=[...title].length;
+    const heading=$('scene-title');
+    heading.dataset.length=[...title].length;
+    if(on){
+      heading.replaceChildren(...[...title].map((ch,i)=>{
+        const stroke=document.createElement('span');
+        stroke.textContent=ch;stroke.style.setProperty('--order',i);
+        return stroke;
+      }));
+    }else heading.textContent=title;
     if(!recipient)miniatures(item.id);
     $('album-heading').textContent=on?'挑一套喜欢的灯色':'挑一幅喜欢的画';
     subject.hidden=$('sky-paper').hidden=!on;
@@ -63,7 +70,7 @@ export function createPrelude($,desk,theatre,{back,write,read,save,showNight,ope
     $('arrange').textContent=on?'布置星光':'布置画面';
     const done=on?draft.ritualDone:draft.printDone;
     ritual.start(item,lines.first+'\n'+lines.second,done,lines.response);
-    subject.setAttribute('aria-label',item.name+'，轻触点亮，左右拖动可转动');
+    subject.setAttribute('aria-label',item.name+'，轻点或回车点亮，左右拖动可转动，长按或按住空格可散开星光');
     if(on)theatre.stage.open(item.id);
   }
   other.onclick=()=>{
@@ -72,7 +79,8 @@ export function createPrelude($,desk,theatre,{back,write,read,save,showNight,ope
     desk.showLook();theatre.play(draft.card,false,draft.photos);reflect();
   };
   function miniatures(id){
-    const key=id+'-'+root.dataset.stage;
+    const stars=light()&&draft.card.motion==='ink';
+    const key=id+'-'+root.dataset.stage+'-'+stars;
     if(rail.dataset.plate===key)return;
     rail.dataset.plate=key;
     rail.replaceChildren(...looksFor(id).map(({name},i)=>{
@@ -85,7 +93,7 @@ export function createPrelude($,desk,theatre,{back,write,read,save,showNight,ope
       button.onclick=()=>{desk.choose(i);album.close();};
       return button;
     }));
-    illustrate(id,light());
+    illustrate(id,light(),stars);
   }
   const keep=$('keep-inscription');
   function offer(){
@@ -122,11 +130,17 @@ export function createPrelude($,desk,theatre,{back,write,read,save,showNight,ope
     motion.setAttribute('aria-label',quiet?'播放动效':'暂停动效');
     $('show-reel').hidden=recipient&&!draft.photos.length;
     if(recipient){caption.textContent='拆开来信';return;}
+    miniatures(card.id);
     caption.textContent=lines.action;
     const gathered=card.motion==='ink';
     ink.setAttribute('aria-pressed',String(gathered));
-    ink.textContent=gathered?'还原动效':'星尘成画';
-    ink.title=gathered?'回到刚才的动效':'让星尘聚成这幅画，写好的贺卡也会带上这段动效';
+    if(light()){
+      ink.textContent=gathered?'还原画色':'只看星光';
+      ink.title=gathered?'让水彩在星光里显出来':'留下星光勾出的轮廓，寄出的信里也能看见';
+    }else{
+      ink.textContent=gathered?'还原动效':'星尘成画';
+      ink.title=gathered?'回到刚才的动效':'让星尘聚成这幅画，写好的贺卡也会带上这段动效';
+    }
     for(const b of rail.children)b.setAttribute('aria-pressed',String(+b.dataset.theme===desk.look));
     ritual.enable(!light()&&!adjusting()&&!midnight(card.id)&&!(inPicture(card)&&draft.photos.length));
     offer();
@@ -163,16 +177,16 @@ export function createPrelude($,desk,theatre,{back,write,read,save,showNight,ope
     $('message').before(art);
     draft=null;
   }
-  function arrange(on){
+  function arrange(on,photos=false){
     const was=adjusting();
     root.dataset.making=on?'arrange':'scene';
     editor.inert=!on;
     $('arrange-done').hidden=!on;
     $('invitation').hidden=on;
     if(on){
-      desk.select('scene');
-      $('studio-scene').scrollTop=0;
-      $('look-name').focus({preventScroll:true});
+      desk.select(photos?'photo':'scene');
+      $(photos?'studio-photo':'studio-scene').scrollTop=0;
+      $(photos?'pick':'look-name').focus({preventScroll:true});
     }else if(was)$('arrange').focus({preventScroll:true});
     reflect();
   }
@@ -247,5 +261,8 @@ export function createPrelude($,desk,theatre,{back,write,read,save,showNight,ope
       if(rail.contains(e.target))rail.children[desk.look]?.focus({preventScroll:true});
     }
   });
-  return {enter,leave,reflect,visible,closeTools};
+  function photos(){
+    if(!recipient&&light()&&visible())arrange(true,true);
+  }
+  return {enter,leave,reflect,visible,closeTools,photos};
 }

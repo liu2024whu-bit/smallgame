@@ -52,7 +52,7 @@ function serving(w,id){
   cloud(1553,(u,v,q,i)=>{
     const a=TAU*u,r=shape*(bowl?sqrt(1-.79*v*v):1);
     const y=level+v*(bowl?.298:pie?.128:.269);
-    return [r*cos(a),y+r*.238*sin(a),r*.908*sin(a),i%6?bowl?sky:gold:cream,.8];
+    return [r*cos(a),y+r*.238*sin(a),r*.908*sin(a),i%6?bowl?sky:gold:cream,.8,v];
   });
   rim(level+(bowl?.296:pie?.128:.269),shape*(bowl?.45:1),gold,273);
   if(cake){
@@ -61,11 +61,19 @@ function serving(w,id){
       pearl(.256*cos(a),-.081+.066*sin(a),.238*sin(a),.033,.039,.032,i%2?cream:coral,75);
     }
     for(let k=-1;k<=1;k++){
-      const x=.124*k,y=-.102+.01*k*k;
-      cloud(173,(u,v,q,i)=>[x+.014*cos(TAU*v),y-.178*u,.014*sin(TAU*v),i%3?(k===0?sky:petal):cream,.93]);
-      flame(w,x,y-.233,.123);
+      const x=.105*k,y=-.024+.016*k*k;
+      cloud(173,(u,v,q,i)=>[x+.014*cos(TAU*v),y-.251*u,.014*sin(TAU*v),i%3?(k===0?sky:petal):cream,.93,u,38]);
+      flame(w,x,y-.301,.116);
     }
-    rim(.263,.32,cream,406);
+    cloud(947,(u,v,q,i)=>{
+      const r=.29*sqrt(v),z=r*sin(TAU*u);
+      return [r*cos(TAU*u),level-.006+z*.261,z,i%6?cream:petal,.68,u];
+    });
+    for(let j=0;j<2;j++)cloud(335,u=>{
+      const a=u*TAU,r=.303;
+      return [r*cos(a),.083+j*.072+.074*sin(a)+.019*cos(13*a),.279*sin(a),j?cream:coral,.86];
+    });
+    rim(.263,.32,cream,365);
   }else if(pie){
     for(let i=-3;i<=3;i++){
       const dx=i*.078,z=sqrt(.316**2-dx*dx);
@@ -112,9 +120,9 @@ function snowman(w){
   const {pearl,hoop,ray}=w;
   pearl(0,.137,0,.243,.223,.226,cream,1530);
   pearl(0,-.144,.006,.17,.16,.159,cream,965);
-  for(const x of [-.055,.055])pearl(x,-.153,.163,.021,.018,.016,sky,33);
+  for(const x of [-.055,.055])pearl(x,-.153,.163,.021,.018,.016,sky,38);
   ray([0,-.118,.154],[.098,-.095,.204],amber,95,.018);
-  for(const y of [.063,.154,.244])pearl(0,y,.227,.019,.019,.019,gold,38);
+  for(const y of [.063,.154,.244])pearl(0,y,.227,.019,.019,.019,sky,38);
   for(let i=0;i<4;i++)hoop(0,-.011-i*.013,0,.174,.02,.157,coral,150);
   for(let j=0;j<2;j++){
     const x=.088+j*.026;

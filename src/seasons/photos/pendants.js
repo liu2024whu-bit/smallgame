@@ -1,3 +1,4 @@
+import {glimmer} from '../../christmas/lustre.js';
 import {drawPhotoMount,nearest} from './layout.js';
 import {sceneOf} from '../scenes.js';
 
@@ -28,7 +29,10 @@ function layout(card,count){
   for(let i=0;i<count;i++){
     const offset=i-(count-1)/2;
     const x=.5+shift+offset*spacing/width;
-    const y=above?.16+.032*Math.cos(offset):.83+.035*Math.cos(offset);
+    // Reserve room for the reflected rail. The larger mount must also
+    // fit when its position becomes a permanent pin on the first drag.
+    const y=card.id==='qixi'?.204+.003*Math.cos(offset)-(levelAt(card,i)===2?.016:0)
+      :above?.16+.032*Math.cos(offset):.83+.035*Math.cos(offset);
     const u=xAt(card,i),v=card.pins?.[i]?.[1],level=levelAt(card,i);
     source.push([u,v,level]);
     placed.push(nearest(area,[u??unit(x),v??unit(y),level],placed));
@@ -67,7 +71,7 @@ export function pendantPoses(card,photos,t=0){
   });
 }
 
-export function drawPendants(p,card,photos,t){
+export function drawPendants(p,card,photos,t,starlit=false){
   const {ctx,w}=p;
   ctx.save();ctx.globalAlpha=1;ctx.scale(w/width,1);
   pendantPoses(card,photos,t).forEach(({x,y,radius,angle,flat},i)=>{
@@ -76,6 +80,16 @@ export function drawPendants(p,card,photos,t){
     ctx.beginPath();ctx.arc(0,-radius-8,4,0,2*Math.PI);
     ctx.strokeStyle='#b0854e';ctx.lineWidth=2.5;ctx.stroke();
     drawPhotoMount(ctx,{x:0,y:0,radius},photos[i],card);
+    if(starlit){
+      const a=t*.69+i*1.84;
+      const shimmer=Math.max(0,Math.cos(a))**5;
+      if(shimmer>.045){
+        const u=Math.cos(a-1.31),v=Math.sin(a-1.31);
+        ctx.globalCompositeOperation='lighter';
+        ctx.globalAlpha=shimmer*.92;
+        ctx.drawImage(glimmer(),(radius+2)*u-19,(radius+2)*v-19,38,38);
+      }
+    }
     ctx.restore();
   });
   ctx.restore();

@@ -3,6 +3,7 @@ import {occasion,plateURL} from '../catalog.js';
 import {develop,pigmentsReady} from '../gallery/atmosphere.js';
 import {lightName} from '../sky/verses.js';
 import {frameFor,ground,skyImage,vapour} from '../sky/view.js';
+import {pigments} from '../sky/plates.js';
 import {renderSky} from '../sky/draw.js';
 import {colors} from './design.js';
 import {looksFor,studyDesign} from './studies.js';
@@ -47,17 +48,17 @@ function viewfinder(button,card){
 }
 
 export function previews(rail){
-  let current,waiting=false,lights=false;
+  let current,waiting=false,lights=false,ink=false;
   const pending=new Map();
   const observer=new IntersectionObserver(entries=>{
     for(const {target,isIntersecting} of entries){
       if(!isIntersecting){pending.delete(target);continue;}
       const i=Number(target.dataset.theme);
-      const card={id:current,motion:'live',design:studyDesign({id:current},i)};
+      const card={id:current,motion:ink?'ink':'live',design:studyDesign({id:current},i)};
       if(!lights)pending.set(target,{card,rect:viewfinder(target,card)});
-      else Promise.all([skyImage(card),vapour()]).then(([paper,haze])=>{
+      else Promise.all([skyImage(card),vapour(),pigments(card.id)]).then(([paper,haze,art])=>{
         if(!lights||current!==card.id||!target.isConnected)return;
-        pending.set(target,{card,paper,haze});
+        pending.set(target,{card,paper,haze,art});
         schedule();
       });
     }
@@ -71,7 +72,7 @@ export function previews(rail){
   function draw(atlas){
     waiting=false;
     const start=performance.now();
-    for(const [button,{card,rect,paper,haze}] of pending){
+    for(const [button,{card,rect,paper,haze,art}] of pending){
       pending.delete(button);
       observer.unobserve(button);
       const {width:w,height:h}=button.firstChild,ctx=button.firstChild.getContext('2d');
@@ -79,14 +80,14 @@ export function previews(rail){
       else{
         const view=frameFor(w,h,false,true);
         ground(ctx,w,h,card,paper,view,haze);
-        renderSky(ctx,w,h,card,3.4,{atlas,view,small:true,print:true});
+        renderSky(ctx,w,h,card,3.4,{atlas,art,view,small:true,print:true});
       }
       if(performance.now()-start>=3)break;
     }
     schedule();
   }
-  return (id,showLights=false)=>{
-    lights=showLights;
+  return (id,showLights=false,onlyStars=false)=>{
+    lights=showLights;ink=onlyStars;
     observer.disconnect();observer.takeRecords();
     pending.clear();
     current=id;

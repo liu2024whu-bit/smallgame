@@ -32,6 +32,7 @@ function book(w){
       const part=k===1&&!j?17:0;
       for(let v=0;v<2;v++)w.cloud(106,u=>[...sheet(u,v),j?gold:cream,.95,u,part]);
       w.cloud(72,v=>[...sheet(1,v),cream,.96,v,part]);
+      if(j===1)w.cloud(813,(u,v,q)=>[...sheet(u,v),cream,.74,u]);
       if(!j)for(let i=0;i<8;i++)w.cloud(36,u=>[...sheet(.112+u*.69,.106+.108*i),sky,.86,u,part]);
     }
   }
@@ -94,6 +95,7 @@ function radio(w){
     ray([.346*k,.203,z],[.346*k,.203,-z],gold);
     ray([.346*k,-.203,z],[.346*k,-.203,-z],gold);
   }
+  w.cloud(1348,(u,v)=>[(u-.5)*.683,(v-.5)*.393,.068,amber,.77,u]);
   for(let i=0;i<12;i++)hoop(-.133,0,.088,.022+i*.012,.022+i*.012,0,i%2?gold:cream,115);
   for(const x of [.11,.244]){
     hoop(x,.084,.09,.047,.047,0,gold,135);

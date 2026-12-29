@@ -147,6 +147,8 @@ export function createEditor($,{repaint,redraw,tell,restart}){
     const label=looksFor(card.id)[index]?.name??'我的搭配';
     const lights=$('studio').dataset.stage==='lights';
     const name=lights?lightName(card.id,index,label):label;
+    const stars=modes.querySelector('[data-motion="ink"]');
+    if(stars)stars.textContent=lights?'只看星光':'星尘成画';
     const live=modes.querySelector('[data-motion="live"]');
     if(live){
       const theme=looksFor(card.id)[0].name;
@@ -178,6 +180,8 @@ export function createEditor($,{repaint,redraw,tell,restart}){
     $('studio').dataset.page=name;
     if(changed)$('studio-'+name).scrollTop=0;
     if(changed&&matchMedia('(max-width:850px)').matches)window.scrollTo(0,0);
+    if(name==='photo'&&$('studio').dataset.stage==='lights'&&!draft.photos.length&&!card.design?.pendant)
+      editDesign({pendant:2});
     if(name==='scene'){
       history.mark();historyKeys();
       $('look-mine').disabled=!personal(card.id);

@@ -1,3 +1,7 @@
+import {keepGrain,paintScene,dissolve,inFront} from './pigments.js';
+import {wingFrame} from './plates.js';
+import {wisps} from './wisps.js';
+import {loosen,casting} from './press.js';
 import {rise} from '../../christmas/growth.js';
 import {glimmer} from '../../christmas/lustre.js';
 import {swatch} from '../../christmas/sky-paper.js';
@@ -18,6 +22,7 @@ import {TAU} from './grains.js';
 
 const {sin,cos,min,max,abs}=Math;
 const lamps=new Map();
+let shade;
 const tints=['#ffbd4f','#fff5d7','#ff7771','#7abcdc','#7de0af','#b19afa','#ffa9cd','#ff843d'];
 const accents=[null,'#a1e6ff','#ff96bd','#c2acff','#92efba','#ffcf72','#ffbde1','#ff6d42','#ffa856'];
 function brushes(palette){
@@ -49,7 +54,8 @@ export function renderSky(ctx,w,h,card,t,props={}){
   const open=showAt<0?0:rise(showAt/.89)*(1-rise((showAt-2.49)/1.21));
   const lit=clampLamp(look.glow)*(soft?.82:1);
   const inks=brushes(look.palette);
-  const yaw=(turn?camera(turn,t)*.94:0)+sin(clock*.462)*.16+.078+open*.12*sin(showAt*1.64);
+  const twist=turn?camera(turn,t)*.94:0;
+  const yaw=twist+sin(clock*.462)*.16+.078+open*.12*sin(showAt*1.64);
   const tilt=-.116+.043*cos(clock*.653);
   const ca=cos(yaw),sa=sin(yaw),ct=cos(tilt),st=sin(tilt);
   const grows=rise(elapsed/2.31);
@@ -60,6 +66,12 @@ export function renderSky(ctx,w,h,card,t,props={}){
   const ripple=water(id),waterline=.219;
   const points=sculpture(id);
   const stride=small&&points.length>3900?2:1;
+  const press=!soft&&!reduced&&props.press;
+  const solid=!!props.art&&card.motion!=='ink';
+  const loaded=props.loaded?rise((t-props.loaded)/.61):1;
+  const peel=soft||reduced?0:rise((abs(twist)-.095)/.757);
+  const fill=solid?(1-peel)*loaded*rise((elapsed-(soft?.21:1.31))/(soft?.94:1.11))*(1-dissolve(press,t)):0;
+  const track=cycle(clock/7.35);
   ctx.save();
   // Keep the weather in the picture as the camera travels. Uniform scaling
   // keeps petals, snow and independent tap targets round on portrait screens.
@@ -102,6 +114,12 @@ export function renderSky(ctx,w,h,card,t,props={}){
   const below=pool(id);
   if(below){
     const y=Y+S*below;
+    if(fill){
+      shade??=swatch([[0,'#120920df'],[.41,'#10092393'],[1,'#0e122400']]);
+      ctx.globalCompositeOperation='source-over';
+      light(shade,X,y,S*.93,.92*fill,.108);
+      ctx.globalCompositeOperation='lighter';
+    }
     light(inks[0][1],X,y,S*.86,.34*grows,.12);
     light(inks[0][0],X,y,S*.52,.27*grows,.053);
     for(let i=0;i<43;i++){
@@ -171,18 +189,30 @@ export function renderSky(ctx,w,h,card,t,props={}){
   else if(id==='solstice')underpaint(-.209*hs,-.132,0,.586,3,.45);
   else if(id==='valentine')underpaint(.014,-.133,.084,.64,2,.54);
   else if(id==='start-summer')underpaint(-.374*hs,-.048,0,.51,1,.58,1.26);
-  else if(id==='birthday')for(let k=-1;k<=1;k++)underpaint(.124*k,-.316,0,.249,0,.84*(1-open));
+  else if(id==='birthday')for(let k=-1;k<=1;k++)underpaint(.105*k,-.325+.016*k*k,0,.249,0,.84*(1-open));
   else if(id==='youth')underpaint(0,-height,0,.812,7,.59);
   else if(id==='heavy-snow')underpaint(0,.067,0,.7,1,.48,1.28);
+  function paint(){
+    if(fill>0)paintScene(ctx,props.art.paint,id,{S,X,Y,time:clock,age:showAt,open,yaw,tilt,look,small,
+      opacity:fill*shimmer,lit},{star,light,inks});
+  }
+  const trail=!look.flow&&!soft&&wisps(id,{S,X,Y,time:clock,wind,open,lit:lit*grows,small,yaw,tilt},
+    {light,star,inks});
+  if(trail)trail(false);
+  const foreground=inFront(id);
+  if(!foreground)paint();
   const glowPhase=clock*1.7;
   const softness=flowers||id==='goodnight'?.75:id==='mid-autumn'?.81:id==='qixi'?.88:1;
-  const body=inside||id==='heavy-snow'||id==='mid-autumn'||flowers||id==='youth'||season||id==='goodnight'||id==='start-summer';
+  const pulseAt=showAt>=0&&showAt<2.56?showAt*.595-.069:-1;
   // Two banks: the distant sparkle is smaller and cooler than the foreground.
   for(let j=0;j<points.length;j+=stride){
     // Never decimate an alternating thread, or a whole petal, on touch devices.
     const i=stride===2&&j+1<points.length&&seed(j+83)>.5?j+1:j;
     const p=points[i],a=p.angle,v=p.s;
-    let {x,y,z}=p,opacity=1;
+    const leafPage=p.part===17;
+    const keep=leafPage?open>0:keepGrain(id,p);
+    if(!keep&&fill>=.995)continue;
+    let {x,y,z}=p,opacity=leafPage&&keep?1-fill*(1-.51*open):1;
     if(swing){
       const h=y-hingeY;
       y=h*hc+x*hs+hingeY;x=x*hc-h*hs;
@@ -288,62 +318,59 @@ export function renderSky(ctx,w,h,card,t,props={}){
       arrive(flight,incoming,p,x,y,z,elapsed,entry,wind);
       x=flight.x;y=flight.y;z=flight.z;grow=flight.amount;
     }
+    const loose=loosen(flight,press,x,y,z,a,v,t);
+    if(loose){x=flight.x;y=flight.y;z=flight.z;}
     const depth=z*ca-x*sa,d=depth*ct+y*st,s=1/(1-.61*d);
     const u=(x*ca+z*sa)*s,b=(y*ct-depth*st)*s;
     const pulse=cos(a+clock*(1.27+v*1.84));
     const blink=pulse**6;
-    const echo=showAt<0?0:rise(1-abs((flock?.48-abs(u):.49-b)-showAt*.46+.048)*8);
+    const delay=casting(id,p);
+    const pass=look.pulse===3||soft?0:rise(1-abs(delay-(track*2.13-.34))*8);
+    const echo=pulseAt<0?0:rise(1-abs(delay-pulseAt)*6);
     const gleam=look.pulse===1?.29+.28*cos(clock*1.5+u*3+b)
       :look.pulse===2?(.5+.5*cos(11*u-4*b-clock*2.5))**3
       :look.pulse===3?.12:look.pulse===4?.32+.32*cos(22*Math.hypot(u,b)-clock*3):blink;
-    const alpha=softness*(.38+gleam*.45+echo*.591+wave*.18)*(.91+.81*d)*opacity*glow*(.36+.64*grow);
+    const flash=echo+.51*pass+.55*loose;
+    const alpha=softness*(.38+gleam*.45+flash*.491+wave*.18)*(.91+.81*d)*opacity*glow*(.36+.64*grow)*(keep?1:1-fill);
     const xx=X+u*S,yy=Y+b*S;
-    const radius=(size+gleam*1.35+echo*1.68)*factor*p.size*s;
+    const radius=(size+gleam*1.35+flash*1.68)*factor*p.size*s;
+    if(alpha<.032)continue;
     const color=inks[p.ink];
     if(sparkle>.02){
       light(inks[p.part===23?2:leafLevels?4:0][0],xx,yy,radius*(1.39+sparkle*.69),alpha*sparkle);
       if(i%41===0)star(xx,yy,22*factor,sparkle*alpha);
     }
     light(color[0],xx,yy,radius,alpha);
-    if(body&&i%5===0)light(color[1],xx,yy,radius*5.1,alpha*.31);
+    if(i%7===0&&alpha>.152)light(color[1],xx,yy,radius*5.1,alpha*.32);
     else if(i%17===0)light(color[1],xx,yy,radius*5,alpha*.43);
-    if(i%83===0)star(xx,yy,(18+17*gleam)*factor,alpha*.9,p.ink);
+    if(i%83===0||i%91===0)star(xx,yy,(17+23*min(1,alpha))*factor,alpha*.94,p.ink);
     if(ripple&&i%5===0&&b<.195){
       const v=waterline+(.193-b)*.41;
       light(color[0],xx+S*.017*sin(clock*2.01+v*94+a),Y+v*S,radius*4,
         alpha*.34*rise((.456-v)*6),.105);
     }
   }
-  // Streams approach from opposite banks, or wind behind a solid object.
-  if(!look.flow){
-    const count=small?328:584;
-    for(let i=0;i<count;i++){
-      const n=seed(i+4),f=cycle(seed(i)+clock*(.079+.073*n)*(flock?1:wind));
-      const j=(n+seed(i+331)-1),k=i%2?1:-1;
-      const a=f*TAU*1.18+clock*.31+j*.13+open;
-      const l=.23+.19*f+.029*j;
-      const x=flock?k*(.52-.55*f):l*cos(a),z=flock?.09*cos(a):l*sin(a);
-      const y=flock?.178-.33*sin(f*1.84)+.057*j+.018*sin(a*2):.321-.642*f+.054*sin(2*a)+.047*j;
-      const depth=z*ca-x*sa,scale=1/(1-depth*.48);
-      const px=X+S*(x*ca+z*sa)*scale,py=Y+S*(y*ct-depth*st)*scale;
-      const c=i%4?0:3,alpha=fade(f)*(.55+.36*sin(a+i))*(.66+depth)*(1.13+open*.56)*lit*grows;
-      light(inks[c][0],px,py,(3.43+n*n*5)*factor,alpha);
-      if(i%23===0)star(px,py,24*factor,alpha,c);
-    }
-  }
+  if(foreground)paint();
+  if(trail)trail(true);
   if(flock){
     for(const k of [-1,1]){
       const a=.68*clock+k*1.36;
-      const flight=.189+.035*cos(a)-.079*open;
-      const bx=X+S*(k*flight+.026*sa),by=Y+S*(-.22+.032*sin(a*1.68)+.029*k);
-      const span=S*(k<0?.149:.117),wing=sin(clock*5.55+k);
+      const flight=.198+.045*cos(a)-.104*open;
+      const bx=X+S*(k*flight+.026*sa),by=Y+S*(-.239+.036*sin(a*1.68)+.026*k+.025*open);
+      const span=S*(k<0?.169:.148);
+      const wing=clock*5.23+k*1.83+open*.61;
+      const bird=props.art?.bird;
       light(inks[k<0?0:3][1],bx,by,span*1.4,.4*grows);
-      if(atlas?.naturalWidth){
-        ctx.save();ctx.translate(bx,by);ctx.rotate(k*.16-.119*sin(a));
+      if(bird||atlas?.naturalWidth){
+        ctx.save();ctx.translate(bx,by+.025*span*sin(wing));ctx.rotate(k*.16-.119*sin(a));
         ctx.scale(-k,1);ctx.globalCompositeOperation='source-over';
-        for(let wingNo=0;wingNo<2;wingNo++){
-          ctx.globalAlpha=grows*(wingNo?.5-.5*wing:.5+.5*wing);
-          ctx.drawImage(atlas,1+208*wingNo,625,206,206,-span/2,-span/2,span,span);
+        ctx.globalAlpha=grows;
+        if(bird){
+          const [sx,sy,w,h,cx,cy]=wingFrame(wing);
+          const unit=span/w;
+          ctx.drawImage(bird,sx,sy,w,h,(.26*w-cx)*unit,-cy*unit,w*unit,h*unit);
+        }else{
+          ctx.drawImage(atlas,1,625,206,206,-span/2,-span/2,span,span);
         }
         ctx.restore();
       }
@@ -380,7 +407,7 @@ export function renderSky(ctx,w,h,card,t,props={}){
     if(photos.length&&inPicture(card)){
       const mount=mountFrame(card,turn,t);
       ctx.translate(p.w*mount.x,p.w*mount.y);
-      drawPendants(p,card,photos,clock);
+      drawPendants(p,card,photos,clock,true);
     }
     ctx.restore();
   }

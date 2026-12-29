@@ -110,7 +110,7 @@ export function photoEditor($,refresh,tell){
   }
   levels.forEach((button,level)=>button.onclick=()=>{
     if(!layout.pictures.length){
-      draft.pins??=pendantPins(draft,list);
+      // Until a mount moves, keep its scene anchor through a resize.
       change(list.map((_,i)=>{
         const [x,y,n]=draft.mounts?.[i]??[Math.round(1000*(i+1)/(list.length+1)),500,1];
         return [x,y,i===selected?level:n];
@@ -229,7 +229,10 @@ export function photoEditor($,refresh,tell){
     if(!draft){currentPreview=null;return;}
     status();positionPreview();
     $('photo-settings').hidden=!count;
-    $('photo-settings').querySelector('p').textContent=layout?.pictures.length?'轻拖照片可以挪位置，方向键也能微调。':'轻拖画里的小挂件，放在哪儿由你。';
+    const caption=$('photo-settings').querySelector('p');
+    if($('studio').dataset.stage==='lights'){
+      caption.textContent=draft.design?.pendant?'画里的小照片可以轻轻拖动，点一下还能放大。':'这张照片夹在信里。想把它放进夜景，可以换个位置。';
+    }else caption.textContent=layout?.pictures.length?'轻拖照片可以挪位置，方向键也能微调。':'轻拖画里的小挂件，放在哪儿由你。';
     if(count){
       // Persist the collision-free positions after a change of paper, size or count.
       if(draft.mounts&&layout.pictures.length)draft.mounts=layout.pictures.map(p=>p.mount);

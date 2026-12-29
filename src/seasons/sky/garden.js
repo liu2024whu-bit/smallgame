@@ -16,7 +16,7 @@ function rose(w,x,y,z,r,colour,tilt,n){
 }
 function stem(w,x,y,to,height,lean,c=leaf){
   const bend=u=>x+(to-x)*u+lean*sin(PI*u);
-  w.cloud(280,(u,v,q,i)=>[bend(u),y+height*u,.017*sin(u*PI),i%3?c:gold,.72+v*.28]);
+  w.cloud(280,(u,v,q,i)=>[bend(u),y+height*u,.017*sin(u*PI),i%3?c:gold,.72+v*.28,u,35]);
   return bend;
 }
 function bouquet(w,id){
@@ -25,8 +25,8 @@ function bouquet(w,id){
   const group=large?[[.01,-.13,.249]]:mum?[[-.16,-.126,.133],[.148,-.182,.152],[.028,-.037,.154]]:
     thanks?[[.02,-.179,.186],[-.2,-.052,.127],[.209,-.024,.123]]:[[-.168,-.174,.152],[.15,-.205,.129],[.03,-.033,.137]];
   for(const [i,[x,y,r]] of group.entries()){
-    stem(w,x,y,0,.365-y,(i-1)*.033);
-    if(large||mum)rose(w,x,y,.043+r*.15,r,large?coral:i%2?petal:coral,1.13,large?3040:934);
+    stem(w,x,y,0,.365-y,large?0:(i-1)*.033);
+    if(large||mum)rose(w,x,y,.043+r*.15,r,large?coral:i%2?petal:coral,1.13,large?4020:1164);
     else blossom(x,y,.071+r*.2,r,thanks?cream:[lilac,gold,petal][i],thanks?13:8,952,(i-1)*.374);
   }
   for(const k of [-1,1])for(let j=0;j<2;j++){
@@ -55,11 +55,11 @@ function tree(w){
 function plum(w){
   const {cloud,blossom,pearl}=w;
   const branch=u=>[.299-.58*u,.362-.563*u+.043*sin(8*u),.039*sin(7*u)];
-  cloud(613,(u,v,q,i)=>[...branch(u),i%4?gold:amber,.78],.011);
+  cloud(613,(u,v,q,i)=>[...branch(u),i%4?gold:amber,.78,u,35],.011);
   for(let i=0;i<7;i++){
     const a=branch(.18+.118*i),k=i%2?1:-1;
     const b=[a[0]+.109*k,a[1]-.119-.063*sin(i*2.71),a[2]-.031];
-    w.ray(a,b,gold,77);
+    w.ray(a,b,gold,77,.003,1,35);
     blossom(...b,i%2?.057:.082,i%3?coral:cream,5,295,.324*k);
     pearl(a[0],a[1],a[2],.016,.021,.014,petal,45);
   }
@@ -108,7 +108,7 @@ function dew(w){
 }
 function willow(w){
   const branch=u=>[-.39+.67*u,-.11-.187*sin(u*2.1)-.062*u,.046*cos(PI*u)];
-  w.cloud(467,u=>[...branch(u),gold,.99],.005);
+  w.cloud(467,u=>[...branch(u),gold,.99,u,39],.005);
   for(let k=0;k<6;k++){
     const [a,b,c]=branch(.078+k*.176);
     const tip=k===5?dewTip:[a+.07+.059*sin(7.21*k),.075+.128*sin(k*2.23+.5),c+.021];
@@ -184,8 +184,8 @@ export function garden(w,id){
     for(const k of [-1,1])w.cloud(520,(u,v,q,i)=>{
       const a=TAU*u,r=i%4===0?1:sqrt(v);
       return [.058+k*(.095+.092*r*cos(a)),-.188-.071*r*sin(a)-.048*cos(a),.035+.039*r,
-        i%5?sky:gold,.88];
+        i%5?sky:gold,.88,u,36];
     });
-    w.ray([.058,-.24,.041],[.058,-.124,.042],gold,82);
+    w.ray([.058,-.24,.041],[.058,-.124,.042],gold,82,.003,1,36);
   }else bouquet(w,id);
 }

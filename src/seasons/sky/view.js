@@ -87,8 +87,26 @@ const edges={
 };
 // The illustration stays sharp at the horizon. The upper sky is painted in
 // the colours of each occasion. The writing sits in the quieter part of it.
+const lanternTones=[null,['#101e3c','#345a7a','#80bed7'],['#30192f','#913d61','#edaa91'],
+  ['#1f1840','#573d90','#b795d9'],['#062a33','#116052','#76b99b'],['#2b1d31','#975937','#d8ae6b'],
+  ['#201c43','#614181','#d67087'],['#330e1d','#8b272d','#ee975b'],['#2d1620','#84442d','#f4ba65']];
+
+export function eveningTone(card){
+  const lamp=lanternTones[defaults(card).palette];
+  if(!lamp)return tone(card.id);
+  const from=tone(card.id);
+  return from.map((base,j)=>{
+    const strength=j?.69:.53;
+    let colour='#';
+    for(const k of [1,3,5]){
+      const a=parseInt(base.slice(k,k+2),16),b=parseInt(lamp[j].slice(k,k+2),16);
+      colour+=Math.round(a+(b-a)*strength).toString(16).padStart(2,'0');
+    }
+    return colour;
+  });
+}
 export function ground(ctx,w,h,card,img,view,haze){
-  const [deep,middle,glow]=tone(card.id),{tall,x,y,size}=view;
+  const [deep,middle,glow]=eveningTone(card),{tall,x,y,size}=view;
   ctx.save();
   const grad=ctx.createLinearGradient(0,0,0,h);
   grad.addColorStop(0,deep);grad.addColorStop(.625,middle);grad.addColorStop(1,glow);
@@ -115,6 +133,11 @@ export function ground(ctx,w,h,card,img,view,haze){
     well.addColorStop(0,deep+'e5');well.addColorStop(.52,deep+'96');well.addColorStop(1,deep+'00');
     ctx.fillStyle=well;ctx.fillRect(0,0,w,h);
   }
+  if(defaults(card).palette){
+    const lantern=ctx.createRadialGradient(x,y+.09*size,.016*size,x,y,size*.83);
+    lantern.addColorStop(0,glow+'c6');lantern.addColorStop(.51,middle+'81');lantern.addColorStop(1,deep+'00');
+    ctx.fillStyle=lantern;ctx.fillRect(0,0,w,h);
+  }
   if(original&&inside.has(card.id)){
     // A window lights the margin of the paper. Stop the wash short of the title.
     const right=(edges[card.id]||full)[0]>.5,edge=right?w:0;
@@ -129,15 +152,15 @@ export function ground(ctx,w,h,card,img,view,haze){
     ctx.restore();
   }
   const halo=ctx.createRadialGradient(x,y,0,x,y,size*.67);
-  halo.addColorStop(0,deep+'ed');halo.addColorStop(.48,deep+(original?'be':'81'));halo.addColorStop(1,middle+'00');
+  halo.addColorStop(0,deep+'ed');halo.addColorStop(.48,deep+(original&&!defaults(card).palette?'be':'81'));halo.addColorStop(1,middle+'00');
   ctx.fillStyle=halo;ctx.fillRect(0,0,w,h);
   ctx.restore();
 }
-// These offsets are in units of the photo layer's width. The two birds
-// fly across the usual upper rail, so unpinned photos sit by the reflection.
+// Offsets are in units of the layer's width. Keep all photo centres within
+// the 3:2 paper as well, so converting any one of them to a pin is seamless.
 export function mountFrame(card,turn,time){
   if(card.pins?.length)return {x:0,y:0};
-  return {x:turn ? .024*camera(turn,time) : 0,y:card.id==='qixi' ? .474 : 0};
+  return {x:turn ? .024*camera(turn,time) : 0,y:card.id==='qixi' ? .443 : 0};
 }
 // Dragging changes the viewing angle, with a soft limit so thin subjects
 // do not disappear edge on. Release momentum decays in seconds, not frames.

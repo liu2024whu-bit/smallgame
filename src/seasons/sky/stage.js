@@ -1,4 +1,6 @@
 import {camera,ground,skySource,skyImage,frameFor,vapour,along,mountFrame} from './view.js';
+import {holdTime} from './press.js';
+import {pigments} from './plates.js';
 import {renderSky} from './draw.js';
 import {inPicture,timeRate} from '../studio/design.js';
 import {hitPendant,gripPendant} from '../photos/pendants.js';
@@ -8,20 +10,25 @@ import {hitPendant,gripPendant} from '../photos/pendants.js';
 export function createStage($,redraw){
   const panel=$('studio'),button=$('sky-subject'),paper=$('sky-paper'),air=$('air');
   let id,asset,image,mist,signature,turn,held,t=0,start=0,trails=[],latest=null,blocked=false;
-  let view,move,mode;
+  let view,move,mode,press,quiet,art,arrival,prior,shift;
   const fullView=()=>panel.dataset.viewing==='lights';
   const active=()=>panel.dataset.stage==='lights'&&!document.body.classList.contains('in-gallery');
   function reset(){
-    cancel();turn=null;trails=[];start=null;signature=null;blocked=false;
-    view=move=mode=null;
+    cancel();press=null;turn=null;trails=[];start=null;signature=null;blocked=false;
+    view=move=mode=prior=null;
   }
   function open(next){
-    reset();id=next;t=0;latest=null;
+    reset();id=next;t=0;latest=null;art=null;
+    pigments(id).then(result=>{
+      if(result&&next===id){art=result;arrival=t;redraw();}
+    });
     if(!mist)vapour().then(m=>{mist=m;signature=null;redraw();});
   }
   function draw(card,time,beat,photos,atlas,small,paused,still){
     if(id!==card.id)open(card.id);
     t=time;start??=time;
+    quiet=paused||still||card.motion==='still'||card.motion==='soft';
+    if(quiet||press?.end!==undefined&&t-press.end>1.61)press=null;
     const src=skySource(card);
     if(asset!==src){
       asset=src;image=null;signature=null;
@@ -36,17 +43,33 @@ export function createStage($,redraw){
     mode=next;
     if(move&&(paused||move.w!==w||move.h!==h||time-move.time>.44))move=null;
     view=move?along(move.view,target,(time-move.time)/.44):target;
-    const key=[w,h,id,next].join();
+    const key=[w,h,id,next,card.design?.palette].join();
     if(key!==signature){
+      // Fade only the painted sky. Subjects, hands and photos remain live.
+      if(signature&&paper.width===w&&paper.height===h&&next==='scene'&&!quiet){
+        prior=document.createElement('canvas');
+        prior.width=w;prior.height=h;
+        prior.getContext('2d').drawImage(paper,0,0);
+        shift=time;
+      }else prior=null;
       signature=key;
       paper.width=w;paper.height=h;
       ground(paper.getContext('2d'),w,h,card,image,target,mist);
     }
     trails=trails.filter(e=>time-e.time<e.life);
-    const props={view,small,arrange,print:fullView(),beat,photos,atlas,turn,start,events:trails,still};
+    const props={view,small,arrange,press,art,loaded:paused?0:arrival,print:fullView(),beat,photos,atlas,turn,start,events:trails,still};
     latest={card,time,props};
     const ctx=air.getContext('2d');
     ctx.clearRect(0,0,w,h);
+    if(prior){
+      const f=(time-shift)/.59;
+      if(quiet||f<0||f>=1)prior=null;
+      else{
+        ctx.globalAlpha=1-f*f*(3-2*f);
+        ctx.drawImage(prior,0,0,w,h);
+        ctx.globalAlpha=1;
+      }
+    }
     renderSky(ctx,w,h,card,time,props);
   }
   function point(e){
@@ -77,12 +100,13 @@ export function createStage($,redraw){
       else delete photo.card.pins;
       redraw();
     }
-    held=null;blocked=false;
+    held=null;blocked=false;press=null;
   }
   button.addEventListener('pointerdown',e=>{
     if(!active()||e.button!==0||!e.isPrimary)return;
     const p=point(e);
     held={...p,photo:pendant(p),last:p.x,id:e.pointerId,at:e.timeStamp,travel:0,angle:turn?Math.atanh(camera(turn,t)):0};
+    press=!quiet&&!held.photo?{x:p.x,y:p.y,time:t}:null;
     blocked=false;button.setPointerCapture(e.pointerId);
   });
   button.addEventListener('pointermove',e=>{
@@ -91,7 +115,11 @@ export function createStage($,redraw){
     if(!held?.photo&&(!trails.length||t-trails.at(-1).time>.027))glow(p,true);
     if(!held||e.pointerId!==held.id)return;
     const dx=p.x-held.x,dy=p.y-held.y;
-    if(!blocked&&Math.hypot(dx,dy)*p.size<6)return;
+    if(!blocked&&Math.hypot(dx,dy)*p.size<7)return;
+    if(press){
+      if(t-press.time>holdTime){press.x=p.x;press.y=p.y;blocked=true;return;}
+      press=null;
+    }
     blocked=true;
     if(held.photo){
       const {card,grip,span}=held.photo;
@@ -112,6 +140,10 @@ export function createStage($,redraw){
       if(tap)$('look-photos').dispatchEvent(new CustomEvent('inspect',{detail:index}));
       return;
     }
+    if(press&&(blocked||t-press.time>holdTime+.103)){
+      press.end=t;held=null;blocked=true;redraw();return;
+    }
+    press=null;
     if(blocked){
       if(turn)turn={...turn,time:t,speed:e.timeStamp-held.at<116?held.travel:0};
     }else{
@@ -124,6 +156,7 @@ export function createStage($,redraw){
   for(const type of ['lostpointercapture','pointercancel'])button.addEventListener(type,e=>{
     if(held?.id===e.pointerId)cancel();
   });
+  button.oncontextmenu=e=>{if(press)e.preventDefault();};
   button.onclick=e=>{
     if(!blocked||!e.detail){
       if(fullView()||panel.dataset.receiver)$('stir').dispatchEvent(new Event('illuminate'));
@@ -131,24 +164,44 @@ export function createStage($,redraw){
     }
     blocked=false;
   };
+  function releaseSpace(){
+    if(!press?.keyboard||press.end!==undefined)return;
+    if(t-press.time>holdTime+.103){
+      press.end=t;
+      redraw();
+    }else{
+      press=null;
+      button.click();
+    }
+  }
+  button.onkeyup=e=>{
+    if(e.code!=='Space'||!press?.keyboard)return;
+    e.preventDefault();releaseSpace();
+  };
+  button.onblur=()=>{if(press?.keyboard)press=null;};
   button.onkeydown=e=>{
+    if(e.code==='Space'&&!quiet&&!held){
+      e.preventDefault();e.stopPropagation();
+      if(!e.repeat)press={time:t,x:0,y:0,keyboard:true};
+      return;
+    }
     if(!['ArrowLeft','ArrowRight'].includes(e.key))return;
     e.preventDefault();e.stopPropagation();
     turn={angle:(e.key==='ArrowLeft'?-1:1)*.67,time:t,speed:0};
     redraw();
   };
   function restart(){
-    start=t;trails=[];turn=null;redraw();
+    start=t;trails=[];turn=press=null;redraw();
   }
   async function save(edge){
     if(!latest)return null;
-    const {card,time,props}=latest,ratio=air.clientWidth/air.clientHeight;
+    const {time,props}=latest,card={...latest.card},ratio=air.clientWidth/air.clientHeight;
     const result=document.createElement('canvas');
     result.width=Math.round(edge*Math.min(1,ratio));result.height=Math.round(edge*Math.min(1,1/ratio));
     const {width:w,height:h}=result,ctx=result.getContext('2d',{alpha:false});
     const view=frameFor(w,h,false,true);
     ground(ctx,w,h,card,await skyImage(card),view,await vapour());
-    renderSky(ctx,w,h,card,time,{...props,start:Math.min(props.start,time-2.8),small:false,view,arrange:false,print:true});
+    renderSky(ctx,w,h,card,time,{...props,art:await pigments(card.id),loaded:0,start:Math.min(props.start,time-2.8),small:false,view,arrange:false,print:true});
     return result;
   }
   return {active,draw,open,save,restart};

@@ -30,9 +30,17 @@ function arch(w){
     const x=i*.0143;
     ray([x,deck(x),-.081],[x,deck(x),.081],i%5===0?cream:sky,11,.002,.82);
   }
+  // Strings of lamps hang from the posts, attached at both ends.
+  for(let i=-6;i<6;i++){
+    const x=i*.061;
+    cloud(36,u=>{
+      const b=x+.061*u;
+      return [b,deck(b)-.067+.023*sin(PI*u),.087,gold,.83,u];
+    });
+  }
   // A soft swirl of loose star dust fills the path between the two birds.
   cloud(380,(u,v,q,i)=>[(u-.5)*.79,-.183-.071*sin(PI*u)+.028*sin(u*9),
-    .05*cos(TAU*u),i%3?sky:cream,.55+.44*q,u],.036);
+    .05*cos(TAU*u),i%3?sky:cream,.55+.44*q,u,30],.036);
 }
 function boat(w,id){
   const {cloud,ray,hoop,pearl}=w,dragon=id==='dragon-boat',steam=id==='newyear';

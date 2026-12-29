@@ -1,0 +1,175 @@
+import {rise} from '../../christmas/growth.js';
+import {framesFor,thread} from './plates.js';
+import {pieces} from './marionette.js';
+import {leafLight} from './movement.js';
+import {cycle} from '../gallery/pigment.js';
+import {holdTime} from './press.js';
+
+const {cos,sin,abs,min,max}=Math;
+const lights={
+  qixi:[[.182,.391],[.337,.235],[.508,.144],[.678,.23],[.823,.387]],
+  halloween:[[.32,.463],[.68,.463],[.5,.679]],newyear:[[.339,.756],[.422,.756],[.54,.756],[.73,.756]],
+  journey:[[.341,.761],[.423,.761]],labour:[[.324,.737],[.406,.737]],
+  'fathers-day':[[.724,.515]],hello:[[.766,.274]],lantern:[[.50,.426]],
+  goodnight:[[.335,.632]],solstice:[[.49,.485]],
+};
+// Back-lit parts must be painted first so stems and pins disappear into
+// the flower or wheel. Steam, wicks and the turning page stay in front.
+const front=new Set(['valentine','teachers-day','womens-day','mothers-day','start-spring',
+  'chongyang','equinox','exam','minor-heat','childrens-day','may20','meeting','qingming',
+  'lantern','start-summer','solstice','fathers-day','dragon-head','ordinary','newyear']);
+export const inFront=id=>front.has(id);
+export function keepGrain(id,p){
+  if(p.part===7||p.part===10||p.part===15||p.part===4||p.part===30||p.part===22)return true;
+  switch(id){
+    case 'valentine':case 'teachers-day':case 'womens-day':case 'mothers-day':
+    case 'start-spring':case 'chongyang':case 'equinox':case 'exam':
+      return p.part===35||p.part===36;
+    case 'ordinary':return p.part===6&&p.phase>.93;
+    case 'mid-autumn':return p.part===12||p.z>.11;
+    case 'goodnight':return p.z>.058;
+    case 'birthday':return p.part===38;
+    case 'lantern':case 'start-summer':return p.y<-.321;
+    case 'meeting':return p.z<-.08;
+    case 'fathers-day':return p.y<-.261;
+    case 'reading':return p.part===14;
+    case 'minor-heat':case 'childrens-day':return p.part!==8;
+    case 'dragon-head':return p.x<-.178;
+    case 'may20':return p.part!==8;
+    case 'qingming':return p.part===39;
+    default:return false;
+  }
+}
+
+// The paint and its contour share a local coordinate system. Hanging
+// ornaments turn about the clasp and wheels about their actual brass pin.
+export function paintScene(ctx,art,id,pose,tools){
+  const {S,X,Y,time,age,open,yaw,tilt,look,small,opacity,lit}=pose;
+  if(opacity<=.005)return;
+  const {star,light,inks}=tools;
+  const list=pieces(id,time,age,open);
+  for(const part of list){
+    const rect=framesFor(id)[part.cell];
+    const [sx,sy,sw,sh,cx=sw/2,cy=sh/2]=rect;
+    const depth=part.z*cos(yaw)-part.x*sin(yaw),factor=1/(1-depth*.46);
+    const x=X+S*(part.x*cos(yaw)+part.z*sin(yaw))*factor;
+    const y=Y+S*(part.y*cos(tilt)-depth*sin(tilt))*factor;
+    const flat=part.round?1:part.wing?max(.29,cos(yaw)+part.wing*sin(yaw)):.38+.62*cos(yaw);
+    const w=part.width*factor*S,h=(part.height||part.width*sh/sw)*factor*S;
+    const l=-cx*w/sw,top=-cy*h/sh;
+    const angle=part.angle+.055*sin(yaw)*part.y;
+    const keep=(inFront(id)?.987:.959)*opacity;
+    const glow=opacity*lit;
+    const rate=look.pulse===3?0:time;
+    const pulse=.5+.5*cos(2*rate);
+    ctx.save();
+    if(part.water){
+      const n=small?21:35;
+      const bridge=id==='qixi';
+      const level=id==='mid-autumn'?Y+S*.229:y+top+h-(bridge?.024:.012)*S;
+      ctx.globalCompositeOperation='source-over';
+      for(let j=0;j<n;j++){
+        const f=j/n;
+        ctx.globalAlpha=opacity*(1-f)*((bridge?.27:.14)+.151*sin(rate*2+f*38)**2);
+        ctx.drawImage(art,sx,sy+sh*(1-(j+1)/n),sw,sh/n,x-w*flat*.5+.017*S*sin(time*2+f*37),
+          level+h*.61*f,w*flat,h*.61/n+.22);
+      }
+      if(bridge){
+        // The footings meet the river before the first ripple. The five
+        // columns of reflected light continue under their own lamps.
+        ctx.globalCompositeOperation='lighter';
+        for(const k of [-1,1]){
+          const foot=x+k*w*flat*.343;
+          light(inks[3][1],foot,level,w*.429,glow*.54,.094);
+          for(let i=0;i<19;i++){
+            const phase=2.399*i,dx=.116*sin(phase);
+            const px=foot+w*flat*(dx+.008*sin(rate+phase));
+            light(inks[i%3?3:1][0],px,level+.019*S*((i*7)%19)/19,
+              S*(.03+.12*cos(phase)**2),glow*(.22+.36*cos(rate*1.58+phase)**2),.033);
+          }
+        }
+        for(const [i,[u]] of lights.qixi.entries()){
+          const source=x+w*flat*(u-.5);
+          for(let j=0;j<21;j++){
+            const f=j/21,phase=3.32*i+j*2.43+time;
+            const dx=(.01+.026*f)*sin(phase);
+            light(inks[0][0],source+S*dx,level+(.024+.163*f)*S,
+              (.033+.044*sin(phase*2)**2)*S,glow*(1-f)*(.082+.26*cos(phase)**4),.091);
+          }
+        }
+      }
+    }
+    ctx.translate(x,y);ctx.scale(flat*(part.flip?-1:1),1);ctx.rotate(angle);
+    ctx.globalCompositeOperation='source-over';
+    ctx.globalAlpha=keep;
+    ctx.drawImage(art,sx,sy,sw,sh,l,top,w,h);
+    ctx.globalCompositeOperation='lighter';
+    const [outline,interior]=thread(art,rect);
+    const sizes=min(1,part.width*2.16);
+    const side=S*(.016+.028*sizes);
+    if(part.width>.245)light(inks[look.palette?0:3][1],0,0,w*.92,glow*.172,h/w);
+    for(let k=0;k<2;k++){
+      const bank=k?interior:outline;
+      const budget=(small?190:293)*sizes*(k?.64:1);
+      const skip=max(1,Math.round(bank.length/budget));
+      for(let j=0;j<bank.length;j+=skip){
+        const {u,v,ink,a,b}=bank[j];
+        const xx=l+w*u,yy=top+h*v;
+        const turn=id==='qixi'?1-abs(2*u-1):id==='lantern'||id==='solstice'?v:
+          id==='valentine'||id==='mid-autumn'?cycle(Math.atan2(v-.5,u-.5)/6.283185+.5):1-v;
+        const pass=rise(1-abs(turn-1.61*cycle(rate*.188)+.22)*7);
+        const beat=age<0?0:rise(1-abs(turn-.62*age+.08)*6);
+        const flash=cos(a*19+rate*(.96+b))**8;
+        const col=look.palette?0:a>.71?ink:a<.19?1:0;
+        const alpha=(k?.49:.86)*glow*(.23+.59*flash+.62*pass+.93*beat);
+        const r=side*(.092+.205*b+.115*flash);
+        light(inks[col][0],xx,yy,r,alpha);
+        if(a<.088&&flash>.21){
+          light(inks[col][1],xx,yy,side*1.78,alpha*.53);
+          star(xx,yy,side*1.18,alpha*flash,col);
+        }
+      }
+    }
+    const detail=lights[id];
+    if(detail){
+      for(const [i,[u,v]] of detail.entries()){
+        const xx=l+w*u,yy=top+h*v,flock=id==='qixi';
+        const round=id==='lantern'||id==='halloween';
+        const fire=flock?rise((age-.45+.192*abs(2-i))/.48):0;
+        const a=glow*(.58+.28*cos(rate*1.78+i*1.72)+.21*open+.41*fire);
+        light(inks[0][1],xx,yy,side*(round?9:4),a);
+        light(inks[0][0],xx,yy,side*(round?3.9:.79),a);
+        if(!round)star(xx,yy,side*(1.24+.7*fire),a);
+      }
+    }
+    if(id==='hello'){
+      // A passing glint on the two rims. The hubs stay put.
+      for(const u of [.209,.79]){
+        const cx=l+w*u,cy=top+h*.734;
+        for(let i=0;i<23;i++){
+          const a=rate*1.06+u*9+open*3.6-.026*i;
+          const px=cx+.172*w*cos(a),py=cy+.172*w*sin(a);
+          light(inks[0][0],px,py,side*.279,glow*(1-i/23)*.7);
+          if(!i)star(px,py,side*.95,glow*.65);
+        }
+      }
+    }
+    if(id==='exam')for(let j=0;j<4;j++){
+      const f=leafLight(j,age)*glow;
+      const xx=(j===0||j===3?-1:1)*w*.223,yy=(j<2?-1:1)*h*.226;
+      light(inks[4][1],xx,yy,w*.74,.76*f);star(xx,yy,w*.194,f);
+    }
+    if(part.dial){
+      const a=part.dial*.327-2;
+      star(l+w*(.73+.084*sin(a)),top+h*(.527-.113*cos(a)),S*.053,glow);
+    }
+    if(id==='mid-autumn')light(inks[0][1],0,0,w*1.34,glow*(.32+.11*pulse));
+    ctx.restore();
+  }
+}
+
+export function dissolve(press,t){
+  if(!press)return 0;
+  const age=(press.end??t)-press.time-holdTime;
+  return rise(age/.67)*(1-rise((t-(press.end??t)-.316)/.83));
+}

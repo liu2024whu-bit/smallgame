@@ -48,7 +48,7 @@ const showNight=createNight($,{
 const reel=createReel($('show-reel'),()=>({
   id:card.id,name:current.name,photos,image:painted,url:plateURL(current),palette:card.design?.palette,
   motion:!theatre.paused&&card.motion!=='still',save:download,edge:desk.format().edge,
-  film:mode==='write'?reelMovie:null,add:mode==='write'?()=>toDesk('photo'):null
+  film:mode==='write'?reelMovie:null,add:mode==='write'?()=>prelude.visible()&&theatre.stage.active()?prelude.photos():toDesk('photo'):null
 }));
 const prelude=createPrelude($,desk,theatre,{back:returnToBook,write:()=>toDesk(),read:()=>tryLetter(true),
   openMail:()=>show({card,photos},mode,{fromEditor:preview}),save:()=>exportImage(true),showNight});
@@ -78,7 +78,8 @@ function redraw(){
   frame=0;
   if(!card)return;
   if(prelude.visible()){
-    if(photos.length)attach(photos,mode==='write',composeFor(card,true,photos.length),card);
+    if(photos.length||studio.dataset.page==='photo')
+      attach(photos,mode==='write',composeFor(card,true,photos.length),card);
     theatre.showFrame();
     return;
   }

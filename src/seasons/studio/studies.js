@@ -158,7 +158,7 @@ const studies={
     ['隔河双星',.71,.22,{...stars,palette:3,pulse:1}],
     ['鹊桥初成',.65,.59,{...moonlight,sky:1,glow:2,palette:5}],
     ['流萤照水',.43,.78,{...fireflies,pulse:4}],
-    ['织女抛梭',.47,.26,{palette:3,flow:1,dust:0,pulse:2,spark:4}],
+    ['织女抛梭',.47,.26,{palette:2,flow:1,dust:0,pulse:2,spark:4}],
   ],
   'start-summer':[
     ['新叶透光',.27,.3,breeze],
