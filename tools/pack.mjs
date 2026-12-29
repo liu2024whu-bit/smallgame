@@ -79,7 +79,7 @@ await pack('seasons','src/seasons/main.js');
 const letterFile='letter.html';
 const template=await read(letterFile);
 const reader=await read('src/packed/letter.js');
-const letterCSS=(await read('styles/bells.css')+'\n'+await read('styles/paper.css')+'\n'+await read('styles/letter.css')).replaceAll('../assets/','assets/');
+const letterCSS=(await read('styles/bells.css')+'\n'+await read('styles/paper.css')+'\n'+await read('styles/letter.css')+'\n'+await read('styles/season-reel.css')).replaceAll('../assets/','assets/');
 if(/<\/script/i.test(reader)||/<\/style/i.test(letterCSS))throw Error('Unsafe inline reader');
 const slots=/<!-- reader:begin -->[\s\S]*?<!-- reader:end -->/;
 if(!slots.test(template))throw Error('Reader markup missing');

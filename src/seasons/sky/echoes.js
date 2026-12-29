@@ -1,0 +1,119 @@
+import {rise} from '../../christmas/growth.js';
+import {glide,bounces} from './movement.js';
+import {fade,motif,seed,tau} from '../gallery/pigment.js';
+const {sin,cos,PI}=Math;
+
+// Short, local actions use the same clock in the interactive picture and
+// in a film. The delay belongs to each moving object, not the frame rate.
+function trail(p,t){
+  for(let i=0;i<(p.small?74:116);i++){
+    const u=t-i*.0081;
+    if(u<=0)break;
+    const plane=glide(u);
+    const tail=(1-i/116)*fade(u/3.72);
+    const depth=1/(1-plane.z*.61);
+    const x=.5+(plane.x+plane.scale*(-.11*plane.c-.15*plane.s))*depth;
+    const y=.5+(plane.y+plane.scale*(-.11*plane.s+.15*plane.c))*depth;
+    p.point(i%2?0:2,x+.046*(seed(i)-.5),y+.048*(seed(i+37)-.5),4+8*seed(i+49),.7*tail);
+  }
+}
+function floor(p,t){
+  for(const [i,contact] of bounces.entries()){
+    const u=(t-contact)/.57;
+    if(u<=0||u>=1)continue;
+    const strength=1-i*.125;
+    p.wave(.5,.82,155*strength,u,0,.95*strength);
+    for(let j=0;j<55;j++){
+      const x=.5+.56*(seed(j)-.5)*u;
+      const y=.82-.33*u*(1-u)*seed(j+26)*strength;
+      p.point(j%5?0:4,x,y,4+6*seed(j+52),fade(u)*strength);
+    }
+  }
+}
+function stars(p,t){
+  for(let i=0;i<3;i++){
+    const u=(t-i*.78-.12)/1.52;
+    if(u<=0||u>=1.27)continue;
+    const x=[.98,.75,.893][i],y=[.087,.019,.24][i];
+    for(let j=0;j<65;j++){
+      const q=u-j*.0042;
+      if(q<0||q>=1)continue;
+      const tail=j/65,r=seed(j+51)-.5,a=fade(q)*(1-tail);
+      const px=x-q*.6,py=y+.264*q+.056*q*q+tail*.032*r;
+      if(!j)p.star(i===1?2:0,px,py,33,a);
+      else p.point(j%4?4:2,px,py,6+seed(j)*4,a*.63);
+    }
+  }
+}
+function splash(p,t){
+  for(let stroke=0;stroke<3;stroke++){
+    const u=(t-stroke*.824-.22)/1.44;
+    if(u<0||u>1)continue;
+    for(let k=0;k<10;k++){
+      const x=.186+k*.059,y=.769-.037*cos(.758*k);
+      for(let j=0;j<(p.small?7:13);j++){
+        const v=seed(k*15+j),q=seed(j+9);
+        const px=x-u*(.048+.12*v),py=y-.47*q*u*(1-u)+.073*u;
+        p.point(j%3?2:4,px,py,3+8*v,fade(u)*(1-u*.54),1.37);
+      }
+      if(k%3===0)p.wave(x,y,61,u,2,.82);
+    }
+  }
+}
+function book(p,t){
+  for(let i=0;i<(p.small?160:280);i++){
+    const u=(t-.1-seed(i+383)*.73)/2.55;
+    if(u<=0||u>=1)continue;
+    const x=.83-.66*rise(u),y=.527-.356*sin(PI*u)+.141*(seed(i+6)-.5);
+    p.point(i%4?0:6,x,y,4+7*seed(i),.84*fade(u));
+    if(i%57===0)p.object(motif.blush,x,y,22+11*seed(i),u*5+i,.88*fade(u));
+  }
+}
+function twoWings(p,t){
+  for(const k of [-1,1]){
+    const u=(t-(k+1)*.17)/3.25;
+    if(u<=0||u>1)continue;
+    for(let i=0;i<62;i++){
+      const q=u-i*.003;
+      if(q<0)continue;
+      const dx=k*.34*cos(tau*q),dy=.294*sin(2*tau*q)*k;
+      const x=.5+dx,y=.483+dy;
+      if(i===0){
+        p.point(2,x,y,79,.52*fade(q),1,1);
+        p.object(motif.blue,x,y,k<0?54:39,.51*cos(7*q),fade(q),k*(.56+.41*cos(19*t)));
+      }else p.point(i%3?2:0,x,y+.018*seed(i),8,(1-i/62)*fade(q));
+    }
+  }
+}
+function kite(p,t){
+  for(let k=0;k<3;k++)for(let j=0;j<90;j++){
+    const u=(t-.4*k-j*.006)/2.09;
+    if(u<0||u>=1)continue;
+    const x=.11+.822*u,y=.84-.779*u+.058*sin(13*u+k*.97);
+    const a=fade(u)*(1-j/90);
+    if(j===0)p.star(k?0:1,x,y,30,a);
+    else p.point(k, x+.026*(seed(j)-.5),y,4+8*seed(66+j),a);
+  }
+}
+function nightLights(p,t){
+  const count=p.small?11:17;
+  for(let i=0;i<count;i++){
+    const u=(t-.83*seed(i))/2.79;
+    if(u<=0||u>=1)continue;
+    const x=.5+(i%2?1:-1)*(.12+.255*seed(i)+.053*cos(u*9+i));
+    const y=.67-.43*u+.18*sin(i+4*u),a=fade(u);
+    p.point(0,x,y,45,a*.32,1,1);p.star(i%3?0:1,x,y,22,a);
+    p.point(0,x+.022,y,25,a*.31,1,1);p.star(i%3?0:1,x+.022,y,18,a);
+  }
+}
+function party(p,t){
+  for(let j=0;j<3;j++){
+    const u=(t-.53*j-.14)/2.36;
+    if(u<=0||u>=1)continue;
+    const x=[.176,.819,.5][j],y=j===2?.164:.276;
+    p.burst(x,y,u,j===2?94:83,[0,6,2,4],32);
+  }
+}
+const echoes={graduation:trail,youth:floor,goodnight:stars,'dragon-boat':splash,reading:book,ordinary:twoWings,
+  'dragon-head':kite,halloween:nightLights,birthday:party};
+export const responseFor=id=>echoes[id];

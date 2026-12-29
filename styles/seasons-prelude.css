@@ -193,7 +193,7 @@
     --side:linear-gradient(black,black);
     --edge:linear-gradient(transparent,#0002 3%,#000a 10%,#000f 18%,#000f 82%,#000a 90%,#0002 97%,transparent)}
   .scene-verse{font-size:clamp(14px,min(4.5vw,2.22dvh),22px);min-height:3.36em}
-  .scene-buttons{bottom:calc(var(--bottom) + 90px);gap:4vw;font-size:clamp(16px,2vh,21px)}
+  .scene-buttons{bottom:calc(var(--bottom) + 54px);gap:4vw;font-size:clamp(16px,2vh,21px)}
   #prelude .scene-buttons button{min-height:44px;padding:.44em 1.09em}
 
   .at-window #studio.writing #editor{top:auto;bottom:var(--bottom);translate:-50% 0;width:min(94vw,520px);
@@ -217,7 +217,7 @@
   #stage-art #art{top:51.4%;width:min(100vw,52dvh)}
   .at-window #studio.writing{--bottom:max(3px,env(safe-area-inset-bottom))}
   #poem{top:calc(20% + 4px)}
-  .scene-buttons{bottom:calc(var(--bottom) + 80px)}
+  .scene-buttons{bottom:calc(var(--bottom) + 46px)}
 
   #prelude :is(#scene-letter,#keep-inscription){min-height:36px}
 }
@@ -272,7 +272,7 @@
 }
 #sky-subject:active{cursor:grabbing}
 #sky-subject:focus-visible{outline:1px dashed #ffdfa786;border-radius:45%;outline-offset:-12px}
-[data-stage=lights] #invitation{top:43%;width:39%}
+[data-stage=lights] #invitation{top:45%;width:39%}
 [data-stage=lights] #scene-title{letter-spacing:.052em;font-size:min(6.53vw,10.55dvh);line-height:1.39;margin-bottom:2.87dvh}
 [data-stage=lights] #scene-title[data-length="5"]{font-size:min(6vw,9.8dvh)}
 [data-stage=lights] #scene-title[data-length="6"]{font-size:min(5.42vw,9.25dvh)}
@@ -295,10 +295,13 @@
   background:radial-gradient(circle at 38% 36%,#fffce8,var(--lamp,#ffd987) 53%,#ca763b);
   box-shadow:0 0 8px var(--lamp,#ffd987),0 0 19px var(--lamp,#ffd987)
 }
-#prelude #open-looks small{font-size:.76em;padding:.08em .4em;border:1px solid var(--rule);border-radius:.33em;color:var(--accent)}
+#studio[data-making=scene]:not([data-viewing]) #scene-save{display:none}
+#studio[data-viewing] #show-reel{display:none}
+#prelude #open-looks{padding-inline:.2em}
+.next-look{width:max-content;max-width:100%}
 #prelude :is(#scene-prev,#scene-next){color:var(--accent);font:24px/1.2 Georgia,serif}
-#prelude #other-view{gap:.76em;padding-inline:.6em;font-size:clamp(14px,1.09vw,18px);letter-spacing:.05em}
-#tiny-painting{display:block;width:2.6em;aspect-ratio:1.5;background-size:cover;rotate:-6deg;
+#prelude #other-view{gap:.61em;padding-inline:.84em .17em;font-size:clamp(14px,1.09vw,18px);letter-spacing:.05em}
+#tiny-painting{display:block;width:2.18em;aspect-ratio:1.5;background-size:cover;rotate:-6deg;
   box-shadow:0 0 0 2px #fff5df,0 2px 8px #22163770}
 #scene-album{background:#11243afc;color:#fff3da;border:1px solid #f5e3b955;padding:12px 26px 21px;
   width:min(790px,93vw);max-height:92dvh;border-radius:16px;text-align:center;box-shadow:0 25px 90px #090f23a6}
@@ -345,11 +348,7 @@
   [data-stage=lights] #prelude .scene-buttons button{min-height:44px;font-size:clamp(15px,1.87dvh,20px)}
   .next-look{margin:.8dvh auto .06dvh;font-size:clamp(15px,1.86dvh,19px)}
   #prelude #other-view{font-size:clamp(14px,1.68dvh,18px)}
-  [data-stage=paint] .next-look,[data-stage=paint] #other-view{position:absolute;left:50%;translate:-50% 0}
-  [data-stage=paint] .next-look{bottom:calc(var(--bottom) + 43px)}
-  [data-stage=paint] #other-view{bottom:var(--bottom)}
-  [data-stage=paint] #invitation:has(#other-view[hidden]) .next-look{bottom:var(--bottom)}
-  [data-stage=paint] #invitation:has(#other-view[hidden]) .scene-buttons{bottom:calc(var(--bottom) + 51px)}
+  [data-stage=paint] .next-look{position:absolute;bottom:var(--bottom);left:50%;translate:-50% 0}
 }
 @media(max-width:640px){
   #scene-album{padding:7px 16px 16px}
@@ -364,7 +363,7 @@
   [data-stage=lights] #prelude .scene-buttons button{padding:.38em .86em;min-height:38px}
   .next-look{margin:.22dvh auto 0}
   #prelude #other-view{min-height:34px}
-  [data-stage=paint] .next-look{bottom:calc(var(--bottom) + 34px)}
+
 }
 @media(min-aspect-ratio:1.101) and (max-width:1050px),(min-aspect-ratio:1.101) and (max-height:650px){
   .at-window #studio.writing[data-stage=lights]{--center:26%}
@@ -392,6 +391,12 @@
 #studio[data-viewing] #invitation{display:none}
 #studio[data-viewing] #sky-subject{inset:9% 0 0}
 #studio[data-viewing] #to-folio{visibility:hidden}
+@media(max-width:790px) and (orientation:landscape),(max-width:360px){
+  #prelude #tiny-painting{width:1.8em}
+  #prelude #other-view{padding-inline:.3em;gap:.54em}
+  #prelude :is(#scene-prev,#scene-next){min-width:32px;padding-inline:0}
+  #prelude #open-looks{gap:.38em}
+}
 #studio[data-receiver] #prelude #stir::before{
   background:url('../assets/illustrations/winter-envelope.webp') center/contain no-repeat;rotate:-10deg
 }

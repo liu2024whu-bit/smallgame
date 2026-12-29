@@ -1,8 +1,7 @@
-import {camera,ground,skyImage,frameFor,vapour,along,mountFrame} from './view.js';
+import {camera,ground,skySource,skyImage,frameFor,vapour,along,mountFrame} from './view.js';
 import {renderSky} from './draw.js';
-import {inPicture,timeRate,background} from '../studio/design.js';
-import {hitPendant} from '../photos/pendants.js';
-import {backdrop} from '../scenes.js';
+import {inPicture,timeRate} from '../studio/design.js';
+import {hitPendant,gripPendant} from '../photos/pendants.js';
 
 // The scene borrows the same clock and canvas as the other skies.
 // A static watercolour is repainted only after resizing or a change of setting.
@@ -13,17 +12,17 @@ export function createStage($,redraw){
   const fullView=()=>panel.dataset.viewing==='lights';
   const active=()=>panel.dataset.stage==='lights'&&!document.body.classList.contains('in-gallery');
   function reset(){
-    turn=null;held=null;trails=[];start=null;signature=null;blocked=false;
+    cancel();turn=null;trails=[];start=null;signature=null;blocked=false;
     view=move=mode=null;
   }
   function open(next){
-    id=next;t=0;latest=null;reset();
+    reset();id=next;t=0;latest=null;
     if(!mist)vapour().then(m=>{mist=m;signature=null;redraw();});
   }
   function draw(card,time,beat,photos,atlas,small,paused,still){
     if(id!==card.id)open(card.id);
     t=time;start??=time;
-    const src=backdrop(background(card));
+    const src=skySource(card);
     if(asset!==src){
       asset=src;image=null;signature=null;
       skyImage(card).then(img=>{if(src===asset){image=img;signature=null;redraw();}});
@@ -61,27 +60,44 @@ export function createStage($,redraw){
     trails.push({x:pt.x,y:pt.y,hand,time:t,life:hand?.55:2.12,dx:join?pt.x-prev.x:0,dy:join?pt.y-prev.y:0});
   }
   function pendant(pt){
-    if(!latest||!inPicture(latest.card)||!latest.props.photos.length)return -1;
+    if(!latest||!inPicture(latest.card)||!latest.props.photos.length)return null;
     const {card,props,time}=latest,span=Math.min(1.04,air.width*.94/props.view.size);
     const mount=mountFrame(card,props.turn,time);
     const clock=props.still||card.motion==='still'?3.6:time*timeRate(card);
-    return hitPendant(card,props.photos,clock,pt.x/span+.5-mount.x,
-      (pt.y/span-mount.y)*1.5+.5,19/(pt.size*span));
+    const index=hitPendant(card,props.photos,clock,pt.x/span+.5-mount.x,
+      (pt.y/span-mount.y)*1.5+.5,20/(pt.size*span));
+    if(index<0)return null;
+    const grip=panel.dataset.receiver?null:gripPendant(card,props.photos,index,mount);
+    return {index,card,original:card.pins,grip,span};
+  }
+  function cancel(){
+    const photo=held?.photo;
+    if(photo?.grip&&blocked){
+      if(photo.original)photo.card.pins=photo.original;
+      else delete photo.card.pins;
+      redraw();
+    }
+    held=null;blocked=false;
   }
   button.addEventListener('pointerdown',e=>{
     if(!active()||e.button!==0||!e.isPrimary)return;
     const p=point(e);
-    held={...p,last:p.x,id:e.pointerId,at:e.timeStamp,travel:0,angle:turn?Math.atanh(camera(turn,t)):0};
+    held={...p,photo:pendant(p),last:p.x,id:e.pointerId,at:e.timeStamp,travel:0,angle:turn?Math.atanh(camera(turn,t)):0};
     blocked=false;button.setPointerCapture(e.pointerId);
   });
   button.addEventListener('pointermove',e=>{
     if(!active()||!e.isPrimary)return;
     const p=point(e);
-    if(!trails.length||t-trails.at(-1).time>.027)glow(p,true);
+    if(!held?.photo&&(!trails.length||t-trails.at(-1).time>.027))glow(p,true);
     if(!held||e.pointerId!==held.id)return;
     const dx=p.x-held.x,dy=p.y-held.y;
     if(!blocked&&Math.hypot(dx,dy)*p.size<6)return;
     blocked=true;
+    if(held.photo){
+      const {card,grip,span}=held.photo;
+      if(grip){card.pins=grip(dx/span,dy/span);redraw();}
+      return;
+    }
     const speed=Math.max(-3,Math.min(3,(p.x-held.last)*2100/Math.max(12,e.timeStamp-held.at)));
     held.last=p.x;held.at=e.timeStamp;held.travel=held.travel*.65+speed*.35;
     turn={angle:Math.max(-2,Math.min(2,held.angle+dx*3.3)),time:t,speed:0};
@@ -89,18 +105,25 @@ export function createStage($,redraw){
   });
   button.addEventListener('pointerup',e=>{
     if(e.pointerId!==held?.id)return;
+    if(held.photo){
+      const {index}=held.photo;
+      const tap=!blocked;
+      held=null;blocked=true;
+      if(tap)$('look-photos').dispatchEvent(new CustomEvent('inspect',{detail:index}));
+      return;
+    }
     if(blocked){
       if(turn)turn={...turn,time:t,speed:e.timeStamp-held.at<116?held.travel:0};
     }else{
-      const p=point(e),photo=pendant(p);
-      if(photo>=0){blocked=true;$('look-photos').dispatchEvent(new CustomEvent('inspect',{detail:photo}));}
-      else if(panel.dataset.receiver||fullView()){blocked=true;glow(p,false);$('stir').dispatchEvent(new Event('illuminate'));}
+      const p=point(e);
+      if(panel.dataset.receiver||fullView()){blocked=true;glow(p,false);$('stir').dispatchEvent(new Event('illuminate'));}
       else glow(p,false);
     }
     held=null;
   });
-  button.addEventListener('lostpointercapture',()=>{held=null;});
-  button.addEventListener('pointercancel',()=>{held=null;blocked=false;});
+  for(const type of ['lostpointercapture','pointercancel'])button.addEventListener(type,e=>{
+    if(held?.id===e.pointerId)cancel();
+  });
   button.onclick=e=>{
     if(!blocked||!e.detail){
       if(fullView()||panel.dataset.receiver)$('stir').dispatchEvent(new Event('illuminate'));

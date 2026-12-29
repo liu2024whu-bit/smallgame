@@ -1,6 +1,6 @@
 import {seed,fade,layer,motif} from '../gallery/pigment.js';
-import {rise} from '../../christmas/growth.js';
 import {TAU} from './grains.js';
+import {responseFor} from './echoes.js';
 
 const {sin,cos,sqrt}=Math;
 const blossoms=new Map([
@@ -8,13 +8,13 @@ const blossoms=new Map([
   ['teachers-day',motif.gold],['start-spring',motif.plum],['little-year',motif.plum],
   ['equinox',motif.blush],['chongyang',motif.gold],['mid-autumn',motif.gold],
   ['autumn',motif.ginkgo],['meeting',motif.ginkgo],['national',motif.maple],
-  ['arbor',motif.leaf],['start-autumn',motif.gold],['exam',motif.leaf],
+  ['arbor',motif.leaf],['start-autumn',motif.gold],
 ]);
 const snow=new Set(['start-winter','heavy-snow','christmas-eve']);
 const lanterns=new Set(['eve','lantern']);
 const warm=new Set(['winter-solstice','laba','thanks']);
 const anchors={solstice:[0,-.075],'minor-heat':[-.006,-.063],'childrens-day':[-.053,-.056],
-  hello:[.195,-.218],'fathers-day':[-.135,0],may20:[-.054,-.051]};
+  hello:[.195,-.218]};
 const stillLife=new Set(['birthday','christmas-eve','thanks','laba','eve','winter-solstice','heavy-snow','arbor','minor-heat','halloween','youth','fathers-day','hello','reading']);
 
 // The table or water catches a little light from the object above it.
@@ -29,15 +29,17 @@ export function pool(id){
 
 // A gesture has a short tail, then its subject returns to rest. The brushes
 // and hand-painted motifs here are shared with the paper on the reverse.
-export function afterlight(ctx,view,atlas,look,id,seconds,small){
-  if(seconds<0||seconds>=3.72)return;
+export function afterlight(ctx,view,atlas,look,id,seconds,small,landing){
+  if(seconds<0||seconds>=3.72||id==='exam'||id==='fathers-day'||id==='may20')return;
   const {x,y,size}=view;
   ctx.save();
   ctx.translate(x-size/2,y-size/2);
   const p=layer(ctx,size,size,atlas,1,look,seconds,small);
   const wind=look.wind===1?-1:1,flower=blossoms.get(id);
   const flurry=snow.has(id),ships=lanterns.has(id);
-  if(flower!==undefined||ships||flurry){
+  const response=responseFor(id);
+  if(response)response(p,seconds);
+  else if(flower!==undefined||ships||flurry){
     const count=ships?5:flurry?43:14;
     for(let i=0;i<count;i++){
       const s=seed(i+217),d=seed(i+474),v=seed(i+487);
@@ -61,17 +63,12 @@ export function afterlight(ctx,view,atlas,look,id,seconds,small){
         p.object(flower,px,py,diameter,TAU*(v+u*.76),a*.88,.71+.26*sin(i+7*u));
       }
     }
-  }else if(id==='qixi'||id==='newyear'||id==='white-dew'||id==='qingming'){
-    const drop=id==='white-dew'||id==='qingming';
-    if(drop&&seconds<1){
-      const u=rise(seconds);
-      p.point(4,.743,.55+.185*u,18,1,.139+1.5*u);
-    }
+  }else if(landing||id==='qixi'||id==='newyear'){
+    const [dx,dy]=landing||[0,.239];
     for(let i=0;i<5;i++){
-      const u=(seconds-i*.22-(drop?.9:.37))/1.75;
+      const u=(seconds-i*.22-(landing?.91:.37))/1.75;
       if(u<=0||u>1)continue;
-      const x=drop?.743:.5;
-      p.wave(x,.739+i*.013,95+10*i,u,i%2?0:2);
+      p.wave(.5+dx,.5+dy+i*.013,95+10*i,u,i%2?0:2);
     }
   }else if(anchors[id]){
     const [dx,dy]=anchors[id];
@@ -84,16 +81,13 @@ export function afterlight(ctx,view,atlas,look,id,seconds,small){
       if(i%23===0)p.star(4,px,py,21,fade(u)*.69);
     }
   }else{
-    const candle=id==='birthday',sea=id==='dragon-boat'||id==='labour'||id==='journey',steam=warm.has(id);
+    const sea=id==='labour'||id==='journey',steam=warm.has(id);
     for(let i=0;i<(small?193:307);i++){
       const u=(seconds-.2-.77*seed(i))/2.66;
       if(u<=0||u>=1)continue;
       const s=seed(i+189),v=seed(283+i),a=TAU*v;
       let x,y;
-      if(candle){
-        x=.5+(i%3-1)*.124*(1-u)+u*.36*sin(a+3*u);
-        y=.193-u*.151+.046*u*sin(4*a);
-      }else if(sea){
+      if(sea){
         x=.09+.82*v+.062*wind*u;
         y=.622+.105*sin(v*3.14)-.109*s*sin(5*u)+.062*u;
       }else if(steam){

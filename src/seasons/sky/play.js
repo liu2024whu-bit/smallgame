@@ -23,15 +23,16 @@ function reel(w){
   }
   for(const point of w.dots)point.part=8;
   for(let i=0;i<2;i++)w.cloud(201,u=>[-.112+.54*u,.241+.064*sin(PI*u)-.1*u+i*.047,.071,amber]);
-  for(let j=0;j<11;j++)pearl(-.112+.054*j,.258+.064*sin(PI*j*.1)-.01*j,.071,.007,.007,.006,cream,8);
+  for(let j=0;j<11;j++)pearl(-.112+.054*j,.258+.064*sin(PI*j*.1)-.01*j,.071,.007,.007,.006,cream,8,22);
 }
 function book(w){
   for(const k of [-1,1]){
     for(let j=0;j<5;j++){
       const sheet=(u,v)=>[k*.367*u,.079-.072*sin(PI*u)+j*.012+.254*(v-.5),.43*(v-.5)+.064*sin(u*PI)];
-      for(let v=0;v<2;v++)w.cloud(106,u=>[...sheet(u,v),j?gold:cream,.95]);
-      w.cloud(72,v=>[...sheet(1,v),cream,.96]);
-      if(!j)for(let i=0;i<8;i++)w.cloud(36,u=>[...sheet(.112+u*.69,.106+.108*i),sky,.86]);
+      const part=k===1&&!j?17:0;
+      for(let v=0;v<2;v++)w.cloud(106,u=>[...sheet(u,v),j?gold:cream,.95,u,part]);
+      w.cloud(72,v=>[...sheet(1,v),cream,.96,v,part]);
+      if(!j)for(let i=0;i<8;i++)w.cloud(36,u=>[...sheet(.112+u*.69,.106+.108*i),sky,.86,u,part]);
     }
   }
   w.ray([0,-.05,-.22],[0,.211,.215],gold,102);
@@ -100,6 +101,8 @@ function radio(w){
   }
   for(let i=0;i<14;i++)ray([.063+i*.017,-.111,.081],[.063+i*.017,-.082-.014*(i%3),.081],cream,9);
   ray([.276,-.204,-.01],[.074,-.391,.025],sky,100);
+  w.pearl(.08,-.067,.091,.008,.016,.006,coral,73,23);
+  ray([.244,.084,.119],[.244,.047,.119],cream,26,.002,1.35,24);
 }
 function cycles(w){
   for(const x of [-.222,.192]){

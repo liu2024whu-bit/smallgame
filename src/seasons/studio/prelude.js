@@ -47,6 +47,9 @@ export function createPrelude($,desk,theatre,{back,write,read,save,showNight,ope
     lines=on?lightVerse(item):invitationFor(item.id);
     const custom=recipient?draft.card.title?.trim():'';
     const title=custom&&custom!==item.title&&[...custom].length<=7?custom:lines.title||item.title;
+    const label=[item.name,lunar[item.id]!==item.name&&lunar[item.id]].filter(Boolean).join('　·　');
+    $('occasion').textContent=label;
+    $('occasion').hidden=label===title;
     $('scene-title').textContent=title;
     $('scene-title').dataset.length=[...title].length;
     if(!recipient)miniatures(item.id);
@@ -54,7 +57,8 @@ export function createPrelude($,desk,theatre,{back,write,read,save,showNight,ope
     subject.hidden=$('sky-paper').hidden=!on;
     $('stage-art').hidden=on;
     other.hidden=!hasStage(item.id);
-    $('other-label').textContent=on?'另一幅画　·　'+(title===item.title?looksFor(item.id)[1].name:item.title):'回到星光里';
+    $('other-label').textContent=on?'水彩画':'星光';
+    other.setAttribute('aria-label',on?'水彩画 · '+item.title:'回到星光里');
     $('tiny-painting').style.backgroundImage='url("'+plateURL(item)+'")';
     $('arrange').textContent=on?'布置星光':'布置画面';
     const done=on?draft.ritualDone:draft.printDone;
@@ -116,6 +120,7 @@ export function createPrelude($,desk,theatre,{back,write,read,save,showNight,ope
     motion.setAttribute('aria-pressed',String(!quiet));
     motion.textContent=quiet?'动效关':'动效开';
     motion.setAttribute('aria-label',quiet?'播放动效':'暂停动效');
+    $('show-reel').hidden=recipient&&!draft.photos.length;
     if(recipient){caption.textContent='拆开来信';return;}
     caption.textContent=lines.action;
     const gathered=card.motion==='ink';
@@ -134,6 +139,7 @@ export function createPrelude($,desk,theatre,{back,write,read,save,showNight,ope
         label.animate([{opacity:.35,transform:'translateY(3px)'},{opacity:1}],{duration:240,easing:'ease-out'});
       }
       $('scene-look').textContent=name;
+      $('open-looks').setAttribute('aria-label','打开画册，当前是'+name);
       $('arrange').setAttribute('aria-label','调整布景，当前是'+name);
     }
     root.dataset.ink=light()||nightView(background(card))?'night':'day';
@@ -181,7 +187,6 @@ export function createPrelude($,desk,theatre,{back,write,read,save,showNight,ope
     $('stage-art').dataset.plate=item.id;
     const mark=lines.motif;
     stage.style.setProperty('--mark',mark%4*100/3+'% '+Math.floor(mark/4)*100/3+'%');
-    $('occasion').textContent=[item.name,lunar[item.id]!==item.name&&lunar[item.id]].filter(Boolean).join('　·　');
     if(recipient){
       root.dataset.ink='night';
       const who=data.card.to?.trim();

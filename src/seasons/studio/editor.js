@@ -213,7 +213,7 @@ export function createEditor($,{repaint,redraw,tell,restart}){
   }
   function summarize(photos,supported){
     const {edge,wide}=format(),{width,height}=sizes(edge,wide);
-    $('photo-help').textContent=photos.length?defaults(card).pendant?'点「赏画」能在大图里摆放挂件。':'想把照片藏进画里？「位置」里可以换个地方。':'可以从八张风景里挑一张，试试挂在画里的样子。';
+    $('photo-help').textContent=photos.length?defaults(card).pendant?'轻点照片能看大图，拖一拖就能换个位置。':'想把照片藏进画里？「位置」里可以换个地方。':'可以从八张风景里挑一张，试试挂在画里的样子。';
     $('film-size').textContent=card.motion==='still'?'这是一张静画，选「微光」或主题动效后也能录成短片。':
       supported?'短片 '+width+' × '+height+(card.tune?'，设备支持时会录下铃声。':'，无声。')+' 长信会慢慢向下展开。':'这个浏览器支持存图。录制短片可以试试电脑浏览器。';
   }
@@ -222,5 +222,5 @@ export function createEditor($,{repaint,redraw,tell,restart}){
   function keepShow(patch){
     if(history.apply(patch))restore();
   }
-  return {bind,stop,format,summarize,select,listen,next,choose,showLook,get look(){return look;},setMotion,keepShow};
+  return {bind,stop,format,summarize,hang:()=>editDesign({pendant:2}),select,listen,next,choose,showLook,get look(){return look;},setMotion,keepShow};
 }

@@ -4,7 +4,7 @@ import {inPicture} from '../studio/design.js';
 
 // The picture stays in its original 3:2 frame. All pointers, moving keepsakes
 // and effects use the same canvas, even after a resize or a rotation.
-export function createGallery($,theatre,photosUI,{save,view,notify,returned}){
+export function createGallery($,theatre,photosUI,{save,view,notify,returned,album}){
   const art=$('art'),tools=$('gallery-tools'),sheet=$('print-sheet');
   const pane=$('gallery-window'),studio=$('studio');
   let drag,prior,tap=false;
@@ -89,7 +89,7 @@ export function createGallery($,theatre,photosUI,{save,view,notify,returned}){
     if(!visible)drag=null;
   }
   $('look-photos').addEventListener('inspect',e=>photosUI.inspect(e.detail));
-  $('look-photos').onclick=()=>photosUI.inspect(0);
+  $('look-photos').onclick=()=>view().editing?photosUI.inspect(0):album();
   art.addEventListener('pointerdown',event=>{
     tap=false;
     const {card,photos,editing,open}=view();

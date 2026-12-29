@@ -7,6 +7,8 @@ import {createEditor} from './studio/editor.js';
 import {paperRack} from './studio/rack.js';
 import {createPrelude} from './studio/prelude.js';
 import {createGallery} from './gallery/visit.js';
+import {createReel} from './reel/viewer.js';
+import {reelMovie} from './reel/film.js';
 import {keepsake,fullPrint} from './export/still.js';
 import {createFilm} from './export/film.js';
 import {createFolio} from './folio.js';
@@ -43,11 +45,16 @@ const showNight=createNight($,{
     visit('reply',current);
   },
 });
-const prelude=createPrelude($,desk,theatre,{back:returnToBook,write:toDesk,read:()=>tryLetter(true),
+const reel=createReel($('show-reel'),()=>({
+  id:card.id,name:current.name,photos,image:painted,url:plateURL(current),palette:card.design?.palette,
+  motion:!theatre.paused&&card.motion!=='still',save:download,edge:desk.format().edge,
+  film:mode==='write'?reelMovie:null,add:mode==='write'?()=>toDesk('photo'):null
+}));
+const prelude=createPrelude($,desk,theatre,{back:returnToBook,write:()=>toDesk(),read:()=>tryLetter(true),
   openMail:()=>show({card,photos},mode,{fromEditor:preview}),save:()=>exportImage(true),showNight});
 const gallery=createGallery($,theatre,attach,{
   view:()=>({card,photos,open,painting:painted,editing:mode==='write'}),
-  save:()=>exportImage(true),notify:refresh,returned:prelude.reflect
+  save:()=>exportImage(true),notify:refresh,returned:prelude.reflect,album:reel.open
 });
 const inputs=['title','to','note','from'];
 const fonts=fontsReady();
@@ -71,7 +78,7 @@ function redraw(){
   frame=0;
   if(!card)return;
   if(prelude.visible()){
-    if(photos.length)attach(photos,true,composeFor(card,true,photos.length),card);
+    if(photos.length)attach(photos,mode==='write',composeFor(card,true,photos.length),card);
     theatre.showFrame();
     return;
   }
@@ -158,12 +165,14 @@ function editor(){
   $('puzzle').hidden=!gesture(current);
   $('play').checked=card.play;
 }
-function toDesk(){
+function toDesk(section='word'){
+  gallery.leave();
   prelude.leave();
   desk.showLook();
   theatre.play(card,false,photos);
-  desk.select('word');
-  $('close-edit').focus({preventScroll:true});
+  desk.select(section);
+  if(section==='photo'&&!photos.length&&!card.design?.pendant)desk.hang();
+  $(section==='photo'?'pick':'close-edit').focus({preventScroll:true});
   window.scrollTo(0,0);
   $('display').scrollTop=0;
   schedulePrint();
@@ -406,7 +415,7 @@ function route(){
   $('loading').hidden=true;
   clearTimeout(inputTimer);inputTimer=0;
   returnPoint=null;rack.sync(false);
-  gallery.leave();prelude.leave();desk.stop();ticket++;theatre.stop();opening.stop();cancelAnimationFrame(frame);frame=0;
+  reel.close();gallery.leave();prelude.leave();desk.stop();ticket++;theatre.stop();opening.stop();cancelAnimationFrame(frame);frame=0;
   expiresAt=0;clearTimeout(expiryTimer);
   card=photos=current=editingDraft=null;
   print.width=1;$('output-art').width=1;

@@ -9,6 +9,9 @@ import { bindBells } from './bells.js';
 import { winterLetters, festivals, wishes } from './stationery.js';
 import { createPaper } from './paper.js';
 import { bindTree } from './tree-input.js';
+import { createReel } from '../seasons/reel/viewer.js';
+import { reelMovie } from '../seasons/reel/film.js';
+import { encodePrint,showPrint } from './print.js';
 
 const $=id=>document.getElementById(id);
 const key='smallgame:public:christmas:v1';
@@ -52,7 +55,7 @@ function sceneText(){
   $('weather').textContent=spring||year?'夜色':'雪夜';
   $('to-seasons').href='seasons.html#book/'+leaf;
   $('painted').href='seasons.html#write/'+leaf;
-  $('painted').textContent='另一幅画 · '+painting;
+  $('painted').ariaLabel='水彩画 · '+painting;
   $('guide-link').href='guide.html#'+season;
   $('again').textContent=spring?'再许个愿':year?'再倒数一次':'再玩一次';
   letter?.close();
@@ -140,6 +143,18 @@ function celebrate(){
   }).catch(()=>{}).finally(()=>{if(delivery===letter)finishDelivery();});
 }
 let postcard;
+createReel($('show-reel'),()=>{
+  const {leaf,title}=festivals[atelier.season];
+  return {
+    id:leaf,name:title,photos:postcard?.photos()||[],motion:moving,edge:atelier.edge,film:reelMovie,
+    url:'assets/seasons/'+leaf+'.webp?v=340',palette:atelier.look.palette,
+    pause:on=>{tree.pause(on);sky.pause(on);},add:()=>write({photos:true}),
+    async save(canvas,name,current){
+      const blob=await encodePrint(canvas);
+      if(current())showPrint(blob,name+'.png',name);
+    }
+  };
+});
 $('write').onclick=()=>write();
 $('options').addEventListener('click',e=>{
   if(e.target.closest('#dress-photos')&&!$('write').disabled)write({photos:true});
@@ -254,7 +269,7 @@ $('replay').onclick=celebrate;
 document.addEventListener('visibilitychange',()=>{if(document.hidden)audio.stop();});
 window.addEventListener('pagehide',()=>audio.stop());
 document.addEventListener('keydown',e=>{
-  if(e.key==='Escape' && state.opened && !letter.open && !post.open)spread(false);
+  if(e.key==='Escape' && state.opened && !document.querySelector('dialog[open]'))spread(false);
 });
 
 bindTree($('tree'),tree,{

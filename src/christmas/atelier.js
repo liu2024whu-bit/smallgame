@@ -275,7 +275,7 @@ export function createAtelier({tree,sky,note,refresh,leaveShow}){
     const story=document.querySelector('.story');
     story.hidden=edit;
     if(edit)document.querySelector('.stage').append($('chooser'));
-    else story.insertBefore($('chooser'),$('painted'));
+    else $('painted').before($('chooser'));
     $('viewfinder').hidden=!watch;
     $('resume').textContent=show?(season==='spring'?'‹ 回到河边':'‹ 回到湖边'):'‹ 继续布置';
     $('open-year').hidden=true;
@@ -333,6 +333,7 @@ export function createAtelier({tree,sky,note,refresh,leaveShow}){
     },
     get look(){return {...look};},
     get editing(){return editing;},
+    get edge(){return quality();},
     render(open,moving){
       $('chooser').hidden=open||watching;
       $('dress').hidden=open;

@@ -71,7 +71,7 @@ function clover(w){
     w.cloud(914,(u,v,q,i)=>{
       const d=PI*2*u,h=i%3===0?1:sqrt(v),x=.138*sin(d)**3*h;
       const y=(.173+.0091*(13*cos(d)-5*cos(2*d)-2*cos(3*d)-cos(4*d)))*h;
-      return [x*c+y*s,x*s-y*c-.04,.086*h-.046*abs(x/.138),i%4?leaf:gold,.91,h];
+      return [x*c+y*s,x*s-y*c-.04,.086*h-.046*abs(x/.138),i%4?leaf:gold,.91,h,18+k];
     });
   }
   w.pearl(0,-.04,.035,.023,.023,.023,gold,72);
@@ -100,18 +100,43 @@ function foliage(w,id){
     return [cx+radius*sin(a),cy-radius*cos(a),zz,i%5===0?cream:ginkgo?gold:i%3?coral:amber,.9,v];
   });
 }
-function reeds(w,id){
-  const willow=id==='qingming',rice=id==='start-autumn';
-  for(let i=0;i<(willow?4:6);i++){
-    const x=-.236+.091*i,a=.5+sin(i*6.9)*.3,j=.63-a;
-    w.cloud(164,u=>[x+.083*sin(u*4+i),.227-.52*u*(.65+a*.57),.065*cos(i),i%2?gold:leaf,.91,u]);
-    for(let k=0;k<(willow?5:11);k++){
-      const u=.42+.053*k,cx=x+.083*sin(u*4+i),y=.227-.52*u*(.65+a*.57);
-      w.leafBlade(cx,y,.065*cos(i),willow?2.68+sin(i+u)*.72:(k%2?1:-1)*(.45+.031*k),willow?.166:rice?.076:.121,
-        willow?.017:rice?.015:.013,rice?gold:willow?leaf:cream,willow?95:42,.013*j);
+// The outermost leaf and the drop share their endpoint in object space.
+export const dewTip=[.254,.028,.081];
+function dew(w){
+  w.cloud(212,(u,v,q)=>[dewTip[0]+.032*cos(TAU*v)*sin(PI*u)**.79*(.62+.53*u),
+    dewTip[1]+.073*u,dewTip[2]+.021*sin(TAU*v)*sin(u*PI),q>.7?cream:sky,.83,u,15]);
+}
+function willow(w){
+  const branch=u=>[-.39+.67*u,-.11-.187*sin(u*2.1)-.062*u,.046*cos(PI*u)];
+  w.cloud(467,u=>[...branch(u),gold,.99],.005);
+  for(let k=0;k<6;k++){
+    const [a,b,c]=branch(.078+k*.176);
+    const tip=k===5?dewTip:[a+.07+.059*sin(7.21*k),.075+.128*sin(k*2.23+.5),c+.021];
+    const stem=u=>[a+(tip[0]-a)*u+.04*sin(PI*u),b+(tip[1]-b)*u,c+(tip[2]-c)*u];
+    w.cloud(154,u=>[...stem(u),leaf,.74]);
+    for(let j=0;j<7;j++){
+      const angle=PI-.173+(j%2?.56:-.57);
+      w.leafBlade(...stem(.075+.112*j),angle,.071+.038*sin(j*.46),.013,j%3?leaf:gold,67,j%2?-.013:.009);
     }
   }
-  if(!rice)w.pearl(.252,.045,.136,.049,.069,.045,sky,327,15);
+  dew(w);
+}
+function reeds(w,id){
+  const rice=id==='start-autumn';
+  for(let i=0;i<6;i++){
+    const x=-.236+.091*i,a=.5+sin(i*6.9)*.3,j=.63-a;
+    w.cloud(164,u=>[x+.083*sin(u*4+i),.227-.52*u*(.65+a*.57),.065*cos(i),i%2?gold:leaf,.91,u]);
+    for(let k=0;k<11;k++){
+      const u=.42+.053*k,cx=x+.083*sin(u*4+i),y=.227-.52*u*(.65+a*.57);
+      w.leafBlade(cx,y,.065*cos(i),(k%2?1:-1)*(.45+.031*k),rice?.076:.121,
+        rice?.015:.013,rice?gold:cream,42,.013*j);
+    }
+  }
+  if(!rice){
+    w.cloud(342,(u,v,q)=>[dewTip[0]-.22*(1-u),dewTip[1]+.179*(1-u)-.044*sin(PI*u)-.024*v*sin(PI*u),dewTip[2]*u,
+      q>.2?leaf:cream,.85]);
+    dew(w);
+  }
 }
 function butterfly(w){
   const {cloud,pearl}=w;
@@ -132,7 +157,8 @@ export function garden(w,id){
   else if(id==='exam')clover(w);
   else if(id==='ordinary')butterfly(w);
   else if(['autumn','national','meeting'].includes(id))foliage(w,id);
-  else if(['white-dew','qingming','start-autumn'].includes(id))reeds(w,id);
+  else if(id==='qingming')willow(w);
+  else if(id==='white-dew'||id==='start-autumn')reeds(w,id);
   else if(id==='chongyang'){
     // Golden curls form three concentric rows, with a shaded space between rows.
     stem(w,0,-.062,-.104,.463,.089);

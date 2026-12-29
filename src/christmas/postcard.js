@@ -525,6 +525,7 @@ export function createPostcard(dialog,pauseScene,stage){
   return {
     chooseSeason,
     place:lockets.place,
+    photos:lockets.visible,
     async open(chosen,angle,moving,sound,{photos,index,puzzle,season:next,blessing}){
       chooseSeason(next);
       if(blessing&&!sign&&!drawing&&!field.value&&!customLamp){

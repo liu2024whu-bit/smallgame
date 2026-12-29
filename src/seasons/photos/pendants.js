@@ -46,6 +46,15 @@ export function movePendant(card,photos,index,x,y){
   return poses.map((p,i)=>(index===i?next:p).mount.slice(0,2));
 }
 
+// Convert the floating rail to the same 3:2 coordinate system as the
+// print when the first photo is moved. Keep the finger's initial offset.
+export function gripPendant(card,photos,index,mount){
+  const pins=pendantPins(card,photos).map(([x,y])=>[Math.round(x+mount.x*1000),Math.round(y+mount.y*1500)]);
+  const base={...card,pins};
+  const [x,y]=pins[index];
+  return (dx,dy)=>movePendant(base,photos,index,x/1000+dx,y/1000+dy*1.5);
+}
+
 export function pendantPoses(card,photos,t=0){
   const gain=card.motion==='still'?0:card.motion==='soft'?.42:1;
   return layout(card,photos.length).map(({x,y,radius},i)=>{

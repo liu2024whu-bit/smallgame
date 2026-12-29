@@ -1,0 +1,100 @@
+/* Keep the plate in one square, even on the writing table's landscape view. */
+#light-reel {
+  --type:var(--hand,var(--font-note,KaiTi,serif));
+  --clear:calc(100dvh - max(10px,env(safe-area-inset-top)) - max(10px,env(safe-area-inset-bottom)));
+  position:fixed;inset:0;width:100vw;height:100dvh;max-width:none;max-height:none;
+  padding:max(10px,env(safe-area-inset-top)) max(3vw,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(3vw,env(safe-area-inset-left));
+  border:none;box-sizing:border-box;background:transparent;box-shadow:none;margin:0;
+  font:clamp(16px,1.45vw,23px)/1.44 var(--type);text-shadow:0 2px 5px #03091b;color:#fff2d8;
+  overflow:hidden;overscroll-behavior:contain;isolation:isolate;touch-action:manipulation;
+}
+#light-reel::backdrop{background:#06112bc9;backdrop-filter:blur(12px)}
+#light-reel[open]{display:grid;grid-template-rows:54px minmax(0,1fr) 2.2em 72px;justify-items:center;align-items:center;gap:0}
+#light-reel button{font:inherit;text-shadow:inherit;display:inline-flex;align-items:center;justify-content:center;
+  padding:0 .65em;min-width:44px;min-height:44px;text-align:center;background:transparent;color:inherit;
+  border:none;border-radius:2em;box-shadow:none;cursor:pointer;white-space:nowrap;letter-spacing:.035em;
+  touch-action:manipulation}
+#light-reel button:disabled{opacity:.6;cursor:wait}
+#light-reel button:focus-visible{outline:2px solid #ffe4a3;outline-offset:3px}
+#light-reel .reel-head{position:relative;z-index:2;width:100%;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;margin:0}
+#light-reel #reel-back{justify-self:start}
+#light-reel .reel-right{display:flex;justify-self:end;gap:.15em}
+#light-reel #reel-save{color:#ffe0a6}
+#light-reel .reel-screen{
+  position:absolute;z-index:4;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:12px;background:#081326f0;padding:16px;color:#fff3db
+}
+#light-reel .reel-screen video{width:auto;max-width:99%;max-height:calc(100dvh - 154px);border-radius:6px}
+#light-reel .reel-screen p{color:inherit;margin:0}
+#light-reel .reel-screen a{
+  display:inline-flex;align-items:center;min-height:44px;padding:.06em 1.3em;
+  border-radius:2em;text-decoration:none;background:#ffedca;color:#513525;text-shadow:none
+}
+#light-reel .reel-screen div{display:flex;gap:11px;align-items:center}
+#light-reel .reel-screen[hidden],#light-reel [hidden]{display:none!important}
+#light-reel .reel-screen button{color:#ffe4af}
+#light-reel #reel-topic{color:inherit;text-align:center;font:400 1.17em var(--type);letter-spacing:.12em;padding:0;margin:0}
+#light-reel section{margin:0;padding:0;position:relative;width:100%;height:100%;display:grid;place-items:center;min-height:0}
+#light-reel #reel-window{
+  position:absolute;width:min(91vw,calc(var(--clear) - 126px));aspect-ratio:1;min-width:0;min-height:0;
+  display:block;border-radius:50%;padding:0;background:none;cursor:zoom-in;touch-action:pinch-zoom;
+  -webkit-tap-highlight-color:transparent
+}
+#light-reel canvas{width:100%;height:100%;display:block;pointer-events:none}
+#light-reel #reel-window canvas{box-shadow:none;mask-image:radial-gradient(closest-side,#000 78%,#000a 93%,transparent 100%)}
+#light-reel section :is(#reel-prev,#reel-next){
+  position:absolute;z-index:1;top:50%;translate:0 -50%;padding:0;color:#ffe6b3;
+  font:36px Georgia,serif;width:48px;min-height:60px
+}
+#light-reel #reel-prev{left:max(0px,calc(50% - min(44vw,50dvh)))}
+#light-reel #reel-next{right:max(0px,calc(50% - min(44vw,50dvh)))}
+#light-reel #reel-line{font:400 1.09em/1.4 var(--type);letter-spacing:.098em;position:relative;z-index:1;text-align:center;margin:0}
+#light-reel .reel-controls,#light-reel #reel-strip{display:flex;justify-content:center;align-items:center;gap:clamp(7px,1.2vw,18px)}
+#light-reel .reel-controls{position:relative;z-index:1;margin:0}
+#light-reel #reel-strip{gap:6px}
+#light-reel #reel-strip button{padding:4px;min-width:0;width:clamp(44px,5.78dvh,65px);aspect-ratio:1}
+#light-reel #reel-strip canvas{border-radius:50%;opacity:.7;transition:opacity .28s;object-fit:cover;height:auto}
+#light-reel #reel-strip button[aria-pressed=true] canvas{opacity:1;box-shadow:0 0 0 2px #ffdfa8,0 0 16px #ffd38566}
+#light-reel #reel-add{background:#feeac5 url('../assets/seasons/vellum.webp') center/cover;color:#4e3328;text-shadow:none;padding:0 1.22em}
+#light-reel .reel-night{position:absolute;inset:0;z-index:-1;background:radial-gradient(ellipse at 50% 42%,#38264657,#0714264d 66%,#030818c4)}
+#light-reel.enlarged #reel-window{cursor:zoom-out}
+#light-reel.enlarged #reel-window canvas{mask-image:radial-gradient(closest-side,#000 95%,transparent 100%)}
+#light-reel.enlarged section :is(#reel-prev,#reel-next){display:none}
+@media(hover:hover){
+  #light-reel :is(#reel-run,#reel-save,#reel-back,#reel-next,#reel-prev):hover{color:#fff;box-shadow:0 0 17px #ffffff0c;background:#ffffff12}
+}
+@media(max-aspect-ratio:1/1){
+  #light-reel[open]{grid-template-rows:50px minmax(0,1fr) 2.4em 122px;align-content:center}
+  #light-reel #reel-window{width:min(103vw,calc(var(--clear) - 166px))}
+  #light-reel section :is(#reel-prev,#reel-next){width:38px;min-width:38px}
+  #light-reel #reel-prev{left:-2vw}
+  #light-reel #reel-next{right:-2vw}
+  #light-reel .reel-controls{width:100%;flex-wrap:wrap;gap:12px}
+  #light-reel #reel-strip{flex-basis:100%;gap:3px}
+  #light-reel #reel-topic{font-size:clamp(15px,4.5vw,22px);letter-spacing:.04em}
+  #light-reel .reel-head button{font-size:15px;padding-inline:.25em}
+  #light-reel #reel-topic{white-space:nowrap}
+  #light-reel .reel-head{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)}
+}
+@media(max-aspect-ratio:3/5) and (min-height:690px){
+  #light-reel[open]{grid-template-rows:50px minmax(0,1fr) 2.4em 122px min(6dvh,60px)}
+}
+@media(max-width:375px){
+  #light-reel .reel-head{grid-template-columns:auto minmax(0,1fr) auto}
+}
+@media(max-height:520px) and (orientation:landscape){
+  #light-reel[open]{grid-template:'head head' 44px 'art line' 1fr 'art controls' 1fr / 53% 47%;font-size:15px}
+  #light-reel .reel-head{grid-area:head}
+  #light-reel section{grid-area:art}
+  #light-reel #reel-line{grid-area:line;align-self:end;margin-bottom:18px}
+  #light-reel .reel-controls{grid-area:controls;align-self:start;flex-wrap:wrap}
+  #light-reel #reel-strip{flex-basis:100%;gap:0}
+  #light-reel #reel-strip button{width:min(7vw,54px);min-height:0}
+  #light-reel #reel-window{width:min(54vw,calc(var(--clear) - 28px))}
+  #light-reel #reel-prev{left:-4%}
+  #light-reel #reel-next{right:-4%}
+}
+@media(prefers-reduced-motion:no-preference){
+  #light-reel[open] .reel-controls{animation:strip-reveal .38s ease-out both}
+  @keyframes strip-reveal{from{opacity:0;translate:0 9px}}
+}

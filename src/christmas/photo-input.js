@@ -175,7 +175,6 @@ export function bindPhotos(canvas,art,photos,animated,high,caption){
   },{passive:false});
   canvas.oncontextmenu=e=>{if(selected>=0)e.preventDefault();};
   const firstPhoto=()=>high?Math.max(0,photos.findIndex(p=>!p.artId)):0;
-  album.onclick=()=>choose(selected<0?firstPhoto():-1);
   earlier.onclick=()=>step(-1);
   later.onclick=()=>step(1);
   document.addEventListener('keydown',e=>{
@@ -192,6 +191,7 @@ export function bindPhotos(canvas,art,photos,animated,high,caption){
   });
   return {
     showFirst(){choose(firstPhoto(),false);},
+    settlePhoto(){choose(-1);},
     update(next){
       if(down>=0)down=next.indexOf(photos[down]);
       if(selected>=0)selected=next.indexOf(photos[selected]);

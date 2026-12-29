@@ -1,6 +1,6 @@
-import {renderFrames} from '../../christmas/frames.js';
+import {record,recordable} from './record.js';
 import {sizes,spread} from './still.js';
-import {background as viewOf} from '../studio/design.js';
+import {background as viewOf,defaults} from '../studio/design.js';
 import {drawCard,composeFor} from '../printing.js';
 import {backdrop} from '../scenes.js';
 import {develop,pigmentsReady} from '../gallery/atmosphere.js';
@@ -13,8 +13,6 @@ import {renderSky} from '../sky/draw.js';
 import {paintNight} from '../gallery/midnight.js';
 
 const ease=n=>.5-.5*Math.cos(Math.PI*limit(n));
-const type='video/webm;codecs=vp8';
-const captureSupported=()=>globalThis.MediaRecorder?.isTypeSupported?.(type)&&HTMLCanvasElement.prototype.captureStream;
 // A long letter pans gently down the full print rather than shrinking the handwriting.
 export function framing(layout,edge=1920,wide=false,audio=false){
   const {width,height}=sizes(edge,wide);
@@ -22,46 +20,6 @@ export function framing(layout,edge=1920,wide=false,audio=false){
   const w=(wide?1700:962)*unit,h=w*layout.height/layout.width,travel=Math.max(0,h-height+2*margin);
   const duration=Math.min(32,Math.round((audio?10:8)+travel/(145*unit)));
   return {w,h,duration,y:t=>travel?margin-travel*ease((t-2)/(duration-4)):(height-h)/2};
-}
-
-function recorder(canvas,draw,ms,signal,progress){
-  return new Promise((resolve,reject)=>{
-    const stream=canvas.captureStream(25);
-    let rec,frame,finished=false;
-    const pieces=[];
-    function release(){
-      cancelAnimationFrame(frame);
-      stream.getTracks().forEach(t=>t.stop());
-      signal.removeEventListener('abort',abort);
-    }
-    function abort(){
-      if(rec?.state==='recording')rec.stop();
-      release();reject(new DOMException('取消','AbortError'));
-    }
-    try{
-      rec=new MediaRecorder(stream,{mimeType:type,videoBitsPerSecond:7500000});
-      rec.ondataavailable=e=>{if(e.data?.size)pieces.push(e.data);};
-      rec.onerror=()=>{release();reject(Error('录制中断'));};
-      rec.onstop=()=>{
-        release();
-        if(!pieces.length||!finished)return reject(Error('录制没能完成'));
-        resolve({blob:new Blob(pieces,{type:'video/webm'}),extension:'webm'});
-      };
-      signal.addEventListener('abort',abort,{once:true});
-      rec.start();
-      const start=performance.now();
-      function tick(now){
-        if(signal.aborted)return;
-        const time=Math.max(0,now-start);
-        try{
-          draw(0,time/1000);progress(limit(time/ms));
-          if(time<ms)frame=requestAnimationFrame(tick);
-          else {finished=true;rec.stop();}
-        }catch(e){release();reject(e);}
-      }
-      tick(start);
-    }catch(e){release();reject(e);}
-  });
 }
 
 async function expose(card,photos,painting,stock,signal,onProgress,{edge,wide,intro=false}){
@@ -79,7 +37,7 @@ async function expose(card,photos,painting,stock,signal,onProgress,{edge,wide,in
   let sky;
   if(starlight){
     sky=document.createElement('canvas');sky.width=width;sky.height=height;
-    ground(sky.getContext('2d'),width,height,card,background,frameFor(width,height,false,true),await vapour());
+    ground(sky.getContext('2d'),width,height,card,defaults(card).view?background:painting,frameFor(width,height,false,true),await vapour());
   }
   const {w,h,duration,y}=framing(layout,edge,wide,!!card.tune);
   const scale=w/layout.width;
@@ -115,18 +73,7 @@ async function expose(card,photos,painting,stock,signal,onProgress,{edge,wide,in
     }
   }
   try{
-    if(globalThis.VideoEncoder&&globalThis.VideoFrame){
-      const audio=!!(card.tune&&globalThis.AudioEncoder&&globalThis.AudioData&&globalThis.OfflineAudioContext);
-      for(const sound of (audio?[true,false]:[false])){
-        try{
-          const result=await renderFrames({canvas,draw,signal,onProgress,sound,tune:card.tune},(duration+lead)*1000);
-          if(result)return {...result,sound};
-        }catch(error){if(signal.aborted||!sound&&!captureSupported())throw error;}
-      }
-    }
-    if(!captureSupported())throw Error();
-    signal.throwIfAborted();
-    return await recorder(canvas,draw,(duration+lead)*1000,signal,onProgress);
+    return await record(canvas,draw,(duration+lead)*1000,signal,onProgress,card.tune);
   }finally{
     canvas.width=plate.width=1;
     if(sky)sky.width=1;
@@ -147,7 +94,7 @@ export function createFilm($){
   dialog.addEventListener('close',clear);
   document.addEventListener('visibilitychange',()=>{if(document.hidden&&task)dialog.close();});
   return {
-    supported:!!(globalThis.VideoEncoder&&globalThis.VideoFrame||captureSupported()),
+    supported:recordable(),
     async start(card,photos,painting,stock,format){
       clear();dialog.showModal();
       const controller=task=new AbortController();

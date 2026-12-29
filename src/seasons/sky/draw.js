@@ -8,6 +8,9 @@ import {drawPendants} from '../photos/pendants.js';
 import {responses} from '../gallery/responses.js';
 import {afterlight,pool} from './afterlight.js';
 import {pivot} from './play.js';
+import {dewTip} from './garden.js';
+import {arrival,arrive} from './entrance.js';
+import {glide,leafLight,rebound,station} from './movement.js';
 import {sceneOf} from '../scenes.js';
 import {sculpture} from './subjects.js';
 import {frameFor,water,camera,mountFrame,atmosphere} from './view.js';
@@ -111,6 +114,7 @@ export function renderSky(ctx,w,h,card,t,props={}){
   const flock=id==='qixi',wind=look.wind===1?-1:1;
   const wave=turn&&t>turn.time?rise(1-abs(t-turn.time-.33)/.66):0;
   const entry=card.motion==='ink'?1.28:1;
+  const incoming=elapsed<3.1&&!soft?arrival(id):null,flight={};
   const size=small?6.6:5.44;
   const swing=id==='lantern'||id==='solstice'||id==='start-summer';
   const hingeY=id==='solstice'?-.341:-.422;
@@ -118,6 +122,7 @@ export function renderSky(ctx,w,h,card,t,props={}){
   const hc=cos(hinge),hs=sin(hinge);
   const vessel=id==='journey'||id==='labour'||id==='dragon-boat'||id==='newyear';
   const skyBoat=id==='graduation'||id==='dragon-head';
+  const plane=id==='graduation'&&open?glide(showAt):null;
   const spin=id==='minor-heat'?.618:id==='may20'?.109:.34;
   const rotation=clock*spin+TAU*(id==='minor-heat'?3:1)*rise(showAt/3.1);
   const rc=cos(rotation),rs=sin(rotation),[cx,cy]=pivot(id);
@@ -132,7 +137,12 @@ export function renderSky(ctx,w,h,card,t,props={}){
       light(inks[0][0],X+S*(.006*sin(f*3.14)+.004*seed(i)),y,S*.0069,grows*(1-f)*.72);
     }
   }
-  const height=id==='youth'?.19*abs(sin(3.76*showAt))*open:0;
+  const height=id==='youth'?rebound(showAt):0;
+  const dew=id==='qingming'||id==='white-dew';
+  const sway=y=>(.052*sin(clock*1.39+2*y)+open*.052)*(.335-y);
+  const falling=dew?Math.min(1,Math.max(0,(showAt-.23)/.72)):0;
+  const dial=id==='fathers-day'?station(showAt)-1:0;
+  const leafLevels=id==='exam'?[0,1,2,3].map(i=>leafLight(i,showAt)):null;
   const sun=rise(elapsed/2.34);
   // A thin wash underneath the point field gives the paper, moon and glass
   // some substance. It is lit by the same source as their moving surface.
@@ -140,7 +150,10 @@ export function renderSky(ctx,w,h,card,t,props={}){
     const [u,v,d]=project(x,y,z,yaw,tilt);
     light(inks[ink][1],X+S*u,Y+S*v,width*S/(1-d*.61),opacity*grows*shimmer,aspect);
   }
-  if(id==='eve'){
+  if(id==='fathers-day'){
+    underpaint(.08+.017*dial,-.071,.095,.164,2,.75+.25*open,.8);
+    underpaint(-.133,0,.09,.36,0,.19+open*.39*(.5+.5*cos(14*showAt)));
+  }else if(id==='eve'){
     underpaint(0,.131,0,.93,2,.79,.487);
     underpaint(.062-.064*open,-.078-.144*open,.06,.271,0,.78,.714);
   }else if(id==='winter-solstice'){
@@ -180,10 +193,16 @@ export function renderSky(ctx,w,h,card,t,props={}){
       y+=.008*sin(glowPhase+x*4);
     }
     if(skyBoat){
-      y+=.029*sin(clock*1.6+x*2)-open*.057;
-      x+=.013*cos(clock*1.2+y*2)+open*.039;
+      y+=.029*sin(clock*1.6+x*2);
+      x+=.013*cos(clock*1.2+y*2);
+      if(plane){
+        const u=x*plane.c-y*plane.s;
+        y=plane.y+(x*plane.s+y*plane.c)*plane.scale;
+        x=plane.x+u*plane.scale;
+        z=z*plane.scale+plane.z;
+      }else if(id==='dragon-head'){y-=open*.057;x+=open*.039;}
     }
-    if(season)x+=.052*(.335-y)*sin(clock*1.39+2*y)+open*.052*(.4-y);
+    if(season)x+=sway(y);
     if(flowers&&y<.04){
       const f=rise((.04-y)*5);
       x*=1+f*(.021*sin(clock*1.32)+.083*open);
@@ -194,10 +213,49 @@ export function renderSky(ctx,w,h,card,t,props={}){
       }
     }
     if(height)y-=height;
-    if(p.part===14&&open){
-      y+=.132*open;x-=.047*open;z+=.046*open;
+    let sparkle=0;
+    if(leafLevels&&p.part>=18&&p.part<=21){
+      const lit=leafLevels[p.part-18];
+      sparkle=lit*(.13+.84*p.phase)*(.5+.5*p.phase);
+      opacity=.76+.24*lit;
+      z+=.042*p.phase*lit;
+    }else if(p.part===22&&open){
+      const f=(x+.112)/.54-cycle(showAt*.92);
+      sparkle=open*2.7*Math.exp(-71*f*f);
+    }else if(p.part===23){
+      x+=.017*dial;sparkle=1.34*open;
+    }else if(p.part===24){
+      const a=dial*.33,d=y-.084;
+      x-=d*sin(a);y=.084+d*cos(a);
     }
-    if(p.part===15)y+=.141*open;
+    if(p.part===17&&open){
+      // One page turns on the binding and settles before the flower lands.
+      const f=rise((showAt-.12)/1.23)*(1-rise((showAt-2.49)/1.18));
+      const lift=sin(Math.PI*f)*x;
+      x*=cos(Math.PI*f);y-=lift*.84;z+=lift*.15;
+    }
+    if(id==='dragon-head'){
+      const line=(.31-x)*1.41;
+      y+=line*(.014+.063*open)*sin(10*line+clock*3.86);
+      z+=line*.046*cos(8*line+clock*2.4);
+    }
+    if(id==='ordinary'&&open){
+      const path=TAU*rise(showAt/3.7);
+      x+=.153*open*sin(path);y-=.107*open*(1-.45*cos(path*2));z-=.091*open;
+    }
+    if(p.part===14&&open){
+      const fall=rise((showAt-.94)/1.17)*(1-rise((showAt-2.53)/1.17));
+      y+=.151*fall-.042*open;x-=.047*fall;z+=.046*fall;
+    }
+    if(p.part===15){
+      y+=.122*falling*falling;
+      opacity=1-rise((falling-.89)/.11);
+      if(showAt>2.83){
+        const bead=rise((showAt-2.83)/.84);
+        y=dewTip[1]+(p.y-dewTip[1])*bead;
+        opacity=bead;
+      }
+    }
     if(p.part===16){y-=.144*open;x-=.064*open;}
     if(p.part===3){
       x+=.041*cos(2.5*clock)*(y-.05)*4;
@@ -225,16 +283,10 @@ export function renderSky(ctx,w,h,card,t,props={}){
       x+=trail*(.145+.196*open)*sin(clock*1.81-p.phase);
       z+=.066*sin(5*x+clock*1.5)*p.phase;
     }
-    const order=flock?.46-abs(p.x):swing?y+.46:flowers||season?.45-y:vessel?p.x+.44:Math.hypot(x,y);
-    const delay=.112+v*.365+order*.685;
-    const grow=elapsed>3.3?1:rise((elapsed-delay)/(.95*entry));
-    const slide=1-grow;
-    if(slide){
-      const angle=a+slide*2.57;
-      x+=slide*(flock?Math.sign(p.x)*(.23+v*.12):.385*cos(angle)+.071*sin(3*a));
-      const source=swing?-.412+.119*sin(angle):flowers?.301+.072*sin(angle):vessel||flock?.196+.072*sin(angle):.325*sin(angle);
-      y=y*grow+slide*source;
-      z+=slide*.38*sin(angle);
+    let grow=soft?rise(elapsed/1.21):1;
+    if(incoming){
+      arrive(flight,incoming,p,x,y,z,elapsed,entry,wind);
+      x=flight.x;y=flight.y;z=flight.z;grow=flight.amount;
     }
     const depth=z*ca-x*sa,d=depth*ct+y*st,s=1/(1-.61*d);
     const u=(x*ca+z*sa)*s,b=(y*ct-depth*st)*s;
@@ -248,6 +300,10 @@ export function renderSky(ctx,w,h,card,t,props={}){
     const xx=X+u*S,yy=Y+b*S;
     const radius=(size+gleam*1.35+echo*1.68)*factor*p.size*s;
     const color=inks[p.ink];
+    if(sparkle>.02){
+      light(inks[p.part===23?2:leafLevels?4:0][0],xx,yy,radius*(1.39+sparkle*.69),alpha*sparkle);
+      if(i%41===0)star(xx,yy,22*factor,sparkle*alpha);
+    }
     light(color[0],xx,yy,radius,alpha);
     if(body&&i%5===0)light(color[1],xx,yy,radius*5.1,alpha*.31);
     else if(i%17===0)light(color[1],xx,yy,radius*5,alpha*.43);
@@ -303,7 +359,10 @@ export function renderSky(ctx,w,h,card,t,props={}){
     star(X,Y-S*.138,S*.112,open*.85);
   }
   ctx.restore();
-  if(!soft&&open&&!look.path)afterlight(ctx,view,atlas,look,id,showAt,small);
+  if(!soft&&open&&!look.path){
+    const landing=dew?project(dewTip[0]+sway(dewTip[1]),.196,dewTip[2],yaw,tilt):null;
+    afterlight(ctx,view,atlas,look,id,showAt,small,landing);
+  }
   if(events.length&&!reduced){
     ctx.save();
     const p=layer(ctx,S,S,atlas,1,look,clock,small);

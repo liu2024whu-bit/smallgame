@@ -1,5 +1,6 @@
 /*! 第20圈以前 · 四季来信 | SR20 · Small Room Contributors | See LICENSE */
 import { previewDraft } from './preview.js';
+import { createReel } from '../seasons/reel/viewer.js';
 import { letterPart } from './routes.js';
 import { download } from './direct.js';
 import { bindPhotos,mixedPhotos } from './photo-input.js';
@@ -43,6 +44,15 @@ function display(card,art,prints,closePreview){
   const animated=()=>moving&&!quiet.matches;
   const greeting=fields.recipient?'给 '+fields.recipient:HEADINGS[fields.heading][0];
   const ornaments=photos.length?bindPhotos(canvas,art,photos,animated,high,caption):null;
+  let projecting=false;
+  if(ornaments){
+    const album=$('album');
+    const reel=createReel(null,()=>({
+      id:occasion.leaf,photos,name:occasion.title,motion:animated(),palette:card.look.palette,
+      pause(active){projecting=active;if(active)stop();else resume();}
+    }));
+    album.onclick=()=>{if(canvas.classList.contains('inspect'))ornaments.settlePhoto();else reel.open();};
+  }
   const insert=card.note!==undefined,puzzle=insert&&!year&&!spring;
   const respond='./christmas.html'+(year||spring||puzzle?occasion.route:'');
   if(!closePreview)$('reply').href=respond;
@@ -73,7 +83,7 @@ function display(card,art,prints,closePreview){
   }
   function resume(){
     stop();
-    if(document.hidden||game?.open||paper?.open)return;
+    if(document.hidden||game?.open||paper?.open||projecting)return;
     if(animated())frame=requestAnimationFrame(tick);
     else{
       if(elapsed>=0)playClock(countdown);

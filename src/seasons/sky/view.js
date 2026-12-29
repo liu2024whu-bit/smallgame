@@ -1,4 +1,4 @@
-import {occasion} from '../catalog.js';
+import {occasion,plateURL} from '../catalog.js';
 import {backdrop} from '../scenes.js';
 import {background,defaults} from '../studio/design.js';
 import {weather} from '../gallery/palette.js';
@@ -50,11 +50,41 @@ let mist;
 export function vapour(){
   return mist??=imageAt('assets/illustrations/winter-mist.webp').catch(()=>null);
 }
+// At night, retain the edges of the watercolour that opens in daylight.
+// A landscape selected by the writer always takes priority.
+export const skySource=card=>defaults(card).view?backdrop(background(card)):plateURL(occasion(card.id));
 export function skyImage(card){
-  const url=backdrop(background(card));
-  if(!skies.has(url))skies.set(url,imageAt(url).catch(()=>{skies.delete(url);return null;}));
+  const url=skySource(card);
+  if(!skies.has(url)){
+    if(skies.size>=6)skies.delete(skies.keys().next().value);
+    const loaded=imageAt(url).catch(()=>{if(skies.get(url)===loaded)skies.delete(url);return null;});
+    skies.set(url,loaded);
+  }
   return skies.get(url);
 }
+// Anchor in the excess width / height, then the amount of the setting to
+// bring forward. Only one underlying image is drawn, at its native ratio.
+const full=[.5,1,1];
+const inside=new Set(['laba','eve','little-year','womens-day','reading','mothers-day','labour','may20',
+  'fathers-day','solstice','start-summer','minor-heat','teachers-day','mid-autumn','start-winter','thanks',
+  'winter-solstice','christmas-eve','birthday','meeting','graduation','exam','journey','goodnight']);
+const night=new Set(['lantern','qixi','may20','mid-autumn','christmas-eve','halloween','goodnight','exam']);
+const edges={
+  newyear:[1,.88,1.62],laba:[0,0,1.96],eve:[.99,0,1.76],valentine:[.02,.05,1.38],
+  lantern:[1,.01,1.82],'start-spring':[1,1,1.04],'little-year':[1,.81,1.16],
+  'womens-day':[.85,.2,1.21],arbor:[.97,.98,1.27],equinox:[.2,.84,1.12],qingming:[0,.96,1.11],
+  reading:[1,.02,1.51],'mothers-day':[.98,.83,1.37],labour:[.1,.53,1.29],youth:[0,.021,1.48],
+  'dragon-head':[.08,1,1.39],may20:[.92,.22,1.12],'childrens-day':[.11,.1,1.26],
+  'dragon-boat':[.92,.01,1.51],'fathers-day':[1,.31,2.19],solstice:[1,.72,1.28],
+  qixi:[.01,1,1.84],'start-summer':[.06,.85,1.49],'minor-heat':[1,.78,1.31],
+  'teachers-day':[0,.7,1.26],'mid-autumn':[.91,1,1.42],autumn:[.16,.91,1.15],
+  national:[.73,.81,1.05],chongyang:[.09,.91,1.13],halloween:[1,.57,2.19],
+  'start-autumn':[.99,.91,1.19],'white-dew':[.15,.91,1.09],'start-winter':[.77,.73,1.16],
+  thanks:[.04,.14,1.45],'winter-solstice':[.03,.62,1.34],'christmas-eve':[.04,.31,1.42],
+  'heavy-snow':[1,.92,1.46],hello:[.02,.61,1.9],birthday:[1,.72,1.73],meeting:[.88,.02,1.39],
+  graduation:[.55,.18,1.25],exam:[.08,.02,1.34],journey:[.84,.52,1.14],
+  ordinary:[.23,.93,1.12],goodnight:[.05,.99,1.2]
+};
 // The illustration stays sharp at the horizon. The upper sky is painted in
 // the colours of each occasion. The writing sits in the quieter part of it.
 export function ground(ctx,w,h,card,img,view,haze){
@@ -63,17 +93,21 @@ export function ground(ctx,w,h,card,img,view,haze){
   const grad=ctx.createLinearGradient(0,0,0,h);
   grad.addColorStop(0,deep);grad.addColorStop(.625,middle);grad.addColorStop(1,glow);
   ctx.fillStyle=grad;ctx.fillRect(0,0,w,h);
-  const viewName=background(card),dark=['pine','lake','evening','canal'].includes(viewName);
+  const original=!defaults(card).view;
+  const dark=original?night.has(card.id):['pine','lake','evening','canal'].includes(background(card));
   if(img?.naturalWidth){
     const wh=img.naturalWidth/img.naturalHeight;
-    const width=Math.max(w,h*wh*(tall?.56:.94)),height=width/wh;
-    ctx.globalAlpha=dark?.92:.65;
-    ctx.drawImage(img,(w-width)*.5,h-height,width,height);
+    ctx.imageSmoothingQuality='high';
+    const [cx,cy,zoom]=original?edges[card.id]||full:full;
+    const width=Math.max(w,h*wh*(tall?.56:1))*zoom,height=width/wh;
+    ctx.globalAlpha=original?(dark?.96:.79):dark?.92:.65;
+    const top=tall?.44*h:0;
+    ctx.drawImage(img,(w-width)*cx,top+(h-top-height)*cy,width,height);
   }
   ctx.globalAlpha=1;
   const sky=ctx.createLinearGradient(0,h*(tall?.34:0),0,h);
   sky.addColorStop(0,deep);sky.addColorStop(tall?.16:.32,tall?deep:deep+'ea');
-  sky.addColorStop(.56,deep+(dark?'88':'b5'));sky.addColorStop(.81,middle+(dark?'4d':'80'));
+  sky.addColorStop(.56,deep+(dark?'a4':'b5'));sky.addColorStop(.81,middle+(dark?'62':'80'));
   sky.addColorStop(1,deep+(dark?'1b':'4b'));
   ctx.fillStyle=sky;ctx.fillRect(0,0,w,h);
   if(!tall&&x>w*.55){
@@ -81,9 +115,21 @@ export function ground(ctx,w,h,card,img,view,haze){
     well.addColorStop(0,deep+'e5');well.addColorStop(.52,deep+'96');well.addColorStop(1,deep+'00');
     ctx.fillStyle=well;ctx.fillRect(0,0,w,h);
   }
-  skyWash(ctx,haze,w,h,0);
+  if(original&&inside.has(card.id)){
+    // A window lights the margin of the paper. Stop the wash short of the title.
+    const right=(edges[card.id]||full)[0]>.5,edge=right?w:0;
+    const beam=ctx.createLinearGradient(edge,h*.2,w*.5,h*.62);
+    beam.addColorStop(0,glow+'11');beam.addColorStop(.176,glow+'33');
+    beam.addColorStop(.42,glow+'12');beam.addColorStop(1,glow+'00');
+    ctx.fillStyle=beam;ctx.fillRect(0,0,w,h);
+  }else{
+    ctx.save();
+    if(original&&edges[card.id]?.[0]>.5){ctx.translate(w,0);ctx.scale(-1,1);}
+    skyWash(ctx,haze,w,h,original?1:0);
+    ctx.restore();
+  }
   const halo=ctx.createRadialGradient(x,y,0,x,y,size*.67);
-  halo.addColorStop(0,deep+'d3');halo.addColorStop(.52,deep+'81');halo.addColorStop(1,middle+'00');
+  halo.addColorStop(0,deep+'ed');halo.addColorStop(.48,deep+(original?'be':'81'));halo.addColorStop(1,middle+'00');
   ctx.fillStyle=halo;ctx.fillRect(0,0,w,h);
   ctx.restore();
 }
@@ -91,7 +137,7 @@ export function ground(ctx,w,h,card,img,view,haze){
 // fly across the usual upper rail, so unpinned photos sit by the reflection.
 export function mountFrame(card,turn,time){
   if(card.pins?.length)return {x:0,y:0};
-  return {x:turn ? .024*camera(turn,time) : 0,y:card.id==='qixi' ? .51 : 0};
+  return {x:turn ? .024*camera(turn,time) : 0,y:card.id==='qixi' ? .474 : 0};
 }
 // Dragging changes the viewing angle, with a soft limit so thin subjects
 // do not disappear edge on. Release momentum decays in seconds, not frames.
