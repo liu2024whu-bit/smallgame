@@ -1,6 +1,6 @@
 @font-face {
   font-family:WinterBrush;
-  src:url('../assets/fonts/ma-shan-zheng-winter.woff2?v=347') format('woff2');
+  src:url('../assets/fonts/ma-shan-zheng-winter.woff2?v=348') format('woff2');
   font-display:swap;
 }
 :root { --brush:WinterBrush,var(--font-note); color-scheme:dark; --gold:#ffe7b1; --ice:#dfebee; --sky:#1c3658; }
@@ -85,18 +85,27 @@ main {position:relative;min-height:max(340px,100dvh);display:grid;grid-template-
 }
 #painted::before {
   content:'';flex:none;width:2.6em;aspect-ratio:3/2;
-  background:url('../assets/seasons/proofs/start-winter.webp?v=347') 50% 50%/300% 300% no-repeat;
+  background:url('../assets/seasons/proofs/start-winter.webp?v=348') 50% 50%/300% 300% no-repeat;
   box-shadow:0 0 0 2px #f5ecda,0 3px 9px #07132180;
   transform:rotate(-4deg);transition:transform .22s;
 }
 .new-year #painted::before {background-position:100% 50%}
-.spring #painted::before {background-image:url('../assets/seasons/proofs/newyear.webp?v=347');background-position:0 50%}
+.spring #painted::before {background-image:url('../assets/seasons/proofs/newyear.webp?v=348');background-position:0 50%}
 
 #painted:is(:hover,:focus-visible) {color:#fff7df}
 #painted:is(:hover,:focus-visible)::before {transform:rotate(0) translateY(-2px)}
 .open #painted {display:none}
 .new-year #unfold::before {background-position:0 0}
 body:is(.new-year,.spring) h1 {width:fit-content;margin-block:.1em;color:#ffedc1;text-shadow:0 2px 16px #dc862355,0 3px 7px #0a0f25}
+
+body:is(.new-year,.spring) h1:has(.brushed){width:5.18em;max-width:100%;margin-block:.13em}
+#occasion-title.brushed{display:block;position:relative;color:transparent;text-shadow:none}
+#occasion-title.brushed canvas{position:absolute;inset:50% auto auto 50%;translate:-50% -50%;width:100%;height:auto;
+  pointer-events:none;filter:drop-shadow(0 3px 6px #12153065)}
+@media(prefers-reduced-motion:no-preference){
+  body:not(.still) #occasion-title.brushed canvas{animation:sign-night 1s cubic-bezier(.16,.66,.33,1) both}
+}
+@keyframes sign-night{from{opacity:0;clip-path:inset(0 96% 0 0)}to{opacity:1;clip-path:inset(0)}}
 body:is(.new-year,.spring) h1::after,.spring #unfold::before {display:none}
 .spring #arrival-line {white-space:pre-line}
 .spring #choose-wish {color:#ffe09b;font:1.08em WinterPen,var(--font-note);padding:0 .44em;letter-spacing:.09em;min-height:42px;text-shadow:0 0 9px #de7229a1}

@@ -8,7 +8,7 @@ import { CAROL_BEAT } from './sound.js';
 import { countdown } from './midnight.js';
 import { winterArt } from './sky-paper.js';
 import { createSky } from './sky.js';
-import { INKS, SCENES } from './looks.js';
+import { INKS, landscapeFor } from './looks.js';
 import { brushFont, prepareInk } from './lettering.js';
 
 const serif='"Songti SC", SimSun, "Noto Serif SC", serif';
@@ -611,7 +611,7 @@ export async function cardArt(canvas,look,angle,{reader=false,animateEditor=fals
     });
   }
   const art=[
-    update(image(SCENES[look.scene]).then(img=>{landscape=img;}),(w,h)=>landscapeOn(paper,w,h)),
+    update(image(landscapeFor(look)).then(img=>{landscape=img;}),(w,h)=>landscapeOn(paper,w,h)),
     update(image('assets/illustrations/christmas-locket.webp').then(img=>{rim=mountOnNight(img);})),
     update(winterArt(look.sky).then(images=>{skyPaper=images;}),(w,h)=>night.layout(look.sky,w,h,look.wind,skyPaper)),
     update(prepareInk(),typeset),update(isFestival(look.shape)?festivalArt(look.shape):loadOrnaments()),

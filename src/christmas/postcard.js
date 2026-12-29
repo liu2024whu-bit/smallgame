@@ -1,7 +1,7 @@
 import {springEdition} from './spring-edition.js';
 import { printOptions,encodePrint,showPrint } from './print.js';
 import { foldLetter } from './night-letter.js';
-import { SCENES } from './looks.js';
+import { landscapeFor } from './looks.js';
 import { keepNextTap } from './touch.js';
 import { createPen } from './hand-light.js';
 import { createChimes } from './sound.js';
@@ -543,7 +543,7 @@ export function createPostcard(dialog,pauseScene,stage){
       canvas.hidden=true;
       lock(true);
       message.textContent='正在铺开信纸…';
-      const paper=new URL(SCENES[look.scene],document.baseURI);
+      const paper=new URL(landscapeFor(look),document.baseURI);
       canvas.parentElement.style.setProperty('--land','url("'+paper.href+'")');
       dialog.showModal();
       pauseScene(true);

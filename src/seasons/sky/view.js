@@ -1,3 +1,4 @@
+import {setting,panorama} from './places.js';
 import {occasion,plateURL} from '../catalog.js';
 import {backdrop} from '../scenes.js';
 import {background,defaults} from '../studio/design.js';
@@ -32,10 +33,10 @@ export const tone=id=>{
 };
 export const frameFor=(width,height,arrange=false,print=false)=>{
   const tall=width<=height*1.1;
-  const size=print?Math.min(width*.966,height*.9):tall?
-    Math.min(width*.952,height*(arrange?.373:.507)):Math.min(width*(arrange?.432:.51),height*.87);
+  const size=print?Math.min(width*.966,height*.911):tall?
+    Math.min(width*.97,height*(arrange?.373:.515)):Math.min(width*(arrange?.452:.542),height*.901);
   const x=width*(print||tall?.5:arrange?.737:.701);
-  const y=height*(print?.507:tall?arrange?.25:.733:.535);
+  const y=height*(print?.512:tall?arrange?.25:.735:.542);
   return {x,y,size,tall};
 };
 // Interpolate the same camera for paint and hit testing, even during a short
@@ -50,9 +51,10 @@ let mist;
 export function vapour(){
   return mist??=imageAt('assets/illustrations/winter-mist.webp').catch(()=>null);
 }
-// At night, retain the edges of the watercolour that opens in daylight.
-// A landscape selected by the writer always takes priority.
-export const skySource=card=>defaults(card).view?backdrop(background(card)):plateURL(occasion(card.id));
+// Keep the daylight illustration as an offline fallback. A sender's explicit
+// choice always wins over the seasonal night landscape.
+export const skySource=card=>defaults(card).view?backdrop(background(card)):
+  setting(card.id)?.url??plateURL(occasion(card.id));
 export function skyImage(card){
   const url=skySource(card);
   if(!skies.has(url)){
@@ -60,7 +62,7 @@ export function skyImage(card){
     const loaded=imageAt(url).catch(()=>{if(skies.get(url)===loaded)skies.delete(url);return null;});
     skies.set(url,loaded);
   }
-  return skies.get(url);
+  return skies.get(url).then(img=>img||imageAt(plateURL(occasion(card.id))).catch(()=>null));
 }
 // Anchor in the excess width / height, then the amount of the setting to
 // bring forward. Only one underlying image is drawn, at its native ratio.
@@ -112,6 +114,12 @@ export function ground(ctx,w,h,card,img,view,haze){
   grad.addColorStop(0,deep);grad.addColorStop(.625,middle);grad.addColorStop(1,glow);
   ctx.fillStyle=grad;ctx.fillRect(0,0,w,h);
   const original=!defaults(card).view;
+  if(original&&img?.naturalWidth&&img.src?.endsWith(setting(card.id)?.url)){
+    panorama(ctx,w,h,card,img,view,[deep,middle,glow]);
+    ctx.globalAlpha=.78;skyWash(ctx,haze,w,h,0);
+    ctx.restore();
+    return;
+  }
   const dark=original?night.has(card.id):['pine','lake','evening','canal'].includes(background(card));
   if(img?.naturalWidth){
     const wh=img.naturalWidth/img.naturalHeight;

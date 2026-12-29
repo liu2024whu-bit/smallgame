@@ -71,10 +71,10 @@ export function pendantPoses(card,photos,t=0){
   });
 }
 
-export function drawPendants(p,card,photos,t,starlit=false){
+export function drawPendants(p,card,photos,t,starlit=false,poses=pendantPoses(card,photos,t)){
   const {ctx,w}=p;
   ctx.save();ctx.globalAlpha=1;ctx.scale(w/width,1);
-  pendantPoses(card,photos,t).forEach(({x,y,radius,angle,flat},i)=>{
+  poses.forEach(({x,y,radius,angle,flat},i)=>{
     ctx.save();
     ctx.translate(x,y);ctx.rotate(angle);ctx.scale(flat,1);
     ctx.beginPath();ctx.arc(0,-radius-8,4,0,2*Math.PI);

@@ -1,4 +1,5 @@
 /*! 第20圈以前 · 四季来信 | SR20 · Small Room Contributors | See LICENSE */
+import {signTitle} from '../seasons/sky/title.js';
 import { CARDS, inTune, restoreWinter } from '../puzzles/christmas.js';
 import { LANTERN_SKY } from './sky-paper.js';
 import { createAtelier } from './atelier.js';
@@ -45,6 +46,7 @@ function sceneText(){
   artwork.hidden=spring||year||!!artwork.dataset.failed;
   $('occasion-title').hidden=!artwork.hidden;
   $('occasion-title').textContent=spring?'花灯迎春':year?'零点来信':artwork.alt;
+  signTitle($('occasion-title'));
   document.title=($('occasion-title').textContent||'雪夜来信')+' · 第20圈以前';
   $('second-line').textContent=spring?'灯上写着':year?'一起数到明年吧。':'有封信，藏在这棵树里。';
   $('arrival-line').innerHTML=year?'<strong>2027</strong><br>新年第一封信到了。':'最后一声铃响，<br>信从树梢飘了下来。';

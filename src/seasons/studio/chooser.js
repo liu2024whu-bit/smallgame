@@ -80,7 +80,7 @@ export function previews(rail){
       else{
         const view=frameFor(w,h,false,true);
         ground(ctx,w,h,card,paper,view,haze);
-        renderSky(ctx,w,h,card,3.4,{atlas,art,view,small:true,print:true});
+        renderSky(ctx,w,h,card,3.4,{atlas,art,view,small:true,live:true,painted:!!paper,print:true});
       }
       if(performance.now()-start>=3)break;
     }

@@ -15,12 +15,15 @@ const lanterns=new Set(['eve','lantern']);
 const warm=new Set(['winter-solstice','laba','thanks']);
 const anchors={solstice:[0,-.075],'minor-heat':[-.006,-.063],'childrens-day':[-.053,-.056],
   hello:[.195,-.218]};
-const stillLife=new Set(['birthday','christmas-eve','thanks','laba','eve','winter-solstice','heavy-snow','arbor','minor-heat','halloween','youth','fathers-day','hello','reading']);
+const stillLife=new Set(['valentine','mothers-day','womens-day','teachers-day','birthday','christmas-eve','thanks','laba','eve','winter-solstice','heavy-snow','arbor','minor-heat','halloween','youth','fathers-day','hello','reading']);
 
 // The table or water catches a little light from the object above it.
 export function pool(id){
   if(!stillLife.has(id))return 0;
   if(id==='thanks')return .231;
+  if(['valentine','mothers-day','womens-day','teachers-day'].includes(id))return .409;
+  if(id==='hello')return .256;
+  if(id==='laba'||id==='winter-solstice')return .296;
   if(id==='eve')return .298;
   if(id==='fathers-day'||id==='reading')return .249;
   if(id==='arbor'||id==='heavy-snow')return .383;

@@ -1,3 +1,4 @@
+import {signTitle} from '../sky/title.js';
 import {lightVerse,lightName} from '../sky/verses.js';
 import {hasStage} from '../sky/view.js';
 import {plateURL,occasion} from '../catalog.js';
@@ -59,6 +60,7 @@ export function createPrelude($,desk,theatre,{back,write,read,save,showNight,ope
         return stroke;
       }));
     }else heading.textContent=title;
+    signTitle(heading,on&&!custom);
     if(!recipient)miniatures(item.id);
     $('album-heading').textContent=on?'挑一套喜欢的灯色':'挑一幅喜欢的画';
     subject.hidden=$('sky-paper').hidden=!on;

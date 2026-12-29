@@ -12,7 +12,7 @@ import { flurry } from './flurries.js';
 import { createDust, lightBough } from './stardust.js';
 import { createFir, trunkHeight } from './fir.js';
 import { brushFont } from './lettering.js';
-import { INKS } from './looks.js';
+import { INKS, CLOCK, LAMP } from './looks.js';
 import { budAt, CROWN_AT, crownAt, GROW_SECONDS, rise, touchesTree, unfurl as bloom } from './growth.js';
 
 const TAU = Math.PI * 2;
@@ -531,13 +531,15 @@ export function createTree(canvas,stage,{moving,manual=false}){
     // Light from the cottage window or the lantern warms the passing flakes.
     if(!style.sky)distant(width,height,time,sparkle,flake,(1-.7*mix)*(1-.8*writing));
     const land=width*(height>=width?(manual?1.17:1.08):1);
-    const windowX=land*[.126,.132,.159,.108][style.scene];
-    const windowY=height-land*[.074,.06,.06,.09][style.scene];
+    const tower=style.shape===CLOCK&&style.scene===2;
+    const sheep=style.shape===LAMP&&style.scene===3;
+    const windowX=land*(tower?.117:sheep?.097:[.126,.132,.159,.108][style.scene]);
+    const windowY=height-land*(tower?.182:sheep?.102:[.074,.06,.06,.09][style.scene]);
     stamp(sparkle,windowX,windowY,land*.148,(.20+.032*Math.sin(time*2.2))*(1-mix));
     stamp(cherry,windowX,windowY,land*.073,.22*(1-mix));
     if(isFestival(style.shape)){
       snow(0,snowCount,windowX,windowY);
-      festival(ctx,{style,cx,top,scale,time,phase,angle,progress,writing,brush:sparkle,sway,glint,wire,points,flashAge,brushX,brushY,touch});
+      festival(ctx,{style,cx,top,scale,windowX,windowY,time,phase,angle,progress,writing,brush:sparkle,sway,glint,wire,points,flashAge,brushX,brushY,touch});
       if(letters&&writing>0)for(let i=0;i<points.length;i++){
         const p=points[i],k=i*3;
         const reach=rise(writing*1.72-.67*letters[k+2]-.05*p.seed/TAU);

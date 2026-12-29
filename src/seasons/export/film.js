@@ -8,7 +8,7 @@ import {imageAt} from '../photos.js';
 import {limit} from '../gallery/pigment.js';
 import {lengthOfShow} from '../gallery/score.js';
 import {midnightPlates} from '../gallery/show.js';
-import {frameFor,ground,hasStage,vapour} from '../sky/view.js';
+import {frameFor,ground,hasStage,vapour,skyImage} from '../sky/view.js';
 import {pigments} from '../sky/plates.js';
 import {renderSky} from '../sky/draw.js';
 import {paintNight} from '../gallery/midnight.js';
@@ -28,8 +28,9 @@ async function expose(card,photos,painting,stock,signal,onProgress,{edge,wide,in
   const layout=wide?spread(baseLayout):baseLayout;
   const {width,height}=sizes(edge,wide);
   const starlight=intro&&hasStage(card.id);
-  const [background,night,atlas,art]=await Promise.all([imageAt(backdrop(viewOf(card))),
-    intro&&!starlight?midnightPlates(card.id,painting):null,pigmentsReady(),starlight?pigments(card.id):null]);
+  const [background,night,atlas,art,location]=await Promise.all([imageAt(backdrop(viewOf(card))),
+    intro&&!starlight?midnightPlates(card.id,painting):null,pigmentsReady(),starlight?pigments(card.id):null,
+    starlight&&!defaults(card).view?skyImage(card):null]);
   const lead=night?lengthOfShow(card.salvo):starlight?5.8:0;
   signal.throwIfAborted();
   const canvas=document.createElement('canvas'),plate=document.createElement('canvas');
@@ -38,7 +39,7 @@ async function expose(card,photos,painting,stock,signal,onProgress,{edge,wide,in
   let sky;
   if(starlight){
     sky=document.createElement('canvas');sky.width=width;sky.height=height;
-    ground(sky.getContext('2d'),width,height,card,defaults(card).view?background:painting,frameFor(width,height,false,true),await vapour());
+    ground(sky.getContext('2d'),width,height,card,defaults(card).view?background:location||painting,frameFor(width,height,false,true),await vapour());
   }
   const {w,h,duration,y}=framing(layout,edge,wide,!!card.tune);
   const scale=w/layout.width;
@@ -51,7 +52,7 @@ async function expose(card,photos,painting,stock,signal,onProgress,{edge,wide,in
     if(t<0){
       if(sky){
         ctx.drawImage(sky,0,0);
-        renderSky(ctx,width,height,card,time,{photos,atlas,art,print:true,beat:time-2.16});
+        renderSky(ctx,width,height,card,time,{photos,atlas,art,painted:!!location,print:true,beat:time-2.16});
       }else paintNight(ctx,width,height,night,card,time);
       if(t>-.44){
         ctx.save();ctx.fillStyle='#091631';ctx.globalAlpha=ease(1+t/.44);ctx.fillRect(0,0,width,height);ctx.restore();

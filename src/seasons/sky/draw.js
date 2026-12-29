@@ -1,14 +1,17 @@
-import {keepGrain,paintScene,dissolve,inFront} from './pigments.js';
+import {position} from './places.js';
+import {sampling} from './budget.js';
+import {footlights,glints,keepsakes,sendLight} from './footlights.js';
+import {paintScene,dissolve,inFront} from './pigments.js';
 import {wingFrame} from './plates.js';
 import {wisps} from './wisps.js';
-import {loosen,casting} from './press.js';
+import {loosen} from './press.js';
 import {rise} from '../../christmas/growth.js';
 import {glimmer} from '../../christmas/lustre.js';
 import {swatch} from '../../christmas/sky-paper.js';
 import {seed,cycle,fade,layer} from '../gallery/pigment.js';
 import {scenery,tint,writing} from '../gallery/light.js';
 import {defaults,timeRate,inPicture} from '../studio/design.js';
-import {drawPendants} from '../photos/pendants.js';
+import {drawPendants,pendantPoses} from '../photos/pendants.js';
 import {responses} from '../gallery/responses.js';
 import {afterlight,pool} from './afterlight.js';
 import {pivot} from './play.js';
@@ -47,6 +50,7 @@ export function renderSky(ctx,w,h,card,t,props={}){
   const {small=false,photos=[],atlas,arrange,print=false,turn,events=[],still=false}=props;
   const {id}=card,view=props.view||frameFor(w,h,arrange,print);
   const {size:S,x:X,y:Y,tall}=view;
+  const slow=props.live&&props.slow,compact=small||slow;
   const look=defaults(card),reduced=still||card.motion==='still',soft=card.motion==='soft';
   const clock=reduced?3.6:t*timeRate(card);
   const elapsed=reduced?3.9:t-(props.start||0);
@@ -65,7 +69,6 @@ export function renderSky(ctx,w,h,card,t,props={}){
   const shimmer=hasWords?1-.7*(reduced?1:fade(wordTime)*rise((.74-wordTime)*9)):1;
   const ripple=water(id),waterline=.219;
   const points=sculpture(id);
-  const stride=small&&points.length>3900?2:1;
   const press=!soft&&!reduced&&props.press;
   const solid=!!props.art&&card.motion!=='ink';
   const loaded=props.loaded?rise((t-props.loaded)/.61):1;
@@ -88,7 +91,7 @@ export function renderSky(ctx,w,h,card,t,props={}){
   ctx.save();
   ctx.globalCompositeOperation='lighter';
   function light(tile,x,y,d,a,k=1){
-    if(a<.018||d<.27)return;
+    if(a<.024||d<.27)return;
     ctx.globalAlpha=min(1,a);ctx.drawImage(tile,x-d*.5,y-d*k*.5,d,d*k);
   }
   function star(x,y,d,a,c=0){
@@ -97,7 +100,7 @@ export function renderSky(ctx,w,h,card,t,props={}){
     light(glimmer(),x,y,d,a);
   }
   // Candle dust crosses the entire page, thinned around the poem.
-  const dust=look.dust*(small?101:183);
+  const dust=look.dust*(compact?95:156);
   for(let i=0;i<dust;i++){
     const n=seed(i+81),u=cycle(seed(i+163)+clock*(.011+.023*n)),a=2.3*i+clock*.8;
     const x=w*(seed(i+206)+.012*sin(a)),y=h*(1-u);
@@ -105,7 +108,7 @@ export function renderSky(ctx,w,h,card,t,props={}){
     light(inks[i%7===0?3:1][0],x,y,(2+6*n*n)*factor,opacity);
     if(i%14===0)star(x,y,17*factor,opacity);
   }
-  if(ripple)for(let i=0;i<(small?132:231);i++){
+  if(ripple)for(let i=0;i<(compact?96:178);i++){
     const u=seed(i+122),v=seed(i+520),a=clock*(.78+v)+v*12;
     const x=(u-.5)*(.88-v*.23)+.022*sin(a),y=.222+.241*v*v;
     const opacity=(1-v)*(.07+.57*sin(a)**4)*grows;
@@ -120,15 +123,24 @@ export function renderSky(ctx,w,h,card,t,props={}){
       light(shade,X,y,S*.93,.92*fill,.108);
       ctx.globalCompositeOperation='lighter';
     }
-    light(inks[0][1],X,y,S*.86,.34*grows,.12);
-    light(inks[0][0],X,y,S*.52,.27*grows,.053);
-    for(let i=0;i<43;i++){
+    if(fill<.99){
+      light(inks[0][1],X,y,S*.86,.34*grows*(1-fill),.12);
+      light(inks[0][0],X,y,S*.52,.27*grows*(1-fill),.053);
+    }
+    for(let i=0;i<(compact?19:31);i++){
       const n=seed(i+28),u=seed(i+336);
       light(inks[i%3?0:1][0],X+S*.626*(n-.5),y+S*.075*(u-.5),S*(.009+.052*u),
         grows*.34*(1-abs(n-.5))*(.6+.5*cos(n*13+clock)),.088);
     }
   }
-  const glow=lit*shimmer*(stride===2?1.35:1);
+  const glow=lit*shimmer;
+  const cues={S,X,Y,id,open,clock,t,showAt,small:compact,look,fill:fill*shimmer,grows,wind:look.wind===1?-1:1,
+    art:props.art?.props,light,star,inks,place:look.view||props.painted===false||!props.art?null:position(id,w,h,props.groundView||view)};
+  if(!look.view){
+    glints(cues,w,h);
+    if(!soft&&!reduced)sendLight(cues,elapsed,w,h);
+  }
+  if(below)footlights(cues,below);
   const flock=id==='qixi',wind=look.wind===1?-1:1;
   const wave=turn&&t>turn.time?rise(1-abs(t-turn.time-.33)/.66):0;
   const entry=card.motion==='ink'?1.28:1;
@@ -193,10 +205,10 @@ export function renderSky(ctx,w,h,card,t,props={}){
   else if(id==='youth')underpaint(0,-height,0,.812,7,.59);
   else if(id==='heavy-snow')underpaint(0,.067,0,.7,1,.48,1.28);
   function paint(){
-    if(fill>0)paintScene(ctx,props.art.paint,id,{S,X,Y,time:clock,age:showAt,open,yaw,tilt,look,small,
+    if(fill>0)paintScene(ctx,props.art.paint,id,{S,X,Y,time:clock,age:showAt,open,yaw,tilt,look,small:compact,
       opacity:fill*shimmer,lit},{star,light,inks});
   }
-  const trail=!look.flow&&!soft&&wisps(id,{S,X,Y,time:clock,wind,open,lit:lit*grows,small,yaw,tilt},
+  const trail=!look.flow&&!soft&&wisps(id,{S,X,Y,time:clock,wind,open,lit:lit*grows,small:compact,yaw,tilt},
     {light,star,inks});
   if(trail)trail(false);
   const foreground=inFront(id);
@@ -205,12 +217,12 @@ export function renderSky(ctx,w,h,card,t,props={}){
   const softness=flowers||id==='goodnight'?.75:id==='mid-autumn'?.81:id==='qixi'?.88:1;
   const pulseAt=showAt>=0&&showAt<2.56?showAt*.595-.069:-1;
   // Two banks: the distant sparkle is smaller and cooler than the foreground.
-  for(let j=0;j<points.length;j+=stride){
-    // Never decimate an alternating thread, or a whole petal, on touch devices.
-    const i=stride===2&&j+1<points.length&&seed(j+83)>.5?j+1:j;
-    const p=points[i],a=p.angle,v=p.s;
+  const {samples,boost,detail}=sampling(points,id,small,print&&!props.live,fill>=.999,slow);
+  for(let j=0;j<samples.length;j++){
+    const {index:i,p,persistent,priority,delay}=samples[j];
+    const a=p.angle,v=p.s;
     const leafPage=p.part===17;
-    const keep=leafPage?open>0:keepGrain(id,p);
+    const keep=leafPage?open>0:persistent;
     if(!keep&&fill>=.995)continue;
     let {x,y,z}=p,opacity=leafPage&&keep?1-fill*(1-.51*open):1;
     if(swing){
@@ -323,8 +335,7 @@ export function renderSky(ctx,w,h,card,t,props={}){
     const depth=z*ca-x*sa,d=depth*ct+y*st,s=1/(1-.61*d);
     const u=(x*ca+z*sa)*s,b=(y*ct-depth*st)*s;
     const pulse=cos(a+clock*(1.27+v*1.84));
-    const blink=pulse**6;
-    const delay=casting(id,p);
+    const square=pulse*pulse,blink=square*square*square;
     const pass=look.pulse===3||soft?0:rise(1-abs(delay-(track*2.13-.34))*8);
     const echo=pulseAt<0?0:rise(1-abs(delay-pulseAt)*6);
     const gleam=look.pulse===1?.29+.28*cos(clock*1.5+u*3+b)
@@ -333,7 +344,7 @@ export function renderSky(ctx,w,h,card,t,props={}){
     const flash=echo+.51*pass+.55*loose;
     const alpha=softness*(.38+gleam*.45+flash*.491+wave*.18)*(.91+.81*d)*opacity*glow*(.36+.64*grow)*(keep?1:1-fill);
     const xx=X+u*S,yy=Y+b*S;
-    const radius=(size+gleam*1.35+flash*1.68)*factor*p.size*s;
+    const radius=(size+gleam*1.35+flash*1.68)*factor*p.size*s*(priority?persistent?detail:boost:1);
     if(alpha<.032)continue;
     const color=inks[p.ink];
     if(sparkle>.02){
@@ -351,6 +362,20 @@ export function renderSky(ctx,w,h,card,t,props={}){
     }
   }
   if(foreground)paint();
+  const hanging=photos.length&&inPicture(card);
+  const span=min(S*1.04,w*.94);
+  const mount=hanging&&mountFrame(card,turn,t);
+  const poses=hanging&&pendantPoses(card,photos,clock);
+  if(cues.art){
+    if(hanging&&(flock||id==='mid-autumn')){
+      cues.frames=poses.map(p=>({
+        x:(p.x/900-.5+mount.x)*span/S,
+        y:((p.y-300)/900+mount.y)*span/S,
+        r:(p.radius+7)*span/(900*S),
+      }));
+    }
+    keepsakes(ctx,cues);
+  }
   if(trail)trail(true);
   if(flock){
     for(const k of [-1,1]){
@@ -398,16 +423,14 @@ export function renderSky(ctx,w,h,card,t,props={}){
     responses(p,air.air.scene,t,events.map(e=>({...e,x:e.x+.5,y:e.y+.5,contact:!look.path})),true);
     ctx.restore();
   }
-  if(hasWords||photos.length&&inPicture(card)||card.tune&&showAt>0){
+  if(hasWords||hanging||card.tune&&showAt>0){
     ctx.save();
-    const span=min(S*1.04,w*.94);
     ctx.translate(X-span/2,Y-span/3);
     const p=layer(ctx,span,span/1.5,atlas,1,look,clock,small);
     if(hasWords||card.tune)writing(p,card,clock,showAt,photos);
-    if(photos.length&&inPicture(card)){
-      const mount=mountFrame(card,turn,t);
+    if(hanging){
       ctx.translate(p.w*mount.x,p.w*mount.y);
-      drawPendants(p,card,photos,clock,true);
+      drawPendants(p,card,photos,clock,true,poses);
     }
     ctx.restore();
   }

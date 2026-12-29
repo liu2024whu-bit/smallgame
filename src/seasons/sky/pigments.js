@@ -1,5 +1,5 @@
 import {rise} from '../../christmas/growth.js';
-import {framesFor,thread} from './plates.js';
+import {framesFor,thread,painting} from './plates.js';
 import {pieces} from './marionette.js';
 import {leafLight} from './movement.js';
 import {cycle} from '../gallery/pigment.js';
@@ -61,18 +61,44 @@ export function paintScene(ctx,art,id,pose,tools){
     const keep=(inFront(id)?.987:.959)*opacity;
     const glow=opacity*lit;
     const rate=look.pulse===3?0:time;
-    const pulse=.5+.5*cos(2*rate);
+    const pulse=.5+.5*cos(2*rate),head=1.61*cycle(rate*.188)-.22;
     ctx.save();
     if(part.water){
       const n=small?21:35;
       const bridge=id==='qixi';
-      const level=id==='mid-autumn'?Y+S*.229:y+top+h-(bridge?.024:.012)*S;
+      const boat=id!=='mid-autumn'&&!bridge;
+      const race=id==='dragon-boat';
+      const line=race?.867:bridge?.936:.963;
+      const level=id==='mid-autumn'?Y+S*.229:y+top+h*line;
       ctx.globalCompositeOperation='source-over';
       for(let j=0;j<n;j++){
         const f=j/n;
         ctx.globalAlpha=opacity*(1-f)*((bridge?.27:.14)+.151*sin(rate*2+f*38)**2);
-        ctx.drawImage(art,sx,sy+sh*(1-(j+1)/n),sw,sh/n,x-w*flat*.5+.017*S*sin(time*2+f*37),
+        ctx.drawImage(art,sx,sy+line*sh*(1-(j+1)/n),sw,line*sh/n,x-w*flat*.5+.017*S*sin(time*2+f*37),
           level+h*.61*f,w*flat,h*.61/n+.22);
+      }
+      if(boat){
+        // Catch the hull above the ends of the four oars. Little ripples
+        // fan out from each blade on the downstroke.
+        ctx.globalCompositeOperation='lighter';
+        const breadth=w*flat;
+        light(inks[3][1],x,level,breadth*1.09,glow*.52,.086);
+        for(let j=0;j<(small?35:56);j++){
+          const u=(j*.61803399)%1-.5,phase=time*1.67+4.16*j;
+          const px=x+u*breadth;
+          const py=level+u*breadth*sin(angle)+S*(.003+.021*sin(phase*.57)**2-.079*u*u);
+          light(inks[j%3?3:1][0],px,py,S*(.041+.136*abs(u)),glow*(.26+.58*sin(phase)**4),.051);
+        }
+        if(race)for(let j=0;j<4;j++){
+          const u=-.253+.126*j;
+          const px=x+u*breadth;
+          const py=level+u*breadth*sin(angle)+h*.078;
+          const f=cycle(time*.79+.05*j+.42*open);
+          light(inks[1][0],px,py,S*.098,glow*.81,.108);
+          for(let k=-1;k<=1;k+=2){
+            light(inks[3][0],px+k*.044*S*f,py+f*.018*S,S*(.046+.062*f),glow*(1-f),.078);
+          }
+        }
       }
       if(bridge){
         // The footings meet the river before the first ripple. The five
@@ -102,7 +128,9 @@ export function paintScene(ctx,art,id,pose,tools){
     ctx.translate(x,y);ctx.scale(flat*(part.flip?-1:1),1);ctx.rotate(angle);
     ctx.globalCompositeOperation='source-over';
     ctx.globalAlpha=keep;
-    ctx.drawImage(art,sx,sy,sw,sh,l,top,w,h);
+    const source=painting(art,rect);
+    if(source===art)ctx.drawImage(art,sx,sy,sw,sh,l,top,w,h);
+    else ctx.drawImage(source,l,top,w,h);
     ctx.globalCompositeOperation='lighter';
     const [outline,interior]=thread(art,rect);
     const sizes=min(1,part.width*2.16);
@@ -110,16 +138,16 @@ export function paintScene(ctx,art,id,pose,tools){
     if(part.width>.245)light(inks[look.palette?0:3][1],0,0,w*.92,glow*.172,h/w);
     for(let k=0;k<2;k++){
       const bank=k?interior:outline;
-      const budget=(small?190:293)*sizes*(k?.64:1);
-      const skip=max(1,Math.round(bank.length/budget));
+      const budget=(small?147:248)*sizes*(k?.58:1);
+      const skip=max(1,Math.ceil(bank.length/budget));
       for(let j=0;j<bank.length;j+=skip){
         const {u,v,ink,a,b}=bank[j];
         const xx=l+w*u,yy=top+h*v;
         const turn=id==='qixi'?1-abs(2*u-1):id==='lantern'||id==='solstice'?v:
           id==='valentine'||id==='mid-autumn'?cycle(Math.atan2(v-.5,u-.5)/6.283185+.5):1-v;
-        const pass=rise(1-abs(turn-1.61*cycle(rate*.188)+.22)*7);
+        const pass=rise(1-abs(turn-head)*7);
         const beat=age<0?0:rise(1-abs(turn-.62*age+.08)*6);
-        const flash=cos(a*19+rate*(.96+b))**8;
+        const lum=cos(a*19+rate*(.96+b)),quad=lum*lum*lum*lum,flash=quad*quad;
         const col=look.palette?0:a>.71?ink:a<.19?1:0;
         const alpha=(k?.49:.86)*glow*(.23+.59*flash+.62*pass+.93*beat);
         const r=side*(.092+.205*b+.115*flash);

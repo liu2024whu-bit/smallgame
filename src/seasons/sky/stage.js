@@ -1,4 +1,5 @@
 import {camera,ground,skySource,skyImage,frameFor,vapour,along,mountFrame} from './view.js';
+import {cadence} from './budget.js';
 import {holdTime} from './press.js';
 import {pigments} from './plates.js';
 import {renderSky} from './draw.js';
@@ -13,26 +14,30 @@ export function createStage($,redraw){
   let view,move,mode,press,quiet,art,arrival,prior,shift;
   const fullView=()=>panel.dataset.viewing==='lights';
   const active=()=>panel.dataset.stage==='lights'&&!document.body.classList.contains('in-gallery');
+  let slowFrames=cadence();
   function reset(){
+    slowFrames=cadence();
     cancel();press=null;turn=null;trails=[];start=null;signature=null;blocked=false;
     view=move=mode=prior=null;
   }
   function open(next){
-    reset();id=next;t=0;latest=null;art=null;
+    reset();id=next;t=0;latest=null;art=null;arrival=0;
     pigments(id).then(result=>{
       if(result&&next===id){art=result;arrival=t;redraw();}
     });
-    if(!mist)vapour().then(m=>{mist=m;signature=null;redraw();});
+    if(!mist)vapour().then(m=>{mist=m;redraw();});
   }
   function draw(card,time,beat,photos,atlas,small,paused,still){
     if(id!==card.id)open(card.id);
     t=time;start??=time;
     quiet=paused||still||card.motion==='still'||card.motion==='soft';
+    if((still||paused&&time===start)&&start>time-2.8)start=time-2.8;
     if(quiet||press?.end!==undefined&&t-press.end>1.61)press=null;
     const src=skySource(card);
     if(asset!==src){
-      asset=src;image=null;signature=null;
-      skyImage(card).then(img=>{if(src===asset){image=img;signature=null;redraw();}});
+      asset=src;
+      if(!signature)image=null;
+      skyImage(card).then(img=>{if(src===asset){image=img;redraw();}});
     }
     const w=air.width,h=air.height;
     if(!w||!h)return;
@@ -43,10 +48,10 @@ export function createStage($,redraw){
     mode=next;
     if(move&&(paused||move.w!==w||move.h!==h||time-move.time>.44))move=null;
     view=move?along(move.view,target,(time-move.time)/.44):target;
-    const key=[w,h,id,next,card.design?.palette].join();
+    const key=[w,h,id,next,card.design?.palette,image?.src,!!mist].join();
     if(key!==signature){
       // Fade only the painted sky. Subjects, hands and photos remain live.
-      if(signature&&paper.width===w&&paper.height===h&&next==='scene'&&!quiet){
+      if(signature&&paper.width===w&&paper.height===h&&!quiet){
         prior=document.createElement('canvas');
         prior.width=w;prior.height=h;
         prior.getContext('2d').drawImage(paper,0,0);
@@ -57,12 +62,13 @@ export function createStage($,redraw){
       ground(paper.getContext('2d'),w,h,card,image,target,mist);
     }
     trails=trails.filter(e=>time-e.time<e.life);
-    const props={view,small,arrange,press,art,loaded:paused?0:arrival,print:fullView(),beat,photos,atlas,turn,start,events:trails,still};
+    const slow=!quiet&&slowFrames(t);
+    const props={view,live:true,slow,painted:image?.src?.endsWith(src)??false,groundView:target,small,arrange,press,art,loaded:paused?0:arrival,print:fullView(),beat,photos,atlas,turn,start,events:trails,still};
     latest={card,time,props};
     const ctx=air.getContext('2d');
     ctx.clearRect(0,0,w,h);
     if(prior){
-      const f=(time-shift)/.59;
+      const f=(time-shift)/.44;
       if(quiet||f<0||f>=1)prior=null;
       else{
         ctx.globalAlpha=1-f*f*(3-2*f);
@@ -186,7 +192,7 @@ export function createStage($,redraw){
       return;
     }
     if(!['ArrowLeft','ArrowRight'].includes(e.key))return;
-    e.preventDefault();e.stopPropagation();
+    e.preventDefault();e.stopPropagation();e.stopPropagation();
     turn={angle:(e.key==='ArrowLeft'?-1:1)*.67,time:t,speed:0};
     redraw();
   };
@@ -200,8 +206,9 @@ export function createStage($,redraw){
     result.width=Math.round(edge*Math.min(1,ratio));result.height=Math.round(edge*Math.min(1,1/ratio));
     const {width:w,height:h}=result,ctx=result.getContext('2d',{alpha:false});
     const view=frameFor(w,h,false,true);
-    ground(ctx,w,h,card,await skyImage(card),view,await vapour());
-    renderSky(ctx,w,h,card,time,{...props,art:await pigments(card.id),loaded:0,start:Math.min(props.start,time-2.8),small:false,view,arrange:false,print:true});
+    const sky=await skyImage(card);
+    ground(ctx,w,h,card,sky,view,await vapour());
+    renderSky(ctx,w,h,card,time,{...props,live:false,painted:sky?.src?.endsWith(skySource(card))??false,art:await pigments(card.id),loaded:0,start:Math.min(props.start,time-2.8),small:false,view,groundView:view,arrange:false,print:true});
     return result;
   }
   return {active,draw,open,save,restart};

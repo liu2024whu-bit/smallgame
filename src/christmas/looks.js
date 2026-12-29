@@ -85,6 +85,14 @@ export const OPTIONS = {
 };
 export const SCENES=['cottage','birch','shore','river'].map(id=>'assets/scenes/christmas-'+id+'.webp');
 
+// Scene numbers are part of existing letters. The clock and the spring lamp
+// have a dedicated view on their home shore only.
+export function landscapeFor(look){
+  if(look.shape===CLOCK&&look.scene===2)return 'assets/seasons/dusk-observatory.webp';
+  if(look.shape===LAMP&&look.scene===3)return 'assets/seasons/dusk-firelight.webp';
+  return SCENES[look.scene];
+}
+
 export function restoreLook(data){
   const look={};
   for(const [key,items] of Object.entries(OPTIONS)){

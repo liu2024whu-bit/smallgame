@@ -1,4 +1,4 @@
-import {lookAlbum,SCENES,sameLook,OPTIONS} from './looks.js';
+import {lookAlbum,landscapeFor,sameLook,OPTIONS} from './looks.js';
 import {createTree} from './tree.js';
 import {createSky} from './sky.js';
 import {winterArt} from './sky-paper.js';
@@ -79,13 +79,14 @@ export function createAlbum($,choose,freeze){
       button.append(canvas,document.createTextNode(name));
       button.onclick=()=>{close();if(!sameLook(look,current))choose(look);};
       rail.append(button);
-      if(!scenes.has(look.scene)){
+      const src=landscapeFor(look);
+      if(!scenes.has(src)){
         const image=new Image();
-        image.src=SCENES[look.scene];
-        scenes.set(look.scene,image.decode().catch(()=>{}).then(()=>image));
+        image.src=src;
+        scenes.set(src,image.decode().catch(()=>{}).then(()=>image));
       }
       const drawing=isFestival(look.shape)?festivalArt(look.shape):loadOrnaments();
-      Promise.all([scenes.get(look.scene),winterArt(look.sky),drawing]).then(([image,images])=>{
+      Promise.all([scenes.get(src),winterArt(look.sky),drawing]).then(([image,images])=>{
         if(token!==turn||!dialog.open)return;
         queue.push([canvas,look,image,images]);
         if(!frame)frame=requestAnimationFrame(paint);

@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {leaves,plateURL} from '../src/seasons/catalog.js';
+import {setting} from '../src/seasons/sky/places.js';
+import {leaves} from '../src/seasons/catalog.js';
 import {exposures} from '../src/seasons/reel/frames.js';
 import {filmLength} from '../src/seasons/reel/film.js';
 import {bounces,glide,rebound,station,leafLight} from '../src/seasons/sky/movement.js';
@@ -115,7 +116,7 @@ test('flight, tuning, leaf light and bounce all settle before the gesture ends',
 test('the opening uses its own plate unless the sender chose a setting',()=>{
   for(const item of leaves.filter(l=>hasStage(l.id))){
     const {id}=item;
-    assert.equal(skySource({id}),plateURL(item));
+    assert.equal(skySource({id}),setting(id).url);
     for(const [i,view] of views.entries())
       assert.equal(skySource({id,design:{view:i+1}}),backdrop(view));
   }

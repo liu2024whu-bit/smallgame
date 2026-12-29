@@ -7,7 +7,7 @@ import { bindPhotos,mixedPhotos } from './photo-input.js';
 import { receiveParcel, PostError } from './parcel.js';
 import { readLetter } from './letter-code.js';
 import { cardArt,albumPhotos } from './card-art.js';
-import { SCENES } from './looks.js';
+import { landscapeFor } from './looks.js';
 import { HEADINGS,lightSign,yearCard,springCard,festivals,cardSeason } from './stationery.js';
 import { midnightFrame,countdown } from './midnight.js';
 import { createChimes } from './sound.js';
@@ -284,7 +284,7 @@ async function deliver(transfer=download()){
       transfer.clear();
       guardExpiry(card.expires);
     }else card=readLetter(hash);
-    document.body.style.setProperty('--winter','url("'+SCENES[card.look.scene]+'")');
+    document.body.style.setProperty('--winter','url("'+landscapeFor(card.look)+'")');
     const [art,photos]=await Promise.all([
       cardArt(canvas,card.look,card.angle,{reader:true}),local?local.photos:unpackPhotos(card),
     ]);

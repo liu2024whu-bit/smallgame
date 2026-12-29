@@ -1,7 +1,7 @@
 import { QrCode } from '../vendor/qrcodegen.js';
 import { sendParcel,recallParcel,PostError } from './parcel.js';
 import { letterCode,noteLimit } from './letter-code.js';
-import { INKS,SCENES } from './looks.js';
+import { INKS,landscapeFor } from './looks.js';
 import { yearCard,springCard,HEADINGS } from './stationery.js';
 import { createPaper,paperFields } from './paper.js';
 
@@ -220,7 +220,7 @@ export function createMail(send,save,showPicture,tryPhotos){
     $('puzzle-name').textContent=spring?'灯下读信':year?'零点读信':'解铃读信';
     $('note-caption').textContent=spring?'花灯亮起来，这封信就到了。':year?'烟花开了，再拆这封信。':'四声铃响过，才看得到这段话。';
     const scene=new Image();
-    scene.src=SCENES[card.look.scene];
+    scene.src=landscapeFor(card.look);
     send.style.setProperty('--mail-scene',`url("${scene.src}")`);
     let parcel,sprig;
     route.value='auto';

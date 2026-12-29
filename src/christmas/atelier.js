@@ -1,7 +1,7 @@
 import {createAlbum} from './look-album.js';
 import { LANTERN_SKY } from './sky-paper.js';
 import { printOptions,printScene,encodePrint,showPrint } from './print.js';
-import { INKS, LOOKS, OPTIONS, SCENES, invitationLook, isPreset, restoreAtelier, restoreLook, newYearLook, clockLook, springLook, festivalRoute, festivalPreset, festivalChoice, sameLook } from './looks.js';
+import { INKS, LOOKS, OPTIONS, landscapeFor, invitationLook, isPreset, restoreAtelier, restoreLook, newYearLook, clockLook, springLook, festivalRoute, festivalPreset, festivalChoice, sameLook } from './looks.js';
 
 const $=id=>document.getElementById(id);
 const key='smallgame:public:christmas:look:v1';
@@ -12,9 +12,8 @@ const tabs=['branches','weather','lightshow','sparkles'];
 const gems=['#719373','#7b9ec1','#d99298','#a395c3','#b95a47','#dfb365','linear-gradient(120deg,#d77365,#e9c668,#95bc95,#87aec6,#ae90ae)','#7bc7ba','#eb9051'];
 const help='轻碰夜空，烟花就开了。';
 
-async function scenery(scene,active){
+async function scenery(scene,url,active){
   const holder=$('landscape');
-  const url=SCENES[scene];
   holder.dataset.scene=scene;
   const last=holder.lastElementChild;
   let image=last;
@@ -85,12 +84,13 @@ export function createAtelier({tree,sky,note,refresh,leaveShow}){
   hold.onclick=()=>freeze(!frozen);
   const quality=printOptions($('scene-quality'));
   let backdrop,saveId=0,restoreLabel;
-  function background(scene){
-    if(backdrop?.scene===scene)return backdrop.ready;
+  function background(){
+    const {scene}=look,url=landscapeFor(look);
+    if(backdrop?.url===url)return backdrop.ready;
     // Check the request identity as the player can cycle back to the same
     // scenery before its first download finishes.
-    const request=backdrop={scene};
-    request.ready=scenery(scene,()=>backdrop===request).catch(()=>{
+    const request=backdrop={url};
+    request.ready=scenery(scene,url,()=>backdrop===request).catch(()=>{
       if(backdrop===request){
         backdrop=null;
         $('detail').textContent='风景还没来，稍后再试试看。';
@@ -115,7 +115,7 @@ export function createAtelier({tree,sky,note,refresh,leaveShow}){
     button.setAttribute('aria-busy','true');
     button.disabled=true;
     try {
-      const [picture]=await Promise.all([background(look.scene),tree.ready,sky.ready]);
+      const [picture]=await Promise.all([background(),tree.ready,sky.ready]);
       if(id!==saveId)return;
       if(!picture)throw Error();
       const blob=await snapshot(picture,quality(),sky,tree);
@@ -168,11 +168,11 @@ export function createAtelier({tree,sky,note,refresh,leaveShow}){
     look=restoreLook(next);
     document.body.classList.toggle('sky-lanterns',look.sky===LANTERN_SKY);
     document.body.classList.toggle('sky-fireworks',look.sky===3);
-    line.textContent=season==='spring'?'小羊捎来一盏灯。':season==='newyear'?'来得正好。':look.sky===LANTERN_SKY?'轻点夜空，纸灯就亮了。':look.sky===3?'轻碰夜空，树上的灯也会跟着亮。':ordinary;
+    line.textContent=season==='spring'?'小羊捎来一盏灯。':season==='newyear'?'湖那头的钟快响了。':look.sky===LANTERN_SKY?'轻点夜空，纸灯就亮了。':look.sky===3?'轻碰夜空，树上的灯也会跟着亮。':ordinary;
     document.body.style.setProperty('--script-ink',INKS[look.palette]);
     tree.style(look);
     resetSave();
-    background(look.scene);
+    background();
     const preset=isPreset(look),special=festivalPreset(season,look);
     if(!preset&&!special)custom=sameLook(look,previousCustom)?previousCustom:look;
     $('look').textContent=preset?LOOKS[look.palette].name:special||(season==='spring'?'我的花灯':season==='newyear'?'我的星光钟':'我的雪夜');

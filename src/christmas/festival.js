@@ -1,3 +1,4 @@
+import {lightFestival} from './firefly.js';
 import {gilt} from './lantern-light.js';
 import {glimmer,haloPoint,chimeWave,sidelight} from './lustre.js';
 import {village,strokeOfTwelve} from './dial.js';
@@ -174,7 +175,7 @@ export function createFestival(stamp,glow){
   const sample={};
   const cold=glow('#9de7ff'),pink=glow('#ff95b2'),mist=glow('#bc9cff'),jade=glow('#75ffdf');
   const air=[cold,jade,pink,gold,mist,hot];
-  function draw(ctx,{style,cx,top,scale,time,phase,angle,progress,writing,brush,sway,glint,wire,points,flashAge,brushX,brushY,touch=0}){
+  function draw(ctx,{style,cx,top,scale,windowX,windowY,time,phase,angle,progress,writing,brush,sway,glint,wire,points,flashAge,brushX,brushY,touch=0}){
     const spring=style.shape===LAMP;
     const growth=rise(progress/.43),fade=1-rise(writing/.83);
     const cy=top+scale*(spring?.429:.466);
@@ -268,6 +269,10 @@ export function createFestival(stamp,glow){
         strokeOfTwelve((sprite,x,y,d,a)=>stamp(sprite,x,y,d,a*opacity),gold,light,cold,s,phase);
       }
       ctx.restore();
+    }
+    if(style.trail!==3&&style.rhythm!==3&&fade>0&&style.scene===(spring?3:2)){
+      lightFestival(stamp,spring,windowX,windowY,cx,cy,scale,tilt,progress,phase,
+        gold,light,spring?hot:cold,fade*shine);
     }
     // The pins run on a single front-facing plane, so the very same arc
     // supports dragging, magnifying, printing and returning to the scene.

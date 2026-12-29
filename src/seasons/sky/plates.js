@@ -7,7 +7,7 @@ const sheets={
   bloom:[
     [0,0,430,411],[476,0,293,417],[829,0,425,412],
     [0,418,421,404],[426,426,389,392],[823,416,431,412],
-    [0,821,415,432],[414,824,403,423],[826,839,428,390],
+    [0,821,415,432],[414,824,408,423],[826,839,428,390],
   ],
   winter:[
     [35,33,354,380],[445,39,354,353],[869,9,332,409],
@@ -17,7 +17,7 @@ const sheets={
   river:[
     [0,85,415,264],[420,13,386,344],[809,73,442,270],
     [7,433,427,339],[439,409,381,385],[831,382,402,418],
-    [0,846,406,317],[385,863,442,298],[827,825,427,354],
+    [0,846,406,317],[385,863,440,298],[825,825,429,354],
   ],
   table:[
     [9,26,398,362],[415,22,407,369],[833,24,401,369],
@@ -27,7 +27,7 @@ const sheets={
   wind:[
     [35,0,382,413],[454,0,349,421],[833,7,421,406],
     [36,418,387,396],[441,420,370,395],[827,415,425,412],
-    [25,841,376,366,186,183],[416,827,413,384,208,207],[819,838,435,381],
+    [25,841,376,366,186,183],[416,827,409,384,208,207],[825,838,429,381],
   ]
 };
 
@@ -58,11 +58,15 @@ function fetchSheet(name){
 
 // Only the river crossing uses a second sheet. The old single flight
 // pose can still draw while the wing frames are unavailable.
+const extras=new Set(['qixi','mid-autumn','newyear','valentine','mothers-day','teachers-day',
+  'womens-day','arbor','reading','goodnight','exam','equinox','ordinary','start-spring','birthday','solstice']);
+let objects;
 export function pigments(id){
   const name=plateFor(id);
   if(!name)return Promise.resolve(null);
-  return Promise.all([fetchSheet(name),id==='qixi'?fetchSheet('wings'):null])
-    .then(([paint,bird])=>paint?{paint,bird}:null);
+  const details=extras.has(id)?objects??=imageAt('assets/seasons/dusk-props.webp').catch(()=>{objects=null;return null;}):null;
+  return Promise.all([fetchSheet(name),id==='qixi'?fetchSheet('wings'):null,details])
+    .then(([paint,bird,props])=>paint?{paint,bird,props}:null);
 }
 
 // An eye is a better registration point than the width of a moving wing.
@@ -76,6 +80,24 @@ export function wingFrame(phase){
   return wingFrames[Math.round(4-4*Math.cos(phase))];
 }
 
+// The nose of the plane overhangs the page below it on the river sheet.
+// Separate these two silhouettes once, including for the edge-light sampler.
+// Cropping the whole column cuts off either the point or the page corner.
+const cutouts=new WeakMap();
+export function painting(art,rect){
+  if(rect!==sheets.river[6]&&rect!==sheets.river[7])return art;
+  if(cutouts.has(rect))return cutouts.get(rect);
+  const canvas=document.createElement('canvas');
+  const [x,y,w,h]=rect;
+  canvas.width=w;canvas.height=h;
+  const ctx=canvas.getContext('2d');
+  ctx.drawImage(art,x,y,w,h,0,0,w,h);
+  if(rect===sheets.river[6])ctx.clearRect(384,112,w,h);
+  else ctx.clearRect(0,0,22,49);
+  cutouts.set(rect,canvas);
+  return canvas;
+}
+
 // Sample painted edges and bright flecks once, in object space. Moving the
 // camera, shaking a branch or opening a letter never re-reads a photograph.
 const embroidery=new WeakMap();
@@ -84,7 +106,9 @@ export function thread(art,rect){
   const side=132,canvas=document.createElement('canvas');
   canvas.width=canvas.height=side;
   const ctx=canvas.getContext('2d',{willReadFrequently:true});
-  ctx.drawImage(art,...rect.slice(0,4),0,0,side,side);
+  const source=painting(art,rect);
+  if(source===art)ctx.drawImage(art,...rect.slice(0,4),0,0,side,side);
+  else ctx.drawImage(source,0,0,side,side);
   let data;
   const edges=[],lights=[];
   try{data=ctx.getImageData(0,0,side,side).data;}
