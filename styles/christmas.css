@@ -1,6 +1,6 @@
 @font-face {
   font-family:WinterBrush;
-  src:url('../assets/fonts/ma-shan-zheng-winter.woff2?v=344') format('woff2');
+  src:url('../assets/fonts/ma-shan-zheng-winter.woff2?v=345') format('woff2');
   font-display:swap;
 }
 :root { --brush:WinterBrush,var(--font-note); color-scheme:dark; --gold:#ffe7b1; --ice:#dfebee; --sky:#1c3658; }
@@ -85,12 +85,12 @@ main {position:relative;min-height:max(340px,100dvh);display:grid;grid-template-
 }
 #painted::before {
   content:'';flex:none;width:2.6em;aspect-ratio:3/2;
-  background:url('../assets/seasons/proofs/start-winter.webp?v=344') 50% 50%/300% 300% no-repeat;
+  background:url('../assets/seasons/proofs/start-winter.webp?v=345') 50% 50%/300% 300% no-repeat;
   box-shadow:0 0 0 2px #f5ecda,0 3px 9px #07132180;
   transform:rotate(-4deg);transition:transform .22s;
 }
 .new-year #painted::before {background-position:100% 50%}
-.spring #painted::before {background-image:url('../assets/seasons/proofs/newyear.webp?v=344');background-position:0 50%}
+.spring #painted::before {background-image:url('../assets/seasons/proofs/newyear.webp?v=345');background-position:0 50%}
 #painted::after {content:'›';font:1.24em/1 Georgia,serif;color:var(--gold)}
 #painted:is(:hover,:focus-visible) {color:#fff7df}
 #painted:is(:hover,:focus-visible)::before {transform:rotate(0) translateY(-2px)}

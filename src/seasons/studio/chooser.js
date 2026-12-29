@@ -1,6 +1,9 @@
 import {backdrop,sceneOf,views} from '../scenes.js';
 import {occasion,plateURL} from '../catalog.js';
 import {develop,pigmentsReady} from '../gallery/atmosphere.js';
+import {lightName} from '../sky/verses.js';
+import {frameFor,ground,skyImage,vapour} from '../sky/view.js';
+import {renderSky} from '../sky/draw.js';
 import {colors} from './design.js';
 import {looksFor,studyDesign} from './studies.js';
 
@@ -31,7 +34,7 @@ function viewfinder(button,card){
   const canvas=button.firstChild,i=Number(button.dataset.theme);
   const {x,y}=looksFor(card.id)[i];
   const quick=button.parentElement.id==='quick-looks';
-  const zoom=i?(quick?2.75:2):1;
+  const zoom=i?(quick?1.46:2):1;
   const horizontal=zoom*1.5*canvas.height/canvas.width;
   const offset=(v,scale)=>i?Math.min(1,Math.max(0,(v*scale-.5)/(scale-1))):.5;
   const ox=offset(x,horizontal),oy=offset(y,zoom);
@@ -44,34 +47,46 @@ function viewfinder(button,card){
 }
 
 export function previews(rail){
-  let current,waiting=false;
+  let current,waiting=false,lights=false;
   const pending=new Map();
   const observer=new IntersectionObserver(entries=>{
     for(const {target,isIntersecting} of entries){
       if(!isIntersecting){pending.delete(target);continue;}
       const i=Number(target.dataset.theme);
       const card={id:current,motion:'live',design:studyDesign({id:current},i)};
-      pending.set(target,{card,rect:viewfinder(target,card)});
+      if(!lights)pending.set(target,{card,rect:viewfinder(target,card)});
+      else Promise.all([skyImage(card),vapour()]).then(([paper,haze])=>{
+        if(!lights||current!==card.id||!target.isConnected)return;
+        pending.set(target,{card,paper,haze});
+        schedule();
+      });
     }
     schedule();
   },{root:rail,rootMargin:'0px 12%'});
   function schedule(){
     if(waiting||!pending.size)return;
     waiting=true;
-    pigmentsReady().then(()=>requestAnimationFrame(draw));
+    pigmentsReady().then(atlas=>requestAnimationFrame(()=>draw(atlas)));
   }
-  function draw(){
+  function draw(atlas){
     waiting=false;
     const start=performance.now();
-    for(const [button,{card,rect}] of pending){
+    for(const [button,{card,rect,paper,haze}] of pending){
       pending.delete(button);
       observer.unobserve(button);
-      develop(button.firstChild.getContext('2d'),rect,card,2.2);
+      const {width:w,height:h}=button.firstChild,ctx=button.firstChild.getContext('2d');
+      if(rect)develop(ctx,rect,card,2.2);
+      else{
+        const view=frameFor(w,h,false,true);
+        ground(ctx,w,h,card,paper,view,haze);
+        renderSky(ctx,w,h,card,3.4,{atlas,view,small:true,print:true});
+      }
       if(performance.now()-start>=3)break;
     }
     schedule();
   }
-  return id=>{
+  return (id,showLights=false)=>{
+    lights=showLights;
     observer.disconnect();observer.takeRecords();
     pending.clear();
     current=id;
@@ -91,7 +106,7 @@ export function createChooser($,choose){
   all.id='look-all';all.setAttribute('aria-controls',rail.id);
   header.parentElement.prepend(header);
   header.after(all);
-  let current,selected,expanded=false,anchor=0,frame;
+  let current,selected,kind,expanded=false,anchor=0,frame;
   let samples=[];
   const illustrate=previews(rail);
   function populate(id){
@@ -100,14 +115,14 @@ export function createChooser($,choose){
       canvas.width=i?264:480;canvas.height=i?176:320;canvas.setAttribute('aria-hidden','true');
       button.dataset.theme=i;
       button.setAttribute('aria-pressed','false');button.tabIndex=-1;
-      button.append(canvas,document.createTextNode(name));
+      button.append(canvas,document.createTextNode(kind==='lights'?lightName(id,i,name):name));
       button.onclick=()=>choose(i);
       return button;
     });
     rail.replaceChildren(...samples);
     rail.scrollLeft=rail.scrollTop=0;
     anchor=0;
-    illustrate(id);
+    illustrate(id,kind==='lights');
   }
   new ResizeObserver(()=>{if(current&&rail.clientWidth)reveal();}).observe(rail);
   // Keep neighbouring samples under the finger. Scroll just enough when crossing an edge.
@@ -166,7 +181,9 @@ export function createChooser($,choose){
     e.preventDefault();samples[to].focus({preventScroll:true});choose(to);
   };
   return (id,index,entering=false)=>{
-    const changed=current!==id;
+    const active=$('studio').dataset.stage;
+    const changed=current!==id||active!==kind;
+    kind=active;
     if(!changed&&selected===index&&!entering)return;
     if(changed){current=id;populate(id);}
     if(changed||expanded&&entering)spread(false);

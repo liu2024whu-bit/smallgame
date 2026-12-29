@@ -1,4 +1,5 @@
 import {leaves,sections} from './catalog.js';
+import {lightVerse,lightName} from './sky/verses.js';
 import {datesFor,chinaDay,folioYear,forthcoming,suggestion,horizon} from './calendar.js';
 
 export const pad=n=>String(n).padStart(2,'0');
@@ -17,7 +18,8 @@ export function makeEdition(today=chinaDay()){
     const year=folioYear(item.section,today),dates=datesFor(item.id,year);
     const when=dateLabel(dates,true)||item.date?.lunar||(item.date?'节气':'随时');
     const text=[item.name,item.title,item.tags,item.invitation.script,item.date?.lunar,item.scene.name,item.caption].filter(Boolean);
-    const terms=text.map(key);
+    if(!item.chapter)text.push(lightVerse(item).title,lightName(item.id,0,item.scene.name));
+    const terms=[...new Set(text.map(key))];
     const months=dates.map(d=>Number(d.slice(0,2)));
     for(const d of dates){
       const m=Number(d.slice(0,2)),n=Number(d.slice(2));

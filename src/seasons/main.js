@@ -1,4 +1,5 @@
 /*! 第20圈以前 · 四季来信 | SR20 · Small Room Contributors | See LICENSE */
+import {hasStage} from './sky/view.js';
 import {midnight} from './gallery/score.js';
 import {createNight} from './gallery/show.js';
 import {createTheatre} from './gallery/atmosphere.js';
@@ -42,7 +43,8 @@ const showNight=createNight($,{
     visit('reply',current);
   },
 });
-const prelude=createPrelude($,desk,theatre,{back:returnToBook,write:toDesk,read:()=>tryLetter(true),save:()=>exportImage(true),showNight});
+const prelude=createPrelude($,desk,theatre,{back:returnToBook,write:toDesk,read:()=>tryLetter(true),
+  openMail:()=>show({card,photos},mode,{fromEditor:preview}),save:()=>exportImage(true),showNight});
 const gallery=createGallery($,theatre,attach,{
   view:()=>({card,photos,open,painting:painted,editing:mode==='write'}),
   save:()=>exportImage(true),notify:refresh,returned:prelude.reflect
@@ -122,7 +124,8 @@ function refresh(){
   const night=midnight(card.id);
   $('midnight').hidden=!night||!open||mode==='write';
   $('night-edit').hidden=!night;
-  $('night-film').hidden=!night||$('movie').hidden;
+  $('night-film').hidden=!(night||hasStage(card.id))||$('movie').hidden;
+  $('film-heading').textContent=night?'短片开头放一场跨年烟花':'短片从星光聚起时开始';
   schedulePrint();
 }
 function unseal(){
@@ -157,6 +160,7 @@ function editor(){
 }
 function toDesk(){
   prelude.leave();
+  desk.showLook();
   theatre.play(card,false,photos);
   desk.select('word');
   $('close-edit').focus({preventScroll:true});
@@ -166,6 +170,7 @@ function toDesk(){
 }
 function toScene(){
   prelude.enter(current,editingDraft);
+  desk.showLook();prelude.reflect();
   theatre.play(card,false,photos);
   window.scrollTo(0,0);
   theatre.showFrame();
@@ -180,14 +185,14 @@ async function show(data,kind,{fromEditor=false,scenic=false,unfolded=false,salv
   if(mode==='write')editingDraft=data;
   card=data.card;photos=data.photos;current=occasion(card.id);
   const edit=mode==='write';
-  open=edit||unfolded;
+  open=edit||unfolded||scenic;
   document.title=current.name+' · 四季来信';
   document.body.classList.add('at-desk');
   book.hidden=$('arrival').hidden=true;
   studio.hidden=false;panel.hidden=!edit;
   print.style.visibility='hidden';
-  $('reader-tools').hidden=edit;
-  studio.classList.toggle('writing',edit);
+  $('reader-tools').hidden=edit||scenic;
+  studio.classList.toggle('writing',edit||scenic);
   sheet.classList.toggle('sealed',!open);
   opening.stop();
   if(!samePlate)painted=null;
@@ -195,7 +200,7 @@ async function show(data,kind,{fromEditor=false,scenic=false,unfolded=false,salv
     editor();
     $('film-intro').checked=editingDraft.intro??true;
   }
-  if(scenic)prelude.enter(current,data);
+  if(scenic)prelude.enter(current,data,!edit);
   theatre.play(card,false,photos);
   desk.bind(card,edit?editingDraft:null);
   if(edit&&salvo){
@@ -211,7 +216,7 @@ async function show(data,kind,{fromEditor=false,scenic=false,unfolded=false,salv
   const [scene]=await Promise.all([samePlate||imageAt(plateURL(current)).catch(()=>null),fonts,stock.get(card.paper)]);
   if(run!==ticket)return;
   painted=scene;
-  if(scenic&&prelude.visible()&&scene&&!theatre.paused&&card.motion==='ink')theatre.bloom();
+  if(scenic&&prelude.visible()&&!theatre.stage.active()&&scene&&!theatre.paused&&card.motion==='ink')theatre.bloom();
   if(!scene){
     card.play=false;opening.stop();
     tell('插画暂时没到，信里的话还在。');
@@ -262,7 +267,7 @@ async function exportImage(picture){
   try{
     const {edge,wide}=desk.format();
     const moment=theatre.paused?theatre.snapshot():undefined;
-    out=picture?fullPrint(card,photos,painted,edge,theatre.snapshot()):
+    out=picture&&theatre.stage.active()?await theatre.stage.save(edge):picture?fullPrint(card,photos,painted,edge,theatre.snapshot()):
       keepsake(card,photos,painted,page,mode==='write'?edge:0,mode==='write'&&wide,moment);
     await download(out,'四季来信·'+current.name+(picture?'·画面':''),()=>run===ticket);
   }catch{if(run===ticket)tell('没能存下这张卡，试试小一些的尺寸。');}
@@ -328,7 +333,7 @@ $('play').onchange=()=>{card.play=$('play').checked;};
 let returnPoint;
 function tryLetter(unfolded){
   returnPoint={scene:prelude.visible(),scroll:scrollY,inside:$('display').scrollTop,focus:document.activeElement,field:$('note').scrollTop};
-  show({card:{...card},photos},'read',{fromEditor:true,unfolded});
+  show({card:{...card},photos},'read',{fromEditor:true,unfolded,scenic:!unfolded&&opensWithLights(card,photos)});
 }
 $('try').onclick=()=>tryLetter(false);
 $('whole-card').onclick=()=>tryLetter(true);
@@ -340,7 +345,7 @@ $('save').onclick=$('save-copy').onclick=$('save-print').onclick=save;
 $('take-plate').onclick=()=>exportImage(true);
 $('film-intro').onchange=()=>editingDraft.intro=$('film-intro').checked;
 $('movie').onclick=()=>film.start({...card},[...photos],painted,page,
-  {...desk.format(),intro:midnight(card.id)&&$('film-intro').checked});
+  {...desk.format(),intro:(midnight(card.id)||hasStage(card.id))&&$('film-intro').checked});
 $('share').onclick=()=>share({...card},[...photos],painted,page);
 for(const btn of document.querySelectorAll('[data-close]'))btn.onclick=()=>btn.closest('dialog').close();
 document.addEventListener('keydown',e=>{
@@ -363,6 +368,9 @@ async function collect(hash,run){
     }
   }
 }
+function opensWithLights(letter,pictures){
+  return hasStage(letter.id)&&!(letter.firstPhoto&&pictures.length)&&letter.motion!=='still';
+}
 async function receive(hash){
   const run=ticket;
   book.hidden=studio.hidden=true;
@@ -381,7 +389,8 @@ async function receive(hash){
     // January links from the clock edition belong to the midnight painting.
     const revision=new URLSearchParams(location.search).get('v');
     const oldClock=message.id==='newyear'&&(message.salvo||message.title==='零点来信'||/^\d{3}$/.test(revision)&&+revision<340);
-    await show({card:oldClock?{...message,id:'year-end'}:message,photos},'delivered');
+    const received=oldClock?{...message,id:'year-end'}:message;
+    await show({card:received,photos},'delivered',{scenic:+revision>=345&&opensWithLights(received,photos)});
   }catch{
     if(run!==ticket)return;
     $('delivery').textContent=isParcel(hash)?'没能取到这封信。可能已经过了七天，也可能是网络暂时没接上。':'这张贺卡没收全，试试重新打开完整链接。';

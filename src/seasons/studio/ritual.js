@@ -30,9 +30,10 @@ export function createRitual($,theatre,play){
     if(!matchMedia('(prefers-reduced-motion:reduce)').matches)
       phrase.animate?.([{opacity:.24,translate:'0 2px'},{opacity:1,translate:'0 0'}],{duration:410,easing:'ease-out'});
   }
-  function start(item,verse,finished=false){
+  function start(item,verse,finished=false,response){
     path=landmarks(item);
     [,line,clue]=rituals[item.id]||[];
+    if(response)line=response;
     words=verse;complete=!!(finished&&line);
     phrase.textContent=complete?line:words;
     at=0;drag=null;

@@ -1,0 +1,132 @@
+import {camera,ground,skyImage,frameFor,vapour,along,mountFrame} from './view.js';
+import {renderSky} from './draw.js';
+import {inPicture,timeRate,background} from '../studio/design.js';
+import {hitPendant} from '../photos/pendants.js';
+import {backdrop} from '../scenes.js';
+
+// The scene borrows the same clock and canvas as the other skies.
+// A static watercolour is repainted only after resizing or a change of setting.
+export function createStage($,redraw){
+  const panel=$('studio'),button=$('sky-subject'),paper=$('sky-paper'),air=$('air');
+  let id,asset,image,mist,signature,turn,held,t=0,start=0,trails=[],latest=null,blocked=false;
+  let view,move,mode;
+  const fullView=()=>panel.dataset.viewing==='lights';
+  const active=()=>panel.dataset.stage==='lights'&&!document.body.classList.contains('in-gallery');
+  function reset(){
+    turn=null;held=null;trails=[];start=null;signature=null;blocked=false;
+    view=move=mode=null;
+  }
+  function open(next){
+    id=next;t=0;latest=null;reset();
+    if(!mist)vapour().then(m=>{mist=m;signature=null;redraw();});
+  }
+  function draw(card,time,beat,photos,atlas,small,paused,still){
+    if(id!==card.id)open(card.id);
+    t=time;start??=time;
+    const src=backdrop(background(card));
+    if(asset!==src){
+      asset=src;image=null;signature=null;
+      skyImage(card).then(img=>{if(src===asset){image=img;signature=null;redraw();}});
+    }
+    const w=air.width,h=air.height;
+    if(!w||!h)return;
+    const arrange=panel.dataset.making==='arrange';
+    const target=frameFor(w,h,arrange,fullView());
+    const next=arrange?'desk':fullView()?'show':'scene';
+    if(view&&mode!==next)move={view,time,w,h};
+    mode=next;
+    if(move&&(paused||move.w!==w||move.h!==h||time-move.time>.44))move=null;
+    view=move?along(move.view,target,(time-move.time)/.44):target;
+    const key=[w,h,id,next].join();
+    if(key!==signature){
+      signature=key;
+      paper.width=w;paper.height=h;
+      ground(paper.getContext('2d'),w,h,card,image,target,mist);
+    }
+    trails=trails.filter(e=>time-e.time<e.life);
+    const props={view,small,arrange,print:fullView(),beat,photos,atlas,turn,start,events:trails,still};
+    latest={card,time,props};
+    const ctx=air.getContext('2d');
+    ctx.clearRect(0,0,w,h);
+    renderSky(ctx,w,h,card,time,props);
+  }
+  function point(e){
+    const r=air.getBoundingClientRect(),v=view||frameFor(air.width,air.height,panel.dataset.making==='arrange',fullView());
+    return {x:((e.clientX-r.left)*air.width/r.width-v.x)/v.size,
+      y:((e.clientY-r.top)*air.height/r.height-v.y)/v.size,size:v.size*r.width/air.width};
+  }
+  function glow(pt,hand){
+    const prev=trails.at(-1),join=hand&&prev?.hand&&t-prev.time<.13&&Math.hypot(pt.x-prev.x,pt.y-prev.y)<.21;
+    if(trails.length>=20)trails.splice(Math.max(0,trails.findIndex(e=>e.hand)),1);
+    trails.push({x:pt.x,y:pt.y,hand,time:t,life:hand?.55:2.12,dx:join?pt.x-prev.x:0,dy:join?pt.y-prev.y:0});
+  }
+  function pendant(pt){
+    if(!latest||!inPicture(latest.card)||!latest.props.photos.length)return -1;
+    const {card,props,time}=latest,span=Math.min(1.04,air.width*.94/props.view.size);
+    const mount=mountFrame(card,props.turn,time);
+    const clock=props.still||card.motion==='still'?3.6:time*timeRate(card);
+    return hitPendant(card,props.photos,clock,pt.x/span+.5-mount.x,
+      (pt.y/span-mount.y)*1.5+.5,19/(pt.size*span));
+  }
+  button.addEventListener('pointerdown',e=>{
+    if(!active()||e.button!==0||!e.isPrimary)return;
+    const p=point(e);
+    held={...p,last:p.x,id:e.pointerId,at:e.timeStamp,travel:0,angle:turn?Math.atanh(camera(turn,t)):0};
+    blocked=false;button.setPointerCapture(e.pointerId);
+  });
+  button.addEventListener('pointermove',e=>{
+    if(!active()||!e.isPrimary)return;
+    const p=point(e);
+    if(!trails.length||t-trails.at(-1).time>.027)glow(p,true);
+    if(!held||e.pointerId!==held.id)return;
+    const dx=p.x-held.x,dy=p.y-held.y;
+    if(!blocked&&Math.hypot(dx,dy)*p.size<6)return;
+    blocked=true;
+    const speed=Math.max(-3,Math.min(3,(p.x-held.last)*2100/Math.max(12,e.timeStamp-held.at)));
+    held.last=p.x;held.at=e.timeStamp;held.travel=held.travel*.65+speed*.35;
+    turn={angle:Math.max(-2,Math.min(2,held.angle+dx*3.3)),time:t,speed:0};
+    redraw();
+  });
+  button.addEventListener('pointerup',e=>{
+    if(e.pointerId!==held?.id)return;
+    if(blocked){
+      if(turn)turn={...turn,time:t,speed:e.timeStamp-held.at<116?held.travel:0};
+    }else{
+      const p=point(e),photo=pendant(p);
+      if(photo>=0){blocked=true;$('look-photos').dispatchEvent(new CustomEvent('inspect',{detail:photo}));}
+      else if(panel.dataset.receiver||fullView()){blocked=true;glow(p,false);$('stir').dispatchEvent(new Event('illuminate'));}
+      else glow(p,false);
+    }
+    held=null;
+  });
+  button.addEventListener('lostpointercapture',()=>{held=null;});
+  button.addEventListener('pointercancel',()=>{held=null;blocked=false;});
+  button.onclick=e=>{
+    if(!blocked||!e.detail){
+      if(fullView()||panel.dataset.receiver)$('stir').dispatchEvent(new Event('illuminate'));
+      else $('stir').click();
+    }
+    blocked=false;
+  };
+  button.onkeydown=e=>{
+    if(!['ArrowLeft','ArrowRight'].includes(e.key))return;
+    e.preventDefault();e.stopPropagation();
+    turn={angle:(e.key==='ArrowLeft'?-1:1)*.67,time:t,speed:0};
+    redraw();
+  };
+  function restart(){
+    start=t;trails=[];turn=null;redraw();
+  }
+  async function save(edge){
+    if(!latest)return null;
+    const {card,time,props}=latest,ratio=air.clientWidth/air.clientHeight;
+    const result=document.createElement('canvas');
+    result.width=Math.round(edge*Math.min(1,ratio));result.height=Math.round(edge*Math.min(1,1/ratio));
+    const {width:w,height:h}=result,ctx=result.getContext('2d',{alpha:false});
+    const view=frameFor(w,h,false,true);
+    ground(ctx,w,h,card,await skyImage(card),view,await vapour());
+    renderSky(ctx,w,h,card,time,{...props,start:Math.min(props.start,time-2.8),small:false,view,arrange:false,print:true});
+    return result;
+  }
+  return {active,draw,open,save,restart};
+}

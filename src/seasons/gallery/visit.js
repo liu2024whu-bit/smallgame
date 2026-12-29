@@ -16,6 +16,14 @@ export function createGallery($,theatre,photosUI,{save,view,notify,returned}){
     $('gallery-replay').hidden=card.motion==='still'||theatre.paused;
   }
   function leave(){
+    if(studio.dataset.viewing==='lights'){
+      delete studio.dataset.viewing;
+      $('invitation').inert=false;$('scene-write').hidden=false;
+      $('scene-view').textContent='赏画';
+      $('scene-view').focus({preventScroll:true});
+      theatre.showFrame();
+      return true;
+    }
     if(tools.hidden)return false;
     drag=null;
     document.body.classList.remove('in-gallery');
@@ -38,6 +46,15 @@ export function createGallery($,theatre,photosUI,{save,view,notify,returned}){
   function enter(){
     const {card,painting}=view();
     if(!tools.hidden||!card||!painting||sheet.classList.contains('sealed'))return;
+    if(theatre.stage.active()){
+      if(studio.dataset.viewing==='lights'){leave();return;}
+      if(studio.dataset.making==='arrange')$('to-scene').click();
+      studio.dataset.viewing='lights';$('invitation').inert=true;
+      $('scene-write').hidden=true;
+      $('scene-view').textContent='返回';
+      theatre.showFrame();
+      return;
+    }
     prior={scroll:scrollY,inside:$('display').scrollTop,focus:document.activeElement,
       parent:art.parentNode,sibling:art.nextSibling};
     $('leave-picture').textContent=$('prelude').hidden?'‹ 回到信纸':'‹ 回到画里';
@@ -71,6 +88,7 @@ export function createGallery($,theatre,photosUI,{save,view,notify,returned}){
     $('look-photos').hidden=!open||!photos.length;
     if(!visible)drag=null;
   }
+  $('look-photos').addEventListener('inspect',e=>photosUI.inspect(e.detail));
   $('look-photos').onclick=()=>photosUI.inspect(0);
   art.addEventListener('pointerdown',event=>{
     tap=false;

@@ -101,12 +101,6 @@
   width:41%;text-align:center;pointer-events:none}
 #poem{padding-bottom:clamp(13px,3.6vh,44px)}
 #occasion{display:flex;align-items:center;justify-content:center;gap:.52em;font-size:clamp(16px,1.42vw,24px);letter-spacing:.15em;color:var(--accent);margin-bottom:clamp(11px,2vh,34px)}
-#occasion::before,#occasion::after,#scene-ink::before{
-  content:'';display:inline-block;width:1.28em;aspect-ratio:1;background:url('../assets/seasons/keepsakes.webp') 100% 100%/400% 400%;
-  filter:drop-shadow(0 1px 5px #ffdd8561);rotate:-16deg}
-#occasion::before,#occasion::after{width:1.42em;background-position:var(--mark);opacity:.93}
-[data-ink=night] #occasion::before,[data-ink=night] #occasion::after{filter:drop-shadow(0 0 2px #ffdd9cad)}
-#occasion::after{scale:-1 1;rotate:16deg}
 #scene-title{font-size:clamp(42px,min(6.56vw,10.9vh),145px);letter-spacing:.035em;
   line-height:1.22;color:inherit;white-space:nowrap;margin:0 0 clamp(11px,2.65vh,42px)}
 #scene-title[data-length="5"]{font-size:min(6.3vw,10.6vh)}
@@ -115,7 +109,7 @@
 #scene-caption{white-space:pre-line;font-size:clamp(16px,1.5vw,29px);letter-spacing:.07em;line-height:1.91;
   min-height:3.82em;display:grid;align-items:center;text-wrap:balance;
   text-shadow:0 1px 6px var(--soft-shadow),0 0 4px var(--soft-shadow)}
-.scene-buttons,.next-look{align-items:center;justify-content:center}
+.scene-buttons{align-items:center;justify-content:center}
 .scene-buttons{display:flex;gap:clamp(13px,1.37vw,32px);font-size:clamp(17px,1.43vw,25px)}
 #prelude .scene-buttons button{
   padding:.54em 1.16em;letter-spacing:.08em;min-height:48px;
@@ -135,34 +129,18 @@
   background:url('../assets/illustrations/winter-envelope.webp') center/contain no-repeat}
 #prelude #keep-inscription[aria-pressed=true]{text-decoration:underline;text-underline-offset:.38em}
 #prelude #stir{padding-inline:1.4em}
-#prelude #scene-ink{gap:.29em;padding-left:.86em}
-#prelude #scene-ink[aria-pressed=true]{border-color:var(--accent);color:var(--accent)}
-.next-look{margin-top:clamp(13px,3vh,40px);font-size:clamp(15px,1.15vw,21px);
-  display:grid;grid-template-columns:auto auto auto;justify-items:center}
-#quick-looks{display:flex}
-#quick-looks button{height:var(--chip);width:var(--chip)}
-#quick-looks canvas{
-  display:block;pointer-events:none;width:79%;height:auto;aspect-ratio:1;object-fit:cover;border-radius:50%;
-  background-position:center;background-size:cover;background-color:rgb(var(--paper));
-  box-shadow:0 1px 5px #1e132438,0 0 0 1px var(--rule);
-}
-#quick-looks button[aria-pressed=true] canvas{
-  box-shadow:0 0 0 2px rgb(var(--paper)),0 0 0 3.5px var(--accent),0 2px 12px #eeb35c58;
-}
-#prelude #arrange{grid-column:1/-1;gap:.55em;color:var(--accent);font-size:1em;letter-spacing:.12em;min-height:42px}
-#scene-look{color:var(--deep)}
-#scene-prev,#scene-next{font:28px/1 Georgia,serif;color:var(--accent)}
+
 #prelude #scene-motion[aria-pressed=false]{color:var(--accent)}
 @media(hover:hover){
   #prelude button:hover,#prelude a:hover{color:var(--accent)}
   #prelude header button:not(#scene-write):hover{background:rgb(var(--paper)/.42);border-radius:2em}
-  #quick-looks button:hover canvas{translate:0 -2px;scale:1.08}
+
   #prelude #scene-write:hover{filter:brightness(1.04)}
   #prelude .scene-buttons button:hover{filter:brightness(1.065);translate:0 -2px}
 }
 @media(prefers-reduced-motion:no-preference){
   #invitation{animation:ink-in .53s ease-out}
-  #quick-looks canvas{transition:scale .25s ease,translate .25s ease,box-shadow .25s ease}
+
   #prelude .scene-buttons button{transition:translate .23s ease,filter .23s}
   #glimmer{animation:glint 2.6s ease-in-out infinite}
   #glimmer[data-next=true]{animation-duration:1.55s}
@@ -203,7 +181,7 @@
   #prelude #to-folio{justify-content:flex-start}
   #prelude :is(button,a){letter-spacing:0}
   #invitation{display:contents}
-  #poem,.scene-buttons,.next-look{position:absolute;left:50%;width:99%;translate:-50% 0}
+  #poem,.scene-buttons{position:absolute;left:50%;width:99%;translate:-50% 0}
   #poem{top:calc(21.25% + 6px);translate:-50% -50%;padding-bottom:0}
   #occasion{font-size:clamp(14px,min(4.5vw,2.2dvh),22px);margin-bottom:1.3dvh}
   #scene-title,#scene-title[data-length]{font-size:min(14vw,7.45dvh);margin-block:0 1.28dvh}
@@ -215,9 +193,9 @@
     --side:linear-gradient(black,black);
     --edge:linear-gradient(transparent,#0002 3%,#000a 10%,#000f 18%,#000f 82%,#000a 90%,#0002 97%,transparent)}
   .scene-verse{font-size:clamp(14px,min(4.5vw,2.22dvh),22px);min-height:3.36em}
-  .scene-buttons{bottom:calc(var(--bottom) + var(--chip) + 44px + 1.5dvh);gap:4vw;font-size:clamp(16px,2vh,21px)}
+  .scene-buttons{bottom:calc(var(--bottom) + 90px);gap:4vw;font-size:clamp(16px,2vh,21px)}
   #prelude .scene-buttons button{min-height:44px;padding:.44em 1.09em}
-  .next-look{bottom:var(--bottom);margin:0}
+
   .at-window #studio.writing #editor{top:auto;bottom:var(--bottom);translate:-50% 0;width:min(94vw,520px);
     max-height:55%;padding:11px clamp(10px,4vw,24px) 9px}
   [data-making=arrange] #stage-art #art{top:calc(24% + 10px);width:min(100vw,54dvh)}
@@ -239,8 +217,8 @@
   #stage-art #art{top:51.4%;width:min(100vw,52dvh)}
   .at-window #studio.writing{--bottom:max(3px,env(safe-area-inset-bottom))}
   #poem{top:calc(20% + 4px)}
-  .scene-buttons{bottom:calc(var(--bottom) + var(--chip) + 39px)}
-  #prelude #arrange{min-height:36px}
+  .scene-buttons{bottom:calc(var(--bottom) + 80px)}
+
   #prelude :is(#scene-letter,#keep-inscription){min-height:36px}
 }
 @media(min-aspect-ratio:1.101) and (max-width:940px),(orientation:landscape) and (max-height:590px){
@@ -251,10 +229,9 @@
   .at-window #studio[data-side=right]{--center:78%}
   #invitation{top:55%;width:43.9%}
   #prelude #scene-write{min-height:36px}
-  #prelude #arrange{min-height:32px;font-size:14px}
+
   #prelude :is(#keep-inscription,#scene-letter){min-height:32px}
-  #prelude #scene-ink{padding-inline:.62em}
-  #prelude :is(#scene-prev,#scene-next){min-width:clamp(32px,5.5vw,44px)}
+
   .scene-verse{min-height:3.3em;font-size:clamp(13px,1.75vw,17px)}
   #occasion{font-size:14px;margin-bottom:1.55vh}
   #scene-title,#scene-title[data-length]{font-size:min(6.3vw,11.5vh);margin-block:2px 2vh}
@@ -264,7 +241,7 @@
   #poem{padding-bottom:2.4vh}
   .scene-buttons{gap:10px;font-size:clamp(14px,1.86vw,16px)}
   #prelude .scene-buttons button{min-height:42px;padding:.33em .78em;letter-spacing:.04em}
-  .next-look{margin-top:1.45dvh}
+
   .at-window #studio.writing #editor{max-height:calc(100% - 57px - var(--top));padding:9px 13px;top:53%}
   #arrange-done{padding-top:2px}
   #prelude #stage-art #art{top:53%;bottom:auto;translate:0 -50%;width:min(75vw,132dvh)}
@@ -273,14 +250,171 @@
   #invitation{top:55%}
   #poem{padding-bottom:3px}
   #occasion,#scene-title,#scene-title[data-length]{margin:0}
-  #prelude #arrange{min-height:29px}
-  .next-look{margin-top:3px}
+
   #prelude header{padding-bottom:0}
 }
 @media(min-aspect-ratio:1.101) and (max-width:685px){
-  #prelude :is(#scene-prev,#scene-next){display:none}
-  #quick-looks{grid-column:1/-1}
+
   #prelude .scene-buttons button{padding-inline:.55em}
-  #prelude #scene-ink::before{display:none}
   #prelude .scene-buttons{gap:5px}
+}
+
+/* The first scene and the watercolour share the same controls. */
+#sky-paper{position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}
+.at-window:has([data-stage=lights]) #landscape{display:none}
+.at-window:has([data-stage=lights]) #air{mask-image:none}
+#studio[data-stage=lights] #prelude::before,#studio[data-stage=lights] #prelude::after{content:none}
+#studio[data-stage=lights] #prelude header{background:none}
+.at-window #studio.writing[data-stage=lights]{--center:32%;--rim:3.15vw;--accent:#ffe1a6;--deep:#fff6dd;--seal:#fef3da;--rule:#f8e8c596}
+#sky-subject{
+  position:absolute;inset:8% 3% 1% 44%;touch-action:pinch-zoom;
+  cursor:grab;user-select:none;-webkit-user-select:none
+}
+#sky-subject:active{cursor:grabbing}
+#sky-subject:focus-visible{outline:1px dashed #ffdfa786;border-radius:45%;outline-offset:-12px}
+[data-stage=lights] #invitation{top:43%;width:39%}
+[data-stage=lights] #scene-title{letter-spacing:.052em;font-size:min(6.53vw,10.55dvh);line-height:1.39;margin-bottom:2.87dvh}
+[data-stage=lights] #scene-title[data-length="5"]{font-size:min(6vw,9.8dvh)}
+[data-stage=lights] #scene-title[data-length="6"]{font-size:min(5.42vw,9.25dvh)}
+[data-stage=lights] #scene-title[data-length="7"]{font-size:min(4.66vw,8.66dvh)}
+[data-stage=lights] #occasion{font-size:clamp(15px,1.31vw,22px);margin-bottom:1dvh;letter-spacing:.17em}
+[data-stage=lights] :is(#scene-caption,.scene-verse){font-size:clamp(16px,1.33vw,23px);line-height:2;letter-spacing:.07em}
+[data-stage=lights] .scene-buttons{font-size:clamp(16px,1.27vw,22px)}
+[data-stage=lights] #poem{padding-bottom:3.5dvh}
+#prelude #stir::before{
+  content:'';width:1.46em;aspect-ratio:1;flex:none;margin-right:.46em;
+  background:url('../assets/seasons/keepsakes.webp') var(--mark)/400% 400% no-repeat;
+  filter:drop-shadow(0 1px 2px #613a293d)
+}
+#prelude #stir{padding-inline:1.06em 1.29em}
+#prelude #arrange{padding-inline:1.15em;background-color:rgb(var(--paper)/.21);border-color:var(--rule)}
+.next-look{display:flex;align-items:center;justify-content:center;gap:.12em;font-size:clamp(16px,1.2vw,20px);margin:2.15dvh auto .52dvh}
+#prelude #open-looks{gap:.61em;letter-spacing:.07em}
+#prelude #open-looks::before{
+  content:'';display:block;width:.79em;aspect-ratio:1;border-radius:50%;
+  background:radial-gradient(circle at 38% 36%,#fffce8,var(--lamp,#ffd987) 53%,#ca763b);
+  box-shadow:0 0 8px var(--lamp,#ffd987),0 0 19px var(--lamp,#ffd987)
+}
+#prelude #open-looks small{font-size:.76em;padding:.08em .4em;border:1px solid var(--rule);border-radius:.33em;color:var(--accent)}
+#prelude :is(#scene-prev,#scene-next){color:var(--accent);font:24px/1.2 Georgia,serif}
+#prelude #other-view{gap:.76em;padding-inline:.6em;font-size:clamp(14px,1.09vw,18px);letter-spacing:.05em}
+#tiny-painting{display:block;width:2.6em;aspect-ratio:1.5;background-size:cover;rotate:-6deg;
+  box-shadow:0 0 0 2px #fff5df,0 2px 8px #22163770}
+#scene-album{background:#11243afc;color:#fff3da;border:1px solid #f5e3b955;padding:12px 26px 21px;
+  width:min(790px,93vw);max-height:92dvh;border-radius:16px;text-align:center;box-shadow:0 25px 90px #090f23a6}
+#scene-album::backdrop{background:#060b189c}
+#scene-album header{margin-bottom:12px}
+#album-heading{font:1.28em var(--hand);letter-spacing:.07em;color:#ffe9c5}
+#album-back{font:27px/1 Georgia,serif;min-height:44px;min-width:44px}
+#quick-looks{display:grid;grid-template-columns:1.86fr 1fr 1fr;align-items:center;gap:14px 16px}
+#quick-looks button:first-child{grid-row:span 2}
+@media(max-width:640px){
+  #quick-looks button:first-child{grid-row:span 1;grid-column:1 / -1;width:min(71%,32dvh);margin:auto}
+}
+#quick-looks button{display:grid;gap:8px;letter-spacing:.1em;font-size:16px}
+#quick-looks canvas{display:block;width:100%;height:auto;background-size:cover;background-position:center;border-radius:5px;box-shadow:0 4px 12px #0003}
+#quick-looks button[aria-pressed=true] canvas{outline:2px solid #ffdc92;outline-offset:3px}
+#quick-looks button:is(:hover,[aria-pressed=true]){color:#ffdc92}
+#scene-ink[aria-pressed=true]{background:#fce2b01c;color:#ffe2a9;border-color:#ffe2a9}
+#scene-ink{border:1px solid #efdaaf80;border-radius:2em;padding:8px 16px;margin-top:15px;font-size:16px}
+#scene-album :focus-visible{outline-color:#ffebba}
+@media(prefers-reduced-motion:no-preference){
+  #scene-album[open]{animation:ink-in .24s ease-out}
+  #scene-look,#tiny-painting{transition:rotate .25s}
+  #other-view:hover #tiny-painting{rotate:0deg}
+  @supports (background-clip:text){
+    [data-stage=lights] #scene-title{
+      background:linear-gradient(113deg,#fff6df 30%,#ffd796 44%,#fffcf2 50%,#ffdfad 55%,#fff6df 68%) 100% 50%/305% 100%;
+      background-clip:text;-webkit-background-clip:text;color:transparent;text-shadow:none;
+      filter:drop-shadow(0 3px 6px #14142e61);animation:run-gold 2.93s .32s ease-in-out both
+    }
+  }
+}
+@keyframes run-gold{from{background-position:100% 50%}to{background-position:0 50%}}
+@media(max-aspect-ratio:1.1){
+  .at-window #studio.writing[data-stage=lights]{--center:50%;--rim:3.3vw}
+  #sky-subject{inset:47% 0 0}
+  [data-stage=lights] #invitation{display:block;top:calc(28.25% + 5px);width:100%}
+  [data-stage=lights] :is(#poem,.scene-buttons){position:static;translate:none;width:100%}
+  [data-stage=lights] #occasion{font-size:clamp(13px,min(4.12vw,2dvh),20px);margin-bottom:.48dvh}
+  [data-stage=lights] #scene-title[data-length]{font-size:min(15vw,7.85dvh);margin-bottom:1.42dvh;line-height:1.22}
+  [data-stage=lights] #scene-title[data-length="6"]{font-size:min(13.2vw,7.25dvh)}
+  [data-stage=lights] #scene-title[data-length="7"]{font-size:min(11.74vw,6.6dvh)}
+  [data-stage=lights] :is(#scene-caption,.scene-verse){font-size:clamp(14px,min(4.36vw,2.05dvh),21px);line-height:1.76;letter-spacing:.035em}
+  [data-stage=lights] #poem{padding-bottom:2.12dvh}
+  [data-stage=lights] #prelude .scene-buttons button{min-height:44px;font-size:clamp(15px,1.87dvh,20px)}
+  .next-look{margin:.8dvh auto .06dvh;font-size:clamp(15px,1.86dvh,19px)}
+  #prelude #other-view{font-size:clamp(14px,1.68dvh,18px)}
+  [data-stage=paint] .next-look,[data-stage=paint] #other-view{position:absolute;left:50%;translate:-50% 0}
+  [data-stage=paint] .next-look{bottom:calc(var(--bottom) + 43px)}
+  [data-stage=paint] #other-view{bottom:var(--bottom)}
+  [data-stage=paint] #invitation:has(#other-view[hidden]) .next-look{bottom:var(--bottom)}
+  [data-stage=paint] #invitation:has(#other-view[hidden]) .scene-buttons{bottom:calc(var(--bottom) + 51px)}
+}
+@media(max-width:640px){
+  #scene-album{padding:7px 16px 16px}
+  #quick-looks{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px 11px}
+  #quick-looks button{font-size:15px;gap:4px}
+}
+@media(max-aspect-ratio:1.1) and (max-height:730px){
+  #studio[data-stage=lights] #invitation{top:calc(29% + 6px)}
+  [data-stage=lights] #scene-title[data-length]{font-size:min(13.8vw,7.12dvh);margin-bottom:.84dvh}
+  [data-stage=lights] #poem{padding-bottom:1dvh}
+  [data-stage=lights] #prelude :is(#scene-letter,#keep-inscription,#other-view,#open-looks,#scene-prev,#scene-next){min-height:34px}
+  [data-stage=lights] #prelude .scene-buttons button{padding:.38em .86em;min-height:38px}
+  .next-look{margin:.22dvh auto 0}
+  #prelude #other-view{min-height:34px}
+  [data-stage=paint] .next-look{bottom:calc(var(--bottom) + 34px)}
+}
+@media(min-aspect-ratio:1.101) and (max-width:1050px),(min-aspect-ratio:1.101) and (max-height:650px){
+  .at-window #studio.writing[data-stage=lights]{--center:26%}
+  [data-stage=lights] #invitation{width:47%;top:54%}
+  [data-stage=lights] #scene-title[data-length]{font-size:min(6.15vw,10.32dvh);margin:0 auto .83dvh}
+  [data-stage=lights] #scene-title[data-length="7"]{font-size:min(5.64vw,10.2dvh)}
+  [data-stage=lights] #occasion{font-size:14px;margin:0}
+  [data-stage=lights] :is(.scene-verse,#scene-caption){font-size:clamp(13px,1.7vw,16px);line-height:1.7}
+  [data-stage=lights] #poem{padding-bottom:1.6dvh}
+  .next-look{margin:.56dvh auto 0;font-size:14px}
+  #prelude :is(#scene-prev,#scene-next,#open-looks,#other-view,#scene-letter,#keep-inscription){min-height:34px}
+  #prelude .scene-buttons{gap:1.3vw;font-size:clamp(14px,1.7vw,16px)}
+  #prelude :is(#stir,#arrange){padding:.31em .68em;min-height:39px}
+  #prelude #other-view{font-size:14px}
+}
+@media(min-aspect-ratio:1.101) and (max-width:710px),(min-aspect-ratio:1.101) and (max-height:360px){
+  #prelude #stir::before{display:none}
+  #prelude :is(#stir,#arrange){padding:.3em .54em;letter-spacing:.03em}
+  #prelude :is(#scene-prev,#scene-next,#open-looks,#other-view,#scene-letter,#keep-inscription){min-height:30px}
+  #prelude #scene-letter::before{display:none}
+  #prelude .scene-buttons{gap:.75vw}
+}
+
+#studio[data-receiver] :is(#scene-letter,#scene-write,#arrange,#keep-inscription,.next-look,#other-view),
+#studio[data-viewing] #invitation{display:none}
+#studio[data-viewing] #sky-subject{inset:9% 0 0}
+#studio[data-viewing] #to-folio{visibility:hidden}
+#studio[data-receiver] #prelude #stir::before{
+  background:url('../assets/illustrations/winter-envelope.webp') center/contain no-repeat;rotate:-10deg
+}
+#studio[data-receiver] #scene-caption{overflow-wrap:anywhere}
+@media(max-aspect-ratio:1.1){
+  #studio[data-receiver] #invitation{top:31%}
+}
+#scene-album #quick-looks canvas{width:100%}
+#scene-album #quick-looks button{padding:4px;justify-items:center;min-width:0}
+#quick-looks button:focus-visible{outline-offset:5px}
+
+@media(min-aspect-ratio:1.101){
+  .at-window #studio.writing[data-stage=lights][data-making=arrange] #editor{left:max(195px,25%)}
+}
+@media(max-aspect-ratio:1.1){
+  [data-stage=lights][data-making=arrange] #sky-subject{inset:7% 0 56%}
+}
+@media(max-height:520px) and (min-aspect-ratio:1.101){
+  .at-window #studio.writing[data-stage=lights][data-making=arrange] #editor{width:min(45vw,366px);left:25%}
+}
+
+@media(max-aspect-ratio:1.1) and (max-height:680px){
+  #studio[data-stage=lights] #invitation{top:calc(28% + 5px)}
+  [data-stage=lights] :is(#scene-caption,.scene-verse){min-height:0}
+  #studio[data-stage=lights] .next-look{margin-top:3px;margin-bottom:0}
 }

@@ -4,6 +4,7 @@ import {createChimes} from '../../christmas/sound.js';
 import {choice} from '../scenes.js';
 import {looksFor,studyDesign,studyIndex} from './studies.js';
 import {defaults,groups,fields,colors,remember,personal} from './design.js';
+import {lightName} from '../sky/verses.js';
 import {createChooser,decorateField} from './chooser.js';
 import {sketch,strokes} from './signature.js';
 import {sizes} from '../export/still.js';
@@ -143,7 +144,15 @@ export function createEditor($,{repaint,redraw,tell,restart}){
   function showLook(index=studyIndex(card)){
     look=index;
     const style=defaults(card);
-    const name=looksFor(card.id)[index]?.name??'我的搭配';
+    const label=looksFor(card.id)[index]?.name??'我的搭配';
+    const lights=$('studio').dataset.stage==='lights';
+    const name=lights?lightName(card.id,index,label):label;
+    const live=modes.querySelector('[data-motion="live"]');
+    if(live){
+      const theme=looksFor(card.id)[0].name;
+      const text=lights?lightName(card.id,0,theme):theme;
+      if(live.textContent!==text)live.textContent=text;
+    }
     if($('look-name').textContent!==name)$('look-name').textContent=name;
     $('look-name').style.setProperty('--glint',colors[style.palette]);
     for(const [key,{input,update}] of widgets){
@@ -213,5 +222,5 @@ export function createEditor($,{repaint,redraw,tell,restart}){
   function keepShow(patch){
     if(history.apply(patch))restore();
   }
-  return {bind,stop,format,summarize,select,listen,next,choose,get look(){return look;},setMotion,keepShow};
+  return {bind,stop,format,summarize,select,listen,next,choose,showLook,get look(){return look;},setMotion,keepShow};
 }

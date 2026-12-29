@@ -8,6 +8,8 @@ import {imageAt} from '../photos.js';
 import {limit} from '../gallery/pigment.js';
 import {lengthOfShow} from '../gallery/score.js';
 import {midnightPlates} from '../gallery/show.js';
+import {frameFor,ground,hasStage,vapour} from '../sky/view.js';
+import {renderSky} from '../sky/draw.js';
 import {paintNight} from '../gallery/midnight.js';
 
 const ease=n=>.5-.5*Math.cos(Math.PI*limit(n));
@@ -66,13 +68,19 @@ async function expose(card,photos,painting,stock,signal,onProgress,{edge,wide,in
   const baseLayout=composeFor(card,true,photos.length);
   const layout=wide?spread(baseLayout):baseLayout;
   const {width,height}=sizes(edge,wide);
-  const [background,night]=await Promise.all([imageAt(backdrop(viewOf(card))),
-    intro?midnightPlates(card.id,painting):null,pigmentsReady()]);
-  const lead=night?lengthOfShow(card.salvo):0;
+  const starlight=intro&&hasStage(card.id);
+  const [background,night,atlas]=await Promise.all([imageAt(backdrop(viewOf(card))),
+    intro&&!starlight?midnightPlates(card.id,painting):null,pigmentsReady()]);
+  const lead=night?lengthOfShow(card.salvo):starlight?5.8:0;
   signal.throwIfAborted();
   const canvas=document.createElement('canvas'),plate=document.createElement('canvas');
   canvas.width=width;canvas.height=height;
   const ctx=canvas.getContext('2d',{alpha:false});
+  let sky;
+  if(starlight){
+    sky=document.createElement('canvas');sky.width=width;sky.height=height;
+    ground(sky.getContext('2d'),width,height,card,background,frameFor(width,height,false,true),await vapour());
+  }
   const {w,h,duration,y}=framing(layout,edge,wide,!!card.tune);
   const scale=w/layout.width;
   const resize=Math.max(height/background.height,width/background.width);
@@ -82,7 +90,10 @@ async function expose(card,photos,painting,stock,signal,onProgress,{edge,wide,in
   function draw(_,time){
     const t=time-lead;
     if(t<0){
-      paintNight(ctx,width,height,night,card,time);
+      if(sky){
+        ctx.drawImage(sky,0,0);
+        renderSky(ctx,width,height,card,time,{photos,atlas,print:true,beat:time-2.16});
+      }else paintNight(ctx,width,height,night,card,time);
       if(t>-.44){
         ctx.save();ctx.fillStyle='#091631';ctx.globalAlpha=ease(1+t/.44);ctx.fillRect(0,0,width,height);ctx.restore();
       }
@@ -116,7 +127,10 @@ async function expose(card,photos,painting,stock,signal,onProgress,{edge,wide,in
     if(!captureSupported())throw Error();
     signal.throwIfAborted();
     return await recorder(canvas,draw,(duration+lead)*1000,signal,onProgress);
-  }finally{canvas.width=plate.width=1;}
+  }finally{
+    canvas.width=plate.width=1;
+    if(sky)sky.width=1;
+  }
 }
 
 export function createFilm($){

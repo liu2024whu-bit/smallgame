@@ -1,0 +1,329 @@
+import {rise} from '../../christmas/growth.js';
+import {glimmer} from '../../christmas/lustre.js';
+import {swatch} from '../../christmas/sky-paper.js';
+import {seed,cycle,fade,layer} from '../gallery/pigment.js';
+import {scenery,tint,writing} from '../gallery/light.js';
+import {defaults,timeRate,inPicture} from '../studio/design.js';
+import {drawPendants} from '../photos/pendants.js';
+import {responses} from '../gallery/responses.js';
+import {afterlight,pool} from './afterlight.js';
+import {pivot} from './play.js';
+import {sceneOf} from '../scenes.js';
+import {sculpture} from './subjects.js';
+import {frameFor,water,camera,mountFrame,atmosphere} from './view.js';
+import {TAU} from './grains.js';
+
+const {sin,cos,min,max,abs}=Math;
+const lamps=new Map();
+const tints=['#ffbd4f','#fff5d7','#ff7771','#7abcdc','#7de0af','#b19afa','#ffa9cd','#ff843d'];
+const accents=[null,'#a1e6ff','#ff96bd','#c2acff','#92efba','#ffcf72','#ffbde1','#ff6d42','#ffa856'];
+function brushes(palette){
+  if(!lamps.has(palette)){
+    const swatches=tints.map((base,i)=>{
+      const ink=palette===6?tints[(i+3)%8]:i===0||i===3?accents[palette]||base:base;
+      return [swatch([[0,'#ffffed'],[.169,ink],[.32,ink+'c3'],[.58,ink+'44'],[1,ink+'00']]),
+        swatch([[0,ink+'e6'],[.16,ink+'a0'],[.44,ink+'30'],[1,ink+'00']])];
+    });
+    lamps.set(palette,swatches);
+  }
+  return lamps.get(palette);
+}
+export function project(x,y,z,yaw,tilt){
+  const u=x*cos(yaw)+z*sin(yaw),v=z*cos(yaw)-x*sin(yaw);
+  const depth=v*cos(tilt)+y*sin(tilt),scale=1/(1-depth*.61);
+  return [u*scale,(y*cos(tilt)-v*sin(tilt))*scale,depth];
+}
+// The particle tide and its reflection use the same sampled depths and
+// perspective. Only the reflection is stretched by the moving water.
+export function renderSky(ctx,w,h,card,t,props={}){
+  const {small=false,photos=[],atlas,arrange,print=false,turn,events=[],still=false}=props;
+  const {id}=card,view=props.view||frameFor(w,h,arrange,print);
+  const {size:S,x:X,y:Y,tall}=view;
+  const look=defaults(card),reduced=still||card.motion==='still',soft=card.motion==='soft';
+  const clock=reduced?3.6:t*timeRate(card);
+  const elapsed=reduced?3.9:t-(props.start||0);
+  const showAt=reduced?-1:props.beat??-1;
+  const open=showAt<0?0:rise(showAt/.89)*(1-rise((showAt-2.49)/1.21));
+  const lit=clampLamp(look.glow)*(soft?.82:1);
+  const inks=brushes(look.palette);
+  const yaw=(turn?camera(turn,t)*.94:0)+sin(clock*.462)*.16+.078+open*.12*sin(showAt*1.64);
+  const tilt=-.116+.043*cos(clock*.653);
+  const ca=cos(yaw),sa=sin(yaw),ct=cos(tilt),st=sin(tilt);
+  const grows=rise(elapsed/2.31);
+  const factor=S/650;
+  const hasWords=Boolean(card.sketch||card.lights);
+  const wordTime=cycle((showAt>=0?showAt:clock)/9);
+  const shimmer=hasWords?1-.7*(reduced?1:fade(wordTime)*rise((.74-wordTime)*9)):1;
+  const ripple=water(id),waterline=.219;
+  const points=sculpture(id);
+  const stride=small&&points.length>3900?2:1;
+  ctx.save();
+  // Keep the weather in the picture as the camera travels. Uniform scaling
+  // keeps petals, snow and independent tap targets round on portrait screens.
+  const weather=atmosphere(card),gain=soft?.52:.88;
+  if(look.vignette){
+    ctx.save();tint(layer(ctx,w,h,atlas,gain,look,clock,small));ctx.restore();
+  }
+  const skyHeight=tall&&!print?min(h*.56,S*1.23):h;
+  if(tall&&!print)ctx.translate(0,Y-skyHeight/2);
+  const air=layer(ctx,w,skyHeight,atlas,gain,weather,clock,small);
+  air.air={left:tall||print?.06:.444,right:.964,horizon:.66,scene:sceneOf(id),rain:weather.fall===8};
+  scenery(air,clock,true);
+  ctx.restore();
+  ctx.save();
+  ctx.globalCompositeOperation='lighter';
+  function light(tile,x,y,d,a,k=1){
+    if(a<.018||d<.27)return;
+    ctx.globalAlpha=min(1,a);ctx.drawImage(tile,x-d*.5,y-d*k*.5,d,d*k);
+  }
+  function star(x,y,d,a,c=0){
+    light(inks[c][1],x,y,d*1.89,a*.59);
+    light(inks[c][0],x,y,d*.46,a*.89);
+    light(glimmer(),x,y,d,a);
+  }
+  // Candle dust crosses the entire page, thinned around the poem.
+  const dust=look.dust*(small?101:183);
+  for(let i=0;i<dust;i++){
+    const n=seed(i+81),u=cycle(seed(i+163)+clock*(.011+.023*n)),a=2.3*i+clock*.8;
+    const x=w*(seed(i+206)+.012*sin(a)),y=h*(1-u);
+    const opacity=fade(u)*(.18+.69*cos(a)**6)*(print?1:tall?y<h*.44?.43:1:x<w*.45?.43:1);
+    light(inks[i%7===0?3:1][0],x,y,(2+6*n*n)*factor,opacity);
+    if(i%14===0)star(x,y,17*factor,opacity);
+  }
+  if(ripple)for(let i=0;i<(small?132:231);i++){
+    const u=seed(i+122),v=seed(i+520),a=clock*(.78+v)+v*12;
+    const x=(u-.5)*(.88-v*.23)+.022*sin(a),y=.222+.241*v*v;
+    const opacity=(1-v)*(.07+.57*sin(a)**4)*grows;
+    light(inks[i%3?3:0][0],X+x*S,Y+y*S,S*(.019+.089*seed(i+270)),opacity,.044);
+  }
+  const below=pool(id);
+  if(below){
+    const y=Y+S*below;
+    light(inks[0][1],X,y,S*.86,.34*grows,.12);
+    light(inks[0][0],X,y,S*.52,.27*grows,.053);
+    for(let i=0;i<43;i++){
+      const n=seed(i+28),u=seed(i+336);
+      light(inks[i%3?0:1][0],X+S*.626*(n-.5),y+S*.075*(u-.5),S*(.009+.052*u),
+        grows*.34*(1-abs(n-.5))*(.6+.5*cos(n*13+clock)),.088);
+    }
+  }
+  const glow=lit*shimmer*(stride===2?1.35:1);
+  const flock=id==='qixi',wind=look.wind===1?-1:1;
+  const wave=turn&&t>turn.time?rise(1-abs(t-turn.time-.33)/.66):0;
+  const entry=card.motion==='ink'?1.28:1;
+  const size=small?6.6:5.44;
+  const swing=id==='lantern'||id==='solstice'||id==='start-summer';
+  const hingeY=id==='solstice'?-.341:-.422;
+  const hinge=(.043+.106*open)*sin(clock*1.78);
+  const hc=cos(hinge),hs=sin(hinge);
+  const vessel=id==='journey'||id==='labour'||id==='dragon-boat'||id==='newyear';
+  const skyBoat=id==='graduation'||id==='dragon-head';
+  const spin=id==='minor-heat'?.618:id==='may20'?.109:.34;
+  const rotation=clock*spin+TAU*(id==='minor-heat'?3:1)*rise(showAt/3.1);
+  const rc=cos(rotation),rs=sin(rotation),[cx,cy]=pivot(id);
+  const wing=.32+.24*sin(clock*2.98)+open*.38;
+  const inside=id==='lantern'||id==='halloween',winter=id==='christmas-eve';
+  const flowers=['valentine','mothers-day','teachers-day','womens-day','equinox','chongyang','start-spring'].includes(id);
+  const season=['start-autumn','white-dew','qingming','arbor','autumn','national','meeting','exam'].includes(id);
+  if(swing){
+    const root=Y+hingeY*S,from=print?0:max(0,Y-S*.547);
+    for(let i=0;i<83;i++){
+      const f=seed(i+168),y=root+(from-root)*f;
+      light(inks[0][0],X+S*(.006*sin(f*3.14)+.004*seed(i)),y,S*.0069,grows*(1-f)*.72);
+    }
+  }
+  const height=id==='youth'?.19*abs(sin(3.76*showAt))*open:0;
+  const sun=rise(elapsed/2.34);
+  // A thin wash underneath the point field gives the paper, moon and glass
+  // some substance. It is lit by the same source as their moving surface.
+  function underpaint(x,y,z,width,ink,opacity,aspect=1){
+    const [u,v,d]=project(x,y,z,yaw,tilt);
+    light(inks[ink][1],X+S*u,Y+S*v,width*S/(1-d*.61),opacity*grows*shimmer,aspect);
+  }
+  if(id==='eve'){
+    underpaint(0,.131,0,.93,2,.79,.487);
+    underpaint(.062-.064*open,-.078-.144*open,.06,.271,0,.78,.714);
+  }else if(id==='winter-solstice'){
+    underpaint(.034-.064*open,-.169-.144*open,.08,.314,1,.92);
+    underpaint(0,.051,0,.88,3,.51,.52);
+  }else if(id==='laba')underpaint(0,.007,0,.82,7,.64,.43);
+  else if(id==='thanks')underpaint(0,.037,0,.92,7,.52,.41);
+  else if(inside){
+    const cx=swing?-.374*hs:0;
+    underpaint(cx,-.048,0,.88,id==='lantern'?2:7,.85+open*.15,.89);
+    underpaint(cx,-.04,0,.48,0,.48+open*.36);
+  }else if(id==='mid-autumn')underpaint(-.07,-.03,0,.84,0,.84);
+  else if(id==='newyear')underpaint(.175,-.227+.245*(1-sun)-.05*open,-.162,.53,7,.92);
+  else if(winter)underpaint(-.06,-.243,0,.52,0,.89);
+  else if(id==='solstice')underpaint(-.209*hs,-.132,0,.586,3,.45);
+  else if(id==='valentine')underpaint(.014,-.133,.084,.64,2,.54);
+  else if(id==='start-summer')underpaint(-.374*hs,-.048,0,.51,1,.58,1.26);
+  else if(id==='birthday')for(let k=-1;k<=1;k++)underpaint(.124*k,-.316,0,.249,0,.84*(1-open));
+  else if(id==='youth')underpaint(0,-height,0,.812,7,.59);
+  else if(id==='heavy-snow')underpaint(0,.067,0,.7,1,.48,1.28);
+  const glowPhase=clock*1.7;
+  const softness=flowers||id==='goodnight'?.75:id==='mid-autumn'?.81:id==='qixi'?.88:1;
+  const body=inside||id==='heavy-snow'||id==='mid-autumn'||flowers||id==='youth'||season||id==='goodnight'||id==='start-summer';
+  // Two banks: the distant sparkle is smaller and cooler than the foreground.
+  for(let j=0;j<points.length;j+=stride){
+    // Never decimate an alternating thread, or a whole petal, on touch devices.
+    const i=stride===2&&j+1<points.length&&seed(j+83)>.5?j+1:j;
+    const p=points[i],a=p.angle,v=p.s;
+    let {x,y,z}=p,opacity=1;
+    if(swing){
+      const h=y-hingeY;
+      y=h*hc+x*hs+hingeY;x=x*hc-h*hs;
+      if(y>.201&&id!=='solstice')x+=(y-.201)*.21*sin(clock*1.82-.92);
+    }
+    if(vessel&&p.part!==4){
+      x+=.014*sin(clock*.796)+open*.015;
+      y+=.008*sin(glowPhase+x*4);
+    }
+    if(skyBoat){
+      y+=.029*sin(clock*1.6+x*2)-open*.057;
+      x+=.013*cos(clock*1.2+y*2)+open*.039;
+    }
+    if(season)x+=.052*(.335-y)*sin(clock*1.39+2*y)+open*.052*(.4-y);
+    if(flowers&&y<.04){
+      const f=rise((.04-y)*5);
+      x*=1+f*(.021*sin(clock*1.32)+.083*open);
+      y-=f*.031*open;
+      if(open&&v<.17){
+        x+=open*(cos(a)*.144+.101*wind);
+        y+=open*(sin(a)*.164+.096*showAt);opacity=1-.54*open;
+      }
+    }
+    if(height)y-=height;
+    if(p.part===14&&open){
+      y+=.132*open;x-=.047*open;z+=.046*open;
+    }
+    if(p.part===15)y+=.141*open;
+    if(p.part===16){y-=.144*open;x-=.064*open;}
+    if(p.part===3){
+      x+=.041*cos(2.5*clock)*(y-.05)*4;
+      y+=.018*sin(2.5*clock);
+    }else if(p.part===4)y+=.245*(1-sun)-.05*open;
+    else if(p.part===6){
+      z+=sin(wing)*abs(x);x*=cos(wing);
+    }else if(p.part===7){
+      const steam=cycle(p.phase+clock*.241+open*.15);
+      x+=.044*(cos(steam*6+clock*.97)-cos(p.phase*6))+steam*.092*open*wind;
+      y+=.224*(p.phase-steam)+(id==='eve'?.103:0);opacity=fade(steam)*(.81+.17*open);
+    }else if(p.part===8||p.part===9){
+      const ox=p.part===9?x<0?-.222:.192:cx,oy=p.part===9?.121:cy;
+      const dx=x-ox,dy=y-oy;
+      x=ox+dx*rc-dy*rs;y=oy+dx*rs+dy*rc;
+    }else if(p.part===10){
+      x+=p.phase*(.009*sin(clock*7.53+x*31)+.008*cos(clock*4.1)+open*.052);
+      y+=p.phase*.01*cos(clock*5.71);opacity=winter?1:1-open;
+    }else if(p.part===12&&open){
+      y+=open*(.22+.14*v)*showAt*.55;
+      x-=open*(.24+.165*cos(a)+.115*wind);
+      opacity=1-.65*open;
+    }else if(p.part===11){
+      const trail=y-.09;
+      x+=trail*(.145+.196*open)*sin(clock*1.81-p.phase);
+      z+=.066*sin(5*x+clock*1.5)*p.phase;
+    }
+    const order=flock?.46-abs(p.x):swing?y+.46:flowers||season?.45-y:vessel?p.x+.44:Math.hypot(x,y);
+    const delay=.112+v*.365+order*.685;
+    const grow=elapsed>3.3?1:rise((elapsed-delay)/(.95*entry));
+    const slide=1-grow;
+    if(slide){
+      const angle=a+slide*2.57;
+      x+=slide*(flock?Math.sign(p.x)*(.23+v*.12):.385*cos(angle)+.071*sin(3*a));
+      const source=swing?-.412+.119*sin(angle):flowers?.301+.072*sin(angle):vessel||flock?.196+.072*sin(angle):.325*sin(angle);
+      y=y*grow+slide*source;
+      z+=slide*.38*sin(angle);
+    }
+    const depth=z*ca-x*sa,d=depth*ct+y*st,s=1/(1-.61*d);
+    const u=(x*ca+z*sa)*s,b=(y*ct-depth*st)*s;
+    const pulse=cos(a+clock*(1.27+v*1.84));
+    const blink=pulse**6;
+    const echo=showAt<0?0:rise(1-abs((flock?.48-abs(u):.49-b)-showAt*.46+.048)*8);
+    const gleam=look.pulse===1?.29+.28*cos(clock*1.5+u*3+b)
+      :look.pulse===2?(.5+.5*cos(11*u-4*b-clock*2.5))**3
+      :look.pulse===3?.12:look.pulse===4?.32+.32*cos(22*Math.hypot(u,b)-clock*3):blink;
+    const alpha=softness*(.38+gleam*.45+echo*.591+wave*.18)*(.91+.81*d)*opacity*glow*(.36+.64*grow);
+    const xx=X+u*S,yy=Y+b*S;
+    const radius=(size+gleam*1.35+echo*1.68)*factor*p.size*s;
+    const color=inks[p.ink];
+    light(color[0],xx,yy,radius,alpha);
+    if(body&&i%5===0)light(color[1],xx,yy,radius*5.1,alpha*.31);
+    else if(i%17===0)light(color[1],xx,yy,radius*5,alpha*.43);
+    if(i%83===0)star(xx,yy,(18+17*gleam)*factor,alpha*.9,p.ink);
+    if(ripple&&i%5===0&&b<.195){
+      const v=waterline+(.193-b)*.41;
+      light(color[0],xx+S*.017*sin(clock*2.01+v*94+a),Y+v*S,radius*4,
+        alpha*.34*rise((.456-v)*6),.105);
+    }
+  }
+  // Streams approach from opposite banks, or wind behind a solid object.
+  if(!look.flow){
+    const count=small?328:584;
+    for(let i=0;i<count;i++){
+      const n=seed(i+4),f=cycle(seed(i)+clock*(.079+.073*n)*(flock?1:wind));
+      const j=(n+seed(i+331)-1),k=i%2?1:-1;
+      const a=f*TAU*1.18+clock*.31+j*.13+open;
+      const l=.23+.19*f+.029*j;
+      const x=flock?k*(.52-.55*f):l*cos(a),z=flock?.09*cos(a):l*sin(a);
+      const y=flock?.178-.33*sin(f*1.84)+.057*j+.018*sin(a*2):.321-.642*f+.054*sin(2*a)+.047*j;
+      const depth=z*ca-x*sa,scale=1/(1-depth*.48);
+      const px=X+S*(x*ca+z*sa)*scale,py=Y+S*(y*ct-depth*st)*scale;
+      const c=i%4?0:3,alpha=fade(f)*(.55+.36*sin(a+i))*(.66+depth)*(1.13+open*.56)*lit*grows;
+      light(inks[c][0],px,py,(3.43+n*n*5)*factor,alpha);
+      if(i%23===0)star(px,py,24*factor,alpha,c);
+    }
+  }
+  if(flock){
+    for(const k of [-1,1]){
+      const a=.68*clock+k*1.36;
+      const flight=.189+.035*cos(a)-.079*open;
+      const bx=X+S*(k*flight+.026*sa),by=Y+S*(-.22+.032*sin(a*1.68)+.029*k);
+      const span=S*(k<0?.149:.117),wing=sin(clock*5.55+k);
+      light(inks[k<0?0:3][1],bx,by,span*1.4,.4*grows);
+      if(atlas?.naturalWidth){
+        ctx.save();ctx.translate(bx,by);ctx.rotate(k*.16-.119*sin(a));
+        ctx.scale(-k,1);ctx.globalCompositeOperation='source-over';
+        for(let wingNo=0;wingNo<2;wingNo++){
+          ctx.globalAlpha=grows*(wingNo?.5-.5*wing:.5+.5*wing);
+          ctx.drawImage(atlas,1+208*wingNo,625,206,206,-span/2,-span/2,span,span);
+        }
+        ctx.restore();
+      }
+      const x=X+(k*(.207-.151*open)+.011*sin(clock))*S,y=Y+(-.366+sin(clock+k)*.011-.018*open)*S;
+      if(open)for(let i=0;i<75;i++){
+        const l=i/75,f=rise((showAt-l*.54)/.89)*(1-rise((showAt-2.49-l*.25)/1.21));
+        const dx=k*(.207-.151*f)+.011*sin(clock-l*.42)+.019*l*cos(clock*3+i);
+        const dy=-.366+sin(clock+k-l*.3)*.011-.018*f+.051*l*seed(i+90);
+        light(inks[k<0?0:3][0],X+S*dx,Y+S*dy,S*(.005+.008*seed(i)),open*(1-l)*.67);
+      }
+      star(x,y,(65+11*cos(clock*2+k))*factor,grows,k<0?0:3);
+    }
+    star(X,Y-S*.138,S*.112,open*.85);
+  }
+  ctx.restore();
+  if(!soft&&open&&!look.path)afterlight(ctx,view,atlas,look,id,showAt,small);
+  if(events.length&&!reduced){
+    ctx.save();
+    const p=layer(ctx,S,S,atlas,1,look,clock,small);
+    ctx.translate(600*(X/S-.5),600*(Y/S-.5));
+    // Pointer coordinates stay in subject space across full view, print and resize.
+    responses(p,air.air.scene,t,events.map(e=>({...e,x:e.x+.5,y:e.y+.5,contact:!look.path})),true);
+    ctx.restore();
+  }
+  if(hasWords||photos.length&&inPicture(card)||card.tune&&showAt>0){
+    ctx.save();
+    const span=min(S*1.04,w*.94);
+    ctx.translate(X-span/2,Y-span/3);
+    const p=layer(ctx,span,span/1.5,atlas,1,look,clock,small);
+    if(hasWords||card.tune)writing(p,card,clock,showAt,photos);
+    if(photos.length&&inPicture(card)){
+      const mount=mountFrame(card,turn,t);
+      ctx.translate(p.w*mount.x,p.w*mount.y);
+      drawPendants(p,card,photos,clock);
+    }
+    ctx.restore();
+  }
+}
+const clampLamp=n=>[.69,1,1.23][n]||1;

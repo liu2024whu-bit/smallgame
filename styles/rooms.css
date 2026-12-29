@@ -1,4 +1,4 @@
-/*! 第20圈以前 · 四季来信 · Small Room Contributors · SR20 · 3.44.0 · https://github.com/liu2024whu-bit/smallgame · 个人使用许可及原许可见 LICENSE · 525160c0fef6eeec */
+/*! 第20圈以前 · 四季来信 · Small Room Contributors · SR20 · 3.45.0 · https://github.com/liu2024whu-bit/smallgame · 个人使用许可及原许可见 LICENSE · 525160c0fef6eeec */
 @layer room {
   #app { min-height: 100dvh; display: grid; place-items: center; padding: 8px 0; }
   .game-shell { --room-header:62px;--inventory-height:92px;width:min(var(--display-limit,100vw),100vw,calc((100dvh - var(--room-header) - var(--inventory-height) - 16px)*var(--display-aspect,1.777)));padding-top:var(--room-header);position:relative;background:#fbfbf5;box-shadow:0 12px 80px #495b4610; }
