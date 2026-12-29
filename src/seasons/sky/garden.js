@@ -1,4 +1,5 @@
 import {gold,cream,coral,sky,leaf,lilac,petal,amber,TAU} from './grains.js';
+import {plumBranch,plumBud} from './movement.js';
 const {sin,cos,PI,sqrt,abs}=Math;
 
 function rose(w,x,y,z,r,colour,tilt,n){
@@ -54,12 +55,11 @@ function tree(w){
 }
 function plum(w){
   const {cloud,blossom,pearl}=w;
-  const branch=u=>[.299-.58*u,.362-.563*u+.043*sin(8*u),.039*sin(7*u)];
-  cloud(613,(u,v,q,i)=>[...branch(u),i%4?gold:amber,.78,u,35],.011);
+  cloud(613,(u,v,q,i)=>[...plumBranch(u),i%4?gold:amber,.91,u,35],.006);
   for(let i=0;i<7;i++){
-    const a=branch(.18+.118*i),k=i%2?1:-1;
-    const b=[a[0]+.109*k,a[1]-.119-.063*sin(i*2.71),a[2]-.031];
-    w.ray(a,b,gold,77,.003,1,35);
+    const a=plumBranch(.18+.118*i),k=i%2?1:-1;
+    const b=plumBud(i);
+    w.ray(a,b,gold,87,.003,1.13,35);
     blossom(...b,i%2?.057:.082,i%3?coral:cream,5,295,.324*k);
     pearl(a[0],a[1],a[2],.016,.021,.014,petal,45);
   }
@@ -76,18 +76,37 @@ function clover(w){
   }
   w.pearl(0,-.04,.035,.023,.023,.023,gold,72);
 }
+// Two punched stubs, pink over green as in the sunlit page.
+// A soft scatter of grains keeps the paper visible in the dark.
+function tickets(w){
+  for(const rear of [true,false]){
+    const x=rear?-.068:-.127,y=rear?.234:.066,z=rear?-.138:-.094;
+    const a=rear?.076:-.296,colour=rear?leaf:coral;
+    const c=cos(a),s=sin(a);
+    const point=(u,v)=>[x+u*c-v*s,y+u*s+v*c,z];
+    w.cloud(497,(u,v,q)=>{
+      const dy=.186*(v-.5);
+      const punch=sqrt(Math.max(0,.00058-dy*dy));
+      const dx=(u-.5)*(.431-punch*2);
+      return [...point(dx,dy),q>.933?cream:colour,.46+.55*q,u];
+    });
+    for(const k of [-1,1]){
+      w.ray(point(-.211,.093*k),point(.211,.093*k),colour,105,.002);
+      w.ray(point(-.155,.073*k),point(.155,.073*k),gold,59,.0018,.76);
+      for(let i=-5;i<=5;i++){
+        const dx=.166*k;
+        w.ray(point(dx,.014*i-.003),point(dx,.014*i+.003),cream,6,.0018);
+      }
+      for(const edge of [-1,1]){
+        w.ray(point(.215*k,.024*edge),point(.215*k,.092*edge),colour,32,.003);
+      }
+    }
+  }
+}
 function foliage(w,id){
   const ginkgo=id!=='national',double=id==='meeting';
   const half=double?.71:1;
-  if(double)for(let k=0;k<2;k++){
-    const x=-.119+k*.02,y=.105+.067*k;
-    for(const s of [-1,1]){
-      w.ray([x-.249,y+.074*s+.042,-.098],[x+.252,y+.074*s-.082,-.098],k?sky:coral,119);
-      const a=x+.25*s,b=y-.062*s-.02;
-      w.ray([a,b-.074,-.098],[a,b+.074,-.098],gold,57);
-      for(let i=0;i<5;i++)w.ray([a-s*.073,b-.051+.029*i,-.098],[a-s*.073,b-.042+.029*i,-.098],cream,7);
-    }
-  }
+  if(double)tickets(w);
   const cx=double?.12:-.025,cy=double?-.08:.107;
   stem(w,cx,cy,cx-.141,.275,.043,gold);
   w.cloud(3390,(u,v,q,i)=>{
@@ -177,7 +196,8 @@ export function garden(w,id){
     w.pearl(0,-.064,.149,.043,.043,.014,amber,78);
     w.leafBlade(-.018,.295,-.021,1.322,.23,.069,leaf,316);
   }else if(id==='equinox'){
-    stem(w,-.108,.081,.071,.27,.038);
+    stem(w,-.108,.081,.035,.27,.038);
+    stem(w,.137,.137,.035,.214,-.017);
     w.blossom(-.108,.081,.004,.17,gold,5,1100);
     w.blossom(.136,.14,.088,.136,cream,5,872);
     w.leafBlade(.07,.33,0,1.17,.195,.034,leaf,210);

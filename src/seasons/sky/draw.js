@@ -1,4 +1,5 @@
 import {position} from './places.js';
+import {daybreak} from './morning.js';
 import {sampling} from './budget.js';
 import {footlights,glints,keepsakes,sendLight} from './footlights.js';
 import {paintScene,dissolve,inFront} from './pigments.js';
@@ -17,7 +18,7 @@ import {afterlight,pool} from './afterlight.js';
 import {pivot} from './play.js';
 import {dewTip} from './garden.js';
 import {arrival,arrive} from './entrance.js';
-import {glide,leafLight,rebound,station} from './movement.js';
+import {glide,leafLight,rebound,station,steamAt,helpYourself,scoop,reedTip,twigWind,stemLean} from './movement.js';
 import {sceneOf} from '../scenes.js';
 import {sculpture} from './subjects.js';
 import {frameFor,water,camera,mountFrame,atmosphere} from './view.js';
@@ -114,13 +115,15 @@ export function renderSky(ctx,w,h,card,t,props={}){
     const opacity=(1-v)*(.07+.57*sin(a)**4)*grows;
     light(inks[i%3?3:0][0],X+x*S,Y+y*S,S*(.019+.089*seed(i+270)),opacity,.044);
   }
+  const height=id==='youth'?rebound(showAt):0;
   const below=pool(id);
   if(below){
     const y=Y+S*below;
     if(fill){
       shade??=swatch([[0,'#120920df'],[.41,'#10092393'],[1,'#0e122400']]);
       ctx.globalCompositeOperation='source-over';
-      light(shade,X,y,S*.93,.92*fill,.108);
+      if(id==='youth')light(shade,X,y,S*(.61-.96*height),fill*(.98-3.3*height),.134);
+      else light(shade,X,y,S*.93,.92*fill,.108);
       ctx.globalCompositeOperation='lighter';
     }
     if(fill<.99){
@@ -134,13 +137,13 @@ export function renderSky(ctx,w,h,card,t,props={}){
     }
   }
   const glow=lit*shimmer;
-  const cues={S,X,Y,id,open,clock,t,showAt,small:compact,look,fill:fill*shimmer,grows,wind:look.wind===1?-1:1,
+  const cues={S,X,Y,id,open,clock,t,showAt,poem:!tall&&!print&&!arrange,small:compact,look,fill:fill*shimmer,grows,wind:look.wind===1?-1:1,
     art:props.art?.props,light,star,inks,place:look.view||props.painted===false||!props.art?null:position(id,w,h,props.groundView||view)};
   if(!look.view){
     glints(cues,w,h);
     if(!soft&&!reduced)sendLight(cues,elapsed,w,h);
   }
-  if(below)footlights(cues,below);
+  if(below)footlights(cues,below,height);
   const flock=id==='qixi',wind=look.wind===1?-1:1;
   const wave=turn&&t>turn.time?rise(1-abs(t-turn.time-.33)/.66):0;
   const entry=card.motion==='ink'?1.28:1;
@@ -158,6 +161,7 @@ export function renderSky(ctx,w,h,card,t,props={}){
   const rc=cos(rotation),rs=sin(rotation),[cx,cy]=pivot(id);
   const wing=.32+.24*sin(clock*2.98)+open*.38;
   const inside=id==='lantern'||id==='halloween',winter=id==='christmas-eve';
+  const plum=id==='start-spring'?twigWind(clock,open):0;
   const flowers=['valentine','mothers-day','teachers-day','womens-day','equinox','chongyang','start-spring'].includes(id);
   const season=['start-autumn','white-dew','qingming','arbor','autumn','national','meeting','exam'].includes(id);
   if(swing){
@@ -167,13 +171,20 @@ export function renderSky(ctx,w,h,card,t,props={}){
       light(inks[0][0],X+S*(.006*sin(f*3.14)+.004*seed(i)),y,S*.0069,grows*(1-f)*.72);
     }
   }
-  const height=id==='youth'?rebound(showAt):0;
+  const serving=id==='eve'?helpYourself(showAt):null;
+  const spoon=id==='winter-solstice'?scoop(showAt):null;
   const dew=id==='qingming'||id==='white-dew';
   const sway=y=>(.052*sin(clock*1.39+2*y)+open*.052)*(.335-y);
   const falling=dew?Math.min(1,Math.max(0,(showAt-.23)/.72)):0;
+  let dropX=0,dropY=0;
+  if(id==='white-dew'&&fill){
+    const [mx,my]=project(dewTip[0]+sway(dewTip[1]),dewTip[1],dewTip[2],yaw,tilt);
+    const [tx,ty]=reedTip(clock,showAt,open);
+    dropX=(tx-mx)*fill;dropY=(ty-my)*fill;
+  }
   const dial=id==='fathers-day'?station(showAt)-1:0;
   const leafLevels=id==='exam'?[0,1,2,3].map(i=>leafLight(i,showAt)):null;
-  const sun=rise(elapsed/2.34);
+  const sun=id==='newyear'?daybreak(cues,elapsed,yaw,glow):null;
   // A thin wash underneath the point field gives the paper, moon and glass
   // some substance. It is lit by the same source as their moving surface.
   function underpaint(x,y,z,width,ink,opacity,aspect=1){
@@ -185,9 +196,9 @@ export function renderSky(ctx,w,h,card,t,props={}){
     underpaint(-.133,0,.09,.36,0,.19+open*.39*(.5+.5*cos(14*showAt)));
   }else if(id==='eve'){
     underpaint(0,.131,0,.93,2,.79,.487);
-    underpaint(.062-.064*open,-.078-.144*open,.06,.271,0,.78,.714);
+    underpaint(.062+serving.x,.026+serving.y,.06+serving.z,.271,0,.56,.714);
   }else if(id==='winter-solstice'){
-    underpaint(.034-.064*open,-.169-.144*open,.08,.314,1,.92);
+    underpaint(.034+spoon.x,-.169+spoon.y,.08,.314,1,.92);
     underpaint(0,.051,0,.88,3,.51,.52);
   }else if(id==='laba')underpaint(0,.007,0,.82,7,.64,.43);
   else if(id==='thanks')underpaint(0,.037,0,.92,7,.52,.41);
@@ -196,22 +207,25 @@ export function renderSky(ctx,w,h,card,t,props={}){
     underpaint(cx,-.048,0,.88,id==='lantern'?2:7,.85+open*.15,.89);
     underpaint(cx,-.04,0,.48,0,.48+open*.36);
   }else if(id==='mid-autumn')underpaint(-.07,-.03,0,.84,0,.84);
-  else if(id==='newyear')underpaint(.175,-.227+.245*(1-sun)-.05*open,-.162,.53,7,.92);
   else if(winter)underpaint(-.06,-.243,0,.52,0,.89);
   else if(id==='solstice')underpaint(-.209*hs,-.132,0,.586,3,.45);
   else if(id==='valentine')underpaint(.014,-.133,.084,.64,2,.54);
   else if(id==='start-summer')underpaint(-.374*hs,-.048,0,.51,1,.58,1.26);
   else if(id==='birthday')for(let k=-1;k<=1;k++)underpaint(.105*k,-.325+.016*k*k,0,.249,0,.84*(1-open));
   else if(id==='youth')underpaint(0,-height,0,.812,7,.59);
-  else if(id==='heavy-snow')underpaint(0,.067,0,.7,1,.48,1.28);
+  else if(id==='meeting'){
+    underpaint(-.125,.065,-.094,.545,2,.62,.41);
+    underpaint(-.068,.234,-.138,.517,4,.52,.4);
+  }else if(id==='heavy-snow')underpaint(0,.067,0,.7,1,.48,1.28);
   function paint(){
     if(fill>0)paintScene(ctx,props.art.paint,id,{S,X,Y,time:clock,age:showAt,open,yaw,tilt,look,small:compact,
-      opacity:fill*shimmer,lit},{star,light,inks});
+      opacity:fill*shimmer,lit,ambientOnly:soft},{star,light,inks});
   }
   const trail=!look.flow&&!soft&&wisps(id,{S,X,Y,time:clock,wind,open,lit:lit*grows,small:compact,yaw,tilt},
     {light,star,inks});
   if(trail)trail(false);
   const foreground=inFront(id);
+  if(id==='arbor')keepsakes(ctx,cues,true);
   if(!foreground)paint();
   const glowPhase=clock*1.7;
   const softness=flowers||id==='goodnight'?.75:id==='mid-autumn'?.81:id==='qixi'?.88:1;
@@ -244,8 +258,11 @@ export function renderSky(ctx,w,h,card,t,props={}){
         z=z*plane.scale+plane.z;
       }else if(id==='dragon-head'){y-=open*.057;x+=open*.039;}
     }
-    if(season)x+=sway(y);
-    if(flowers&&y<.04){
+    if(season&&!(id==='meeting'&&p.z<-.08))x+=sway(y);
+    if(flowers&&p.part===35){
+      if(id==='start-spring')x+=stemLean(y,plum);
+      else x+=.32*stemLean(y,twigWind(clock,open));
+    }else if(flowers&&y<.04){
       const f=rise((.04-y)*5);
       x*=1+f*(.021*sin(clock*1.32)+.083*open);
       y-=f*.031*open;
@@ -298,17 +315,39 @@ export function renderSky(ctx,w,h,card,t,props={}){
         opacity=bead;
       }
     }
-    if(p.part===16){y-=.144*open;x-=.064*open;}
+    if(p.part===16&&serving){
+      const a=x-.062,b=y+.078;
+      x=.062+serving.x+a*cos(serving.angle)-b*sin(serving.angle);
+      y=.026+serving.y+b*cos(serving.angle)+a*sin(serving.angle);
+      z+=serving.z;
+    }else if(p.part===16&&spoon){y+=spoon.y;x+=spoon.x;}
     if(p.part===3){
       x+=.041*cos(2.5*clock)*(y-.05)*4;
       y+=.018*sin(2.5*clock);
-    }else if(p.part===4)y+=.245*(1-sun)-.05*open;
-    else if(p.part===6){
+    }else if(p.part===4&&sun){
+      const xx=sun.x+S*x,yy=sun.y+S*y;
+      if(yy<sun.edge){
+        const a=.24+.63*cos(clock*1.61+p.angle)**6;
+        light(inks[p.ink][0],xx,yy,S*.011*p.size,glow*a*grows*(.41+.39*sun.visible));
+      }
+      continue;
+    }else if(p.part===6){
       z+=sin(wing)*abs(x);x*=cos(wing);
+    }else if(p.part===7&&id==='laba'){
+      opacity=steamAt(flight,p,clock,showAt,wind);
+      x=flight.x;y=flight.y;z=flight.z;
     }else if(p.part===7){
       const steam=cycle(p.phase+clock*.241+open*.15);
       x+=.044*(cos(steam*6+clock*.97)-cos(p.phase*6))+steam*.092*open*wind;
       y+=.224*(p.phase-steam)+(id==='eve'?.103:0);opacity=fade(steam)*(.81+.17*open);
+      if(spoon&&abs(p.x-.034)<.094){
+        y+=spoon.y*(1-.68*steam);
+        x+=spoon.x*(1-.56*steam);
+      }
+      if(serving&&p.x>.045){
+        y+=serving.y*(1-.55*steam);
+        x+=serving.x*(1-.43*steam);opacity*=.58;
+      }
     }else if(p.part===8||p.part===9){
       const ox=p.part===9?x<0?-.222:.192:cx,oy=p.part===9?.121:cy;
       const dx=x-ox,dy=y-oy;
@@ -333,7 +372,16 @@ export function renderSky(ctx,w,h,card,t,props={}){
     const loose=loosen(flight,press,x,y,z,a,v,t);
     if(loose){x=flight.x;y=flight.y;z=flight.z;}
     const depth=z*ca-x*sa,d=depth*ct+y*st,s=1/(1-.61*d);
-    const u=(x*ca+z*sa)*s,b=(y*ct-depth*st)*s;
+    let u=(x*ca+z*sa)*s,b=(y*ct-depth*st)*s;
+    if(p.part===15){
+      u+=dropX;
+      b+=dropY*(showAt>2.83?1:1-falling);
+      opacity*=1-.28*fill;
+    }
+    if(id==='start-spring'&&p.part===35&&fill>.05&&i%5===0){
+      // A soft core keeps the twig continuous when the phone thins the stars.
+      light(inks[7][1],X+u*S,Y+b*S,S*.028,fill*.32);
+    }
     const pulse=cos(a+clock*(1.27+v*1.84));
     const square=pulse*pulse,blink=square*square*square;
     const pass=look.pulse===3||soft?0:rise(1-abs(delay-(track*2.13-.34))*8);
@@ -350,6 +398,10 @@ export function renderSky(ctx,w,h,card,t,props={}){
     if(sparkle>.02){
       light(inks[p.part===23?2:leafLevels?4:0][0],xx,yy,radius*(1.39+sparkle*.69),alpha*sparkle);
       if(i%41===0)star(xx,yy,22*factor,sparkle*alpha);
+    }
+    if(p.part===7&&id==='laba'){
+      if(i%3===0)light(inks[1][1],xx,yy,S*(.051+.056*v),alpha*.57);
+      if(i%37===0)star(xx,yy,S*.023,alpha*.86);
     }
     light(color[0],xx,yy,radius,alpha);
     if(i%7===0&&alpha>.152)light(color[1],xx,yy,radius*5.1,alpha*.32);
@@ -413,7 +465,8 @@ export function renderSky(ctx,w,h,card,t,props={}){
   ctx.restore();
   if(!soft&&open&&!look.path){
     const landing=dew?project(dewTip[0]+sway(dewTip[1]),.196,dewTip[2],yaw,tilt):null;
-    afterlight(ctx,view,atlas,look,id,showAt,small,landing);
+    if(landing)landing[0]+=dropX;
+    afterlight(ctx,view,atlas,look,id,showAt,small,landing,fill);
   }
   if(events.length&&!reduced){
     ctx.save();

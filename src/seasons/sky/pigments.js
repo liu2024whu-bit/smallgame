@@ -1,4 +1,5 @@
 import {rise} from '../../christmas/growth.js';
+import {swatch} from '../../christmas/sky-paper.js';
 import {framesFor,thread,painting} from './plates.js';
 import {pieces} from './marionette.js';
 import {leafLight} from './movement.js';
@@ -34,11 +35,19 @@ export function keepGrain(id,p){
     case 'fathers-day':return p.y<-.261;
     case 'reading':return p.part===14;
     case 'minor-heat':case 'childrens-day':return p.part!==8;
-    case 'dragon-head':return p.x<-.178;
     case 'may20':return p.part!==8;
     case 'qingming':return p.part===39;
     default:return false;
   }
+}
+
+let contact,tyre;
+function dinnerShade(ctx,w,h,l,top,amount,opacity){
+  contact??=swatch([[0,'#350f06d0'],[.68,'#60211351'],[1,'#3a0c0600']]);
+  ctx.save();
+  ctx.globalAlpha=opacity*(1-amount)*.76;
+  ctx.drawImage(contact,l+w*.006,top+h*.765,w*.63,h*.302);
+  ctx.restore();
 }
 
 // The paint and its contour share a local coordinate system. Hanging
@@ -51,18 +60,25 @@ export function paintScene(ctx,art,id,pose,tools){
   for(const part of list){
     const rect=framesFor(id)[part.cell];
     const [sx,sy,sw,sh,cx=sw/2,cy=sh/2]=rect;
-    const depth=part.z*cos(yaw)-part.x*sin(yaw),factor=1/(1-depth*.46);
-    const x=X+S*(part.x*cos(yaw)+part.z*sin(yaw))*factor;
-    const y=Y+S*(part.y*cos(tilt)-depth*sin(tilt))*factor;
-    const flat=part.round?1:part.wing?max(.29,cos(yaw)+part.wing*sin(yaw)):.38+.62*cos(yaw);
+    const depth=part.root?0:part.z*cos(yaw)-part.x*sin(yaw),factor=1/(1-depth*.46);
+    const x=X+S*(part.root?part.x:part.x*cos(yaw)+part.z*sin(yaw))*factor;
+    const y=Y+S*(part.root?part.y:part.y*cos(tilt)-depth*sin(tilt))*factor;
+    const flat=part.round||part.root?1:part.wing?max(.29,cos(yaw)+part.wing*sin(yaw)):.38+.62*cos(yaw);
     const w=part.width*factor*S,h=(part.height||part.width*sh/sw)*factor*S;
     const l=-cx*w/sw,top=-cy*h/sh;
-    const angle=part.angle+.055*sin(yaw)*part.y;
+    const angle=part.root?part.angle:part.angle+.055*sin(yaw)*part.y;
     const keep=(inFront(id)?.987:.959)*opacity;
-    const glow=opacity*lit;
+    const glow=opacity*lit*(id==='eve'||id==='laba'?.63:1);
     const rate=look.pulse===3?0:time;
     const pulse=.5+.5*cos(2*rate),head=1.61*cycle(rate*.188)-.22;
     ctx.save();
+    if(id==='white-dew'&&part===list[0]){
+      const water=Y+.254*S;
+      for(let j=0;j<4;j++){
+        const f=cycle(.276*rate+.24*j);
+        light(inks[3][0],X,water+S*(.003+.035*f),S*(.19+.256*f),glow*(1-f)*.72,.043);
+      }
+    }
     if(part.water){
       const n=small?21:35;
       const bridge=id==='qixi';
@@ -94,6 +110,18 @@ export function paintScene(ctx,art,id,pose,tools){
           const px=x+u*breadth;
           const py=level+u*breadth*sin(angle)+h*.078;
           const f=cycle(time*.79+.05*j+.42*open);
+          if(age>0&&!look.path&&!pose.ambientOnly&&opacity>.5){
+            const stroke=(age-.22)/.824;
+            if(stroke>0&&stroke<3){
+              const u=cycle(stroke);
+              for(let k=0;k<(small?6:11);k++){
+                const speed=.67+.29*sin(k*4+j);
+                const xx=px-S*u*(.097*speed+.023*cos(7*k));
+                const yy=py-S*(.36*speed*u*(1-u)-.024*u);
+                light(inks[k%4?3:1][0],xx,yy,S*(.009+.011*speed),glow*sin(Math.PI*u),1.37);
+              }
+            }
+          }
           light(inks[1][0],px,py,S*.098,glow*.81,.108);
           for(let k=-1;k<=1;k+=2){
             light(inks[3][0],px+k*.044*S*f,py+f*.018*S,S*(.046+.062*f),glow*(1-f),.078);
@@ -125,9 +153,32 @@ export function paintScene(ctx,art,id,pose,tools){
         }
       }
     }
-    ctx.translate(x,y);ctx.scale(flat*(part.flip?-1:1),1);ctx.rotate(angle);
+    ctx.translate(x,y);ctx.scale(flat*(part.flip?-1:1),1);
+    if(part.press)ctx.scale(1+.45*part.press,1-part.press);
+    ctx.rotate(angle);
     ctx.globalCompositeOperation='source-over';
+    if(id==='little-year'){
+      // The backlight stays under the paper in local space. In the holes
+      // between the bird and the plum twig the moving ember remains visible.
+      ctx.globalCompositeOperation='lighter';
+      const lamp=inks[look.palette?0:7];
+      const glowUp=rise(age/1.14)*(1-rise((age-2.31)/1.37));
+      light(lamp[1],0,0,w*1.49,glow*(.47+.45*glowUp),h/w);
+      light(inks[0][1],0,0,w*.95,glow*(.29+.6*glowUp),h/w);
+      for(let i=0;i<3;i++){
+        const f=rise((age-.27*i)/1.5),v=(1-f)*.59-.3;
+        const a=(i+1)*2.31+4.23*f;
+        light(i===1?inks[1][1]:lamp[0],.166*w*sin(a),v*h,w*.43,
+          glow*.76*sin(Math.PI*f),.86);
+      }
+      ctx.globalCompositeOperation='source-over';
+    }
     ctx.globalAlpha=keep;
+    if(id==='hello'){
+      tyre??=swatch([[0,'#1c0e09e6'],[.53,'#28100970'],[1,'#280f0900']]);
+      for(const u of [.209,.79])ctx.drawImage(tyre,l+w*(u-.112),top+h*.937,w*.224,h*.054);
+    }
+    if(id==='eve'&&part.cell===4)dinnerShade(ctx,w,h,l,top,open,keep);
     const source=painting(art,rect);
     if(source===art)ctx.drawImage(art,sx,sy,sw,sh,l,top,w,h);
     else ctx.drawImage(source,l,top,w,h);
@@ -138,12 +189,12 @@ export function paintScene(ctx,art,id,pose,tools){
     if(part.width>.245)light(inks[look.palette?0:3][1],0,0,w*.92,glow*.172,h/w);
     for(let k=0;k<2;k++){
       const bank=k?interior:outline;
-      const budget=(small?147:248)*sizes*(k?.58:1);
+      const budget=(small?147:248)*sizes*(k?.58:1)*(list.length>=4?.81:1);
       const skip=max(1,Math.ceil(bank.length/budget));
       for(let j=0;j<bank.length;j+=skip){
         const {u,v,ink,a,b}=bank[j];
         const xx=l+w*u,yy=top+h*v;
-        const turn=id==='qixi'?1-abs(2*u-1):id==='lantern'||id==='solstice'?v:
+        const turn=id==='little-year'?cycle(.25+Math.atan2(v-.5,u-.5)/6.283185):id==='qixi'?1-abs(2*u-1):id==='lantern'||id==='solstice'?v:
           id==='valentine'||id==='mid-autumn'?cycle(Math.atan2(v-.5,u-.5)/6.283185+.5):1-v;
         const pass=rise(1-abs(turn-head)*7);
         const beat=age<0?0:rise(1-abs(turn-.62*age+.08)*6);
@@ -168,6 +219,21 @@ export function paintScene(ctx,art,id,pose,tools){
         light(inks[0][1],xx,yy,side*(round?9:4),a);
         light(inks[0][0],xx,yy,side*(round?3.9:.79),a);
         if(!round)star(xx,yy,side*(1.24+.7*fire),a);
+      }
+    }
+    if(id==='dragon-head'&&look.flow!==4){
+      // Trace each swallow tail from the last painted feather. The wind
+      // passes down each fine thread with a small delay.
+      const count=small?24:42;
+      for(const k of [-1,1]){
+        const end=l+w*(k<0?.207:.788),tip=top+h*.961;
+        for(let i=0;i<count;i++){
+          const q=i/count,wave=sin(7*q-3.7*rate+.64*k);
+          const px=end+w*q*(.074*k-.049+.084*wave);
+          const py=tip+h*q*(.34+.16*open+.034*cos(rate*2.3-4*q));
+          light(inks[k<0?0:2][0],px,py,S*(.009+.005*wave*wave),glow*(1-q*q)*.86);
+          if(i%8===4)star(px,py,side*.48,glow*(1-q)*.67);
+        }
       }
     }
     if(id==='hello'){

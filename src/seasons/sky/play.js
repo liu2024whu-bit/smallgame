@@ -22,8 +22,8 @@ function reel(w){
     }
   }
   for(const point of w.dots)point.part=8;
-  for(let i=0;i<2;i++)w.cloud(201,u=>[-.112+.54*u,.241+.064*sin(PI*u)-.1*u+i*.047,.071,amber]);
-  for(let j=0;j<11;j++)pearl(-.112+.054*j,.258+.064*sin(PI*j*.1)-.01*j,.071,.007,.007,.006,cream,8,22);
+  for(let i=0;i<2;i++)w.cloud(201,u=>[-.112+.54*u,.215+.064*sin(PI*u)-.074*u+i*.047,.071,amber]);
+  for(let j=0;j<11;j++)pearl(-.112+.054*j,.238+.064*sin(PI*j*.1)-.0074*j,.071,.007,.007,.006,cream,8,22);
 }
 function book(w){
   for(const k of [-1,1]){

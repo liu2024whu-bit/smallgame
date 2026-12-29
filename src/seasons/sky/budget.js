@@ -26,7 +26,10 @@ export function sampling(points,id,compact,print,painted,slow=false){
   if(!variants.has(key)){
     const persistent=pointsByLayer[1],layer=pointsByLayer[painted?1:0];
     const stars=persistent.filter(q=>!q.priority).length;
-    const keep=Math.min(1,Math.max(.32,(limit*.55-stars)/Math.max(1,persistent.length-stars)));
+    // Do not spend half of a frame on one pencil-thin branch or the
+    // overlapping faces of two tickets. Prints keep the complete sample.
+    const share=id==='start-spring'?.248:id==='meeting'?.36:.55;
+    const keep=Math.min(1,Math.max(.25,(limit*share-stars)/Math.max(1,persistent.length-stars)));
     const fixed=stars+keep*(persistent.length-stars);
     const n=layer.filter(q=>!q.persistent&&!q.priority).length;
     const fraction=Math.min(1,Math.max(.115,(limit-n-fixed)/Math.max(1,layer.length-persistent.length-n)));

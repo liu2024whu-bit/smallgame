@@ -73,8 +73,11 @@ function boat(w,id){
       }
     }
     ray([-.067,-.056,0],[-.067,-.119,0],coral,119,.026);
-    pearl(.175,-.227,-.162,.126,.126,.011,amber,1024,4);
-    hoop(.175,-.227,-.16,.128,.128,0,cream,240,1,4);
+    // A face of fine grains with no hard ring around the sun.
+    cloud(463,(u,v,q,i)=>{
+      const r=.097*sqrt(u),a=v*TAU;
+      return [r*cos(a),r*sin(a),-.16,i%5?amber:cream,.55+.65*q,u,4];
+    },.0014);
   }else{
     ray([0,.11,0],[0,-.383,0],gold,207);
     for(const side of [-1,1]){

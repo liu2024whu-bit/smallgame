@@ -42,16 +42,25 @@ export function sendLight(pose,elapsed,w,h){
     const t=(age-(side>0?.089:0))/(reply?1.42:1.16);
     const lift=twin?.16:water?.069:snow?.116:blossom?.17:.14;
     const hue=side>0?inks[0]:ink;
-    firefly(light,hue[0],hue[1],x,y,endX,endY,S,reply?1-t:t,lift,blossom?.16:.065,
+    const stamp=pose.poem?(tile,x,y,d,a)=>light(tile,x,y,d,a*readable(x/w,y/h)):light;
+    firefly(stamp,hue[0],hue[1],x,y,endX,endY,S,reply?1-t:t,lift,blossom?.16:.065,
       reply?.85:1,small);
     const beat=rise(1-Math.abs(t-1)*5);
-    if(beat>.01)star(reply?x:endX,reply?y:endY,S*.11,beat*.84);
+    if(beat>.01)star(reply?x:endX,reply?y:endY,S*.11,beat*.84*(pose.poem&&reply?readable(x/w,y/h):1));
   }
+}
+
+// Dampen the effect only under the invitation. A print or a clean
+// full-screen view has no copy and keeps all of the painted lanterns.
+export function readable(x,y){
+  const across=rise((x-.075)/.094)*(1-rise((x-.408)/.11));
+  const down=rise((y-.118)/.125)*(1-rise((y-.691)/.133));
+  return 1-.934*across*down;
 }
 
 // Each window is tied to its painted sill, including during the clean view
 // and the portrait export. The light reaches the far bank after a touch.
-export function glints({place,id,light,star,inks,clock,showAt,grows,look},width,height){
+export function glints({place,id,light,star,inks,clock,showAt,grows,look,poem},width,height){
   if(!place)return;
   const {X,Y,W,H,horizon}=place;
   const {name,lamps}=setting(id);
@@ -63,11 +72,12 @@ export function glints({place,id,light,star,inks,clock,showAt,grows,look},width,
     const wave=rise(1-Math.abs(showAt-.24-distance*1.37)*1.91);
     const phase=clock*(look.pulse===3?0:1.41+.51*seed(i))+i*2.473;
     const flicker=.56+.18*sin(phase)+.094*cos(phase*2.2);
-    const lamp=(.16+.36*flicker+.52*wave)*(.45+.55*grows);
+    const room=poem?readable(x/width,y/height):1;
+    const lamp=(.16+.36*flicker+.52*wave)*(.45+.55*grows)*room;
     const ink=inks[0],span=Math.min(H*1.03,W);
     light(ink[1],x,y,span*(i?.069:.119),lamp*.83);
     light(ink[0],x,y,span*(i?.027:.04),lamp);
-    if(wave)star(x,y,span*.041,wave*.69);
+    if(wave)star(x,y,span*.041,wave*.69*room);
     if(water){
       for(let j=0;j<14;j++){
         const q=j/14,a=j*7.3+phase;
@@ -78,11 +88,11 @@ export function glints({place,id,light,star,inks,clock,showAt,grows,look},width,
     }
   }
 }
-export function footlights({S,X,Y,id,open,clock,look,fill,light,inks},level){
+export function footlights({S,X,Y,id,open,clock,look,fill,light,inks},level,height=0){
   if(!fill)return;
   const y=Y+S*level;
   const width=vases.has(id)?.31:id==='reading'?.84:id==='youth'?.37:.68;
-  const active=id==='birthday'?1-.82*open:.74+.26*open;
+  const active=id==='youth'?.84-3*height:id==='birthday'?1-.82*open:id==='eve'?.34:.74+.26*open;
   const source=look.palette?0:id==='heavy-snow'?3:0;
   light(inks[source][1],X,y+.012*S,S*width*1.18,fill*active*(.53+.08*cos(clock*1.51)),.212);
   light(inks[1][0],X,y+.008*S,S*width*.77,fill*active*.29,.046);
@@ -90,8 +100,8 @@ export function footlights({S,X,Y,id,open,clock,look,fill,light,inks},level){
 
 // Slots are cropped inside each fully transparent gutter. Invisible supports
 // such as the back of the vase never cover a leaf in front of its mouth.
-export function keepsakes(ctx,pose){
-  const {id,S,X,Y,open,clock,showAt:age,fill,art,star,light,inks,look}=pose;
+export function keepsakes(ctx,pose,behind=false){
+  const {id,S,X,Y,open,clock,fill,art,star,light,inks,look}=pose;
   if(!art||fill<.013)return;
   const ink=inks[0];
   function draw(index,x,y,w,angle=0,op=1,flat=1){
@@ -106,7 +116,8 @@ export function keepsakes(ctx,pose){
     const type=vases.get(id),bud=type===1;
     const w=bud?.106:type===2?.233:.188;
     const y=type===2?.307:bud?.329:.323;
-    draw(type,0,y,w);
+    if(behind===(type===2))draw(type,0,y,w);
+    if(behind)return;
     const shimmer=.45+.17*cos(clock*1.78)+.28*open;
     light(ink[1],X,Y+S*y,S*w*1.7,fill*shimmer*.38);
     star(X-S*w*.205,Y+S*(y-.014),S*.029,fill*shimmer);
@@ -132,8 +143,9 @@ export function keepsakes(ctx,pose){
     for(let j=0;j<3;j++){
       const u=cycle(clock*.023+.383*j+.19);
       const x=(u-.5)*.957;
-      const y=.24+j*.059+.009*sin(2*clock+j);
-      const w=.073+.016*j;
+      const moon=id==='mid-autumn';
+      const y=(moon?.312:.24)+j*(moon?.039:.059)+.009*sin(2*clock+j);
+      const w=(moon?.059:.073)+.016*j;
       let k=fade(u);
       if(pose.frames)for(const frame of pose.frames){
         const gap=Math.hypot(x-frame.x,y-frame.y)-frame.r;
@@ -150,14 +162,9 @@ export function keepsakes(ctx,pose){
       }
     }
   }
-  if(id==='newyear'||id==='solstice'){
-    if(age<=0||age>2.35)return;
-    const u=age/2.35;
-    const x=-.38+.76*u,y=.346-.216*sin(u*Math.PI);
-    draw(6,x,y,.145,.57*(2*u-1),fade(u));
-  }else if(id==='ordinary'||id==='equinox'||id==='start-spring'){
+  if(id==='equinox'||id==='start-spring'){
     const u=cycle(clock*.061+.21),a=u*6.283;
-    const x=.408*cos(a),y=-.173+.19*sin(2*a)+.016*sin(13*a);
-    draw(5,x,y,.105,.58*sin(a),.92,.57+.41*sin(9.4*clock));
+    const x=.375*cos(a),y=-.173+.19*sin(2*a)+.016*sin(13*a);
+    draw(5,x,y,.105,.58*sin(a),.92,.724+.266*sin(9.4*clock));
   }
 }

@@ -84,8 +84,10 @@ export function panorama(ctx,w,h,card,img,view,tone){
   ctx.fillStyle=sky;ctx.fillRect(0,Math.max(0,Y-1),w,h);
   if(Y>0){ctx.fillStyle=deep;ctx.fillRect(0,0,w,Y);}
   if(!tall&&x>w*.55){
-    const fade=ctx.createRadialGradient(w*.296,h*.42,0,w*.29,h*.392,w*.352);
-    fade.addColorStop(0,deep+'af');fade.addColorStop(.64,deep+'61');fade.addColorStop(1,deep+'00');
+    const market=setting(card.id).name==='fair';
+    const fade=ctx.createRadialGradient(w*.286,h*.47,0,w*.29,h*.44,w*.362);
+    fade.addColorStop(0,deep+(market?'d6':'af'));
+    fade.addColorStop(.52,deep+(market?'ac':'70'));fade.addColorStop(1,deep+'00');
     ctx.fillStyle=fade;ctx.fillRect(0,0,w,h);
   }
   const veil=ctx.createRadialGradient(x,y,0,x,y,size*.65);

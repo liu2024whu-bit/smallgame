@@ -58,8 +58,8 @@ function fetchSheet(name){
 
 // Only the river crossing uses a second sheet. The old single flight
 // pose can still draw while the wing frames are unavailable.
-const extras=new Set(['qixi','mid-autumn','newyear','valentine','mothers-day','teachers-day',
-  'womens-day','arbor','reading','goodnight','exam','equinox','ordinary','start-spring','birthday','solstice']);
+const extras=new Set(['qixi','mid-autumn','valentine','mothers-day','teachers-day',
+  'womens-day','arbor','reading','goodnight','exam','equinox','start-spring','birthday']);
 let objects;
 export function pigments(id){
   const name=plateFor(id);
@@ -85,14 +85,20 @@ export function wingFrame(phase){
 // Cropping the whole column cuts off either the point or the page corner.
 const cutouts=new WeakMap();
 export function painting(art,rect){
-  if(rect!==sheets.river[6]&&rect!==sheets.river[7])return art;
+  if(rect!==sheets.river[6]&&rect!==sheets.river[7]&&rect!==sheets.table[4])return art;
   if(cutouts.has(rect))return cutouts.get(rect);
   const canvas=document.createElement('canvas');
   const [x,y,w,h]=rect;
   canvas.width=w;canvas.height=h;
   const ctx=canvas.getContext('2d');
   ctx.drawImage(art,x,y,w,h,0,0,w,h);
-  if(rect===sheets.river[6])ctx.clearRect(384,112,w,h);
+  if(rect===sheets.table[4]){
+    // The lower chopstick runs into the sheet gutter. Use the matching
+    // inlaid end at its measured spacing, before sampling edge highlights.
+    for(let u=0;u<50;u++)ctx.clearRect(360+u,Math.round(67-.8*u),1,110);
+    ctx.setTransform(1,-.219,0,1,360,76);
+    ctx.drawImage(canvas,360,14,45,48,0,0,45,48);
+  }else if(rect===sheets.river[6])ctx.clearRect(384,112,w,h);
   else ctx.clearRect(0,0,22,49);
   cutouts.set(rect,canvas);
   return canvas;

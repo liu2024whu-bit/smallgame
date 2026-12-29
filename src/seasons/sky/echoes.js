@@ -114,6 +114,12 @@ function party(p,t){
     p.burst(x,y,u,j===2?94:83,[0,6,2,4],32);
   }
 }
-const echoes={graduation:trail,youth:floor,goodnight:stars,'dragon-boat':splash,reading:book,ordinary:twoWings,
+function firstFireworks(p,t){
+  for(const [x,y,at,r] of [[.185,.214,.31,65],[.308,.157,1.03,46],[.149,.31,1.64,31]]){
+    const v=(t-at)/1.89;
+    if(v>0&&v<1)p.burst(x,y,v,r,[0,1,4],29);
+  }
+}
+const echoes={eve:firstFireworks,graduation:trail,youth:floor,goodnight:stars,'dragon-boat':splash,reading:book,ordinary:twoWings,
   'dragon-head':kite,halloween:nightLights,birthday:party};
 export const responseFor=id=>echoes[id];

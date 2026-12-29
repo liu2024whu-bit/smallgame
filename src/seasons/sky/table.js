@@ -36,7 +36,13 @@ function supper(w){
 function dish(w,id){
   if(id==='eve')supper(w);
   else serving(w,id);
-  if(id!=='birthday')for(let k=-1;k<=1;k++)w.cloud(112,(u,v,q)=>[k*.088+.044*cos(6*u+k),
+  if(id==='laba'){
+    for(let lane=-1;lane<=1;lane++){
+      const begin=w.dots.length;
+      w.cloud(75,u=>[.092*lane,-.057-.296*u,.026*lane,cream,.62,u,7],.004);
+      for(let i=begin;i<w.dots.length;i++)w.dots[i].lane=lane;
+    }
+  }else if(id!=='birthday')for(let k=-1;k<=1;k++)w.cloud(112,(u,v,q)=>[k*.088+.044*cos(6*u+k),
     -.136-.224*u,q*.04,cream,.65,u,7],.011);
 }
 function serving(w,id){

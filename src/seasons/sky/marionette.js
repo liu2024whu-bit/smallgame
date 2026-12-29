@@ -1,4 +1,4 @@
-import {glide,rebound,station} from './movement.js';
+import {glide,rebound,compression,scoop,reedPose,station,helpYourself,bloom,plumBud,twigWind,stemLean} from './movement.js';
 import {pivot} from './play.js';
 import {rise} from '../../christmas/growth.js';
 import {TAU} from './grains.js';
@@ -31,9 +31,13 @@ export function pieces(id,time,age,open){
     case 'journey':case 'labour':case 'newyear':case 'dragon-boat':{
       const ferry=id==='newyear',race=id==='dragon-boat';
       const sailing=id==='journey';
-      const x=.028*sin(time*.71)+.073*open-(ferry?.091:.028)+(sailing?.117*sin(time*.31-.73):0);
-      const h=ferry?.367:race?.392:sailing?.492:.58;
-      place(ferry?3:race?2:1,x,.224-h*.5+.009*breathe,0,ferry?.656:race?.772:sailing?.601:.698,
+      const departure=sailing?rise(age/2.19)*(1-rise((age-2.19)/1.5)):0;
+      const scale=1-.285*departure;
+      const run=sailing?.093*departure+.094*sin(time*.31-.73):id==='labour'?.126*open:.073*open;
+      const x=.028*sin(time*.71)+run-(ferry?.091:.028);
+      const h=(ferry?.367:race?.392:sailing?.492:.58)*scale;
+      const waterline=.224-.083*departure+.009*breathe*scale;
+      place(ferry?3:race?2:1,x,waterline-h*.5,0,(ferry?.656:race?.772:sailing?.601:.698)*scale,
         .024*sin(1.42*time)+.019*open,{height:h,water:true});
       break;
     }
@@ -78,15 +82,25 @@ export function pieces(id,time,age,open){
       const dinner=id==='eve',rice=id==='laba',pie=id==='thanks';
       place(dinner?1:pie?3:rice?0:2,0,dinner?.122:pie?.038:.075,0,dinner?.762:.703,0,
         {height:dinner?.376:pie?.405:.491,round:true});
-      if(!rice&&!pie)place(dinner?4:5,.14-.056*open,-.125-.113*open,.09,.412,-.081*open);
+      if(dinner){
+        const a=helpYourself(age);
+        place(4,.123+a.x,-.043+a.y,.025+a.z,.412,a.angle);
+      }else if(!rice&&!pie){
+        const a=scoop(age);
+        place(5,.14+a.x,-.125+a.y,.09,.412,a.angle);
+      }
       break;
     }
     case 'may20':
       place(7,...pivot(id),0,.617,time*.109+TAU*rise(age/3.1),{round:true});
       break;
-    case 'youth':
-      place(8,0,-rebound(age),0,.619,.14*sin(time*.61)+TAU*rise(age/3.65),{round:true});
+    case 'youth':{
+      const press=compression(age);
+      // Compress in court coordinates, independently of ball spin.
+      place(8,0,.307*press-rebound(age),0,.619,.14*sin(time*.61)+TAU*rise(age/3.65),
+        {round:true,press});
       break;
+    }
     case 'minor-heat':case 'childrens-day':{
       const fan=id==='minor-heat';
       place(fan?7:6,...pivot(id),.013,fan?.493:.579,
@@ -96,38 +110,56 @@ export function pieces(id,time,age,open){
     case 'dragon-head':
       place(8,.06+.047*sin(time*1.2),-.083-.116*open+.032*breathe,.05,.596,.49+.096*breathe);
       break;
-    case 'arbor':place(0,.018+.116*wind,-.014,0,.689,wind*.48,{height:.794});break;
+    case 'arbor':{
+      // The base of the trunk is at pixel (193, 407) on the wind sheet.
+      const angle=.64*wind;
+      const dx=(193-35-191)*.689/382,dy=(407-206.5)*.757/413;
+      place(0,dy*sin(angle)-dx*cos(angle),.262-dy*cos(angle)-dx*sin(angle),0,.689,angle,
+        {height:.757,root:[dx,dy]});
+      break;
+    }
     case 'qingming':
       for(let i=0;i<3;i++)place(1,-.242+.224*i-wind*.38,-.077-.049*i,.038*i,.265+.056*i,
         -.24+.17*i+wind+.056*sin(time*1.23+i),{height:.509+.031*i});
       break;
-    case 'white-dew':case 'start-autumn':
+    case 'white-dew':case 'start-autumn':{
+      const dew=id==='white-dew';
+      // The two painted stalks start at different lower corners. Rotate
+      // about the soil line first, then mirror stems facing the other way.
       for(let j=0;j<4;j++){
-        const sign=j%2?1:-1;
-        place(id==='white-dew'?3:2,sign*(.109+.042*(2-j))+.25*wind,.036*j-.067,j*.031,
-          .372+.064*cos(j),.33*wind-.06*sign+.038*sin(time*2+j),{flip:sign<0,height:.608-.037*j});
+        const k=j%2?1:-1;
+        const {width,height,x:base,y:level,angle:a}=reedPose(j,time,age,open);
+        const dx=(dew?19/387-.5:-.423)*width,dy=(dew?392/396-.5:.478)*height;
+        const x=base-k*(dx*cos(a)-dy*sin(a));
+        const y=level-dy*cos(a)-dx*sin(a);
+        place(dew?3:2,x,y,0,width,a,{flip:k<0,height,root:[dx,dy]});
       }
       break;
+    }
     case 'start-winter':place(4,0,0,.012,.711,.023*time+open*.341);break;
     case 'little-year':place(5,0,0,0,.681,.024*breathe);break;
-    case 'national':case 'meeting':case 'autumn':{
-      const double=id==='meeting';
-      place(id==='national'?6:7,(double?.127:-.028)+.33*wind,double?-.06:.017,.023,
-        double?.449:.705,.239+wind);
+    case 'meeting':
+      place(7,.127+.33*wind,-.06-.071*open,.023,.449,.239+wind+.16*open);
+      break;
+    case 'national':case 'autumn':{
+      const maple=id==='national',swing=sin(age*2.13)*open;
+      const float=open*(.4+.6*cos(age*2.13-.91));
+      place(maple?6:7,-.028+.33*wind+(maple?-.081:.062)*swing,.017-.076*float,.023-.064*open,
+        .705,.239+wind+(maple?-.46:.335)*swing);
       break;
     }
     case 'exam':place(8,.365*wind,-.076,0,.63,-.18+wind);break;
     case 'start-spring':
       for(let i=0;i<7;i++){
-        const f=.18+.118*i,k=i%2?1:-1;
-        const y=.362-.563*f+.043*sin(8*f)-.119-.063*sin(i*2.71);
-        place(4,.299-.58*f+.109*k+wind*(.335-y),y,.039*sin(7*f)-.031,
-          (i%2?.145:.17)*(1-.14*cos(3*i)*open),i+wind);
+        const [x,y,z]=plumBud(i);
+        const bud=bloom(age,i);
+        place(4,x+stemLean(y,twigWind(time,open)),y,z,
+          (i%2?.145:.17)*(.81+.33*bud),i+wind+.184*bud);
       }
       break;
     case 'chongyang':
-      place(1,.103,.238,-.021,.103,1.229);
-      place(5,.27*wind,-.091,.025,.607,wind*.6);
+      place(1,.081,.262,-.021,.123,1.137+.28*wind);
+      place(5,.27*wind,-.091,.025,.607+.031*open,wind*.6);
       break;
     case 'equinox':
       place(3,-.106,.077,.004,.347,-.6+wind);
@@ -139,13 +171,15 @@ export function pieces(id,time,age,open){
         place(1,k*(.099+j*.036),.191-j*.074,-.014+.014*j,.134+j*.015,
           k*(.98+.26*j)+wind,{height:.266+.038*j});
       if(rose){
-        place(0,.32*wind,-.128,.068,.531*(1+.067*open),-.173+wind*.57);
+        const f=bloom(age);
+        place(0,.265*wind,-.128-.009*f,.068,.514*(1+.111*f),-.173+wind*.57+.041*f);
       }else{
         const group=mum?[[2,-.16,-.136,.343],[0,.138,-.194,.319],[2,.024,-.032,.329]]:
           daisy?[[3,.012,-.173,.33],[3,-.19,-.044,.246],[3,.185,-.021,.271]]:
           [[4,-.161,-.152,.289],[5,.144,-.191,.281],[3,.019,-.049,.304]];
         for(const [i,[cell,x,y,w]] of group.entries())
-          place(cell,x+.262*wind,y-.027*open,.068+i*.043,w*(1+open*.044),.44*i+wind);
+          place(cell,x+(.34-i*.065)*wind,y-.021*bloom(age,i),.068+i*.032,
+            w*(1+bloom(age,i)*.091),.44*i+wind*(1.09-.22*i));
       }
       break;
     }

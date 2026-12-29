@@ -1,5 +1,6 @@
 import {seed,fade,layer,motif} from '../gallery/pigment.js';
 import {TAU} from './grains.js';
+import {lanternFlight} from './movement.js';
 import {responseFor} from './echoes.js';
 
 const {sin,cos,sqrt}=Math;
@@ -11,8 +12,7 @@ const blossoms=new Map([
   ['arbor',motif.leaf],['start-autumn',motif.gold],
 ]);
 const snow=new Set(['start-winter','heavy-snow','christmas-eve']);
-const lanterns=new Set(['eve','lantern']);
-const warm=new Set(['winter-solstice','laba','thanks']);
+const warm=new Set(['winter-solstice','thanks']);
 const anchors={solstice:[0,-.075],'minor-heat':[-.006,-.063],'childrens-day':[-.053,-.056],
   hello:[.195,-.218]};
 const stillLife=new Set(['valentine','mothers-day','womens-day','teachers-day','birthday','christmas-eve','thanks','laba','eve','winter-solstice','heavy-snow','arbor','minor-heat','halloween','youth','fathers-day','hello','reading']);
@@ -22,9 +22,9 @@ export function pool(id){
   if(!stillLife.has(id))return 0;
   if(id==='thanks')return .231;
   if(['valentine','mothers-day','womens-day','teachers-day'].includes(id))return .409;
-  if(id==='hello')return .256;
+  if(id==='hello')return .309;
   if(id==='laba'||id==='winter-solstice')return .296;
-  if(id==='eve')return .298;
+  if(id==='eve')return .287;
   if(id==='fathers-day'||id==='reading')return .249;
   if(id==='arbor'||id==='heavy-snow')return .383;
   return .318;
@@ -32,29 +32,33 @@ export function pool(id){
 
 // A gesture has a short tail, then its subject returns to rest. The brushes
 // and hand-painted motifs here are shared with the paper on the reverse.
-export function afterlight(ctx,view,atlas,look,id,seconds,small,landing){
-  if(seconds<0||seconds>=3.72||id==='exam'||id==='fathers-day'||id==='may20')return;
+export function afterlight(ctx,view,atlas,look,id,seconds,small,landing,painted=0){
+  if(id==='dragon-boat'&&painted>.5)return;
+  if(seconds<0||seconds>=3.72||id==='laba'||id==='exam'||id==='fathers-day'||id==='may20')return;
   const {x,y,size}=view;
   ctx.save();
   ctx.translate(x-size/2,y-size/2);
   const p=layer(ctx,size,size,atlas,1,look,seconds,small);
   const wind=look.wind===1?-1:1,flower=blossoms.get(id);
-  const flurry=snow.has(id),ships=lanterns.has(id);
+  const flurry=snow.has(id),ships=id==='lantern';
   const response=responseFor(id);
   if(response)response(p,seconds);
   else if(flower!==undefined||ships||flurry){
     const count=ships?5:flurry?43:14;
     for(let i=0;i<count;i++){
       const s=seed(i+217),d=seed(i+474),v=seed(i+487);
+      if(ships){
+        const flight=lanternFlight(i,seconds);
+        if(!flight)continue;
+        const {x,y,size,opacity}=flight;
+        p.point(0,x,y,size*1.91,opacity*.57,1,1);
+        p.object(motif.sky,x,y,size,.146*sin(3*seconds+i),opacity*.92);
+        continue;
+      }
       const u=(seconds-s*.71)/2.93;
       if(u<=0||u>=1)continue;
       const a=fade(u),side=i%2?1:-1;
-      if(ships){
-        const px=.5+side*(.254+d*.12)+.04*sin(i+4*u);
-        const py=.816-.749*u+.09*s,dia=(46+34*v)*(1-u*.61);
-        p.point(0,px,py,dia*1.91,a*.57,1,1);
-        p.object(motif.sky,px,py,dia,.146*sin(6*u+i),a*.92);
-      }else if(flurry){
+      if(flurry){
         const px=d+.057*sin(6*u+TAU*v)+wind*.047*u,py=.057+u*.89;
         if(i%8===0)p.star(4,px,py,23,a);
         else p.point(4,px,py,5+13*s,a);
