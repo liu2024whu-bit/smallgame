@@ -130,10 +130,13 @@ export function createPostcard(dialog,pauseScene,stage){
     if(!pad.open&&session&&autoplay&&!frame)frame=requestAnimationFrame(tick);
   });
   let lit=false;
-  function illuminate(value,animate=false){
+  function showInscription(value){
     lit=value;
     $('spark-toggle').setAttribute('aria-pressed',lit);
     $('spark-toggle').textContent=lit?'还原':'点亮';
+  }
+  function illuminate(value,animate=false){
+    showInscription(value);
     art.inscription(lampText(),lit,animate);
   }
   $('spark-toggle').onclick=()=>{
@@ -495,6 +498,9 @@ export function createPostcard(dialog,pauseScene,stage){
     clearFile();
     art?.attach(stage);
     art?.dispose();art=null;
+    // Only the draft travels between openings. A lit preview belongs to
+    // its canvas and must not paint before the next layout has mounts.
+    showInscription(false);
     canvas.width=canvas.height=1;
     pauseScene(false);
   }
@@ -566,7 +572,6 @@ export function createPostcard(dialog,pauseScene,stage){
         if(active!==session){painter.dispose();return;}
         art=painter;
         art.crop=lockets.select;
-        if(lit)illuminate(false);
         lockets.render();
         orient(vertical);
         if(index>=0)art.focusPhoto(index);

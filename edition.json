@@ -1,29 +1,29 @@
 {
   "credit": "第20圈以前 · 四季来信 · Small Room Contributors",
-  "version": "3.51.0",
+  "version": "3.52.0",
   "project": "https://github.com/liu2024whu-bit/smallgame",
   "license": "LICENSE",
   "groups": {
     "pages": {
       "count": 5,
-      "sha256": "7a217f11f9ec40e734dfb5c610e2300b7d20ec6dbd92c5236a8e0724029e1216"
+      "sha256": "b279bb531f667f3cbc6192f73a4d655a80a7d9f5728309fc4ceb8a866aae41da"
     },
     "code": {
-      "count": 525,
-      "sha256": "a2f23ad693123b079793f7c58422cd350846315dd6c3dad81cc7d03965d3f59c"
+      "count": 527,
+      "sha256": "26e050e0f8f41ef8482c5a8ce8896f2b88d388c3cd51d699a84ba794f234805c"
     },
     "styles": {
       "count": 70,
-      "sha256": "73d5d2f87eb56d1326b70b83dd562a86587908b92fa585c4c286eda796c8bc90"
+      "sha256": "aa1fbfe39fbfc77936bfc51ab7abf2419dfae674eb8aab33c1df276eed55e6bb"
     },
     "artwork": {
-      "count": 402,
-      "sha256": "374afde038cd6c8d9433d02ee7986ab49ce110b84cdd213b058b49f0aeab934e"
+      "count": 408,
+      "sha256": "29eecd0d400a6feb04d3b022ef829f5efadbb010ab76fa0574343846e3d1c101"
     },
     "notices": {
       "count": 5,
-      "sha256": "0dd1fe09812c9d9863a16f3b46d1b203093618a1c6b3eee68b37b4b0b622ea1b"
+      "sha256": "340bd247b9d5f62e28da6a20ced67e78d94a7647fa0afc0b88cc9d2538a110ac"
     }
   },
-  "sha256": "9648f6a86b9fb6254b7a09a4665bc056a8eed42ff63f118da3a3b277812cfae6"
+  "sha256": "f19afbe749350c94e9c54e16d60d8bd8347b924f4bafb798689b3e3ae7c0fe7c"
 }

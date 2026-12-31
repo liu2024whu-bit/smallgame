@@ -1,3 +1,4 @@
+import {reflection} from './reflection.js';
 import {rise} from '../../christmas/growth.js';
 import {swatch} from '../../christmas/sky-paper.js';
 import {framesFor,thread,painting} from './plates.js';
@@ -30,7 +31,6 @@ export function keepGrain(id,p){
     case 'mid-autumn':return p.part===12||p.z>.11;
     case 'goodnight':return p.z>.058;
     case 'birthday':return p.part===38;
-    case 'lantern':case 'start-summer':return p.y<-.321;
     case 'meeting':return p.z<-.08;
     case 'fathers-day':return p.y<-.261;
     case 'reading':return p.part===14;
@@ -41,7 +41,7 @@ export function keepGrain(id,p){
   }
 }
 
-let contact,tyre;
+let contact;
 function dinnerShade(ctx,w,h,l,top,amount,opacity){
   contact??=swatch([[0,'#350f06d0'],[.68,'#60211351'],[1,'#3a0c0600']]);
   ctx.save();
@@ -73,7 +73,8 @@ export function paintScene(ctx,art,id,pose,tools){
   for(const part of list){
     const rect=framesFor(id)[part.cell];
     const [sx,sy,sw,sh]=rect;
-    const {x,y,w,h,l,top,flat,angle}=frameBounds(part,rect,pose);
+    const frame=frameBounds(part,rect,pose);
+    const {x,y,w,h,l,top,flat,angle}=frame;
     const keep=(inFront(id)?.987:.959)*opacity;
     const glow=opacity*lit*(id==='eve'||id==='laba'?.63:1);
     const rate=look.pulse===3?0:time;
@@ -86,80 +87,7 @@ export function paintScene(ctx,art,id,pose,tools){
         light(inks[3][0],X,water+S*(.003+.035*f),S*(.19+.256*f),glow*(1-f)*.72,.043);
       }
     }
-    if(part.water){
-      const n=small?21:35;
-      const bridge=id==='qixi';
-      const boat=id!=='mid-autumn'&&!bridge;
-      const race=id==='dragon-boat';
-      const line=race?.867:bridge?.936:.963;
-      const level=id==='mid-autumn'?Y+S*.229:y+top+h*line;
-      ctx.globalCompositeOperation='source-over';
-      for(let j=0;j<n;j++){
-        const f=j/n;
-        ctx.globalAlpha=opacity*(1-f)*((bridge?.27:.14)+.151*sin(rate*2+f*38)**2);
-        ctx.drawImage(art,sx,sy+line*sh*(1-(j+1)/n),sw,line*sh/n,x-w*flat*.5+.017*S*sin(time*2+f*37),
-          level+h*.61*f,w*flat,h*.61/n+.22);
-      }
-      if(boat){
-        // Catch the hull above the ends of the four oars. Little ripples
-        // fan out from each blade on the downstroke.
-        ctx.globalCompositeOperation='lighter';
-        const breadth=w*flat;
-        light(inks[3][1],x,level,breadth*1.09,glow*.52,.086);
-        for(let j=0;j<(small?35:56);j++){
-          const u=(j*.61803399)%1-.5,phase=time*1.67+4.16*j;
-          const px=x+u*breadth;
-          const py=level+u*breadth*sin(angle)+S*(.003+.021*sin(phase*.57)**2-.079*u*u);
-          light(inks[j%3?3:1][0],px,py,S*(.041+.136*abs(u)),glow*(.26+.58*sin(phase)**4),.051);
-        }
-        if(race)for(let j=0;j<4;j++){
-          const u=-.253+.126*j;
-          const px=x+u*breadth;
-          const py=level+u*breadth*sin(angle)+h*.078;
-          const f=cycle(time*.79+.05*j+.42*open);
-          if(age>0&&!look.path&&!pose.ambientOnly&&opacity>.5){
-            const stroke=(age-.22)/.824;
-            if(stroke>0&&stroke<3){
-              const u=cycle(stroke);
-              for(let k=0;k<(small?6:11);k++){
-                const speed=.67+.29*sin(k*4+j);
-                const xx=px-S*u*(.097*speed+.023*cos(7*k));
-                const yy=py-S*(.36*speed*u*(1-u)-.024*u);
-                light(inks[k%4?3:1][0],xx,yy,S*(.009+.011*speed),glow*sin(Math.PI*u),1.37);
-              }
-            }
-          }
-          light(inks[1][0],px,py,S*.098,glow*.81,.108);
-          for(let k=-1;k<=1;k+=2){
-            light(inks[3][0],px+k*.044*S*f,py+f*.018*S,S*(.046+.062*f),glow*(1-f),.078);
-          }
-        }
-      }
-      if(bridge){
-        // The footings meet the river before the first ripple. The five
-        // columns of reflected light continue under their own lamps.
-        ctx.globalCompositeOperation='lighter';
-        for(const k of [-1,1]){
-          const foot=x+k*w*flat*.343;
-          light(inks[3][1],foot,level,w*.429,glow*.54,.094);
-          for(let i=0;i<19;i++){
-            const phase=2.399*i,dx=.116*sin(phase);
-            const px=foot+w*flat*(dx+.008*sin(rate+phase));
-            light(inks[i%3?3:1][0],px,level+.019*S*((i*7)%19)/19,
-              S*(.03+.12*cos(phase)**2),glow*(.22+.36*cos(rate*1.58+phase)**2),.033);
-          }
-        }
-        for(const [i,[u]] of lights.qixi.entries()){
-          const source=x+w*flat*(u-.5);
-          for(let j=0;j<21;j++){
-            const f=j/21,phase=3.32*i+j*2.43+time;
-            const dx=(.01+.026*f)*sin(phase);
-            light(inks[0][0],source+S*dx,level+(.024+.163*f)*S,
-              (.033+.044*sin(phase*2)**2)*S,glow*(1-f)*(.082+.26*cos(phase)**4),.091);
-          }
-        }
-      }
-    }
+    if(part.water)reflection(ctx,art,rect,id,frame,pose,tools,lights[id],glow);
     ctx.translate(x,y);ctx.scale(flat*(part.flip?-1:1),1);
     if(part.press)ctx.scale(1+.45*part.press,1-part.press);
     ctx.rotate(angle);
@@ -181,10 +109,6 @@ export function paintScene(ctx,art,id,pose,tools){
       ctx.globalCompositeOperation='source-over';
     }
     ctx.globalAlpha=keep;
-    if(id==='hello'){
-      tyre??=swatch([[0,'#1c0e09e6'],[.53,'#28100970'],[1,'#280f0900']]);
-      for(const u of [.209,.79])ctx.drawImage(tyre,l+w*(u-.112),top+h*.937,w*.224,h*.054);
-    }
     if(id==='eve'&&part.cell===4)dinnerShade(ctx,w,h,l,top,open,keep);
     const source=painting(art,rect);
     if(source===art)ctx.drawImage(art,sx,sy,sw,sh,l,top,w,h);
@@ -194,6 +118,8 @@ export function paintScene(ctx,art,id,pose,tools){
     const sizes=min(1,part.width*2.16);
     const side=S*(.016+.028*sizes);
     if(part.width>.245)light(inks[look.palette?0:3][1],0,0,w*.92,glow*.172,h/w);
+    const fadeBelow=part.water||id==='hello'||id==='youth'||id==='fathers-day'||
+      id==='reading'||id==='birthday'||id==='winter-solstice'||id==='laba'||id==='eve'||id==='thanks';
     for(let k=0;k<2;k++){
       const bank=k?interior:outline;
       const budget=(small?147:248)*sizes*(k?.58:1)*(list.length>=4?.81:1);
@@ -207,7 +133,10 @@ export function paintScene(ctx,art,id,pose,tools){
         const beat=age<0?0:rise(1-abs(turn-.62*age+.08)*6);
         const lum=cos(a*19+rate*(.96+b)),quad=lum*lum*lum*lum,flash=quad*quad;
         const col=look.palette?0:a>.71?ink:a<.19?1:0;
-        const alpha=(k?.49:.86)*glow*(.23+.59*flash+.62*pass+.93*beat);
+        // Leave the bottom edge in shade, especially on a stone pier or
+        // beneath crockery. Rim light belongs on the top and sides.
+        const shade=id==='qingming'?.44:fadeBelow?1-.93*rise((v-.786)/.174):1;
+        const alpha=(k?.49:.86)*glow*(.23+.59*flash+.62*pass+.93*beat)*shade;
         const r=side*(.092+.205*b+.115*flash);
         light(inks[col][0],xx,yy,r,alpha);
         if(a<.088&&flash>.21){

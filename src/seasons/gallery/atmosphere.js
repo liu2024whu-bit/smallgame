@@ -8,7 +8,8 @@ import {picture,surrounds} from './paintings.js';
 import {seasonal} from './seasonal.js';
 import {defaults,background,inPicture,timeRate} from '../studio/design.js';
 import {drawPendants} from '../photos/pendants.js';
-import {scenery,tint,writing as lettering} from './light.js';
+import {tint} from './wash.js';
+import {scenery,writing as lettering} from './light.js';
 import {sequence} from './score.js';
 import {shell} from './pyrotechnics.js';
 import {gather} from './developing.js';
@@ -34,7 +35,7 @@ export function develop(ctx,rect,card,t,beat=-1,touches=[],outside=false,photos=
   const p=layer(ctx,w,h,atlas,(motion||1)*[.59,1,1.36][look.glow],look,speed,small);
   p.miniature=!!rect.miniature;
   p.margin=!!rect.margin;
-  tint(p);
+  tint(ctx,p.w,600,look.vignette);
   if(motion){
     const render=outside?surrounds:picture;
     const cue=beat<0?-1:beat*rate;

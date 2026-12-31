@@ -275,7 +275,7 @@ export function createAtelier({tree,sky,note,refresh,leaveShow}){
     const story=document.querySelector('.story');
     story.hidden=edit;
     if(edit)document.querySelector('.stage').append($('chooser'));
-    else story.querySelector('.art-links').append($('chooser'));
+    else story.querySelector('.art-links').prepend($('chooser'));
     $('viewfinder').hidden=!watch;
     $('resume').textContent=show?(season==='spring'?'‹ 回到河边':'‹ 回到湖边'):'‹ 继续布置';
     $('open-year').hidden=$('send-sky').hidden=true;

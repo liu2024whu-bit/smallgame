@@ -1,7 +1,8 @@
+import {swatch} from '../../christmas/sky-paper.js';
 import {firefly} from '../../christmas/firefly.js';
 import {motionOf} from '../reel/motion.js';
 import {rise} from '../../christmas/growth.js';
-import {setting} from './places.js';
+import {setting,riverBank,waterLevel} from './places.js';
 import {seed,cycle,fade} from '../gallery/pigment.js';
 
 const {sin,cos,max}=Math;
@@ -120,7 +121,7 @@ export function glints(pose,width,height){
   if(id==='national')watchtowers(pose,width,height);
   const {X,Y,W,H,horizon}=place;
   const {name,lamps}=setting(id);
-  const water=name==='crossing'||name==='osmanthus'||name==='estuary';
+  const water=riverBank(name);
   for(let i=0;i<lamps.length;i++){
     const [u,v]=lamps[i],x=X+u*W,y=Y+v*H;
     if(x<-.078*H||x>width+.078*H||y>height+.078*H)continue;
@@ -135,23 +136,128 @@ export function glints(pose,width,height){
     light(ink[0],x,y,span*(i?.027:.04),lamp);
     if(wave)star(x,y,span*.041,wave*.69*room);
     if(water){
-      for(let j=0;j<14;j++){
-        const q=j/14,a=j*7.3+phase;
+      // The distant windows already have a reflection in the wash.
+      // A few moving flecks suffice, and none land on the rocks.
+      const n=pose.small?5:9;
+      for(let j=0;j<n;j++){
+        const q=(j+seed(7*i+j))/n,a=j*7.3+phase;
         const px=x+.008*W*(sin(a)+.27*sin(j*3.2));
-        light(ink[0],px,max(y+.044*H,horizon)+(.013+.146*q)*H,span*(.018+.054*q),
-          (1-q)*(.46+.36*cos(a))*lamp,.066);
+        const py=max(y+.044*H,horizon)+(.013+.146*q)*H;
+        const bank=clearWater(name,(px-X)/W,(py-Y)/H);
+        const gain=name==='milkyway'?.41:name==='canal'?.33:.76;
+        light(ink[0],px,py,span*(.009+.03*q),
+          (1-q)*(.21+.28*cos(a))*lamp*bank*gain,.127);
       }
     }
   }
 }
-export function footlights({S,X,Y,id,open,clock,look,fill,light,inks},level,height=0){
-  if(!fill)return;
-  const y=Y+S*level;
-  const width=vases.has(id)?.31:id==='reading'?.84:id==='youth'?.37:.68;
-  const active=id==='youth'?.84-3*height:id==='birthday'?1-.82*open:id==='eve'?.34:.74+.26*open;
-  const source=look.palette?0:id==='heavy-snow'?3:0;
-  light(inks[source][1],X,y+.012*S,S*width*1.18,fill*active*(.53+.08*cos(clock*1.51)),.212);
-  light(inks[1][0],X,y+.008*S,S*width*.77,fill*active*.29,.046);
+
+// Shore profiles measured in the six original washes. Calculate before
+// cropping, since a steep portrait view can put a lantern over a rock.
+function leftBank(name,v){
+  switch(name){
+    case 'osmanthus':return .293-.135*rise((v-.862)/.055);
+    case 'crossing':return .284-.177*rise((v-.913)/.047);
+    case 'estuary':return .19*(1-rise((v-.862)/.056));
+    case 'dawn':return .172*(1-rise((v-.82)/.047));
+    case 'milkyway':return .324*(1-rise((v-.785)/.043))+.174*rise((v-.885)/.046);
+    case 'canal':return .134*(1-rise((v-.83)/.126));
+    default:return 0;
+  }
+}
+function rightBank(name,v){
+  if(name==='milkyway')return 1-.169*rise((v-.878)/.067);
+  if(name==='canal')return .938-.173*rise((v-.571)/.087);
+  return 1;
+}
+export function clearWater(name,u,v){
+  const line=waterLevel(name);
+  if(!line)return 1;
+  return rise((u-leftBank(name,v))/.046)*rise((rightBank(name,v)-u)/.046)*rise((v-line)*22);
+}
+export function floatingLight(pose,j){
+  const {id,X,Y,S,clock,place}=pose,moon=id==='mid-autumn';
+  const u=cycle(clock*.023+.383*j+.19);
+  const y=(moon?.312:.24)+j*(moon?.039:.059),w=(moon?.059:.073)+.016*j;
+  let left=-.478,right=.478;
+  if(place){
+    // Include the upper edge of the blossom and the highest swell.
+    // Route it around the bank instead of fading the flower over a rock.
+    const name=setting(id).name;
+    const v=(Y+S*y-place.Y)/place.H,dy=(.009+w*.43)*S/place.H;
+    const bank=max(leftBank(name,v-dy),leftBank(name,v+dy));
+    left=max(left,(place.X+place.W*bank-X)/S+w*.52);
+    right=Math.min(right,(place.X+place.W*rightBank(name,v+dy)-X)/S-w*.52);
+  }
+  const x=left+(right-left)*u;
+  return {x,y:y+.009*sin(2*clock+j),w,k:fade(u)*rise((right-left)/.33)};
+}
+
+// Width of the object and width of the actual contact are different. The
+// porcelain foot, for example, is considerably narrower than the rim.
+const supports={
+  valentine:[.24,.108,.402], 'mothers-day':[.177,.065,.408], 'teachers-day':[.226,.106,.403],
+  'womens-day':[.177,.065,.408], chongyang:[.16,.062,.408], arbor:[.289,.153,.396],
+  birthday:[.724,.457,.312],eve:[.795,.369,.295],thanks:[.691,.39,.229],
+  'winter-solstice':[.605,.213,.303],laba:[.603,.231,.308],
+  'minor-heat':[.358,.225,.327],halloween:[.604,.33,.284],'heavy-snow':[.513,.293,.358],
+};
+let umber,indigo;
+export function footlights(ctx,pose,level,height=0){
+  const {S,X,Y,id,open,clock,look,fill,light,inks,grows,yaw,tilt}=pose;
+  const fallback=grows*(1-fill);
+  if(fallback>.02){
+    light(inks[0][1],X,Y+level*S,S*.71,.32*fallback,.159);
+    light(inks[0][0],X,Y+level*S,S*.398,.18*fallback,.079);
+  }
+  if(fill<.012)return;
+  umber??=swatch([[0,'#231021ff'],[.39,'#321423c2'],[.76,'#3213213b'],[1,'#31101900']]);
+  indigo??=swatch([[0,'#130e21f9'],[.43,'#1d152dbb'],[1,'#15133100']]);
+  const outside=id==='hello'||id==='youth'||id==='heavy-snow'||id==='chongyang';
+  const shadow=outside?indigo:umber;
+  const flat=.38+.62*cos(yaw);
+  const plate=supports[id];
+  const side=id==='birthday'||id==='reading'||id==='arbor'||id==='minor-heat'||id==='womens-day'?-1:1;
+  function rest(x,y,span,foot,amount=1){
+    const cx=X+S*x,cy=Y+S*y,a=amount*fill;
+    light(shadow,cx+S*span*.091*side,cy-.008*S,S*span*1.24,a*.67,.178);
+    light(shadow,cx,cy,S*foot*1.39,a*.92,.162);
+    light(shadow,cx,cy,S*foot,a,.075);
+  }
+  ctx.globalCompositeOperation='source-over';
+  if(id==='youth'){
+    // The penumbra broadens as the ball leaves the ground.
+    const q=rise(height/.192);
+    light(shadow,X+S*.072*height,Y+S*.295,S*(.482+.132*q),fill*(.89-.55*q),.208);
+    light(shadow,X,Y+S*.295,S*.211,fill*(1-rise(height/.03)),.151);
+  }else if(id==='hello'||id==='fathers-day'){
+    const wheels=id==='hello',x=wheels?.012*sin(clock)*cos(yaw):0;
+    const y=wheels?.304:.241,dx=wheels?.23:.226;
+    const angle=wheels?-.006+.011*open*sin(clock*1.7):0;
+    for(const k of [-1,1]){
+      rest(x+k*dx*flat,y+k*dx*angle,wheels?.222:.162,wheels?.094:.078);
+    }
+    light(shadow,X+S*x,Y+S*(y-.008),.79*S*flat,fill*(wheels?.31:.69),.119);
+  }else if(id==='reading'){
+    for(const k of [-1,1])rest(.184*k*flat,.238,.45*flat,.391*flat,.86);
+    rest(0,.254,.184,.106);
+  }else if(id==='christmas-eve'){
+    rest(-.061*cos(yaw),.305,.485*flat,.279*flat);
+    const depth=.113*cos(yaw)-.184*sin(yaw),scale=1/(1-.46*depth);
+    rest((.184*cos(yaw)+.113*sin(yaw))*scale,(.183*cos(tilt)-depth*sin(tilt)+.116)*scale,.224,.115);
+  }else if(id==='may20'){
+    rest(-.054*cos(yaw),.244,.49,.215);
+  }else if(plate){
+    rest(0,plate[2],plate[0],plate[1]);
+  }
+  ctx.globalCompositeOperation='lighter';
+  if(outside||id==='fathers-day'||id==='reading')return;
+  // A candle tints the desk at its near edge and dims when blown out.
+  const warm=id==='birthday'?1-.82*open:id==='christmas-eve'?1:.46;
+  const pulse=look.pulse===3?1:.88+.12*cos(clock*1.51);
+  const width=plate?.[0]??.4,base=plate?.[2]??level;
+  const x=X-S*(id==='christmas-eve'?.061:.012);
+  light(inks[0][1],x,Y+S*(base+.018),S*width*1.07,fill*warm*pulse*.58,.243);
 }
 
 // Slots are cropped inside each fully transparent gutter. Invisible supports
@@ -185,6 +291,12 @@ export function keepsakes(ctx,pose,behind=false){
       light(ink[1],x,y,S*.237,fill*(1-open)*(.8+.19*sin(7*clock+j)));
     }
   }else if(id==='reading'){
+    if(umber){
+      ctx.save();ctx.translate(X+.232*S,Y+.319*S);ctx.rotate(-.138+.014*open);
+      ctx.globalCompositeOperation='source-over';
+      light(umber,0,0,S*.247,fill*.84,.161);
+      ctx.restore();
+    }
     draw(8,.229,.261,.219,-.138+.014*open);
   }else if(id==='goodnight'||id==='exam'){
     const tilt=.143*sin(clock*1.6)+.13*open;
@@ -197,12 +309,8 @@ export function keepsakes(ctx,pose,behind=false){
   if(look.flow===4)return;
   if(id==='qixi'||id==='mid-autumn'){
     for(let j=0;j<3;j++){
-      const u=cycle(clock*.023+.383*j+.19);
-      const x=(u-.5)*.957;
-      const moon=id==='mid-autumn';
-      const y=(moon?.312:.24)+j*(moon?.039:.059)+.009*sin(2*clock+j);
-      const w=(moon?.059:.073)+.016*j;
-      let k=fade(u);
+      const {x,y,w,k:opacity}=floatingLight(pose,j);
+      let k=opacity;
       if(pose.frames)for(const frame of pose.frames){
         const gap=Math.hypot(x-frame.x,y-frame.y)-frame.r;
         k*=rise((gap-.05*w)/(.83*w));
@@ -212,9 +320,10 @@ export function keepsakes(ctx,pose,behind=false){
       light(ink[1],X+x*S,Y+(y+.007)*S,S*w*1.77,glow*.68);
       draw(7,x,y,w,.052*sin(clock*1.93+j),k);
       light(ink[0],X+x*S,Y+(y-.005)*S,w*S*.65,glow);
-      for(let p=0;p<8;p++){
-        light(ink[0],X+S*(x+.005*sin(p+clock*2)),Y+S*(y+w*.31+p*.005),S*w*(1-p*.072),
-          glow*(1-p/8)*.67,.054);
+      for(let p=0;p<6;p++){
+        const f=(p+seed(p+j*12))/6,drift=.079*sin(p+clock*2+j);
+        light(ink[0],X+S*(x+w*drift),Y+S*(y+w*(.297+.483*f)),S*w*(.31+.46*seed(p+193)),
+          glow*(1-f)*.62,.136);
       }
     }
   }

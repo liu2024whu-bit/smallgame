@@ -2,6 +2,7 @@ import {setting,panorama} from './places.js';
 import {occasion,plateURL} from '../catalog.js';
 import {backdrop} from '../scenes.js';
 import {background,defaults} from '../studio/design.js';
+import {tint} from '../gallery/wash.js';
 import {weather} from '../gallery/palette.js';
 import {imageAt} from '../photos.js';
 import {skyWash} from '../../christmas/sky-paper.js';
@@ -22,16 +23,31 @@ export function atmosphere(card){
   return fall?{...look,fall}:look;
 }
 export const water=id=>['qixi','mid-autumn','dragon-boat','journey','newyear','qingming','white-dew','labour'].includes(id);
-export const tone=id=>{
-  if(['qixi','mid-autumn','goodnight','white-dew','journey','solstice','exam'].includes(id))return ['#0b193c','#314e85','#4688b9'];
-  if(['eve','lantern','little-year','dragon-head','halloween','national'].includes(id))return ['#280f2a','#5f2342','#ce6737'];
-  if(['valentine','may20','mothers-day','womens-day','birthday','ordinary','thanks'].includes(id))return ['#281935','#684162','#cf7571'];
-  if(['arbor','dragon-boat','start-summer','qingming','minor-heat','start-spring','equinox','childrens-day'].includes(id))return ['#092535','#165258','#389383'];
-  if(['newyear','autumn','meeting','chongyang','start-autumn','graduation','reading','teachers-day','hello','labour'].includes(id))return ['#242139','#5a4048','#da8950'];
-  return ['#0d203c','#274672','#5881a0'];
-};
-export const frameFor=(width,height,arrange=false,print=false)=>{
+// Ink in the sky, colour reflected by paper and the last light on the water.
+// The title page follows these pigments, including in the three winter scenes.
+const washes=[
+  ['#152342','#486390','#a1bde0',['qixi','goodnight','exam','year-end']],
+  ['#122641','#445989','#b2b8de',['mid-autumn','solstice','journey','white-dew']],
+  ['#312341','#9e5d6c','#ffcda1',['newyear']],
+  ['#3a1b2c','#863747','#ef8843',['eve','lantern','little-year','national','spring']],
+  ['#2f2334','#855152','#ffa470',['birthday','laba','winter-solstice','thanks','halloween']],
+  ['#372337','#935672','#ed9990',['valentine','mothers-day','may20','ordinary']],
+  ['#19353b','#527c75','#bee5bd',['arbor','qingming','reading','minor-heat','womens-day']],
+  ['#122e3c','#246567','#60a892',['dragon-boat','start-summer','equinox','childrens-day','dragon-head']],
+  ['#2a283d','#80524b','#ec9c57',['autumn','meeting','chongyang','start-autumn','graduation','teachers-day','hello','labour']],
+  ['#192a42','#526e92','#a3b8ce',['heavy-snow','start-winter','christmas']],
+  ['#292039','#835a77','#eab2a5',['start-spring']],
+];
+const pigments=new Map(washes.flatMap(([a,b,c,ids])=>ids.map(id=>[id,[a,b,c]])));
+export const tone=id=>pigments.get(id)??['#0d203c','#274672','#5881a0'];
+// When an editor takes more than half of a small phone, use the real
+// space above the paper. Both painting and hit tests read this camera.
+export const frameFor=(width,height,arrange=false,print=false,space)=>{
   const tall=width<=height*1.1;
+  if(arrange&&!print&&tall&&space){
+    const top=height*space.top,bottom=height*space.bottom,free=bottom-top;
+    if(free>height*.16)return {x:width*.5,y:(top+bottom)*.5,size:Math.min(width*.97,free*.988),tall};
+  }
   const size=print?Math.min(width*.966,height*.911):tall?
     Math.min(width*.97,height*(arrange?.373:.515)):Math.min(width*(arrange?.452:.542),height*.901);
   const x=width*(print||tall?.5:arrange?.737:.701);
@@ -46,9 +62,12 @@ export function along(from,to,t){
   return {x:mix('x'),y:mix('y'),size:mix('size'),tall:to.tall};
 }
 const skies=new Map();
-let mist;
+let mist,fibre;
 export function vapour(){
-  return mist??=imageAt('assets/illustrations/winter-mist.webp').catch(()=>null);
+  return mist??=Promise.all([
+    imageAt('assets/illustrations/winter-mist.webp').catch(()=>null),
+    imageAt('assets/seasons/indigo.webp').catch(()=>null)
+  ]).then(([haze,paper])=>{fibre=paper;return haze;});
 }
 // Keep the daylight illustration as an offline fallback. A sender's explicit
 // choice always wins over the seasonal night landscape.
@@ -123,6 +142,10 @@ function skyHaze(ctx,view,haze,plan){
   ctx.restore();
 }
 export function ground(ctx,w,h,card,img,view,haze){
+  landscape(ctx,w,h,card,img,view,haze);
+  tint(ctx,w,h,defaults(card).vignette,view);
+}
+function landscape(ctx,w,h,card,img,view,haze){
   const [deep,middle,glow]=eveningTone(card),{tall,x,y,size}=view;
   ctx.save();
   const grad=ctx.createLinearGradient(0,0,0,h);
@@ -130,7 +153,7 @@ export function ground(ctx,w,h,card,img,view,haze){
   ctx.fillStyle=grad;ctx.fillRect(0,0,w,h);
   const original=!defaults(card).view;
   if(original&&img?.naturalWidth&&img.src?.endsWith(setting(card.id)?.url)){
-    panorama(ctx,w,h,card,img,view,[deep,middle,glow]);
+    panorama(ctx,w,h,card,img,view,[deep,middle,glow],fibre);
     skyHaze(ctx,view,haze,vapours[card.id]);
     ctx.restore();
     return;

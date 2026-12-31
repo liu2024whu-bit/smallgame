@@ -79,6 +79,8 @@ function sceneText(){
 $('choose-wish').onclick=()=>{
   wishIndex=(wishIndex+1)%wishes.length;
   setWish();cue('note',wishIndex%4);
+  if(moving)$('choose-wish').animate?.([{opacity:.42,transform:'translateY(.16em)'},{opacity:1,transform:'none'}],
+    {duration:330,easing:'ease-out'});
 };
 function sendWish(){
   springSent=true;
@@ -212,7 +214,7 @@ function settings(){
   $('sound').setAttribute('aria-pressed',state.sound);
   $('sound').textContent=state.sound?'铃声开':'铃声关';
   $('motion').setAttribute('aria-pressed',moving);
-  $('motion').textContent=moving?'动效开':'动效关';
+  $('motion').textContent=moving?'暂停':'继续';
   $('replay').textContent=state.sound?'再听一遍':'再看一遍';
   $('replay').hidden=atelier.season!=='christmas'||!state.sound&&!moving;
   atelier.render(state.opened,moving);

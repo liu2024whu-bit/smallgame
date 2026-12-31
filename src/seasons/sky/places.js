@@ -2,12 +2,25 @@ import {occasion,plateURL} from '../catalog.js';
 
 // The far bank, sill and grass are measured in the original washes. Keep
 // the same line of contact on a phone, the writing desk and a printed frame.
+const rivers=new Set(['crossing','osmanthus','estuary','dawn','milkyway','canal']);
+export const riverBank=name=>rivers.has(name);
+export const waterLevel=name=>riverBank(name)?places[name][0]:undefined;
 const places={
+  dawn:[.774,[[.053,.705],[.075,.714],[.091,.724],[.385,.726]],['newyear']],
+  milkyway:[.748,[[.091,.681],[.227,.709],[.955,.679]],['qixi']],
+  canal:[.515,[[.562,.457],[.716,.431]],['qingming'],'view-rain'],
+  sill:[.68,[[.8,.09],[.845,.119],[.743,.552],[.77,.57],[.692,.493]],
+    ['reading','arbor','minor-heat','womens-day']],
+  rosewood:[.787,[[.067,.335],[.103,.389],[.154,.421],[.941,.666],[.766,.727]],
+    ['valentine','mothers-day']],
+  party:[.565,[[.111,.15],[.17,.146],[.23,.124],[.29,.101],[.34,.064],
+    [.453,.362],[.603,.36],[.715,.355],[.787,.351],[.913,.34]],['birthday']],
+  eaves:[.846,[[.056,.828],[.099,.816],[.2,.903]],['solstice']],
   crossing:[.75,[[.071,.802],[.189,.805],[.655,.713],[.813,.701],[.934,.692]],
-    ['qixi','qingming','dragon-boat']],
-  estuary:[.834,[[.085,.724]],['newyear','labour','journey']],
+    ['dragon-boat']],
+  estuary:[.834,[[.085,.724]],['labour','journey']],
   osmanthus:[.816,[[.077,.777],[.104,.792],[.354,.812],[.54,.81]],
-    ['mid-autumn','solstice']],
+    ['mid-autumn']],
   fair:[.88,[[.057,.567],[.084,.589],[.113,.615],[.142,.634],[.166,.652],[.189,.658],
     [.213,.668],[.234,.664],[.256,.657],[.292,.684],[.233,.791],[.289,.804]],
     ['lantern','little-year']],
@@ -17,15 +30,15 @@ const places={
   campus:[.858,[[.126,.761],[.183,.705],[.183,.826],[.337,.748],[.323,.824]],
     ['youth','hello']],
   desklight:[.773,[[.098,.621],[.322,.763],[.647,.738],[.957,.758]],
-    ['reading','fathers-day','minor-heat','exam','teachers-day','arbor','womens-day']],
+    ['fathers-day','exam','teachers-day']],
   candle:[.805,[[.149,.654],[.234,.772],[.706,.756],[.83,.737]],
-    ['birthday','thanks','christmas-eve','halloween','valentine','mothers-day']],
+    ['thanks','christmas-eve','halloween']],
   hearth:[.781,[[.061,.462],[.224,.759],[.405,.769],[.789,.756]],['laba','eve','winter-solstice']],
   pine:[.838,[[.13,.804]],['heavy-snow']],
 };
 const plans=new Map();
-for(const [name,[line,lamps,ids]] of Object.entries(places)){
-  for(const id of ids)plans.set(id,{name,line,lamps,url:'assets/seasons/dusk-'+name+'.webp'});
+for(const [name,[line,lamps,ids,painting='dusk-'+name]] of Object.entries(places)){
+  for(const id of ids)plans.set(id,{name,line,lamps,url:'assets/seasons/'+painting+'.webp'});
 }
 // Landmark studies reuse the unlettered 3:2 watercolours. Each point belongs
 // to a window, highlight, or lamp in the original. In portrait the crop
@@ -52,15 +65,15 @@ export const setting=id=>plans.get(id);
 const levels={
   qixi:.097,journey:.122,labour:.132,newyear:.11,'dragon-boat':.128,'mid-autumn':.131,
   qingming:.1,lantern:.357,'little-year':.329,
-  birthday:.239,laba:.185,eve:.192,'winter-solstice':.198,thanks:.141,'fathers-day':.157,
+  birthday:.14,laba:.185,eve:.192,'winter-solstice':.198,thanks:.141,'fathers-day':.157,
   'christmas-eve':.207,halloween:.187,reading:.145,'minor-heat':.237,
   youth:.217,hello:.174,arbor:.282,'heavy-snow':.268,
   valentine:.297,'mothers-day':.306,'womens-day':.291,'teachers-day':.292,
   solstice:.32,
 };
-const focus={valentine:.23,'mothers-day':.734,birthday:.211,'teachers-day':.244,
-  'fathers-day':.26,reading:.253,exam:.247,arbor:.73,'minor-heat':.235,
-  qixi:.468,'dragon-boat':.373,hello:.201,solstice:.71,
+const focus={valentine:.29,'mothers-day':.83,birthday:.167,'teachers-day':.244,
+  'fathers-day':.26,reading:.116,exam:.247,arbor:.806,'minor-heat':.51,'womens-day':.24,
+  qixi:.258,newyear:.124,qingming:.17,'dragon-boat':.373,hello:.201,solstice:.138,
   'christmas-eve':.726,thanks:.251,halloween:.64,eve:.25,laba:.326,'winter-solstice':.22};
 // A low horizon on a wide monitor would cut off the desk, so sample a
 // shallower slice of sky instead. Leave extra room below the scene on phones.
@@ -69,7 +82,7 @@ export function position(id,w,h,view){
   const {size,x,y,tall}=view;
   const ratio=1.5;
   const high=tall&&y<h*.39;
-  const water=name==='crossing'||name==='osmanthus'||name==='estuary';
+  const water=riverBank(name);
   const low=tall&&y>h*.62;
   if(study){
     // A view through a window has a fixed aspect, including during the
@@ -91,23 +104,24 @@ export function position(id,w,h,view){
   return {X,Y,W,H,horizon:Y+line*H,bottom:Y+H};
 }
 
-export function panorama(ctx,w,h,card,img,view,tone){
+// The joins stay in the quiet parts of the painting. Extend only a bare
+// tabletop or water. A room, a hillside or a figure keeps its native ratio.
+export function panorama(ctx,w,h,card,img,view,tone,fibre){
   const {X,Y,W,H,bottom}=position(card.id,w,h,view);
   const [deep,mid,light]=tone;
   const {x,y,size,tall}=view;
   ctx.save();
   ctx.imageSmoothingQuality='high';
-  const {study}=setting(card.id);
-  if(study){
+  const {study,name}=setting(card.id);
+  const sunlit=name==='sill'||name==='canal'||name==='party'||name==='eaves';
+  if(study||bottom>=h){
     ctx.drawImage(img,X,Y,W,H);
-    // Glaze the daylight picture without stretching any foreground prop.
-    const dusk=ctx.createLinearGradient(0,Y,0,bottom);
-    dusk.addColorStop(0,deep);dusk.addColorStop(.35,deep+'9f');
-    dusk.addColorStop(.84,deep+'66');dusk.addColorStop(1,deep+(bottom<h-.5?'ff':'78'));
-    ctx.fillStyle=dusk;ctx.fillRect(0,Y,w,H);
-    if(bottom<h){ctx.fillStyle=deep;ctx.fillRect(0,bottom-1,w,h-bottom+1);}
-  }else if(bottom>=h)ctx.drawImage(img,X,Y,W,H);
-  else{
+    if(bottom<h){
+      const edge=ctx.createLinearGradient(0,Y+.79*H,0,bottom-1);
+      edge.addColorStop(0,deep+'00');edge.addColorStop(1,deep);
+      ctx.fillStyle=edge;ctx.fillRect(0,Y+.79*H,w,h);
+    }
+  }else{
     // Stretch the unoccupied foreground once, below the last window. Painting
     // the last row twice used to leave a hard band across the ripples.
     const iw=img.naturalWidth,ih=img.naturalHeight;
@@ -120,21 +134,42 @@ export function panorama(ctx,w,h,card,img,view,tone){
     edge.addColorStop(1,extent<h?deep:deep+'9a');
     ctx.fillStyle=edge;ctx.fillRect(0,seam,w,h-seam);
   }
-  const sky=ctx.createLinearGradient(0,Math.max(0,Y-1),0,Math.max(0,Y-1)+H*.86);
   const chosen=card.design?.palette;
-  sky.addColorStop(0,deep+(Y>0?'ff':'7e'));sky.addColorStop(.32,deep+(chosen?'ab':'74'));
-  sky.addColorStop(.7,mid+(chosen?'83':'4f'));sky.addColorStop(1,deep+'0c');
-  ctx.fillStyle=sky;ctx.fillRect(0,Math.max(0,Y-1),w,h);
-  if(Y>0){ctx.fillStyle=deep;ctx.fillRect(0,0,w,Y);}
-  if(!tall&&x>w*.55){
-    const market=setting(card.id).name==='fair';
-    const fade=ctx.createRadialGradient(w*.286,h*.47,0,w*.29,h*.44,w*.362);
-    fade.addColorStop(0,deep+(market?'d6':'af'));
-    fade.addColorStop(.52,deep+(market?'ac':'70'));fade.addColorStop(1,deep+'00');
+  // Carry a little light up from the horizon into the inscription. On tall
+  // screens the first brushstroke of sky can begin halfway down the paper.
+  const start=Math.max(0,Y-1),end=Math.max(start+1,bottom);
+  const sky=ctx.createLinearGradient(0,start,0,end);
+  sky.addColorStop(0,deep+(Y>=-1?'ff':sunlit?'bc':'74'));
+  sky.addColorStop(.24,deep+(chosen?'b9':sunlit?'91':study?'93':'50'));
+  sky.addColorStop(.56,deep+(sunlit?'6c':study?'58':chosen?'60':'14'));
+  sky.addColorStop(.79,mid+(chosen?'73':study?'33':'15'));
+  sky.addColorStop(1,deep+(study?'50':'1c'));
+  ctx.fillStyle=sky;ctx.fillRect(0,0,w,h);
+  if(tall){
+    const top=ctx.createLinearGradient(0,0,0,h*.62);
+    top.addColorStop(0,deep+'54');top.addColorStop(.46,deep+'cb');top.addColorStop(1,deep+'00');
+    ctx.fillStyle=top;ctx.fillRect(0,0,w,h);
+    const glint=ctx.createRadialGradient(w*.83,h*.31,0,w*.73,h*.26,h*.56);
+    glint.addColorStop(0,mid+'66');glint.addColorStop(1,mid+'00');
+    ctx.fillStyle=glint;ctx.fillRect(0,0,w,h);
+    if(fibre?.naturalWidth){
+      ctx.save();
+      ctx.globalCompositeOperation='screen';ctx.globalAlpha=.32;
+      const d=Math.max(w/fibre.naturalWidth,h/fibre.naturalHeight);
+      ctx.drawImage(fibre,(w-d*fibre.naturalWidth)/2,0,d*fibre.naturalWidth,d*fibre.naturalHeight);
+      ctx.restore();
+    }
+  }else if(x>w*.55){
+    // Keep the type readable without blackening the whole left bank.
+    const strong=name==='fair'||sunlit||study;
+    const fade=ctx.createRadialGradient(w*.265,h*.46,0,w*.26,h*.46,w*.351);
+    fade.addColorStop(0,deep+(strong?'e2':'c4'));
+    fade.addColorStop(.53,deep+(strong?'af':'80'));fade.addColorStop(1,deep+'00');
     ctx.fillStyle=fade;ctx.fillRect(0,0,w,h);
   }
   const veil=ctx.createRadialGradient(x,y,0,x,y,size*.65);
-  veil.addColorStop(0,deep+(chosen?'8a':'61'));veil.addColorStop(.48,deep+'42');veil.addColorStop(1,deep+'00');
+  veil.addColorStop(0,deep+(chosen||sunlit?'86':study?'78':'4d'));
+  veil.addColorStop(.48,deep+(sunlit||study?'56':'29'));veil.addColorStop(1,deep+'00');
   ctx.fillStyle=veil;ctx.fillRect(0,0,w,h);
   if(chosen){
     const tint=ctx.createRadialGradient(x,y,.01*size,x,y,size*.67);

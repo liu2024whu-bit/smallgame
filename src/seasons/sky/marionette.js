@@ -5,6 +5,21 @@ import {TAU} from './grains.js';
 
 const {cos,sin}=Math;
 
+// Knot position measured in the painted cell. The short length of silk
+// below the pivot and the whole ornament swing as one piece.
+const knots={
+  lantern:{cell:0,width:.633,height:.678,pin:-.422,u:181/354,v:13/380,drop:.106,rate:1.66},
+  solstice:{cell:5,width:.395,height:.718,pin:-.341,u:.5,v:7/418,drop:.016,rate:1.93},
+  'start-summer':{cell:6,width:.338,height:.72,pin:-.422,u:117/219,v:20/472,drop:.093,rate:1.8}
+};
+export function suspension(id,time,open){
+  const knot=knots[id];
+  if(!knot)return;
+  const {pin,drop,rate}=knot;
+  const angle=(.046+.16*open)*sin(time*rate);
+  return {...knot,angle,dx:-drop*sin(angle),dy:pin+drop*cos(angle)};
+}
+
 // Anchors are in the space of the subject, with depth towards the viewer.
 // All pieces have their own pivot. A turning wheel and its stand, or a
 // dumpling and its plate, must never be glued together.
@@ -56,13 +71,10 @@ export function pieces(id,time,age,open){
       place(8,.012*sin(time),.002,0,.792,-.006+.011*open*breathe);
       break;
     case 'lantern':case 'solstice':case 'start-summer':{
-      const chime=id==='solstice',egg=id==='start-summer';
-      const h=chime?.718:egg?.72:.678;
-      const a=(.056+open*.172)*sin(time*1.78);
-      const hinge=chime?-.341:-.422;
-      const top=hinge+(egg?.063:chime?.006:.088);
-      place(chime?5:egg?6:0,-(top+h/2-hinge)*sin(a),hinge+(top+h/2-hinge)*cos(a),0,
-        chime?.395:egg?.338:.633,a,{height:h,round:!chime});
+      const {cell,width,height,u,v,angle,dx,dy}=suspension(id,time,open);
+      const a=(.5-u)*width,b=(.5-v)*height;
+      place(cell,dx+a*cos(angle)-b*sin(angle),dy+a*sin(angle)+b*cos(angle),0,
+        width,angle,{height,root:true});
       break;
     }
     case 'mid-autumn':

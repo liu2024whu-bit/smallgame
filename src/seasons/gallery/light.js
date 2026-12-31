@@ -177,17 +177,6 @@ export function scenery(p,t,outside){
     p.point(0,x,y,d*3.2,a*.42,1,1);
   }
 }
-const washes=[null,['#9bd4e13d','#ffeede13','#ffd7ab2d'],['#ffa55c42','#ffe5a019','#a6543824'],
-  ['#452c5368','#ef905b24','#431e3e44'],['#12255077','#5d83af2a','#12284454'],
-  ['#31596766','#9fc4c139','#22464d46']];
-export function tint(p){
-  const wash=washes[p.look.vignette];
-  if(!wash)return;
-  const ctx=p.ctx,shade=ctx.createLinearGradient(p.w*.36,0,p.w*.64,600);
-  shade.addColorStop(0,wash[0]);shade.addColorStop(.59,wash[1]);shade.addColorStop(1,wash[2]);
-  ctx.globalAlpha=1;ctx.fillStyle=shade;ctx.fillRect(0,0,p.w,600);
-}
-
 let previous,dots;
 // Preserve a full line of light when a photo is moved over the middle.
 // Use resting pins so the letters do not chase the swinging clasps.

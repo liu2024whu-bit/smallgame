@@ -1,4 +1,5 @@
 import {sceneLetter} from './scene-letter.js';
+import {tone} from '../sky/view.js';
 import {signTitle} from '../sky/title.js';
 import {lightVerse,lightName} from '../sky/verses.js';
 import {previews} from './chooser.js';
@@ -51,9 +52,13 @@ export function createPrelude($,desk,theatre,{back,save,letter}){
   }
   function compose(item,resume){
     topic=item;root.dataset.stage='lights';
+    const [night]=tone(item.id);
+    root.style.setProperty('--night',night);
+    root.style.setProperty('--paper',[1,3,5].map(i=>parseInt(night.slice(i,i+2),16)).join(' '));
     lines=lightVerse(item);
     headingFor(item);
-    $('album-heading').textContent='挑一套喜欢的灯色';
+    album.style.setProperty('--night',night);
+    $('album-heading').textContent='换一换光景';
     subject.hidden=$('sky-paper').hidden=false;
     subject.setAttribute('aria-label',item.name+'，轻点或回车点亮，左右拖动可转动，长按或按住空格可散开星光');
     theatre.stage.open(item.id,resume);
@@ -112,7 +117,7 @@ export function createPrelude($,desk,theatre,{back,save,letter}){
     const {card}=draft;
     const quiet=theatre.paused||card.motion==='still';
     motion.setAttribute('aria-pressed',String(!quiet));
-    motion.textContent=quiet?'动效关':'动效开';
+    motion.textContent=quiet?'继续':'暂停';
     motion.setAttribute('aria-label',quiet?'播放动效':'暂停动效');
     $('show-reel').hidden=recipient&&!draft.photos.length;
     $('scene-motion').hidden=recipient&&card.motion==='still';
@@ -138,16 +143,56 @@ export function createPrelude($,desk,theatre,{back,save,letter}){
       $('arrange').setAttribute('aria-label','调整布景，当前是'+name);
     }
   }
+  // The last line of a long sheet fades into the paper only while there
+  // is more to read. Keep the sticky actions outside the scroll mask.
+  function edge(drawer){
+    const end=drawer.scrollHeight-drawer.scrollTop-drawer.clientHeight;
+    drawer.classList.toggle('more-below',end>5);
+  }
+  const drawers=new ResizeObserver(entries=>{
+    const changed=new Set(entries.map(({target})=>target.closest('.drawer')));
+    for(const drawer of changed)if(drawer?.clientHeight)edge(drawer);
+  });
+  for(const drawer of editor.querySelectorAll('.drawer')){
+    drawer.addEventListener('scroll',()=>edge(drawer),{passive:true});
+    drawers.observe(drawer);
+    for(const child of drawer.children)drawers.observe(child);
+  }
   const viewport=window.visualViewport;
+  let followCaret=0;
+  const activeField=()=>editor.contains(document.activeElement)&&document.activeElement.matches('textarea,input,select');
+  function followField(){
+    cancelAnimationFrame(followCaret);
+    followCaret=requestAnimationFrame(()=>{
+      if(!adjusting()||!activeField())return;
+      // Keep the focused row inside its drawer without scrolling the page
+      // (or moving the subject under a finger in another part of the scene).
+      const input=document.activeElement,box=input.closest('.drawer');
+      if(!box)return;
+      const field=input.getBoundingClientRect(),r=box.getBoundingClientRect();
+      if(field.top<r.top+5)box.scrollTop+=field.top-r.top-5;
+      else if(field.bottom>r.bottom-5)box.scrollTop+=field.bottom-r.bottom+5;
+    });
+  }
   function fitKeyboard(){
     if(!adjusting()||!viewport)return;
     const height=Math.round(viewport.height);
-    const raised=viewport.scale<=1.05&&innerHeight-height>110;
+    const raised=viewport.scale<=1.05&&innerHeight-height>110&&activeField();
     editor.classList.toggle('on-keyboard',raised);
-    editor.style.setProperty('--input-height',height+'px');
-    editor.style.setProperty('--input-offset',Math.round(viewport.offsetTop)+'px');
-    if(raised&&editor.contains(document.activeElement))document.activeElement.scrollIntoView({block:'nearest'});
+    editor.classList.toggle('low-keyboard',raised&&height<405);
+    if(raised){
+      editor.style.setProperty('--input-height',height+'px');
+      editor.style.setProperty('--input-offset',Math.round(viewport.offsetTop)+'px');
+      followField();
+    }
   }
+  editor.addEventListener('focusin',()=>{fitKeyboard();followField();});
+  editor.addEventListener('focusout',()=>requestAnimationFrame(fitKeyboard));
+  $('envelope').addEventListener('toggle',()=>{
+    if(!adjusting()||!$('envelope').open)return;
+    const drawer=$('studio-word');
+    drawer.scrollTo({top:drawer.scrollHeight,behavior:reduce.matches?'instant':'smooth'});
+  });
   function leave(){
     if(!visible())return;
     note.close();
@@ -163,7 +208,8 @@ export function createPrelude($,desk,theatre,{back,save,letter}){
     document.body.classList.remove('at-window');
     viewport?.removeEventListener('resize',fitKeyboard);
     viewport?.removeEventListener('scroll',fitKeyboard);
-    editor.classList.remove('on-keyboard');
+    cancelAnimationFrame(followCaret);
+    editor.classList.remove('on-keyboard','low-keyboard');
     editor.inert=false;
     draft=null;
   }
@@ -178,6 +224,7 @@ export function createPrelude($,desk,theatre,{back,save,letter}){
       $('studio-'+section).scrollTop=0;
       $('studio-tabs').querySelector('[aria-pressed=true]').focus({preventScroll:true});
     }else if(was){
+      editor.classList.remove('on-keyboard','low-keyboard');
       headingFor(topic);sentence();
       desk.select(draft.page);
       (draft.page==='word'?$('scene-write'):$('arrange')).focus({preventScroll:true});

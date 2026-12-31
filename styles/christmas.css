@@ -1,6 +1,6 @@
 @font-face {
   font-family:WinterBrush;
-  src:url('../assets/fonts/ma-shan-zheng-winter.woff2?v=351') format('woff2');
+  src:url('../assets/fonts/ma-shan-zheng-winter.woff2?v=352') format('woff2');
   font-display:swap;
 }
 :root { --brush:WinterBrush,var(--font-note); color-scheme:dark; --gold:#ffe7b1; --ice:#dfebee; --sky:#1c3658; }
@@ -17,7 +17,12 @@ button[aria-busy=true] {cursor:progress;opacity:.7}
 #write[aria-busy=true] {font-size:0}
 #write[aria-busy=true]::after {content:'铺开中…';font:14px var(--font-ui)}
 #landscape,#sky,#lights {position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
-#landscape {overflow:hidden;background:var(--sky)}
+#landscape {overflow:hidden;background:var(--sky);--bloom:#679fc644}
+.new-year #landscape {--bloom:#9b7fd945}
+.spring #landscape {--bloom:#d765664f}
+#landscape::before,#landscape::after {content:'';position:absolute;inset:0}
+#landscape::before {background:url('../assets/seasons/indigo.webp') center/cover;opacity:.62;mask-image:linear-gradient(black 5%,transparent 78%)}
+#landscape::after {background:radial-gradient(ellipse 47% 56% at 69% 42%,var(--bloom),transparent 83%)}
 #landscape img {position:absolute;inset:auto auto 0 0;width:100%;max-width:none;height:auto;mask-image:linear-gradient(transparent,black 22%)}
 body:not(.watching) #sky {mask-image:linear-gradient(90deg,#000a,black 55%)}
 body.sky-fireworks:not(.watching) #sky,body.sky-lanterns:not(.watching) #sky {mask-image:linear-gradient(90deg,black 14%,#0006 28% 40%,black 51%)}
@@ -26,12 +31,8 @@ body.sky-fireworks:not(.watching) #sky,body.sky-lanterns:not(.watching) #sky {ma
 .winter-nav a:first-child {margin-right:auto;gap:10px}
 .winter-nav span {font:28px Georgia,serif;margin-top:-4px}
 .winter-nav [aria-pressed=true] {color:var(--gold)}
-.winter-nav #write {
-  background:#fef3d8 url('../assets/seasons/vellum.webp') center/cover;
-  text-shadow:none;letter-spacing:.05em;color:#533523;min-height:41px;
-  padding:0 1em;border-radius:2em;box-shadow:0 2px 12px #07132033
-}
-.winter-nav #write:hover{color:#864025;filter:brightness(1.04)}
+.winter-nav #write {letter-spacing:.05em;color:#ffedbe}
+.winter-nav #write:hover {color:white;text-shadow:0 0 12px #ffd8809e}
 #look-album{
   padding:10px clamp(16px,2.3vw,32px) 21px;margin:auto;max-height:91dvh;
   width:min(92vw,83dvh,770px);overflow:auto;color:#ffeccc;
@@ -70,9 +71,6 @@ body.sky-fireworks:not(.watching) #sky,body.sky-lanterns:not(.watching) #sky {ma
   #album-prints{grid-template-columns:repeat(3,minmax(0,1fr))}
   #album-prints canvas{max-width:40dvh}
 }
-@media(max-width:700px),(max-height:620px) {
-  .winter-nav #write{min-height:34px;padding-inline:.78em}
-}
 main {position:relative;min-height:max(340px,100dvh);display:grid;grid-template-columns:35% 65%;align-items:center;padding:0 4vw 0 9vw;}
 .story {position:relative;z-index:1;pointer-events:none}
 .story button {pointer-events:auto;vertical-align:middle}
@@ -88,20 +86,17 @@ body:is(.new-year,.spring) h1:has(.brushed){width:5.18em;max-width:100%;margin-b
   body:not(.still) #occasion-title.brushed canvas{animation:sign-night 1s cubic-bezier(.16,.66,.33,1) both}
 }
 @keyframes sign-night{from{opacity:0;clip-path:inset(0 96% 0 0)}to{opacity:1;clip-path:inset(0)}}
-body:is(.new-year,.spring) h1::after,.spring #unfold::before {display:none}
+body:is(.new-year,.spring) h1::after {display:none}
+.spring #unfold::before {background:url('../assets/illustrations/winter-lanterns.webp') right center/300% 100% no-repeat;transform:rotate(-9deg)}
 .spring #arrival-line {white-space:pre-line}
 .spring #choose-wish {color:#ffe09b;font:1.08em WinterPen,var(--font-note);padding:0 .44em;letter-spacing:.09em;min-height:42px;text-shadow:0 0 9px #de7229a1}
 #choose-wish::after {content:' ›';font:1.15em Georgia;color:#ffe6b2}
 #choose-wish:hover {color:#fff6d9}
-.spring #unfold {background:linear-gradient(163deg,#ffdfa0,#f1b875);border-color:#efce8f;color:#631f13;box-shadow:inset 0 0 0 3px #ffc882,inset 0 0 0 4px #b568355e,0 4px 18px #20081033}
-.spring #unfold:hover {background:#ffe0a8}
 .spring #choose-wish::after {margin-left:.32em}
 #landscape[data-scene="3"] {--sky:#132844}
 @media (hover:hover) {
   .spring #choose-wish:hover {text-shadow:0 0 14px #ffc48db8}
 }
-.spring #dress {background:#58222a80}
-.spring #dress:hover {background:#723738}
 .new-year #arrival-line {white-space:pre-line}
 .new-year #arrival-line strong {font:1.6em var(--brush);color:var(--gold);letter-spacing:.14em}
 .story .edition {font:clamp(16px,1.35vw,23px)/1.5 WinterPen,var(--font-note);color:var(--script-ink,var(--gold));margin:0 0 6px;letter-spacing:.16em;transition:color .65s}
@@ -123,7 +118,7 @@ body:not(.open) .story {text-align:center}
 body:not(.open) h1 {margin-inline:auto}
 body:not(.open) .choices {justify-content:center;margin-left:0}
 body:not(.open) .verse {letter-spacing:.09em;margin-top:1em}
-.verse {font-size:clamp(16px,1.35vw,23px);line-height:2;margin:1.2em 0 1.65em;}
+.verse {font-size:clamp(17px,1.49vw,24px);line-height:1.88;margin:1.2em 0 1.45em;}
 .gilt {
   background:var(--paper);color:#455e4f;border:1px solid #abad90;
   text-shadow:none;font-size:18px;letter-spacing:.09em;min-height:50px;min-width:158px;
@@ -133,6 +128,18 @@ body:not(.open) .verse {letter-spacing:.09em;margin-top:1em}
 .gilt::before {content:'';display:block;flex:none;width:1.26em;aspect-ratio:1;margin-right:10px;background:url('../assets/illustrations/winter-trimmings.webp') 0 0 / 400% 200% no-repeat}
 #unfold::before {background-position:100% 100%;width:1.45em}
 .gilt:hover {color:#355043;background:#f0efde}
+.story .gilt {
+  --wash:#fff3d554;--edge:#9f651b6e;--ink:#55371d;--aura:#ffdd963b;
+  background:linear-gradient(160deg,#fffaee61,var(--wash)),#fff0cf url('../assets/seasons/vellum.webp') center/cover;
+  border:1px solid #ffedcbaa;color:var(--ink);
+  box-shadow:inset 0 0 0 3px #fff3d12e,inset 0 0 0 4px var(--edge),0 5px 17px #10172e40,0 0 24px var(--aura);
+  transition:box-shadow .28s,transform .22s;
+}
+.spring .story .gilt {--wash:#eba047ba;--ink:#6c2413;--edge:#ae532d9c;--aura:#ff90704a}
+.new-year .story .gilt {--wash:#ffda827a;--edge:#b27c3099;--aura:#ffc87145}
+@media(hover:hover) {
+  .story .gilt:hover {box-shadow:inset 0 0 0 3px #fff3d161,inset 0 0 0 4px var(--edge),0 5px 17px #10172e40,0 0 27px #ffcf7969}
+}
 #read::before {background:url('../assets/illustrations/winter-envelope.webp') center/contain no-repeat;width:1.62em;aspect-ratio:1.5}
 .winter-flight {position:fixed;inset:0 auto auto 0;pointer-events:none;z-index:5;width:clamp(76px,9vw,130px);
   filter:drop-shadow(0 4px 9px #11213e48) drop-shadow(0 0 10px #ffce7e80)}
@@ -144,8 +151,15 @@ body:not(.open) .verse {letter-spacing:.09em;margin-top:1em}
 #tree.over-sky {cursor:default}
 #tree:active {cursor:grabbing}
 #arrival,#finish {display:contents}
-#dress {margin-left:10px;min-height:48px;padding:0 22px;border-radius:1.6em;letter-spacing:.06em;font-size:17px;border:1px solid #faf7d8ae;background:#1b374665;color:#fff5db}
-#dress:hover {background:#435965}
+#dress {white-space:nowrap;letter-spacing:.07em;font-size:16px;gap:.35em;color:#fff5db;padding:0 .5em}
+#dress::before {content:'';width:1.27em;aspect-ratio:1;transform-origin:50% 12%;
+  background:url('../assets/illustrations/winter-trimmings.webp') 0 100%/400% 200% no-repeat;filter:drop-shadow(0 1px 5px #ffc46650)}
+.spring #dress::before {background-position:66.67% 100%}
+.new-year #dress::before {background-position:33.33% 0}
+@media(prefers-reduced-motion:no-preference) and (hover:hover){
+  #dress:hover::before,#unfold:hover::before {animation:tinkle .7s ease-out}
+}
+#dress:hover {color:#fff;text-shadow:0 0 10px #ffd494}
 #chooser {display:flex;align-items:center;justify-content:center;color:#ffeecb;text-shadow:0 1px 5px #132346}
 .art-links{display:flex;justify-content:center;align-items:center;margin-top:clamp(8px,2.2dvh,28px);gap:.6em}
 .open .art-links{display:none}
@@ -154,15 +168,15 @@ body:not(.open) .verse {letter-spacing:.09em;margin-top:1em}
 .stage #chooser {position:absolute;top:calc(100% + 4px);color:#fff2cc;text-shadow:0 1px 4px #10192d;background:#10223acc;box-shadow:inset 0 0 0 1px #fdd99657;border-radius:24px}
 #chooser button {width:46px;min-height:44px;font:23px/1 Georgia,serif;border-radius:4px;padding-bottom:4px}
 #chooser #look {width:auto;white-space:nowrap;gap:.54em;letter-spacing:.09em;font:16px/1.5 var(--font-note);padding:0 .62em}
-#look::before{content:'';display:inline-block;width:.84em;aspect-ratio:1;border-radius:50%;
-  box-shadow:0 0 11px var(--script-ink);background:radial-gradient(ellipse at 34% 29%,#fffff8,var(--script-ink) 34%,#c18c6699 76%,transparent)}
 
 .stage #chooser{width:max-content}
 .stage #chooser button{flex:none}
 @media(max-width:880px) and (orientation:landscape),(max-width:360px){
   .story .art-links{gap:.24em}
+  #dress{padding:0 .18em;font-size:14px;gap:.26em}
+  #dress::before{width:1.08em}
   .story .art-links #look{font-size:14px;padding-inline:.2em}
-  .story .art-links #chooser :is(#previous,#next){width:32px}
+  .story .art-links #chooser :is(#previous,#next){width:36px}
 }
 #chooser button:hover {color:#fff;text-shadow:0 0 10px #ffd494}
 #chooser #previous,#chooser #next {font-size:25px;color:var(--script-ink)}
@@ -250,6 +264,19 @@ body.open main::before {background:linear-gradient(90deg,#031b35cc,transparent 5
   body:is(.sky-lanterns,.sky-fireworks):not(.open):not(.editing) main::before {background:radial-gradient(ellipse 24% 44% at 33% 36%,#0318349c,transparent)}
 }
 .open .verse {margin:.6em 0 1em}
+.open #score button {border:0}
+.open #score button:disabled {opacity:1;gap:3px;color:#ffebc8bd;flex-direction:column;padding-bottom:4px}
+.open #score button:disabled::before {content:'';width:clamp(27px,2.5vw,42px);aspect-ratio:1;
+  background:url('../assets/illustrations/winter-trimmings.webp') 100% 100%/400% 200% no-repeat;filter:grayscale(1) brightness(1.6);opacity:.3}
+.open #score button:disabled[data-landing]::before {filter:none;opacity:.87}
+.open #score button[data-landing] {background:radial-gradient(ellipse closest-side,#ffd7844a,transparent);box-shadow:none}
+@media(prefers-reduced-motion:no-preference) {
+  .open #score button:enabled:not(:focus-visible)::before {animation:tinkle .55s ease-out}
+}
+@media(orientation:landscape) and (max-height:625px),(orientation:landscape) and (max-width:970px),(orientation:portrait) and (max-height:685px){
+  .open #score button:disabled{flex-direction:row;gap:3px;padding-bottom:0}
+  .open #score button:disabled::before{width:19px}
+}
 @media (orientation:landscape) {
   #atelier {align-self:start;margin: max(62px,9dvh) 0 0 min(14vw,39vw - 324px);width:clamp(324px,25vw,440px)}
   body:not(.open) .story {width:max-content}
@@ -260,16 +287,15 @@ body.open main::before {background:linear-gradient(90deg,#031b35cc,transparent 5
   #atelier .tabs {margin-bottom:3px}
   .story {align-self:start;margin-top:clamp(80px,16dvh,220px);padding-bottom:0}
   body:not(.open) .story:has(#finish:not([hidden])) {margin-top:clamp(70px,12dvh,170px)}
-  body:not(.open) .story {margin-left:11vw}
+  body:not(.open) .story {margin-left:7.6vw}
   body.open main .story {margin-top:0;align-self:center}
   .watching main {padding-block:0}
 }
 @media (orientation:landscape) and (min-width:971px) and (max-width:1250px) and (min-height:626px) {
   #atelier {margin-left:14vw}
-  body:not(.open) .story {margin-left:12vw}
+  body:not(.open) .story {margin-left:8vw}
   #atelier {width:clamp(296px,28vw,324px);padding-inline:12px}
   body:not(.open) .stage {margin-left:8vw}
-  body:not(.open) #dress {margin-left:2px;padding-inline:13px}
 }
 @media (orientation:landscape) and (max-height:625px), (orientation:landscape) and (max-width:970px) {
   main::before,body.open main::before {background:linear-gradient(90deg,#011830de 0%,#031932a6 31%,transparent 52%)}
@@ -295,7 +321,6 @@ body.open main::before {background:linear-gradient(90deg,#031b35cc,transparent 5
   .photo span {font-size:14px;line-height:1.4;padding:1px 4px}
   .ring {font-size:14px;min-height:38px}
   .ring small {font-size:12px}
-  #dress {font-size:15px;padding:0 12px;min-height:44px;margin-left:4px}
   #chooser button {min-height:40px}
   #atelier {width:clamp(272px,42vw,360px);padding:6px 12px;font-size:14px;align-self:center;margin:0 0 0 -2vw}
   body:not(.open) .story,body:not(.open) .story:has(#finish:not([hidden])) {margin:0;align-self:center;width:100%}
@@ -313,6 +338,7 @@ body.open main::before {background:linear-gradient(90deg,#031b35cc,transparent 5
 }
 @media (orientation:portrait) {
   #landscape img {width:108%}
+  #landscape::after {background:radial-gradient(ellipse 78% 46% at 50% 61%,var(--bloom),transparent 84%)}
   body:not(.watching) #sky {mask-image:linear-gradient(#0004,black 52%)}
   body:is(.sky-lanterns,.sky-fireworks):not(.watching) #sky {mask-image:radial-gradient(ellipse 40% 29% at 50% 25%,#0003,#000b 76%,black)}
   body:not(.open) .stage {width:83%;margin:14px 0 0 17%;height:min(51dvh,94vw)}
@@ -321,12 +347,15 @@ body.open main::before {background:linear-gradient(90deg,#031b35cc,transparent 5
   }
   body.new-year:not(.open):not(.editing) .stage,
   body.spring:not(.open):not(.editing) .stage {align-self:center;width:100%;margin-left:0}
-  body.new-year:not(.open):not(.editing) .stage {height:min(52dvh,105vw)}
+  body:is(.new-year,.spring):not(.open):not(.editing) .stage {height:min(54dvh,109vw)}
   body.new-year:not(.editing):not(.open) #sky{mask-image:linear-gradient(#0003 22%,#0005 43%,black 59%);}
   body.editing:not(.open) .stage {margin-top:56px}
   body:not(.open) .stage #chooser {top:auto;bottom:calc(100% + 9px);margin-right:20.5%;color:#fff0ca;text-shadow:inherit}
   .story .art-links {margin-top:12px}
   body:not(.open) main {justify-content:flex-end;padding-bottom:3.8vw}
+  /* Let the illustration give up space first on a shorter screen. */
+  body:not(.editing):not(.open) main {height:max(540px,100dvh)}
+  body:not(.editing):not(.open) .story {flex-shrink:0}
   body:not(.open) .story {margin-bottom:auto;margin-top:auto}
   body:not(.editing):has(#encore:not([hidden])) .stage {height:min(48dvh,94vw)}
   body.editing #atelier {margin-top:auto;margin-bottom:auto}
@@ -340,7 +369,7 @@ body.open main::before {background:linear-gradient(90deg,#031b35cc,transparent 5
   body:not(.open) .verse {margin:.6em 0 1em}
   body:not(.editing):not(.open) #look {font-size:16px;letter-spacing:.14em}
   body:not(.open) #chooser button:hover {color:var(--paper)}
-  .verse,.open .verse {font-size:clamp(15px,3.9vw,21px);margin:.65em 0;line-height:1.65}
+  .verse,.open .verse {font-size:clamp(15px,4.36vw,21px);margin:.65em 0;line-height:1.65}
   .gilt {font-size:16px;min-height:44px;min-width:150px}
   .aside {font-size:14px;margin:.6em 0 0}
   .stage {width:100%;margin:8px 0 3dvh}
@@ -351,10 +380,9 @@ body.open main::before {background:linear-gradient(90deg,#031b35cc,transparent 5
   .photo span {font-size:clamp(15px,3.8vw,20px);padding:.4em}
   .choices,#score {justify-content:center;margin:0 auto}
   #score {width:min(78vw,345px);min-height:56px}
-  .winter-nav {gap:2px;font-size:13px;top:max(4px,env(safe-area-inset-top))}
+  .winter-nav {gap:2px;font-size:clamp(13px,3.65vw,16px);top:max(4px,env(safe-area-inset-top))}
   .winter-nav a,.winter-nav button {padding-inline:5px}
   .winter-nav a:first-child {gap:4px}
-  #dress {font-size:16px;padding:0 16px;min-height:44px;margin-left:4px}
   #chooser button {min-height:40px}
   .editing main {padding-top:max(53px,env(safe-area-inset-top))}
   #atelier {width:min(96vw,490px);margin:0;padding:6px 14px;font-size:15px}
@@ -365,29 +393,29 @@ body.open main::before {background:linear-gradient(90deg,#031b35cc,transparent 5
   .editing .stage {min-height:210px}
 }
 @media (orientation:landscape) and (max-height:625px) and (min-width:800px) {
-  body:not(.open) .story,body:not(.open) .story:has(#finish:not([hidden])) {align-self:start;margin:5dvh 0 0 19vw;width:max-content}
+  body:not(.open) .story,body:not(.open) .story:has(#finish:not([hidden])) {align-self:start;margin:5dvh 0 0 14vw;width:max-content}
   #atelier {margin-left:15vw;width:clamp(302px,37vw,360px);align-self:start}
   body:not(.open) .stage {margin-left:11vw}
   main::before {background:radial-gradient(ellipse 36% 62% at 32% 35%,#03183452,transparent)}
 }
 @media (orientation:landscape) and (max-width:739px) {
   .story #chooser #look{font-size:14px}
+  .story .art-links{gap:.05em}
   .story #chooser #previous,.story #chooser #next{width:36px}
-  .story .gilt {min-width:117px;padding-inline:8px;font-size:15px}
+  .story .gilt {min-width:127px;padding-inline:8px;font-size:15px}
   .story .gilt::before {margin-right:6px;font-size:12px}
-  #dress {padding-inline:9px;font-size:15px}
   body:not(.open) .story,body:not(.open) .story:has(#finish:not([hidden])) {width:max(220px,100%)}
   .winter-nav {inset-inline:max(8px,env(safe-area-inset-left)) max(8px,env(safe-area-inset-right))}
 }
 @media (orientation:landscape) and (min-width:600px) and (max-width:799px) and (max-height:480px) {
   body:not(.editing):not(.open) main::before {background:radial-gradient(ellipse 31% 59% at 31% 35%,#071d3554,transparent)}
-  body:not(.open) .story,body:not(.open) .story:has(#finish:not([hidden])) {margin-left:16.5vw;width:222px}
+  body:not(.open) .story,body:not(.open) .story:has(#finish:not([hidden])) {margin-left:12.5vw;width:222px}
   body:not(.open) .stage {margin-left:14vw}
-  .story .gilt {min-width:116px;padding-inline:7px;font-size:15px}
-  #dress {padding-inline:9px}
+  .story .gilt {min-width:127px;padding-inline:7px;font-size:15px}
 }
 @media (orientation:landscape) and (max-width:599px) {
-  body:not(.open):not(.editing) .story{margin-left:10.3vw;width:221px}
+  body:not(.open):not(.editing) .story,body:not(.open) .story:has(#finish:not([hidden])) {align-self:start;margin:7px 0 0 9.5vw;width:221px}
+  .story .art-links #look{padding-inline:0;letter-spacing:.06em}
   body:not(.open):not(.editing) .stage{margin-left:14vw}
   body.editing:not(.watching) main{grid-template-columns:49% 51%}
   body.editing:not(.watching) #atelier{margin-left:-4vw}
@@ -400,7 +428,9 @@ body.open main::before {background:linear-gradient(90deg,#031b35cc,transparent 5
   #atelier .row {min-height:37px}
   .open h1 {font-size:24px}
   body:not(.open) .story {padding-bottom:0}
-  body:not(.open) .story:has(#finish:not([hidden])) {margin-top:0}
+  body:not(.open) .story:has(#finish:not([hidden])) {margin-top:7px}
+  body:not(.open):has(#finish:not([hidden])) main::before {background:radial-gradient(ellipse 33% 73% at 31% 68%,#04162fda,transparent)}
+  .story:has(#finish:not([hidden])) #encore {margin-top:0}
   .story:has(#finish:not([hidden])) .edition {display:none}
   body:not(.open) .story:has(#finish:not([hidden])) .verse {margin:.15em 0 .4em}
   .open .verse {font-size:14px;line-height:1.5}
@@ -421,6 +451,7 @@ body.open main::before {background:linear-gradient(90deg,#031b35cc,transparent 5
   body:not(.open) .stage {margin-top:0}
   body.editing:not(.open) .stage {margin-top:50px}
   .story .art-links {margin-top:0}
+  body:is(.new-year,.spring):not(.open):not(.editing) .stage {height:52dvh}
   body:not(.editing):has(#encore:not([hidden])) .stage {height:40dvh}
   .story #encore {margin:0 auto}
   .open h1 {font-size:26px}
@@ -471,14 +502,14 @@ body.open main::before {background:linear-gradient(90deg,#031b35cc,transparent 5
 #winter-note .vignette,#winter-note .postscript,#winter-note .paper-status:empty {display:none}
 #winter-note header {margin:0 auto .8em;max-width:none}
 #winter-note .edition {color:var(--script-ink,var(--gold));font-size:.87em;letter-spacing:.16em;margin:0 0 .4em}
-#winter-note h2 {color:var(--gold);font:2em/1.25 var(--brush);letter-spacing:.1em}
+#winter-note h2 {color:var(--script-ink,var(--gold));text-shadow:0 0 20px #ffb13d59,0 2px 6px #09172b;font:2em/1.25 var(--brush);letter-spacing:.1em}
 #winter-note .handwriting p {margin:.28em 0;text-wrap:pretty}
 #winter-note .handwriting {margin:auto;width:fit-content;max-width:min(100%,15em);text-align:left}
 #winter-note .midnight .handwriting {max-width:min(100%,17.15em)}
 #winter-note .midnight .handwriting span {display:inline-block;max-width:100%;vertical-align:top}
 #winter-note footer {display:flex;align-items:center;justify-content:center;gap:clamp(4px,1.3vw,24px);margin-top:1em;font-size:clamp(16px,.9em,21px)}
 #winter-note button {white-space:nowrap;padding:0 .46em;min-width:44px}
-#winter-note #winter-answer {gap:.38em;color:#ffe6af}
+#winter-note #winter-answer {gap:.38em;color:var(--script-ink,var(--gold))}
 #winter-answer::before {content:'';width:1.54em;height:1.26em;background:url('../assets/illustrations/winter-envelope.webp') center/contain no-repeat}
 #winter-note .paper-status {font-size:15px;margin:0}
 @media(orientation:landscape) {
@@ -486,7 +517,7 @@ body.open main::before {background:linear-gradient(90deg,#031b35cc,transparent 5
   body:not(.editing):has(#winter-note[open]) main::before {background:radial-gradient(ellipse 30% 55% at 29% 45%,#041936ca,transparent)}
 }
 @media(orientation:landscape) and ((max-height:625px) or (max-width:970px)){
-  body:not(.editing):not(.open) main .story:has(#winter-note[open]) {width:max(38vw,214px);margin:0 0 3dvh 3vw}
+  body:not(.editing):not(.open) main .story:has(#winter-note[open]) {width:max(38vw,214px);margin:0 0 3dvh 8vw}
   #winter-note {font-size:clamp(15px,1.97vw,18px);line-height:1.53}
   body:not(.editing):has(#winter-note[open]) main::before {background:radial-gradient(ellipse 34% 83% at 25% 65%,#041936f0,#04193677 52%,transparent)}
   #winter-note .edition {display:none}
@@ -494,6 +525,11 @@ body.open main::before {background:linear-gradient(90deg,#031b35cc,transparent 5
   #winter-note header {margin-bottom:.42em}
   #winter-note article {max-height:calc(100dvh - 115px)}
   #winter-note footer {margin-top:.35em;font-size:15px}
+}
+@media(orientation:landscape) and (max-height:420px) {
+  body:not(.editing):not(.open) main .story:has(#winter-note[open]) {margin:0 0 5dvh 14.5vw}
+  #winter-note footer {gap:5px}
+  #winter-note button {padding-inline:.2em}
 }
 @media(orientation:portrait){
   #winter-note {font-size:clamp(16px,min(4.8vw,2.37dvh),24px);line-height:1.64}
@@ -517,6 +553,14 @@ body.open main::before {background:linear-gradient(90deg,#031b35cc,transparent 5
 }
 @media(prefers-reduced-motion:no-preference){
   #winter-note[open]:not(.quiet){animation:winter-unfold .5s ease-out both}
-  #winter-note[open].arriving .handwriting{animation:winter-unfold .5s .1s ease-out both}
+  #winter-note[open].arriving .handwriting p {animation:winter-unfold .5s .1s ease-out backwards}
+  #winter-note[open].arriving .handwriting p:nth-child(2) {animation-delay:.18s}
+  #winter-note[open].arriving .handwriting p:nth-child(3) {animation-delay:.26s}
+  #winter-note[open].arriving .handwriting p:nth-child(n+4) {animation-delay:.34s}
+  #winter-note[open].arriving footer {animation:winter-unfold .42s .4s ease-out backwards}
+  body:not(.still) #arrival .verse {animation:winter-unfold .56s .12s ease-out backwards}
+  body:not(.still) #unfold {animation:winter-unfold .56s .24s ease-out backwards}
+  #write::before,#winter-answer::before {transition:transform .3s ease-out}
+  #winter-answer:hover::before {transform:rotate(-5deg) translateY(-2px)}
   @keyframes winter-unfold {from {opacity:0;transform:translateY(.27em)}to {opacity:1;transform:none}}
 }

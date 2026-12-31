@@ -67,7 +67,10 @@ export function createEditor($,{repaint,redraw,tell,restart}){
   $('tune').onchange=()=>{
     stop();card.tune=$('tune').selectedIndex;audioLabel();listen();redraw();
   };
-  $('face').onchange=()=>{card.face=$('face').selectedIndex;redraw();};
+  function showFace(){
+    $('studio-word').dataset.face=$('face').selectedIndex;
+  }
+  $('face').onchange=()=>{card.face=$('face').selectedIndex;showFace();redraw();};
   $('cover').oninput=()=>{card.cover=$('cover').value;};
   $('lights').oninput=()=>{
     if(!history.apply({sketch:undefined,lights:$('lights').value||undefined},true))return;
@@ -171,7 +174,7 @@ export function createEditor($,{repaint,redraw,tell,restart}){
       if(input.selectedIndex!==style[key])input.selectedIndex=style[key];
       update?.(card.id);
     }
-    if(!$('editor').inert&&draft?.page==='scene')chooser(card.id,index);
+    if(!$('editor').inert&&draft?.page==='scene')chooser(card.id,index,false,card.motion==='ink');
     if($('placement').selectedIndex!==style.pendant)$('placement').selectedIndex=style.pendant;
   }
   function showInk(){
@@ -189,7 +192,7 @@ export function createEditor($,{repaint,redraw,tell,restart}){
     }
     $('studio').dataset.page=name;
     if(changed)$('studio-'+name).scrollTop=0;
-    if(changed&&matchMedia('(max-width:850px)').matches)window.scrollTo(0,0);
+    if(changed&&matchMedia('(max-width:850px)').matches&&!$('studio').dataset.stage)window.scrollTo(0,0);
     if(name==='photo'&&$('studio').dataset.stage==='lights'&&!draft.placed){
       draft.placed=true;
       if(!draft.photos.length&&!card.design?.pendant)editDesign({pendant:1});
@@ -197,7 +200,7 @@ export function createEditor($,{repaint,redraw,tell,restart}){
     if(name==='scene'){
       history.mark();historyKeys();
       $('look-mine').disabled=!personal(card.id);
-      if(!$('editor').inert)chooser(card.id,look,true);
+      if(!$('editor').inert)chooser(card.id,look,true,card.motion==='ink');
     }
     redraw();
   }
@@ -207,7 +210,7 @@ export function createEditor($,{repaint,redraw,tell,restart}){
   }
   function setMotion(value){
     if(card.motion===value)return;
-    if(history.apply({motion:value})){markMotion();changed();}
+    if(history.apply({motion:value})){markMotion();showLook();changed();}
   }
   function bind(next,editing){
     stop();muted=false;card=next;draft=editing;
@@ -225,6 +228,7 @@ export function createEditor($,{repaint,redraw,tell,restart}){
     }));
     $('cover').value=card.cover||'';
     $('face').selectedIndex=card.face||0;
+    showFace();
     $('tune').selectedIndex=card.tune||0;
     showGroup(group);showLook();markMotion();showInk();select(draft.page||'word');
   }
@@ -232,7 +236,10 @@ export function createEditor($,{repaint,redraw,tell,restart}){
     const {edge,wide,style}=format(),{width,height}=sizes(edge,wide);
     $('letterhead').hidden=style!=='paper';
     $('editor').dataset.finish=style;
-    $('photo-help').textContent=photos.length?defaults(card).pendant?'轻点照片能看大图，拖一拖就能换个位置。':'想把照片藏进画里？「位置」里可以换个地方。':'这些小画片也可以夹在信里。';
+    const placement=defaults(card).pendant;
+    const photoNote=placement?'轻点照片能看大图，拖一拖就能换个位置。':'想把照片藏进画里？「位置」里可以换个地方。';
+    const emptyNote=['哪一张风景，想和信一起寄出去？','小画片挂上去以后，还能拖到喜欢的位置。','挑一张喜欢的，画里和信里都能看见。'];
+    $('photo-help').textContent=photos.length?photoNote:emptyNote[placement];
     $('film-size').textContent=card.motion==='still'?'这幅画停在了这一刻。换成动态布景，还能存一段短片。':
       supported?'短片 '+width+' × '+height+(card.tune?'，设备支持时会录下铃声。':'，无声。'):'这个浏览器支持存图。录制短片可以试试电脑浏览器。';
   }

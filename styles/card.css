@@ -1,7 +1,7 @@
 #write {gap:.55em}
-#write::before {content:'';display:block;width:1.5em;aspect-ratio:1;background:url('../assets/illustrations/motifs.webp') 66.667% 100% /400% 300% no-repeat;transform:rotate(-6deg)}
+#write::before {content:'';width:1.57em;aspect-ratio:1.46;background:url('../assets/illustrations/winter-envelope.webp') center/contain no-repeat;transform:rotate(-6deg)}
 #write:hover::before {transform:rotate(4deg) translateY(-2px)}
-@media(max-width:419px){#write::before {display:none}}
+@media(max-width:374px){#write::before {display:none}}
 body:has(#post[open]) {overflow:hidden}
 #post {
   --pine:#426151;--pencil:#646b5f;--chestnut:#80562e;

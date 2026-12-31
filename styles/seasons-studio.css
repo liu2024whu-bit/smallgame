@@ -313,3 +313,163 @@
   #studio.writing[data-page=word]:not([data-making]) #editor{gap:6px}
   #editor #desk-foot{font-size:14px}
 }
+/* The lamp-lit page sits in front of the painting. Type sizes and the
+   writing line scale with the sheet, while the landscape remains camera-fixed. */
+.at-window #studio.writing[data-making=arrange] #editor{
+  --pine:#214f50;--fine:#6c5844;--wash:34 78 78;--rose:#8e4738;
+  --rule:#a276424d;--note-size:clamp(19px,1.49vw,24px);--leading:1.78em;
+  font-size:clamp(17px,1.28vw,20px);color:var(--pine);
+  border-radius:3px 8px 4px 6px;
+  background:linear-gradient(112deg,#fffdf8a3,#fff9ec63 74%,#f7eacc5e),var(--fiber) center/cover #fff4e0;
+  box-shadow:inset 0 0 0 1px #fff9e9,inset 0 0 0 6px #fffbf06b,inset 0 0 0 7px #9470423b,
+    0 2px 6px #281e2233,0 18px 46px #100f2b42;
+}
+@media(min-aspect-ratio:1.101) and (min-height:521px){
+  .at-window #studio.writing[data-stage=lights][data-making=arrange] #editor:not(.on-keyboard){
+    left:max(191px,26%);width:clamp(358px,39.8vw,660px);
+    height:min(895px,calc(100% - var(--top) - var(--bottom) - 54px));
+    padding:clamp(12px,1.95dvh,23px) clamp(17px,2.1vw,38px);
+    gap:clamp(5px,.85dvh,10px)
+  }
+}
+.at-window #editor #studio-tabs button{font-size:1.12em;color:var(--fine);letter-spacing:.1em}
+.at-window #editor #studio-tabs button[aria-pressed=true]{
+  font-family:var(--title);font-size:1.26em;color:var(--pine);
+  background:none;border-color:#b38a4b
+}
+.at-window #studio #editor :is(#studio-tabs,#desk-foot){border-color:var(--rule)}
+.at-window #studio #editor #desk-foot{margin:0}
+.at-window #studio #editor :is(#to-scene,#reset-draft){font-size:.92em}
+.at-window #studio #editor footer{display:grid;grid-template-columns:1fr 1.12fr 1.28fr;gap:clamp(5px,.68vw,12px)}
+.at-window #studio #editor footer button{font-size:1em;min-width:0;padding:.34em;letter-spacing:.04em}
+.at-window #editor :is(#try,#save){box-shadow:inset 0 0 0 1px #77572c52;border-radius:4px 6px 4px 5px}
+.at-window #studio #editor #share{grid-template-columns:auto auto;justify-content:center}
+.at-window #studio #editor .drawer{padding-inline:5px;scrollbar-gutter:auto;scroll-padding-block:10px}
+.at-window #studio #editor #studio-word{
+  --line-count:5;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start;
+  padding-block:clamp(5px,1.2dvh,16px);gap:clamp(6px,1.05dvh,14px) 14px
+}
+.at-window #editor #studio-word>*{grid-column:1/-1}
+.at-window #studio #editor #studio-word>label{
+  font-size:.93em;color:var(--fine);min-height:42px;gap:.65em;white-space:nowrap
+}
+.at-window #studio #editor #studio-word>label input{
+  font-size:var(--note-size);letter-spacing:.04em;padding:0 .24em;min-height:41px;
+  border-bottom-color:var(--rule)
+}
+.at-window #studio #editor #studio-word input:not(:focus){text-overflow:ellipsis}
+.at-window #studio #editor #studio-word #title{font:400 1.54em/1.4 var(--title);letter-spacing:.07em}
+.at-window #studio #editor #studio-word>label:has(#to){width:min(100%,21em)}
+.at-window #studio #editor #studio-word>label:has(#from){justify-self:end;width:min(100%,19em)}
+.at-window #editor #studio-word #from{text-align:right}
+.at-window #editor #studio-word .note-row{margin:0;gap:.54em;font-size:.92em}
+.at-window #studio #editor #studio-word #note{
+  font-size:var(--note-size);line-height:var(--leading);letter-spacing:.035em;
+  height:calc(var(--line-count)*var(--leading));min-height:calc(3*var(--leading));
+  background:repeating-linear-gradient(transparent 0 calc(var(--leading) - 1px),#97733d40 calc(var(--leading) - 1px) var(--leading)) local;
+  resize:none;padding:0 .17em;color:#1d4548;scrollbar-width:thin;scrollbar-color:#96784f70 transparent;
+  line-break:strict;overflow-wrap:anywhere
+}
+.at-window #editor #studio-word[data-face="1"] :is(#to,#note,#from){font-family:STSong,SimSun,'Songti SC',serif}
+.at-window #editor #studio-word[data-face="2"] :is(#to,#note,#from){font-family:'PingFang SC','Microsoft Yahei',sans-serif;letter-spacing:.02em}
+.at-window #editor #studio-word :is(input,textarea)::placeholder{color:#796a59;opacity:.85}
+.at-window #studio #editor #studio-word :is(input:not([type=checkbox]),textarea):focus-visible{
+  background-color:#fffbefab;box-shadow:0 2px 0 -1px #987039
+}
+.at-window #editor #studio-word #tone{font-size:.92em;min-height:38px;background:#51757510;padding-inline:.75em}
+.at-window #editor #studio-word #count{font-size:.92em}
+.at-window #studio #editor #studio-word .pair{grid-template-columns:minmax(0,1fr) auto;column-gap:10%;min-height:44px}
+.at-window #editor #studio-word #puzzle{cursor:pointer;gap:.55em}
+.at-window #editor #envelope{border-top:1px solid var(--rule)}
+.at-window #editor #envelope summary{font-size:.98em;color:var(--pine)}
+.at-window #studio #editor #studio-scene .arrangements #look-name{font-size:1.51em}
+.at-window #editor #studio-scene .scene-samples button[aria-pressed=true] canvas{
+  box-shadow:0 0 0 1.5px #ac813f,0 3px 8px #75502d5c
+}
+.at-window #studio #editor #studio-scene:not([data-album]) .scene-samples{
+  grid-auto-columns:max(82px,calc((100% - 30px)/4))
+}
+.at-window #editor #studio-scene #motions [aria-pressed=true]{background:#23676214;color:var(--pine)}
+.at-window #editor #studio-scene #look-tools button{font-size:.92em}
+.at-window #editor #studio-scene #light-tabs button{font-size:.97em}
+.at-window #editor #studio-scene #light-tabs [aria-pressed=true]{color:var(--pine);border-color:#b1894b}
+.at-window #editor #studio-scene #keep-inscription{color:#815424;font-size:1em}
+.at-window #editor #finishes{justify-content:space-between;gap:5px}
+.at-window #editor #finishes button{font-size:.97em;flex:1}
+.at-window #studio #editor #sample-output{
+  --height:clamp(222px,36.6dvh,412px);border-radius:3px;
+  background:linear-gradient(126deg,#78603d14,#8364360a),var(--fiber) center/cover;
+  box-shadow:inset 0 1px 4px #704e2b25
+}
+.at-window #editor #sample-output canvas{max-height:calc(var(--height) - 18px);max-width:96%;box-shadow:0 2px 7px #341d2757}
+.at-window #studio #editor #studio-keep .fine{font-size:.87em;line-height:1.6}
+.at-window #editor #studio-keep .duet #movie{padding-inline:1em;white-space:nowrap}
+.at-window #editor #studio-keep #night-film{font-size:.92em}
+@media(min-height:820px) and (min-aspect-ratio:1.101){
+  .at-window #studio #editor #studio-word{--line-count:6;row-gap:clamp(11px,1.52dvh,19px)}
+  .at-window #studio #editor #studio-scene{gap:clamp(7px,1.15dvh,14px)}
+  .at-window #studio #editor #studio-scene :is(#motions button,#light-controls label,#light-controls select,.scene-samples button){font-size:.94em}
+  .at-window #editor #studio-scene #light-controls{row-gap:9px}
+  .at-window #studio #editor #studio-photo{gap:1.42dvh}
+}
+@media(max-height:810px),(max-aspect-ratio:1.1){
+  .at-window #studio #editor #studio-word{--line-count:4;row-gap:5px;padding-block:4px 9px}
+  .at-window #studio #editor #sample-output{--height:clamp(202px,33dvh,278px)}
+  .at-window #studio #editor #studio-scene .arrangements #look-name{font-size:1.34em}
+}
+@media(min-aspect-ratio:1.101) and (min-height:681px) and (max-height:810px){
+  .at-window #studio #editor #studio-scene{gap:3px}
+  .at-window #studio #editor #studio-scene:not([data-album]) .scene-samples{grid-auto-columns:max(80px,calc((100% - 40px)/5))}
+  .at-window #studio #editor #studio-scene #look-tools button{min-height:38px}
+  .at-window #studio #editor #studio-scene :is(#motions button,#light-tabs button,#light-controls select){min-height:38px}
+  .at-window #studio #editor #studio-keep{row-gap:4px}
+  .at-window #studio #editor #sample-output{--height:clamp(180px,calc(100dvh - 514px),278px)}
+}
+@media(max-aspect-ratio:1.1),(max-height:680px){
+  .at-window #studio.writing[data-making=arrange] #editor{--note-size:18px;--leading:1.74em;font-size:16px}
+  .at-window #studio #editor #studio-word{--line-count:3;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);row-gap:4px}
+  .at-window #studio #editor #studio-word :is(.note-row,#note){order:0}
+  .at-window #studio #editor #studio-word>label{font-size:15px;gap:.25em}
+  .at-window #studio #editor #studio-word>label:has(#title){grid-column:1}
+  .at-window #studio #editor #studio-word>label:has(#to){grid-column:2}
+  .at-window #studio #editor #studio-word #title{font:18px/1.5 var(--hand);letter-spacing:0}
+  .at-window #studio #editor #studio-word>label input{font-size:17px}
+  .at-window #studio #editor #studio-word>label:has(#from){width:72%}
+  .at-window #studio #editor #studio-word .pair{column-gap:8%}
+  .at-window #studio #editor #sample-output{--height:clamp(158px,22dvh,266px)}
+  .at-window #studio #editor #studio-keep .fine{font-size:14px}
+}
+@media(min-aspect-ratio:1.101) and (max-height:520px){
+  .at-window #studio #editor #sample-output{--height:clamp(104px,33dvh,145px)}
+  .at-window #studio #editor #studio-keep #size-note{margin-top:12px}
+
+  .at-window #studio #editor #studio-keep .pair label,
+  .at-window #studio #editor #studio-keep #night-film{min-height:32px;line-height:1.25}
+}
+@media(max-aspect-ratio:1.1) and (min-height:940px){
+  .at-window #studio #editor #studio-word{--line-count:5;row-gap:9px}
+}
+@media(max-aspect-ratio:1.1) and (max-height:939px){
+  .at-window #studio #editor #studio-keep{row-gap:4px}
+  .at-window #studio #editor #studio-word .pair{gap:.7em}
+}
+@container(max-width:375px){
+  .at-window #studio #editor #studio-scene:not([data-album]) .scene-samples{grid-auto-columns:calc((100% - 20px)/3)}
+  .at-window #editor .scene-samples button{letter-spacing:0}
+}
+@media(max-width:410px),(max-height:550px){
+  .at-window #studio #editor #studio-scene .arrangements #look-name{font-size:1.25em}
+  .at-window #studio #editor footer button{font-size:15px;letter-spacing:0;padding-inline:.14em}
+}
+@media(max-width:359px) and (max-height:615px){
+  .at-window #studio #editor #studio-keep #size-note{margin-top:10px}
+}
+@media(max-width:359px),(max-height:500px){
+  .at-window #studio #editor footer button{font-size:14px}
+  .at-window #studio #editor #studio-word{column-gap:8px}
+  .at-window #editor #studio-scene #look-tools button{font-size:14px}
+}
+@media(hover:hover){
+  .at-window #editor :is(#try,#save,#movie,#tone,#pick,#look-store):not(:disabled):hover{background:#8c784718;color:#284d47}
+  .at-window #studio #editor #share:hover{background:#30605c}
+}

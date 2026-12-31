@@ -3,7 +3,9 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {leaves,plateURL,occasion} from '../src/seasons/catalog.js';
 import {frameFor} from '../src/seasons/sky/view.js';
-import {position,setting} from '../src/seasons/sky/places.js';
+import {suspension} from '../src/seasons/sky/marionette.js';
+import {contactSpace} from '../src/seasons/sky/resonance.js';
+import {position,setting,waterLevel} from '../src/seasons/sky/places.js';
 import {sampling,cadence} from '../src/seasons/sky/budget.js';
 import {sculpture} from '../src/seasons/sky/subjects.js';
 import {SCENES,LOOKS,clockLook,springLook,landscapeFor} from '../src/christmas/looks.js';
@@ -27,7 +29,7 @@ test('all 47 settings exist and keep the original four shores on the Christmas t
       assert.equal(landscapeFor({...look,scene}),url);
     }
   }
-  assert.equal(sources.size,27);
+  assert.equal(sources.size,34);
   for(const id of ids)if(setting(id).study)
     assert.equal(setting(id).url,({'dragon-head':'assets/seasons/view-summer.webp',meeting:'assets/seasons/view-autumn.webp'})[id]??plateURL(occasion(id)));
   for(const url of sources){
@@ -81,4 +83,32 @@ test('a single pause does not thin the glow, sustained stalls do, recovery is gr
   assert.equal(measure(t+=.016),true);
   for(let j=0;j<300;j++)measure(t+=.016);
   assert.equal(measure(t+=.016),false);
+});
+
+test('the studio camera fits between the phone header and the visible sheet',()=>{
+  for(const [w,h,top,bottom] of [[390,844,55,316],[320,568,45,182],[768,1024,76,493]]){
+    const frame=frameFor(w,h,true,false,{top:top/h,bottom:bottom/h});
+    assert.ok(frame.y-.5*frame.size>=top&&frame.y+.5*frame.size<=bottom);
+    assert.equal(frame.x,w*.5);
+  }
+  assert.deepEqual(frameFor(390,844,true,true,{top:.1,bottom:.34}),frameFor(390,844,false,true));
+});
+
+test('light on the water follows the bank painted in each scene',()=>{
+  for(const id of ['qingming','qixi','journey','dragon-boat','newyear','mid-autumn']){
+    const plan=setting(id);
+    assert.equal(waterLevel(plan.name),plan.line,id);
+  }
+  assert.equal(waterLevel('party'),undefined);
+});
+
+test('silk and the painted knot meet across swings and view angles',()=>{
+  for(const id of ['lantern','solstice','start-summer']){
+    for(const clock of [0,.7,2.4,5.1])for(const open of [0,.38,1])for(const yaw of [-.8,0,.65]){
+      const p=suspension(id,clock,open);
+      const pose={id,clock,open,yaw,tilt:-.1,painted:1,project:()=>[0,0]};
+      const [x,y]=contactSpace(pose,-1).surface()(p.u,p.v);
+      assert.ok(Math.hypot(x-.5-p.dx,y-.5-p.dy)<1e-7,id);
+    }
+  }
 });

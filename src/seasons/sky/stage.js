@@ -15,7 +15,22 @@ export function createStage($,redraw){
   let entry,view,move,mode,press,quiet,art,arrival,prior,shift;
   const fullView=()=>panel.dataset.viewing==='lights';
   const active=()=>panel.dataset.stage==='lights'&&!document.body.classList.contains('in-gallery');
-  let slowFrames=cadence();
+  let slowFrames=cadence(),space;
+  const desk=$('editor'),header=$('prelude').querySelector('header');
+  // A resize or a new sheet can change the available height. Never force
+  // layout on the animation loop or reframe for every keystroke.
+  function measure(){
+    if(!panel.clientHeight||desk.classList.contains('on-keyboard')||!desk.offsetHeight)return;
+    const height=panel.clientHeight;
+    const top=header.offsetTop+header.offsetHeight-12;
+    const bottom=desk.offsetTop-4;
+    const next={top:top/height,bottom:bottom/height};
+    if(space?.top===next.top&&space.bottom===next.bottom)return;
+    space=next;
+    if(active()&&panel.dataset.making==='arrange')redraw();
+  }
+  const sizing=new ResizeObserver(measure);
+  for(const node of [desk,header,panel])sizing.observe(node);
   function reset(){
     slowFrames=cadence();
     cancel();press=null;turn=null;trails=[];start=null;signature=null;blocked=false;
@@ -64,7 +79,7 @@ export function createStage($,redraw){
     const w=air.width,h=air.height;
     if(!w||!h)return;
     const arrange=panel.dataset.making==='arrange';
-    const target=frameFor(w,h,arrange&&!fullView(),fullView());
+    const target=frameFor(w,h,arrange&&!fullView(),fullView(),space);
     const next=fullView()?'show':arrange?'desk':'scene';
     if(entry){
       if(next==='scene'&&!quiet){
@@ -73,11 +88,11 @@ export function createStage($,redraw){
       }
       entry=null;
     }
-    if(view&&mode!==next)move={view,time,w,h};
+    if(view&&(mode!==next||!move&&arrange&&target.tall&&view.tall&&Math.abs(view.y-target.y)>1))move={view,time,w,h};
     mode=next;
     if(move&&(paused||move.w!==w||move.h!==h||time-move.time>.44))move=null;
     view=move?along(move.view,target,(time-move.time)/.44):target;
-    const key=[w,h,id,next,card.design?.palette,image?.src,!!mist].join();
+    const key=[w,h,id,next,target.y,target.size,card.design?.palette,card.design?.vignette,image?.src,!!mist].join();
     if(key!==signature){
       // Fade only the painted sky. Subjects, hands and photos remain live.
       if(signature&&paper.width===w&&paper.height===h&&!quiet){

@@ -1,13 +1,33 @@
 import {lightVerse} from './sky/verses.js';
 import {onSwipe} from './swipe.js';
 import {sections,occasion} from './catalog.js';
+import {tone} from './sky/view.js';
 import {signTitle} from './sky/title.js';
 import {chinaDay} from './calendar.js';
 import {makeEdition} from './edition.js';
 import {createFinder,proofStyle,whenText} from './finder.js';
 
 const $=id=>document.getElementById(id);
-const door={christmas:'点亮树梢',spring:'去点小羊灯','year-end':'去湖边倒数'};
+// The first step is a place to go. Save the little action for the scene.
+const door={
+  newyear:'去江边',laba:'去喝碗粥',eve:'回家吃饭',spring:'去点小羊灯',
+  valentine:'进花店',lantern:'逛灯市','start-spring':'去看梅花','little-year':'去窗边',
+  'womens-day':'偷个闲',arbor:'看看新叶',equinox:'去看花',qingming:'沿河走走',
+  reading:'翻开书','mothers-day':'回家看看',labour:'去码头',youth:'去球场','dragon-head':'去放风筝',
+  may20:'进放映厅','childrens-day':'去操场','dragon-boat':'去看龙舟','fathers-day':'听会儿广播',
+  solstice:'去听风铃',qixi:'去桥边','start-summer':'去挂彩蛋','minor-heat':'去乘凉',
+  'teachers-day':'去看老师','mid-autumn':'去赏月',autumn:'捡片银杏叶',national:'去长城',
+  chongyang:'登高去',halloween:'敲敲门','start-autumn':'沿田埂走','white-dew':'去河边',
+  'start-winter':'往窗外看',thanks:'去厨房','winter-solstice':'吃汤圆','christmas-eve':'去窗前',
+  christmas:'点亮树梢','year-end':'去湖边倒数','heavy-snow':'去看雪',hello:'去路口',
+  birthday:'去许愿',meeting:'翻开旧本子',graduation:'回教室',exam:'找找好运',
+  journey:'去送行',ordinary:'去小店看看',goodnight:'去看月亮'
+};
+// A single detail from the watercolour sheet marks the way in.
+const leaves=[9,2,12,5,15,11];
+const motif={christmas:15,newyear:12,valentine:1,'mid-autumn':3,solstice:7,
+  birthday:15,qixi:10,may20:1,'minor-heat':7,national:6,ordinary:14,reading:0,
+  'dragon-boat':7,arbor:4,'dragon-head':13,meeting:5,exam:4,goodnight:15,journey:12};
 export function createFolio(enter,theatre){
   const last=new Map(),list=$('list'),tabs=$('tabs'),frame=$('picture');
   const page=$('book'),motion=matchMedia('(prefers-reduced-motion:no-preference)');
@@ -65,6 +85,10 @@ export function createFolio(enter,theatre){
     const direction=step||Math.sign(index-(item?.section??index));
     item=next;
     page.dataset.season=index;
+    const [night,middle]=tone(next.id),petal=motif[next.id]??leaves[index];
+    page.style.setProperty('--night',night);
+    page.style.setProperty('--middle',middle);
+    page.style.setProperty('--petal',(petal%4*100/3)+'% '+(Math.floor(petal/4)*100/3)+'%');
     last.set(index,next);
     for(const [i,tab] of [...tabs.children].entries())tab.setAttribute('aria-pressed',i===index);
     rows(chapter,index);
@@ -78,8 +102,17 @@ export function createFolio(enter,theatre){
     const stamp=whenText(chapter.info.get(next.id));
     const verse=lightVerse(next);
     if(next.name===verse.title&&!stamp)$('date').replaceChildren();
-    else $('date').replaceChildren(day,stamp||'');
-    heading.textContent=verse.title;
+    else if(stamp){
+      const when=document.createElement('time');
+      when.textContent=stamp;
+      const {year,dates}=chapter.info.get(next.id);
+      if(dates.length===1)when.dateTime=year+'-'+dates[0].slice(0,2)+'-'+dates[0].slice(-2);
+      $('date').replaceChildren(day,when);
+    }else $('date').replaceChildren(day);
+    heading.replaceChildren(...Array.from(verse.title,ch=>{
+      const brush=document.createElement('span');
+      brush.textContent=ch;return brush;
+    }));
     signTitle(heading);
     $('name').classList.toggle('long-title',verse.title.length>=6);
     $('sample').textContent=next.caption;

@@ -29,20 +29,56 @@ function winter(ctx,w,h,{x,y,size,tall},image){
   if(dy+dh<h)fade(dy+dh-2,dy+dh*.932,false);
 }
 export function createCover(page,paper,redraw){
-  let chosen,paint,props,slow=cadence();
+  let chosen,paint,props,slow=cadence(),request;
+  // Hold one small, flattened print while its neighbour is being prepared.
+  // Only public calendar art reaches these canvases, never a letter or photo.
+  const turn=page.querySelector('#book-turn'),air=page.querySelector('#book-light');
+  const still=matchMedia('(prefers-reduced-motion:reduce)');
+  let fade;
+  function release(){
+    fade?.cancel();fade=null;
+    turn.hidden=true;
+    turn.width=turn.height=1;
+  }
+  function dissolve(duration,from=1){
+    fade?.cancel();
+    const current=fade=turn.animate([{opacity:from},{opacity:0}],{duration,easing:'ease-out',fill:'forwards'});
+    current.onfinish=()=>{if(current===fade)release();};
+  }
+  function retain(){
+    if(!turn.animate||still.matches){release();return;}
+    if(!props||!page.hasAttribute('data-ready'))return;
+    const ratio=Math.min(1,1440/Math.max(paper.width,paper.height));
+    turn.width=Math.round(paper.width*ratio);turn.height=Math.round(paper.height*ratio);
+    const ctx=turn.getContext('2d');
+    for(const layer of [paper,air])ctx.drawImage(layer,0,0,turn.width,turn.height);
+    turn.hidden=false;
+    // Slow connections must still reveal the new miniature.
+    dissolve(680);
+  }
+  function ready(){
+    page.dataset.ready='';
+    if(!turn.hidden&&fade){
+      const from=Number(getComputedStyle(turn).opacity);
+      if(from>.04&&!still.matches)dissolve(350,from);
+      else release();
+    }
+  }
   function clear(){
-    chosen=paint=props=null;
+    request=chosen=paint=props=null;release();
     paper.width=paper.height=1;
     delete page.dataset.ready;
   }
   function open(card){
-    const choice=chosen=card.id;
+    retain();
+    const choice=chosen=card.id,token=request={};
     paint=props=null;slow=cadence();
     delete page.dataset.ready;
     const special=occasion(choice).chapter;
     const load=special?imageAt('assets/seasons/proofs/scene-'+choice+'.webp').catch(()=>null):materials(card);
     load.then(stock=>{
-      if(chosen!==choice)return;
+      if(request!==token)return;
+      if(!stock){release();return;}
       paint=stock;redraw();
     });
   }
@@ -57,7 +93,7 @@ export function createCover(page,paper,redraw){
       const view=viewFor(w,h);
       paper.width=w;paper.height=h;
       props=landscape(paper.getContext('2d'),w,h,card,paint,view);
-      page.dataset.ready='';
+      ready();
     }
     renderSky(ctx,w,h,card,3.6+time,{...props,atlas,small,live:true,slow:!quiet&&slow(time),still:quiet});
   }
@@ -68,7 +104,7 @@ export function createCover(page,paper,redraw){
       paper.width=w;paper.height=h;
       props=viewFor(w,h);
       winter(paper.getContext('2d'),w,h,props,paint);
-      page.dataset.ready='';
+      ready();
     }
   }
   // Store coordinates in CSS-independent fractions. Both canvases can

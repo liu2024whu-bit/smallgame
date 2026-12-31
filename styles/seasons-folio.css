@@ -3,11 +3,17 @@
 body:has(#book:not([hidden]))::before{inset:0;filter:none;background:#111b30}
 #day-index{--keepsakes:url('../assets/seasons/keepsakes.webp')}
 #day-index h2::before{content:'';display:inline-block;aspect-ratio:1;background:var(--keepsakes) 66.667% 0/400% 400%;mix-blend-mode:multiply}
-#book{--gold:#ffdc99;--ivory:#fff6e4;--rim:max(4.2vw,env(safe-area-inset-left),env(safe-area-inset-right));
-  --rail:clamp(105px,15.5svh,169px);--floor:max(14px,env(safe-area-inset-bottom));
+#book{--gold:#ffe2a7;--ivory:#fff6e4;--night:#11213c;--middle:#294464;
+  --hem:var(--night);
+  --petal:66.667% 0;--rim:max(4.2vw,env(safe-area-inset-left),env(safe-area-inset-right));
+  --rail:clamp(112px,16.5svh,178px);--floor:max(14px,env(safe-area-inset-bottom));
   position:relative;isolation:isolate;display:grid;grid-template-rows:auto minmax(0,1fr) auto;
-  width:100%;min-width:0;height:100svh;min-height:500px;overflow:hidden;background:#101b2e;
+  width:100%;min-width:0;height:100svh;min-height:500px;overflow:hidden;background:var(--night);
+  background:var(--hem,var(--night));
   color:var(--ivory);text-shadow:0 2px 10px #0a101eaa}
+@supports(color:color-mix(in srgb,black,white)){
+  #book{--hem:color-mix(in srgb,var(--night) 72%,#080d1b)}
+}
 #book :is(button,a):focus-visible{outline-color:var(--gold)}
 #book button{text-shadow:inherit}
 #book h1,#book h2{color:var(--ivory)}
@@ -16,11 +22,13 @@ body:has(#book:not([hidden]))::before{inset:0;filter:none;background:#111b30}
   translate:-50% -50%;background:var(--proof) var(--tile)/var(--paper-size) no-repeat;
   mask-image:radial-gradient(ellipse,black 6%,transparent 70%);opacity:.55}
 .almanac-sky canvas{position:absolute;inset:0;width:100%;height:100%;opacity:0}
-#book[data-ready] .almanac-sky canvas{opacity:1}
+#book[data-ready] .almanac-sky canvas,#book-turn:not([hidden]){opacity:1}
 #book[data-ready] .almanac-sky::before{opacity:0}
 #book::before{content:'';position:absolute;inset:0;pointer-events:none;z-index:-1;
-  background:linear-gradient(180deg,#08132257,transparent 18%,transparent calc(100% - var(--rail) - var(--floor) - 16vh),#101b2e calc(100% - var(--rail) - var(--floor) + 18px)),
-    radial-gradient(ellipse 31% 48% at 25% 41%,#0b0e23a6,#0b142734 76%,transparent)}
+  background:linear-gradient(180deg,#0e122760,transparent 16%,transparent calc(100% - var(--rail) - var(--floor) - 15vh),var(--hem) calc(100% - var(--rail) - var(--floor) + 18px)),
+    radial-gradient(ellipse 29% 45% at 26% 40%,#0b112c79,transparent)}
+#book::after{content:'';position:absolute;inset:auto 0 0;height:calc(var(--rail) + var(--floor) + 3vh);pointer-events:none;
+  background:radial-gradient(ellipse at 50% 154%,var(--middle),transparent 72%);opacity:.26;z-index:-1}
 #book header{margin-inline:var(--rim);display:grid;grid-template-columns:1fr auto 1fr;
   font-size:clamp(16px,1.32vw,23px);padding:max(12px,env(safe-area-inset-top)) 0 6px}
 #book header :is(a,button){display:flex;align-items:center;min-height:44px;width:max-content}
@@ -32,20 +40,27 @@ body:has(#book:not([hidden]))::before{inset:0;filter:none;background:#111b30}
 #book #picture:focus-visible{outline-offset:-8px}
 .season-title{width:39%;margin:0 0 1vh 6.35%;display:flex;flex-direction:column;align-items:center;text-align:center}
 #date{color:#f5dfb8;font:400 clamp(16px,1.33vw,26px)/1.5 var(--hand);letter-spacing:.055em}
-#date span{color:var(--gold);margin-right:.68em}
-#date span:last-child{margin-right:.5em}
+#date span{color:var(--gold);letter-spacing:.13em}
+#date span:not(:only-child)::after{content:'·';margin-inline:.65em .55em;color:#ecd3a5}
+#date span:last-child{padding-left:.13em}
 #date:empty{display:none}
 #name{max-width:100%;font-size:min(6.3vw,11.5vh);line-height:1.3;margin:.18em 0 .24em;letter-spacing:.033em;white-space:nowrap;
   text-shadow:0 3px 16px #090f21a1,0 0 34px #fff3bf29}
 #name.long-title{font-size:min(5.1vw,10.1vh)}
+#name:not(.brushed) span{display:inline-block}
+#name:not(.brushed) span:nth-child(3n+1){rotate:-2deg}
+#name:not(.brushed) span:nth-child(3n+2){translate:0 -.044em;rotate:1.1deg}
 #book #name.brushed{position:relative;color:transparent;text-shadow:none}
 #name.brushed canvas{position:absolute;left:50%;top:50%;translate:-50% -50%;width:111%;height:auto;filter:drop-shadow(0 3px 11px #08122670)}
 #sample{font-size:clamp(16px,min(1.63vw,3.2vh),30px);line-height:1.65;letter-spacing:.045em;text-wrap:balance}
-#enter-day{min-height:46px;display:flex;align-items:center;justify-content:center;gap:1em;margin-top:clamp(15px,4.6vh,60px);
-  background:#fff3d8 var(--fiber) 30% 40%/cover;color:#543923;box-shadow:0 5px 18px #050a2444,inset 0 0 0 3px #fff2dd,inset 0 0 0 4px #bf985569;
-  font-size:clamp(17px,1.45vw,26px);letter-spacing:.08em;border-radius:60px;line-height:1.5;padding:.56em 1.34em}
+#enter-day{min-height:46px;display:flex;align-items:center;justify-content:center;gap:.54em;margin-top:clamp(15px,4.25vh,60px);
+  background:#fff3d8 var(--fiber) 30% 40%/cover;color:#503424;
+  box-shadow:0 4px 17px #0a091b52,inset 0 1px 0 #fff9e4,inset 0 -2px 1px #ba844445;
+  font-size:clamp(17px,1.45vw,26px);letter-spacing:.1em;border-radius:1.5em .37em 1.5em .37em;line-height:1.5;padding:.52em 1.21em .52em 1.04em}
 #book #enter-day{text-shadow:none}
-#enter-day::after{content:'›';font:1.3em/.8 Georgia,serif;color:#916039}
+#enter-day::before{content:'';width:1.43em;aspect-ratio:1;flex:none;
+  background:url('../assets/seasons/keepsakes.webp') var(--petal)/400% 400% no-repeat;
+  rotate:-8deg;filter:drop-shadow(0 1px 1px #854d2b38)}
 .calendar{min-width:0;padding:0 var(--rim) var(--floor);display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto var(--rail);justify-content:stretch;align-items:stretch;color:#efe5d4}
 #season-rail,#tabs{display:flex;align-items:center;justify-content:center}
 #season-rail{gap:1.7vw;margin-bottom:clamp(3px,.8vh,10px)}
@@ -60,7 +75,7 @@ body:has(#book:not([hidden]))::before{inset:0;filter:none;background:#111b30}
 #list button{display:grid;place-items:center;gap:3px;width:100%;font:clamp(15px,min(1.28vw,2.25vh),22px)/1.22 var(--hand);scroll-snap-align:center}
 #list :focus-visible{outline-offset:1px}
 #list button::before{content:'';display:block;width:min(100%,calc((var(--rail) - 3.32em)*1.5));aspect-ratio:1.5;
-  background:var(--proof) var(--tile)/var(--paper-size) no-repeat;border-radius:4px;opacity:.87;
+  background:var(--proof) var(--tile)/var(--paper-size) no-repeat;border-radius:5px;opacity:.92;
   margin:0 0 4px;box-shadow:0 0 0 1px #fae5c53b,0 3px 10px #080e1c80}
 #list button[aria-current]::before{outline:1px solid var(--gold);outline-offset:3px;opacity:1;box-shadow:0 0 19px #eeae5f42}
 #list small{color:#c5c9ce;font:clamp(12px,1.06vw,17px)/1.1 var(--hand);white-space:nowrap}
@@ -69,17 +84,17 @@ body:has(#book:not([hidden]))::before{inset:0;filter:none;background:#111b30}
   #book header :is(button,a):hover,#tabs button:hover,#list button:hover,#season-rail>button:hover{color:var(--gold)}
   #list button:hover::before{translate:0 -2px;opacity:1;filter:brightness(1.13)}
   #enter-day:hover{translate:0 -2px;filter:brightness(1.06)}
-  #enter-day:hover::after{translate:3px}
+  #enter-day:hover::before{rotate:5deg;translate:1px -2px}
 }
 @media(prefers-reduced-motion:no-preference){
-  #book[data-ready] .almanac-sky canvas{transition:opacity .21s ease-out}
-  #enter-day,#enter-day::after,#list button::before{transition:translate .22s,filter .22s,opacity .22s}
+  #book{transition:background-color .32s ease-out}
+  #enter-day,#enter-day::before,#list button::before{transition:translate .24s,rotate .34s,filter .24s,opacity .24s}
 }
 @media(max-aspect-ratio:11/10){
   #book{--rail:clamp(108px,14.7svh,156px);--floor:max(11px,env(safe-area-inset-bottom));min-height:568px}
   #book header{padding-bottom:0;font-size:clamp(15px,3.7vw,20px)}
   #book h1{font-size:clamp(22px,5.9vw,34px)}
-  #book::before{background:linear-gradient(#070e2930,transparent 23%,transparent calc(100% - var(--rail) - var(--floor) - 12vh),#101b2e calc(100% - var(--rail) - var(--floor) + 18px))}
+  #book::before{background:linear-gradient(#070e2930,transparent 23%,transparent calc(100% - var(--rail) - var(--floor) - 12vh),var(--hem) calc(100% - var(--rail) - var(--floor) + 18px))}
   .almanac-sky::before{left:50%;top:67%;width:min(145vw,82vh)}
   .season-window{align-items:start;justify-content:center}
   .season-title{margin:clamp(4px,2vh,25px) 0 0;width:94%;position:relative;pointer-events:none}
@@ -102,7 +117,8 @@ body:has(#book:not([hidden]))::before{inset:0;filter:none;background:#111b30}
   .season-title{margin:0;width:91%;display:grid;grid-template-columns:auto auto;justify-content:space-between;text-align:left}
   #date{grid-area:1/1/2/-1}#sample{grid-area:3/1/4/-1}
   #name{font-size:min(9.1vw,6.1svh)}#name.long-title{font-size:7.1vw}
-  #enter-day{margin:0}
+  #enter-day{margin:0;padding-inline:.77em;font-size:14px}
+  #enter-day::before{display:none}
 }
 @media(min-aspect-ratio:1.101) and (max-height:670px){
   #book{--rail:clamp(66px,19svh,116px);--floor:max(6px,env(safe-area-inset-bottom));min-height:320px}
@@ -112,6 +128,7 @@ body:has(#book:not([hidden]))::before{inset:0;filter:none;background:#111b30}
   #name,#name.long-title{font-size:min(4.9vw,9vh);margin-block:.11em}
   #enter-day{min-height:38px;margin-top:2.1vh;padding:.34em 1.07em;font-size:15px}
   #list button{font-size:14px}
+  #enter-day::before{width:1.15em}
   #list{grid-template-columns:repeat(var(--entries),minmax(80px,1fr))}
   #list button::before{width:min(100%,calc((var(--rail) - 34px)*1.5))}
   #list small{display:none}

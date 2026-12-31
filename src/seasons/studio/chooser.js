@@ -48,16 +48,16 @@ function viewfinder(button,card){
 }
 
 export function previews(rail){
-  let current,waiting=false,lights=false,ink=false;
+  let current,waiting=false,lights=false,ink=false,version=0;
   const pending=new Map();
   const observer=new IntersectionObserver(entries=>{
     for(const {target,isIntersecting} of entries){
       if(!isIntersecting){pending.delete(target);continue;}
-      const i=Number(target.dataset.theme);
+      const i=Number(target.dataset.theme),ticket=version;
       const card={id:current,motion:ink?'ink':'live',design:studyDesign({id:current},i)};
       if(!lights)pending.set(target,{card,rect:viewfinder(target,card)});
       else Promise.all([skyImage(card),vapour(),pigments(card.id)]).then(([paper,haze,art])=>{
-        if(!lights||current!==card.id||!target.isConnected)return;
+        if(ticket!==version||!lights||current!==card.id||!target.isConnected)return;
         pending.set(target,{card,paper,haze,art});
         schedule();
       });
@@ -87,7 +87,7 @@ export function previews(rail){
     schedule();
   }
   return (id,showLights=false,onlyStars=false)=>{
-    lights=showLights;ink=onlyStars;
+    version++;lights=showLights;ink=onlyStars;
     observer.disconnect();observer.takeRecords();
     pending.clear();
     current=id;
@@ -107,13 +107,13 @@ export function createChooser($,choose){
   all.id='look-all';all.setAttribute('aria-controls',rail.id);
   header.parentElement.prepend(header);
   header.after(all);
-  let current,selected,kind,expanded=false,anchor=0,frame;
+  let current,selected,kind,ink,expanded=false,anchor=0,frame;
   let samples=[];
   const illustrate=previews(rail);
   function populate(id){
     samples=looksFor(id).map(({name},i)=>{
       const button=document.createElement('button'),canvas=document.createElement('canvas');
-      canvas.width=i?264:480;canvas.height=i?176:320;canvas.setAttribute('aria-hidden','true');
+      canvas.width=i?264:720;canvas.height=i?176:480;canvas.setAttribute('aria-hidden','true');
       button.dataset.theme=i;
       button.setAttribute('aria-pressed','false');button.tabIndex=-1;
       button.append(canvas,document.createTextNode(kind==='lights'?lightName(id,i,name):name));
@@ -123,7 +123,7 @@ export function createChooser($,choose){
     rail.replaceChildren(...samples);
     rail.scrollLeft=rail.scrollTop=0;
     anchor=0;
-    illustrate(id,kind==='lights');
+    illustrate(id,kind==='lights',ink);
   }
   new ResizeObserver(()=>{if(current&&rail.clientWidth)reveal();}).observe(rail);
   // Keep neighbouring samples under the finger. Scroll just enough when crossing an edge.
@@ -134,7 +134,7 @@ export function createChooser($,choose){
       if(!rail.clientWidth)return;
       if(expanded){
         const top=button.offsetTop-6,bottom=button.offsetTop+button.offsetHeight+4;
-        if(top<rail.scrollTop)rail.scrollTop=top;
+        if(top<rail.scrollTop||button.offsetHeight+10>=rail.clientHeight)rail.scrollTop=Math.max(0,top);
         else if(bottom>rail.scrollTop+rail.clientHeight)rail.scrollTop=bottom-rail.clientHeight;
       }else{
         const left=button.offsetLeft-4,right=button.offsetLeft+button.offsetWidth+4;
@@ -145,7 +145,7 @@ export function createChooser($,choose){
   }
   function spread(on){
     expanded=on;
-    // Five thumbnails fit in two rows. Let the tray follow them on rotation.
+    // Keep the selected painting in view when the sheet changes shape.
     drawer.toggleAttribute('data-album',on);
     all.setAttribute('aria-expanded',on);
     all.setAttribute('aria-label',on?'收起布景小样':'查看全部'+samples.length+'套布景');
@@ -181,10 +181,10 @@ export function createChooser($,choose){
     if(to===undefined)return;
     e.preventDefault();samples[to].focus({preventScroll:true});choose(to);
   };
-  return (id,index,entering=false)=>{
+  return (id,index,entering=false,onlyStars=false)=>{
     const active=$('studio').dataset.stage;
-    const changed=current!==id||active!==kind;
-    kind=active;
+    const changed=current!==id||active!==kind||ink!==onlyStars;
+    kind=active;ink=onlyStars;
     if(!changed&&selected===index&&!entering)return;
     if(changed){current=id;populate(id);}
     if(changed||expanded&&entering)spread(false);

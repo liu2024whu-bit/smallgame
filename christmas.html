@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8">
-  <meta name="generator" content="第20圈以前 · 四季来信 · Small Room Contributors · SR20 · 3.51.0">
+  <meta name="generator" content="第20圈以前 · 四季来信 · Small Room Contributors · SR20 · 3.52.0">
   <link rel="license" href="guide.html#use">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#082039">
@@ -30,14 +30,14 @@
     }
   </script>
   <link rel="preload" href="assets/illustrations/winter-trimmings.webp" as="image">
-  <link rel="preload" href="assets/fonts/winter-pen.woff2?v=351" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/winter-pen.woff2?v=352" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="styles/base.css?v=332">
   <link rel="stylesheet" href="styles/bells.css?v=332">
-  <link rel="stylesheet" href="styles/paper.css?v=351">
-  <link rel="stylesheet" href="styles/christmas.css?v=351">
-  <link rel="stylesheet" href="styles/season-reel.css?v=351">
-  <link rel="stylesheet" href="styles/card.css?v=351">
-  <script type="module" id="winter-game" src="src/packed/winter.js?v=351"></script>
+  <link rel="stylesheet" href="styles/paper.css?v=352">
+  <link rel="stylesheet" href="styles/christmas.css?v=352">
+  <link rel="stylesheet" href="styles/season-reel.css?v=352">
+  <link rel="stylesheet" href="styles/card.css?v=352">
+  <script type="module" id="winter-game" src="src/packed/winter.js?v=352"></script>
   <script>
     // The page can paint before the module graph arrives. Honour the last
     // deliberate press once, including on a slow first visit from the room.
@@ -81,7 +81,7 @@
   <nav class="winter-nav" aria-label="小屋和声音">
     <a id="to-seasons" href="seasons.html#book/christmas"><span aria-hidden="true">‹</span> 四季来信</a>
     <button id="sound" aria-pressed="true">铃声开</button>
-    <button id="motion" aria-pressed="true">动效开</button>
+    <button id="motion" aria-pressed="true">暂停</button>
     <button id="show-reel" aria-haspopup="dialog">相册</button>
     <button id="write" aria-haspopup="dialog" aria-controls="post">写贺卡</button>
   </nav>
@@ -111,14 +111,13 @@
         <p class="verse" id="arrival-line">最后一声铃响，<br>信从树梢飘了下来。</p>
         <button id="read" class="gilt" aria-haspopup="dialog">拆开来信</button>
       </div>
-      <button id="dress" aria-controls="atelier">布置雪夜</button>
       <div class="art-links">
         <div id="chooser" role="group" aria-label="整套搭配">
-        <button id="previous" aria-label="上一套搭配">‹</button>
-        <button id="look" aria-live="polite" aria-haspopup="dialog" aria-controls="look-album">点灯中…</button>
-        <button id="next" aria-label="下一套搭配">›</button>
+          <button id="previous" aria-label="上一套搭配">‹</button>
+          <button id="look" aria-live="polite" aria-haspopup="dialog" aria-controls="look-album">点灯中…</button>
+          <button id="next" aria-label="下一套搭配">›</button>
         </div>
-
+        <button id="dress" aria-controls="atelier">布置雪夜</button>
       </div>
       <div class="choices" id="encore" hidden><button id="replay">再听一遍</button><button id="again">再玩一次</button></div>
     </div>
