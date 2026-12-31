@@ -10,7 +10,7 @@ const objects=[
   [28,456,402,353],[469,448,312,330],[807,461,435,338],
   [8,830,415,413],[432,879,383,274],[838,871,391,286],
 ];
-const vases=new Map([['valentine',0],['mothers-day',1],['teachers-day',0],['womens-day',1],['arbor',2]]);
+const vases=new Map([['valentine',0],['mothers-day',1],['teachers-day',0],['chongyang',1],['womens-day',1],['arbor',2]]);
 
 // The opening begins with a light already painted into the setting.
 // On a tap the route runs back and the far windows answer in turn.
@@ -58,10 +58,66 @@ export function readable(x,y){
   return 1-.934*across*down;
 }
 
+// Pin the dust to the actual cone between the projection window and
+// the spindle. The centre goes dark for a moment between the two frames.
+function cinema(pose,width,height){
+  const {place,id,clock,look,inks,showAt,X,Y,S,small,light,poem,fill}=pose;
+  const [u,v]=setting(id).lamps[0];
+  const x=place.X+place.W*u,y=place.Y+place.H*v;
+  if(y<0||x<0||x>=width||y>=height)return;
+  const at=showAt<0?0:rise(showAt*2.8)*(1-rise((showAt-2.11)*.78));
+  const spin=look.pulse===3?0:clock;
+  const arc=fill*(.28+.72*at)*(.93+.07*sin(6.7*spin));
+  if(arc<.012)return;
+  const tx=X-.054*S,ty=Y-.051*S;
+  light(inks[1][1],x,y,.21*S,arc*.59);
+  // Feather the edges of the light with overlapping, translucent washes.
+  const count=small?19:28;
+  for(let i=0;i<count;i++){
+    const t=i/count,b=1-t;
+    const px=x+(tx-x)*t,py=y+(ty-y)*t;
+    const shade=poem?readable(px/width,py/height):1;
+    light(inks[1][1],px,py,(.096+.53*t)*S,arc*b*shade*.127*28/count);
+  }
+  const grains=small?54:94;
+  for(let i=0;i<grains;i++){
+    const t=cycle(seed(i+230)+spin*(.018+.037*seed(i+13)));
+    const a=spin*.86+3.1*i;
+    const px=x+(tx-x)*t+S*t*.17*sin(a),py=y+(ty-y)*t+S*t*.204*cos(a*.63);
+    const shade=poem?readable(px/width,py/height):1;
+    light(inks[i%4?1:0][0],px,py,(.004+.011*seed(i))*S,shade*arc*fade(t)*(.68+.31*sin(a*1.3)));
+  }
+}
+
+// Light travels away from the foreground tower, then down the ridge.
+// The trail belongs to the painting, never to the floating maple leaf.
+const walls=[[.83,.71],[.76,.68],[.727,.65],[.806,.609],[.90,.53],[.918,.456],
+  [.864,.399],[.788,.343],[.739,.31],[.659,.286],[.584,.248],[.512,.218],
+  [.457,.218],[.383,.3],[.349,.371],[.266,.444],[.213,.455]];
+function watchtowers(pose,width,height){
+  const {place,fill,look,inks,showAt,light,star,poem}=pose;
+  if(showAt<0||showAt>3.65||fill<.01||look.pulse===3)return;
+  const {X,Y,W,H}=place;
+  for(let i=0;i<walls.length;i++){
+    const age=showAt-.126*i;
+    if(age<=0)break;
+    const [u,v]=walls[i],x=X+u*W,y=Y+v*H;
+    if(x<0||x>width||y<0||y>height)continue;
+    const glow=rise(age*4)*(1-rise((age-.37)/1.11))*fill*(poem?readable(x/width,y/height):1);
+    const lamp=i===7||i===15||i===11;
+    light(inks[7][1],x,y,H*(lamp?.156:.069),glow*.7);
+    light(inks[0][0],x,y,H*(lamp?.046:.023),glow);
+    if(lamp)star(x,y,.051*H,glow*.88);
+  }
+}
+
 // Each window is tied to its painted sill, including during the clean view
 // and the portrait export. The light reaches the far bank after a touch.
-export function glints({place,id,light,star,inks,clock,showAt,grows,look,poem},width,height){
+export function glints(pose,width,height){
+  const {place,id,light,star,inks,clock,showAt,grows,look,poem}=pose;
   if(!place)return;
+  if(id==='may20')cinema(pose,width,height);
+  if(id==='national')watchtowers(pose,width,height);
   const {X,Y,W,H,horizon}=place;
   const {name,lamps}=setting(id);
   const water=name==='crossing'||name==='osmanthus'||name==='estuary';

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {leaves} from '../src/seasons/catalog.js';
+import {leaves,plateURL,occasion} from '../src/seasons/catalog.js';
 import {frameFor} from '../src/seasons/sky/view.js';
 import {position,setting} from '../src/seasons/sky/places.js';
 import {sampling,cadence} from '../src/seasons/sky/budget.js';
@@ -27,7 +27,9 @@ test('all 47 settings exist and keep the original four shores on the Christmas t
       assert.equal(landscapeFor({...look,scene}),url);
     }
   }
-  assert.equal(sources.size,13);
+  assert.equal(sources.size,27);
+  for(const id of ids)if(setting(id).study)
+    assert.equal(setting(id).url,({'dragon-head':'assets/seasons/view-summer.webp',meeting:'assets/seasons/view-autumn.webp'})[id]??plateURL(occasion(id)));
   for(const url of sources){
     const bytes=readFileSync(new URL('../'+url,import.meta.url));
     assert.equal(bytes.toString('ascii',8,12),'WEBP',url);

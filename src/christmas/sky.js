@@ -37,7 +37,8 @@ export function createSky(canvas,{manual=false}={}){
   const lanterns=createLanterns(glow),show=createFireworks(swatch);
   const countdown=midnightLight();
   let wishPaper=null,wishUntil=-1,wishId=0;
-  function clearWish(){
+  function clearWish(leaving=false){
+    if(leaving){show.clear();chorus=-1;}
     wishId++;wishUntil=-1;wishPaper=null;lanterns.clear();
     draw();
   }

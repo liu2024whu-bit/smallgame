@@ -1,3 +1,4 @@
+import {letterFilm} from './sky-letter.js';
 import {record,recordable} from './record.js';
 import {sizes,spread} from './still.js';
 import {background as viewOf,defaults} from '../studio/design.js';
@@ -20,7 +21,15 @@ export function framing(layout,edge=1920,wide=false,audio=false){
   return {w,h,duration,y:t=>travel?margin-travel*ease((t-2)/(duration-4)):(height-h)/2};
 }
 
-async function expose(card,photos,painting,stock,signal,onProgress,{edge,wide,intro=false}){
+async function expose(card,photos,painting,stock,signal,onProgress,format){
+  const {edge,wide,intro=false,style}=format;
+  if(style&&style!=='paper'&&hasStage(card.id)){
+    const {film,draw,duration,dispose}=await letterFilm(card,photos,format);
+    try{
+      signal.throwIfAborted();
+      return await record(film,draw,duration*1000,signal,onProgress,card.tune);
+    }finally{dispose();}
+  }
   const baseLayout=composeFor(card,true,photos.length);
   const layout=wide?spread(baseLayout):baseLayout;
   const {width,height}=sizes(edge,wide);

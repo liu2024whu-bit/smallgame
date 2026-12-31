@@ -158,7 +158,7 @@ export function pieces(id,time,age,open){
       }
       break;
     case 'chongyang':
-      place(1,.081,.262,-.021,.123,1.137+.28*wind);
+      place(1,.041,.207,-.021,.108,.474+.28*wind,{height:.213});
       place(5,.27*wind,-.091,.025,.607+.031*open,wind*.6);
       break;
     case 'equinox':

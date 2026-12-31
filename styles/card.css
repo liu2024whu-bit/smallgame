@@ -40,7 +40,8 @@ body:has(#post[open]) {overflow:hidden}
   #post #check-card span {display:none}
 }
 @media(orientation:landscape) and (max-height:530px){
-  #post #check-card{top:auto;left:6px;bottom:8px;padding:7px;min-width:44px;line-height:1.1;writing-mode:vertical-rl}
+  #post #check-card{top:auto;left:6px;bottom:max(8px,env(safe-area-inset-bottom));padding:0 6px;min-width:44px;min-height:44px;font-size:15px;letter-spacing:.02em}
+  #post #check-card span {display:none}
   #post #check-card::before{display:none}
 }
 /* The border stays outside the canvas so the
@@ -82,7 +83,7 @@ body:has(#post[open]) {overflow:hidden}
 #card-close {color:var(--pencil);font:25px Georgia,serif;width:44px;margin-right:-6px;border-radius:50%;border:1px solid #94845840;background:#fffdf56b}
 #card-close:hover {background:#eeeddf}
 #card-fields {
-  min-width:0;min-height:0;display:grid;gap:6px;grid-auto-rows:max-content;
+  min-width:0;min-height:0;display:grid;gap:6px;grid-auto-rows:max-content;scroll-padding-block-start:48px;
   padding:12px 3px;margin:auto -3px;border:0;overflow-y:auto;overscroll-behavior:contain;
   scrollbar-width:thin;scrollbar-color:#bdbea8 transparent;
 }
@@ -165,6 +166,8 @@ body:has(#post[open]) {overflow:hidden}
 #film-card {padding-inline:5px}
 .card-page{display:grid;gap:inherit;min-width:0}
 .stationery-tabs{display:flex;align-items:center;justify-content:space-between;gap:9px;margin:0 0 4px;border-bottom:1px solid #bbab8745}
+/* Keep the other tools reachable above a long edit, especially with the keyboard open. */
+#card-fields .stationery-tabs{position:sticky;top:0;z-index:1;background:linear-gradient(#fffaf2d6,#fffaf2b3),var(--paper-grain),var(--paper)}
 #post .stationery-tabs button{flex:auto;white-space:nowrap;min-width:0}
 #post #card-reset:focus {color:#8c411e}
 #post #post-message{font:13px/1.4 var(--font-ui);color:#676655}
@@ -246,7 +249,7 @@ body:has(#post[open]) {overflow:hidden}
 }
 @media (max-height:530px),(orientation:portrait) and (max-width:700px) {
   #card-fields {gap:2px;padding-block:2px 3px}
-  #post button:not(#card-close) {min-height:38px}
+  #post button:not(#card-close,#check-card) {min-height:38px}
   #post input:not([type=checkbox]),#wish {padding:4px 2px;font-size:16px}
   #ornaments {margin:1px 0}
   #privacy {margin:0;line-height:1.46}
@@ -271,6 +274,11 @@ body:has(#post[open]) {overflow:hidden}
   #post #post-style #signs{gap:3px}
   #post #post-style #sample-note{display:none}
   #post #card-fields{padding-block:0}
+  #post .card-panel {padding-inline:11px}
+  #post #post-words>.card-line:last-child {flex-wrap:nowrap}
+  #post #spark-words,#post #chime-option {font-size:14px;gap:2px}
+  #post #spark-text {width:68px}
+  #post #spark-pen,#post #spark-toggle {padding-inline:1px;font-size:14px}
   #post .card-actions button{min-height:36px}
   #post footer .card-actions{padding-top:2px}
 }
@@ -499,4 +507,19 @@ body #send:not([data-writing]):not(:has(#test-code[href])) :is(#share-tools,#tes
   #post #spark-samples button{padding:2px;font-size:15px}
   #post #spark-samples canvas{width:clamp(38px,6dvh,52px)}
   #post #spark-caption{font-size:15px;margin:0}
+}
+@media (max-height:355px) and (orientation:landscape){
+  #post #post-message {font-size:12px}
+  #post .card-panel footer .card-line {min-height:20px}
+  #post #post-words .card-line:nth-child(3) {display:contents}
+  #post #post-words label[for=wish] {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  #post #post-words .card-line:first-child {justify-content:flex-start;gap:4px}
+  #post #post-words {position:relative}
+  #post #post-words .card-line:nth-child(3) #suggest {position:absolute;top:0;right:0;min-height:40px}
+  #post #card-reset,#post #suggest {font-size:14px}
+  #post #wish {height:53px;margin-top:4px}
+  #post #post-sparks .card-line button {padding-inline:4px;font-size:15px;min-height:36px}
+  #post #spark-samples button {display:flex;align-items:center;justify-content:center;gap:3px;letter-spacing:0;font-size:14px}
+  #post #spark-samples canvas {width:31px}
+  #post #spark-caption {font-size:14px;line-height:1.38}
 }

@@ -1,3 +1,4 @@
+import {resonance,birthdaySmoke,contactSpace} from './resonance.js';
 import {rise} from '../../christmas/growth.js';
 import {glide,bounces} from './movement.js';
 import {fade,motif,seed,tau} from '../gallery/pigment.js';
@@ -106,15 +107,24 @@ function nightLights(p,t){
     p.point(0,x+.022,y,25,a*.31,1,1);p.star(i%3?0:1,x+.022,y,18,a);
   }
 }
-function party(p,t){
+function party(p,t,pose){
+  birthdaySmoke(p,t,pose);
   for(let j=0;j<3;j++){
-    const u=(t-.53*j-.14)/2.36;
+    const u=(t-.78*j-.29)/1.82;
     if(u<=0||u>=1)continue;
-    const x=[.176,.819,.5][j],y=j===2?.164:.276;
-    p.burst(x,y,u,j===2?94:83,[0,6,2,4],32);
+    const x=[.176,.819,.5][j],y=j===2?.125:.276;
+    p.burst(x,y,u,j===2?72:83,[0,6,2,4],24);
   }
 }
-function firstFireworks(p,t){
+function firstFireworks(p,t,pose){
+  // A brief reflection from the windows, on the two brass inlays.
+  if(pose.painted){
+    const tips=contactSpace(pose,t).surface(1);
+    for(const [u,v] of [[.925,.089],[.937,.271]]){
+      const [x,y]=tips(u,v);
+      p.star(0,x,y,23,fade((t-.41)/1.24)*pose.painted);
+    }
+  }
   for(const [x,y,at,r] of [[.185,.214,.31,65],[.308,.157,1.03,46],[.149,.31,1.64,31]]){
     const v=(t-at)/1.89;
     if(v>0&&v<1)p.burst(x,y,v,r,[0,1,4],29);
@@ -163,7 +173,7 @@ function osmanthus(p,t){
     if(i%5===0&&u>.65)p.wave(x,.745,65,(u-.65)/.35,0);
   }
 }
-const echoes={may20:lastFrame,valentine:roses,'mid-autumn':osmanthus,
+const echoes={...resonance,may20:lastFrame,valentine:roses,'mid-autumn':osmanthus,
   eve:firstFireworks,graduation:trail,youth:floor,goodnight:stars,'dragon-boat':splash,reading:book,ordinary:twoWings,
   'dragon-head':kite,halloween:nightLights,birthday:party};
 export const responseFor=id=>echoes[id];

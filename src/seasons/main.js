@@ -5,6 +5,7 @@ import {festivals} from '../christmas/stationery.js';
 import {createNight} from './gallery/show.js';
 import {createTheatre} from './gallery/atmosphere.js';
 import {createEditor} from './studio/editor.js';
+import {createProof,printOutput} from './studio/output.js';
 import {paperRack} from './studio/rack.js';
 import {createPrelude} from './studio/prelude.js';
 import {createGallery} from './gallery/visit.js';
@@ -29,10 +30,10 @@ const theatre=createTheatre($);
 const film=createFilm($);
 const choose=createFolio(enterTopic,theatre);
 const print=$('canvas'),image=$('illustration');
-const rack=paperRack($,schedulePrint);
+const rack=paperRack($),proof=createProof($);
 const opening=bindOpening(image,$('clue'),unseal,theatre.touch);
 const attach=photoEditor($,refresh,tell);
-const share=createShare($,save);
+const share=createShare($,()=>exportImage(false,'sky'));
 const desk=createEditor($,{redraw:refresh,repaint,tell,restart});
 createNight($,{
   view:()=>({card,painting:painted,edge:desk.format().edge}),
@@ -75,32 +76,24 @@ function redraw(){
   frame=0;
   if(!card)return;
   if(prelude.visible()){
-    if(photos.length||studio.dataset.page==='photo')
-      attach(photos,mode==='write',composeFor(card,true,photos.length),card);
+    attach(photos,mode==='write',composeFor(card,true,photos.length),card);
     theatre.showFrame();
-    if(mode!=='write'||studio.dataset.making!=='arrange'||!rack.preview()&&studio.dataset.page!=='keep')return;
+    if(mode!=='write'||studio.dataset.making!=='arrange')return;
+    if(studio.dataset.page==='keep'&&painted)proof.update(card,photos,painted,page,desk.format());
+    if(!rack.preview())return;
   }
   layout=composeFor(card,open,photos.length);
   // The readable on-screen card and PNG use the same measured lines, positions and images.
   // Only the live painting is visible in the phone's scenery tab.
-  const sampleOnly=rack.tucked();
-  const width=sampleOnly?144:print.clientWidth;
+  const width=print.clientWidth;
   if(width){
-    const target=sampleOnly?width*Math.max(2,Math.min(3,devicePixelRatio)):Math.max(720,width*devicePixelRatio);
+    const target=Math.max(720,width*devicePixelRatio);
     const pixels=Math.min(Math.ceil(target),1440,Math.floor(12000*layout.width/layout.height));
     drawCard(print,layout,card,photos,painted,page,pixels,open);
     print.style.visibility='';
   }
-  rack.size(layout);
   placeArt();
   if(!prelude.visible())attach(photos,mode==='write',layout,card);
-  if(mode==='write'&&!$('studio-keep').hidden&&painted){
-    const sample=$('output-art');
-    const size=Math.min(1120,Math.ceil(Math.max(550,$('sample-output').clientWidth*devicePixelRatio)));
-    const preview=keepsake(card,photos,painted,page,size,desk.format().wide);
-    sample.width=preview.width;sample.height=preview.height;
-    sample.getContext('2d').drawImage(preview,0,0);
-  }
   theatre.showFrame();
 }
 function refresh(){
@@ -120,9 +113,9 @@ function refresh(){
   $('reply').hidden=preview||!open;
   $('reply').textContent=mode==='delivered'?'回一封信':'我也写一张';
   $('reply').href='#reply/'+current.id;
-  $('whole-card').disabled=$('try').disabled=$('save').disabled=$('share').disabled=!painted;
+  $('try').disabled=$('save').disabled=$('share').disabled=!painted;
   $('save-copy').disabled=!painted;
-  $('movie').disabled=$('save-print').disabled=$('take-plate').disabled=$('scene-save').disabled=!painted;
+  $('movie').disabled=$('scene-save').disabled=!painted;
   studio.toggleAttribute('data-hanging',mode==='write'&&card.design?.pendant===1);
   if(mode==='write')desk.summarize(photos,film.supported);
   gallery.sync();
@@ -130,6 +123,9 @@ function refresh(){
   $('movie').hidden=card.motion==='still'||!film.supported;
   $('midnight').hidden=!midnight(card.id)||!open||mode!=='delivered';
   $('night-film').hidden=$('movie').hidden;
+  // Moving a proof into the editor or switching paper changes its containing
+  // block. A tab change alone need not trigger a window resize or a keystroke.
+  schedulePrint();
 }
 function unseal(){
   open=true;opening.stop();
@@ -163,10 +159,12 @@ function editor(){
   $('puzzle').hidden=!gesture(current);
   $('play').checked=card.play;
 }
-async function show(data,kind,{fromEditor=false,scenic=false,unfolded=false}={}){
+async function show(data,kind,{fromEditor=false,scenic=false}={}){
   const run=++ticket;
-  const samePlate=current?.id===data.card.id&&painted;
-  clearTimeout(inputTimer);inputTimer=0;
+  const sameDay=current?.id===data.card.id;
+  const samePlate=sameDay&&painted;
+  const continuing=sameDay&&scenic&&prelude.visible();
+  proof.clear();
   clearTimeout(notice);$('alert').hidden=true;
   prelude.leave();
   mode=kind;preview=fromEditor;
@@ -174,7 +172,7 @@ async function show(data,kind,{fromEditor=false,scenic=false,unfolded=false}={})
   card=data.card;photos=data.photos;current=occasion(card.id);
   const edit=mode==='write';
   const hiddenLetter=scenic&&!edit&&data.card.play&&!!gesture(current);
-  open=edit||unfolded||scenic&&!hiddenLetter;
+  open=edit||scenic&&!hiddenLetter;
   document.title=current.name+' · 四季来信';
   document.body.classList.add('at-desk');
   book.hidden=$('arrival').hidden=true;
@@ -189,7 +187,7 @@ async function show(data,kind,{fromEditor=false,scenic=false,unfolded=false}={})
     editor();
     $('film-intro').checked=editingDraft.intro??true;
   }
-  if(scenic)prelude.enter(current,data,!edit,kind==='delivered');
+  if(scenic)prelude.enter(current,data,!edit,kind==='delivered',continuing);
   theatre.play(card,false,photos);
   desk.bind(card,edit?editingDraft:null);
   image.alt=current.name+' · '+current.title;
@@ -217,7 +215,7 @@ async function show(data,kind,{fromEditor=false,scenic=false,unfolded=false}={})
 function enterTopic(item){
   history.replaceState(null,'','#book/'+item.id);
   if(item.chapter)location.assign(item.chapter[1]);
-  else visit('write',item);
+  else{theatre.enter(item.id);visit('write',item);}
 }
 function visit(kind,item){
   history.pushState({fromFolio:true},'','#'+kind+'/'+item.id);
@@ -245,21 +243,25 @@ function returnToBook(){
   route();
 }
 function save(){
-  exportImage(false);
+  exportImage(false,studio.dataset.reading==='letter'?'sky':null);
 }
 let printing;
-async function exportImage(picture){
+async function exportImage(picture,force){
   const run=ticket;
   if(printing===run)return;
   if(!card||!painted){tell('画还没到，稍等一下。');return;}
   printing=run;
   let out;
   try{
-    const {edge,wide}=desk.format();
+    const {edge,wide,style:selected}=mode==='write'?desk.format():{edge:2560,wide:innerWidth>innerHeight};
+    const style=force||selected||'sky';
     const moment=theatre.paused?theatre.snapshot():undefined;
-    out=picture&&theatre.stage.active()?await theatre.stage.save(edge):picture?fullPrint(card,photos,painted,edge,theatre.snapshot()):
-      keepsake(card,photos,painted,page,mode==='write'?edge:0,mode==='write'&&wide,moment);
-    await download(out,'四季来信·'+current.name+(picture?'·画面':''),()=>run===ticket);
+    const live=prelude.visible(),name=current.name;
+    const suffix=picture||live&&style==='view'?'·画面':live&&style==='sky'?'·画中信':'·纸笺';
+    if(picture)out=theatre.stage.active()?await theatre.stage.save(edge):fullPrint(card,photos,painted,edge,theatre.snapshot());
+    else if(live)out=await printOutput({...card},[...photos],painted,page,{edge,wide,style},moment);
+    else out=keepsake(card,photos,painted,page,mode==='write'?edge:0,mode==='write'&&wide,moment);
+    if(run===ticket)await download(out,'四季来信·'+name+suffix,()=>run===ticket);
   }catch{if(run===ticket)tell('没能存下这张卡，试试小一些的尺寸。');}
   finally{
     if(out)out.width=out.height=1;
@@ -270,7 +272,7 @@ function restart(){
   const {reply}=editingDraft;
   const blank=fresh(current);
   if(reply)blank.note='';
-  Object.assign(editingDraft,{card:blank,photos:[],page:'word',intro:true,closer:false,versions:[blank.note,current.alternative]});
+  Object.assign(editingDraft,{card:blank,photos:[],placed:false,ritualDone:false,beforeInk:null,page:'word',style:'sky',intro:true,closer:false,versions:[blank.note,current.alternative]});
   const here=prelude.visible();
   show(editingDraft,'write',{scenic:here});
   if(here)prelude.arrange('word');
@@ -294,25 +296,15 @@ function updateWords(key){
     $('count').textContent=card.note.length+' / 180';
   }
 }
-let inputTimer;
 function editText(e){
   if(!card||mode!=='write')return;
   const field=e.currentTarget;
   card[field.id]=field.value;
   updateWords(field.id);
-  // A live composition is already visible in the field. Wait for the IME
-  // before measuring a paragraph or painting the tiny, non-interactive proof.
-  clearTimeout(inputTimer);
-  if(e.isComposing)return;
-  if(rack.tucked())inputTimer=setTimeout(()=>{inputTimer=0;schedulePrint();},125);
-  else schedulePrint();
 }
 for(const key of inputs){
   const field=$(key);
   field.oninput=field.oncompositionend=editText;
-  field.onblur=()=>{
-    if(inputTimer){clearTimeout(inputTimer);inputTimer=0;schedulePrint();}
-  };
 }
 $('tone').onclick=()=>{
   const draft=editingDraft;
@@ -323,19 +315,17 @@ $('tone').onclick=()=>{
 };
 $('play').onchange=()=>{card.play=$('play').checked;};
 let returnPoint;
-function tryLetter(unfolded){
+function tryLetter(){
   const section=editingDraft.page;
   returnPoint={scene:prelude.visible(),section,drawer:$('studio-'+section).scrollTop,scroll:scrollY,inside:$('display').scrollTop,focus:document.activeElement,field:$('note').scrollTop};
-  show({card:{...card},photos},'read',{fromEditor:true,unfolded,scenic:!unfolded&&hasStage(card.id)});
+  show({card:{...card},photos},'read',{fromEditor:true,scenic:hasStage(card.id)});
 }
-$('try').onclick=()=>tryLetter(false);
-$('whole-card').onclick=()=>tryLetter(true);
+$('try').onclick=tryLetter;
 $('finish').onclick=returnToBook;
 $('close-edit').onclick=returnToBook;
 $('unfold').onclick=unseal;
 sheet.onclick=()=>{if(card&&!open&&!card.play)unseal();};
-$('save').onclick=$('save-copy').onclick=$('save-print').onclick=save;
-$('take-plate').onclick=()=>exportImage(true);
+$('save').onclick=$('save-copy').onclick=save;
 $('film-intro').onchange=()=>editingDraft.intro=$('film-intro').checked;
 $('movie').onclick=()=>film.start({...card},[...photos],painted,page,
   {...desk.format(),intro:$('film-intro').checked});
@@ -393,12 +383,12 @@ addEventListener('pageshow',checkExpiry);
 document.addEventListener('visibilitychange',checkExpiry);
 function route(){
   $('loading').hidden=true;
-  clearTimeout(inputTimer);inputTimer=0;
+  proof.clear();
   returnPoint=null;rack.sync(false);
   reel.close();gallery.leave();prelude.leave();desk.stop();ticket++;theatre.stop();opening.stop();cancelAnimationFrame(frame);frame=0;
   expiresAt=0;clearTimeout(expiryTimer);
   card=photos=current=editingDraft=null;
-  print.width=1;$('output-art').width=1;
+  print.width=print.height=1;
   attach([],false);
   $('words').textContent=$('signed').textContent=$('salute').textContent='';
   $('envelope').open=false;

@@ -346,7 +346,7 @@ export function createMail(send,save,showPicture,tryPhotos){
     send.scrollTop=0;
     if(photos.length&&preferredMode===2)$('test-photos').focus({preventScroll:true});
   }
-  compose.asPuzzle=()=>{puzzle.checked=true;};
+  compose.asPuzzle=value=>{kind.querySelector(value?'[value=puzzle]':'[value=direct]').checked=true;};
   compose.draft=()=>({note:note.value,sealed:puzzle.checked,mode:preferredMode,first:$('photo-first').checked});
   compose.restore=draft=>{
     compose.reset();

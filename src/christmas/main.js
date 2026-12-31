@@ -1,4 +1,6 @@
 /*! 第20圈以前 · 四季来信 | SR20 · Small Room Contributors | See LICENSE */
+import {countdown} from './midnight.js';
+import {writingRoute} from './looks.js';
 import {replyShots} from '../seasons/gallery/score.js';
 import {signTitle} from '../seasons/sky/title.js';
 import { CARDS, inTune, restoreWinter } from '../puzzles/christmas.js';
@@ -16,6 +18,7 @@ import { reelMovie } from '../seasons/reel/film.js';
 import { encodePrint,showPrint } from './print.js';
 
 const $=id=>document.getElementById(id);
+const story=document.querySelector('.story');
 const key='smallgame:public:christmas:v1';
 let saved;
 try { saved=JSON.parse(localStorage.getItem(key)); } catch { /* Private browsing can disable storage. */ }
@@ -38,13 +41,17 @@ function setWish(){
 }
 function sceneText(){
   const {newYear:year,spring,season}=atelier;
-  const edition=document.querySelector('.story .edition');
+  const edition=story.querySelector('.edition');
   document.body.classList.toggle('new-year',year);
   document.body.classList.toggle('spring',spring);
   const {leaf,caption}=festivals[season];
   edition.textContent=caption;
-  const artwork=document.querySelector('.story h1 img');
+  const artwork=story.querySelector('h1 img');
   artwork.hidden=spring||year||!!artwork.dataset.failed;
+  if(!artwork.hidden&&!artwork.src){
+    artwork.src=artwork.dataset.src;
+    signChristmas(artwork);
+  }
   $('occasion-title').hidden=!artwork.hidden;
   $('occasion-title').textContent=spring?'花灯迎春':year?'零点来信':artwork.alt;
   signTitle($('occasion-title'));
@@ -61,7 +68,12 @@ function sceneText(){
   $('again').textContent=spring?'再许个愿':year?'再倒数一次':'再玩一次';
   letter?.close();
   letter?.remove();
-  letter=createPaper({...winterLetters[festivals[season].example],reply(){letter.close();write({puzzle:true});}});
+  letter=createPaper({...winterLetters[festivals[season].example],scene:story,reply:()=>write({puzzle:true})});
+  letter.addEventListener('close',event=>{
+    if(event.target!==letter||letter.open)return;
+    settings();
+    if(!post.open)focus('read');
+  });
   postcard?.chooseSeason(season);
 }
 $('choose-wish').onclick=()=>{
@@ -143,7 +155,7 @@ function celebrate(){
     return ride.finished;
   }).catch(()=>{}).finally(()=>{if(delivery===letter)finishDelivery();});
 }
-let postcard;
+let postcard,invitation=0;
 createReel($('show-reel'),()=>{
   const {leaf,title}=festivals[atelier.season];
   return {
@@ -160,13 +172,15 @@ $('write').onclick=()=>write();
 $('options').addEventListener('click',e=>{
   if(e.target.closest('#dress-photos')&&!$('write').disabled)write({photos:true});
 });
-async function write({photos=false,index=-1,puzzle=false,sparks=false,salvo}={}){
+async function write({photos=false,index=-1,puzzle=null,sparks=false,salvo}={}){
+  const ticket=++invitation;
   finishDelivery();
   $('write').disabled=true;
   $('write').textContent='铺开中…';
   try {
     if(!postcard){
       const {createPostcard}=await import('./postcard.js');
+      if(ticket!==invitation)return;
       postcard=createPostcard(post,paused=>{tree.pause(paused);sky.pause(paused);},tree);
     }
     $('write').disabled=false;
@@ -175,8 +189,11 @@ async function write({photos=false,index=-1,puzzle=false,sparks=false,salvo}={})
     await postcard.open(atelier.look,tree.angle,moving,state.sound,{photos,index,puzzle,sparks,salvo,season:atelier.season,
       blessing:atelier.spring&&springSent?wishes[wishIndex]:''});
   } catch {
-    $('write').textContent='重试贺卡';
-  } finally { $('write').disabled=false; }
+    if(ticket===invitation){
+      $('write').textContent='重试贺卡';
+      if(letter.open)letter.querySelector('.paper-status').textContent='信纸还没铺好，稍后再试。';
+    }
+  } finally {if(ticket===invitation)$('write').disabled=false;}
 };
 const focus=id=>$(id).focus({preventScroll:true});
 
@@ -199,12 +216,15 @@ function settings(){
   $('replay').textContent=state.sound?'再听一遍':'再看一遍';
   $('replay').hidden=atelier.season!=='christmas'||!state.sound&&!moving;
   atelier.render(state.opened,moving);
-  $('tree').ariaLabel=atelier.editing?'左右拖动或用方向键旋转，轻点'+(atelier.look.sky===LANTERN_SKY?'放灯':'放烟花'):
+  $('tree').ariaLabel=letter?.open?'收起来信，左右拖动可以旋转':atelier.editing?'左右拖动或用方向键旋转，轻点'+(atelier.look.sky===LANTERN_SKY?'放灯':'放烟花'):
     atelier.spring?(springSent?'读春节来信':'放一盏写着心愿的花灯'):atelier.newYear?(arrived?'读新年来信':'开始跨年倒数'):inTune(state.order)?'读圣诞来信，左右拖动或用方向键转动圣诞树':'轻点拨开星光，左右拖动或用方向键转动圣诞树';
   tree.set({opened:state.opened,complete:finished(),animate:moving,editing:atelier.editing});
 }
 function showScene(){
   const complete=finished();
+  // Keep the village lit and the hands at midnight while reading. Only the
+  // next countdown should wind the clock back again.
+  if(!$('tree').inert)tree.clock(atelier.newYear&&arrived?countdown+3:-1);
   document.body.classList.toggle('open',state.opened);
   $('arrival').hidden=state.opened||complete;
   $('melody').hidden=$('photos').hidden=!state.opened;
@@ -237,6 +257,7 @@ function read(){
   else {state.delivered=true;save();}
   $('read').textContent='重读来信';
   letter.present(moving);
+  settings();
 }
 $('sound').onclick=()=>{
   state.sound=!state.sound;
@@ -271,14 +292,17 @@ $('replay').onclick=celebrate;
 document.addEventListener('visibilitychange',()=>{if(document.hidden)audio.stop();});
 window.addEventListener('pagehide',()=>audio.stop());
 document.addEventListener('keydown',e=>{
-  if(e.key==='Escape' && state.opened && !document.querySelector('dialog[open]'))spread(false);
+  if(e.key!=='Escape'||document.querySelector('dialog[open]:not(#winter-note)'))return;
+  if(letter.open)letter.close();
+  else if(state.opened)spread(false);
 });
 
 bindTree($('tree'),tree,{
   photo:index=>write({photos:true,index}),
   place:(index,mount)=>postcard.place(index,mount),
   open(){
-    if(finished())read();
+    if(letter.open)letter.close();
+    else if(finished())read();
     else $('unfold').click();
   },
   get editing(){return atelier.editing;},
@@ -288,19 +312,31 @@ bindTree($('tree'),tree,{
   },
 });
 // Following a second invitation in this tab changes only the fragment.
-if(atelier.invited||atelier.season!=='christmas')state.opened=false;
+let via=writingRoute(location.hash);
+if(atelier.invited||atelier.season!=='christmas'||via)state.opened=false;
 addEventListener('hashchange',()=>{
-  if(atelier.followLink(location.hash)){
+  invitation++;
+  $('write').disabled=false;
+  $('write').textContent='写贺卡';
+  const changed=atelier.followLink(location.hash),route=writingRoute(location.hash);
+  if(changed||via||route){
+    // A proof, a saved image or an album can still be on top of the editor.
+    for(const panel of document.querySelectorAll('dialog[open]:not(#winter-note)'))panel.close();
+    postcard?.finishSession();
+  }
+  via=route;
+  if(changed){
     finishDelivery();audio.stop();
     state.opened=false;
-    tree.wish('');sky.clearWish();sceneText();showScene();
+    tree.wish('');sky.clearWish(true);sceneText();showScene();
+    if(atelier.spring&&springSent)tree.wish(wishes[wishIndex]);
     tree.grow();
   }
   followInvitation();
 });
 function followInvitation(){
-  if(location.hash===festivals[atelier.season].route)write({puzzle:true});
-  else if(location.hash==='#send-fireworks'||location.hash.startsWith('#send-fireworks/')){
+  if(via==='letter'||via==='card')write({puzzle:via==='letter'});
+  else if(via==='sparks'){
     const salvo=replyShots(location.hash);
     if(location.hash.includes('/'))history.replaceState(null,'','#send-fireworks');
     write({sparks:true,salvo});
@@ -309,17 +345,18 @@ function followInvitation(){
 sceneText();showOrder();showScene();
 tree.grow();followInvitation();
 
-const title=document.querySelector('h1 img');
-title.decode().then(()=>{
-  if(title.hidden||!moving||state.opened||atelier.editing||post.open||letter.open)return;
-  const box=title.getBoundingClientRect();
-  document.body.classList.add('signed');
-  tree.welcome(box.left+box.width*.744,box.top+box.height*.823);
-}).catch(()=>{
-  title.hidden=true;
-  title.dataset.failed='true';
-  if(atelier.season==='christmas'){
-    $('occasion-title').textContent=title.alt;
-    $('occasion-title').hidden=false;
-  }
-});
+function signChristmas(title){
+  title.decode().then(()=>{
+    if(title.hidden||!moving||state.opened||atelier.editing||post.open||letter.open)return;
+    const box=title.getBoundingClientRect();
+    document.body.classList.add('signed');
+    tree.welcome(box.left+box.width*.744,box.top+box.height*.823);
+  }).catch(()=>{
+    title.hidden=true;
+    title.dataset.failed='true';
+    if(atelier.season==='christmas'){
+      $('occasion-title').textContent=title.alt;
+      $('occasion-title').hidden=false;
+    }
+  });
+}

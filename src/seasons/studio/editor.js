@@ -23,7 +23,17 @@ export function createEditor($,{repaint,redraw,tell,restart}){
   const widgets=new Map(),histories=new WeakMap();
   let history;
   let card,draft,group=0,sounding=false,muted=false,ending,look;
-  const format=()=>({edge:Number($('edge').value),wide:$('format').selectedIndex===1});
+  const format=()=>({edge:Number($('edge').value),wide:$('format').selectedIndex===1,style:draft?.style||'sky'});
+  const finishes=Array.from($('finishes').children);
+  function formatButtons(){
+    const {style}=format();
+    for(const b of finishes)b.setAttribute('aria-pressed',b.dataset.finish===style);
+    $('save').textContent=style==='paper'?'存纸笺':style==='view'?'存风景':'存画中信';
+  }
+  for(const b of finishes)b.onclick=()=>{
+    if(b.dataset.finish===format().style)return;
+    draft.style=b.dataset.finish;formatButtons();redraw();
+  };
   function audioLabel(){
     $('read-music').hidden=!card.tune;
     $('read-music').textContent=sounding?'静音':'铃声';
@@ -180,8 +190,10 @@ export function createEditor($,{repaint,redraw,tell,restart}){
     $('studio').dataset.page=name;
     if(changed)$('studio-'+name).scrollTop=0;
     if(changed&&matchMedia('(max-width:850px)').matches)window.scrollTo(0,0);
-    if(name==='photo'&&$('studio').dataset.stage==='lights'&&!draft.photos.length&&!card.design?.pendant)
-      editDesign({pendant:2});
+    if(name==='photo'&&$('studio').dataset.stage==='lights'&&!draft.placed){
+      draft.placed=true;
+      if(!draft.photos.length&&!card.design?.pendant)editDesign({pendant:1});
+    }
     if(name==='scene'){
       history.mark();historyKeys();
       $('look-mine').disabled=!personal(card.id);
@@ -201,6 +213,7 @@ export function createEditor($,{repaint,redraw,tell,restart}){
     stop();muted=false;card=next;draft=editing;
     audioLabel();
     if(!draft)return;
+    formatButtons();
     if(!histories.has(card))histories.set(card,sceneHistory(card));
     history=histories.get(card);
     historyKeys();
@@ -216,10 +229,12 @@ export function createEditor($,{repaint,redraw,tell,restart}){
     showGroup(group);showLook();markMotion();showInk();select(draft.page||'word');
   }
   function summarize(photos,supported){
-    const {edge,wide}=format(),{width,height}=sizes(edge,wide);
-    $('photo-help').textContent=photos.length?defaults(card).pendant?'轻点照片能看大图，拖一拖就能换个位置。':'想把照片藏进画里？「位置」里可以换个地方。':'可以从八张风景里挑一张，试试挂在画里的样子。';
-    $('film-size').textContent=card.motion==='still'?'这是一张静画，选「微光」或主题动效后也能录成短片。':
-      supported?'短片 '+width+' × '+height+(card.tune?'，设备支持时会录下铃声。':'，无声。')+' 长信会慢慢向下展开。':'这个浏览器支持存图。录制短片可以试试电脑浏览器。';
+    const {edge,wide,style}=format(),{width,height}=sizes(edge,wide);
+    $('letterhead').hidden=style!=='paper';
+    $('editor').dataset.finish=style;
+    $('photo-help').textContent=photos.length?defaults(card).pendant?'轻点照片能看大图，拖一拖就能换个位置。':'想把照片藏进画里？「位置」里可以换个地方。':'这些小画片也可以夹在信里。';
+    $('film-size').textContent=card.motion==='still'?'这幅画停在了这一刻。换成动态布景，还能存一段短片。':
+      supported?'短片 '+width+' × '+height+(card.tune?'，设备支持时会录下铃声。':'，无声。'):'这个浏览器支持存图。录制短片可以试试电脑浏览器。';
   }
   $('format').onchange=$('edge').onchange=redraw;
   document.addEventListener('visibilitychange',()=>{if(document.hidden&&sounding){stop();audioLabel();}});

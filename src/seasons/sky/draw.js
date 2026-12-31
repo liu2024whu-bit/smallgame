@@ -123,7 +123,11 @@ export function renderSky(ctx,w,h,card,t,props={}){
       shade??=swatch([[0,'#120920df'],[.41,'#10092393'],[1,'#0e122400']]);
       ctx.globalCompositeOperation='source-over';
       if(id==='youth')light(shade,X,y,S*(.61-.96*height),fill*(.98-3.3*height),.134);
-      else light(shade,X,y,S*.93,.92*fill,.108);
+      else if(id==='may20')light(shade,X-S*.054,y,S*.53,fill*.92,.116);
+      else if(below>.37&&id!=='heavy-snow'){
+        light(shade,X,y,S*.44,fill*.88,.21);
+        light(shade,X,y,S*.258,fill,.119);
+      }else light(shade,X,y,S*.93,.92*fill,.108);
       ctx.globalCompositeOperation='lighter';
     }
     if(fill<.99){
@@ -141,7 +145,7 @@ export function renderSky(ctx,w,h,card,t,props={}){
     art:props.art?.props,light,star,inks,place:look.view||props.painted===false||!props.art?null:position(id,w,h,props.groundView||view)};
   if(!look.view){
     glints(cues,w,h);
-    if(!soft&&!reduced)sendLight(cues,elapsed,w,h);
+    if(!soft&&!reduced&&id!=='may20'&&id!=='national')sendLight(cues,elapsed,w,h);
   }
   if(below)footlights(cues,below,height);
   const flock=id==='qixi',wind=look.wind===1?-1:1;
@@ -476,7 +480,7 @@ export function renderSky(ctx,w,h,card,t,props={}){
   if(!soft&&open&&!look.path){
     const landing=dew?project(dewTip[0]+sway(dewTip[1]),.196,dewTip[2],yaw,tilt):null;
     if(landing)landing[0]+=dropX;
-    afterlight(ctx,view,atlas,look,id,showAt,compact,landing,fill);
+    afterlight(ctx,view,atlas,look,id,showAt,compact,landing,fill,{clock,yaw,tilt,open,shimmer,project});
   }
   if(events.length&&!reduced){
     ctx.save();

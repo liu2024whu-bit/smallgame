@@ -106,6 +106,22 @@ export function eveningTone(card){
     return colour;
   });
 }
+// At night only a few places keep a wisp of the wintry sky. Over a
+// river it follows the bank, away from the words. Windows and interiors
+// keep their own light, with no band of cloud across the room.
+const vapours={
+  qixi:[.024,.22,.91,.07], 'mid-autumn':[.115,.19,1.12,.048],
+  'heavy-snow':[.02,.16,.81,.039],goodnight:[.277,.28,.83,.041],
+  journey:[.235,.31,.69,.044],solstice:[.126,.245,.77,.04],
+};
+function skyHaze(ctx,view,haze,plan){
+  if(!haze||!plan)return;
+  const [x,y,d,alpha]=plan,span=view.size*d,depth=span*haze.naturalHeight/haze.naturalWidth;
+  ctx.save();
+  ctx.globalAlpha=alpha;
+  ctx.drawImage(haze,view.x-(.5+x)*span,view.y-y*view.size-depth*.5,span,depth);
+  ctx.restore();
+}
 export function ground(ctx,w,h,card,img,view,haze){
   const [deep,middle,glow]=eveningTone(card),{tall,x,y,size}=view;
   ctx.save();
@@ -115,7 +131,7 @@ export function ground(ctx,w,h,card,img,view,haze){
   const original=!defaults(card).view;
   if(original&&img?.naturalWidth&&img.src?.endsWith(setting(card.id)?.url)){
     panorama(ctx,w,h,card,img,view,[deep,middle,glow]);
-    ctx.globalAlpha=.78;skyWash(ctx,haze,w,h,0);
+    skyHaze(ctx,view,haze,vapours[card.id]);
     ctx.restore();
     return;
   }

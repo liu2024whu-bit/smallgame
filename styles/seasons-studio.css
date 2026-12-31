@@ -87,8 +87,49 @@
 #studio-photo #options{border-bottom:1px solid #99754f4d}
 #studio-photo #options label{flex:0 1 155px}
 #studio-photo #photo-tools{align-content:start}
-#sample-output{display:grid;place-items:center;height:clamp(160px,30svh,280px);padding:14px;background:#b5925c1a}
-#sample-output canvas{max-width:100%;max-height:calc(clamp(160px,30svh,280px) - 28px);box-shadow:0 3px 10px #66442134}
+#editor #studio-keep .pair{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+#editor #studio-keep #night-film{font-size:15px}
+#finishes{display:flex;justify-content:space-around;align-items:center;gap:4px}
+#finishes button{min-height:42px;padding:.32em .54em;color:var(--fine);font-size:16px}
+#finishes [aria-pressed=true]{color:var(--pine);background:rgb(var(--wash)/.09);box-shadow:inset 0 0 0 1px rgb(var(--wash)/.26);border-radius:28px}
+#sample-output{--height:clamp(179px,31svh,310px);display:grid;grid-template-columns:minmax(0,1fr);place-items:center;cursor:zoom-in;
+  height:var(--height);background:linear-gradient(120deg,#a675390e,#dec89b21);border-radius:5px}
+#sample-output canvas{max-width:100%;max-height:calc(var(--height) - 15px);box-shadow:0 3px 12px #51331952;border-radius:2px}
+#size-note{text-align:center;font-size:14px}
+#studio[data-paper=blossom].writing #editor{--edge-ink:#784239;--wash:152 75 70}
+#studio[data-paper=indigo].writing #editor{--edge-ink:#20485f;--wash:66 91 145}
+.at-window #editor #studio-keep{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:15px}
+#studio-keep>*{grid-column:1/-1}
+@media(max-aspect-ratio:11/10),(max-height:680px){
+  .at-window #editor #studio-keep{grid-template-columns:minmax(0,1fr) minmax(140px,1.12fr);gap:6px 11px}
+  #studio-keep #sample-output{--height:clamp(149px,21dvh,246px);grid-column:1;grid-row:2/4;align-self:center}
+  #studio-keep .pair{grid-column:2}
+  #editor #studio-keep .pair label,#editor #studio-keep .pair select{font-size:15px;min-width:0}
+  #editor #studio-keep .pair{grid-template-columns:minmax(0,1fr);gap:0;align-content:center}
+  #studio-keep .duet{grid-column:2;display:grid;align-content:start;gap:2px}
+  #editor #studio-keep #night-film{font-size:14px;line-height:1.24}
+  #studio-keep #size-note{grid-row:4}
+  #studio-keep #movie{min-height:39px}
+  #studio-keep #finishes button{font-size:15px;min-height:37px}
+}
+@media(max-height:520px) and (orientation:landscape){
+  .at-window #editor #studio-keep{gap:2px 10px;padding-block:0 6px}
+  .at-window #editor #studio-keep .pair select{min-height:33px;padding-block:0}
+  .at-window #editor #studio-keep .pair label{min-height:32px;line-height:1.28;margin:0}
+  #studio-keep #sample-output{--height:clamp(110px,31dvh,146px)}
+  #editor #studio-keep #movie{min-height:34px;padding-block:3px}
+  #editor #studio-keep #night-film{min-height:29px;margin:0}
+  #studio-keep #finishes button{min-height:32px}
+}
+#editor #movie{background-color:rgb(var(--wash)/.1);border-radius:35px;min-width:76px;white-space:nowrap}
+#large-proof[open]{display:grid;place-items:center;background:transparent;box-shadow:none;max-width:100%;width:100%;
+  height:100%;max-height:100%;margin:0;padding:0;overflow:hidden;border:none}
+#large-proof::backdrop{background:#090e1ed9}
+#large-proof #proof-page{width:fit-content;max-width:98vw;max-height:96dvh;overflow:auto;overscroll-behavior:contain}
+#proof-page canvas{width:auto;max-width:100%;display:block}
+#proof-page canvas:not(.long-page){max-height:96dvh;object-fit:contain}
+#large-proof button{position:absolute;inset:max(8px,env(safe-area-inset-top)) max(9px,env(safe-area-inset-right)) auto auto;
+  background:#111a31aa;color:#fff9e7;font:30px/44px Georgia,serif;width:44px;border-radius:50%}
 #edge{font-variant-numeric:tabular-nums}
 #ink-hint{position:absolute;inset:0;display:grid;place-items:center;color:#fff3dc;pointer-events:none}
 .ink-pad{position:relative;margin:10px auto 20px;width:min(100%,54svh);border-radius:4px;overflow:hidden;background:#141e31 url('../assets/seasons/indigo.webp') center/cover}
@@ -264,38 +305,6 @@
   #studio.writing:not([data-making]) #editor header button{font-size:15px}
 }
 
-/* The writing desk uses the actual front of the card as a paper sample. */
-#paper-rack{position:relative;display:grid;min-width:0}
-#whole-card{display:none}
-@media(max-width:850px) and (orientation:portrait),(max-width:659px){
-  #studio.writing:not([data-making])[data-page=word]{justify-content:flex-start}
-}
-#studio #editor #paper-rack.with-proof{
-    --proof-height:clamp(136px,17.9svh,189px);
-    grid-template-columns:1fr .94fr;column-gap:clamp(17px,5vw,34px);
-    min-height:calc(var(--proof-height) + 26px);align-items:center;
-    margin:5px 3px 2px
-  }
-#studio #editor #paper-rack.with-proof #papers{
-    grid-area:1 / 2;align-self:center;grid-template-columns:1fr;
-    gap:clamp(9px,1.45svh,15px);margin:0;padding:0 3px
-  }
-#studio #editor #paper-rack.with-proof #papers button{font-size:16px;line-height:1.38;min-height:44px}
-#studio #editor #paper-rack.with-proof #display{
-    grid-area:1/1;position:static;align-self:stretch;justify-content:center;
-    padding:0 0 26px;pointer-events:none;max-height:none;min-width:0
-  }
-#studio #editor #paper-rack.with-proof #print-sheet{
-    width:min(96%,calc(var(--proof-height)*var(--print-ratio,.8)));flex:none;
-    rotate:-2deg;border-radius:1px;
-    box-shadow:0 1px 2px #44291740,0 5px 11px #42290e38
-  }
-#studio #editor #paper-rack.with-proof #whole-card{
-    display:grid;position:absolute;inset:0 auto 0 0;
-    width:51%;align-items:end;justify-items:center;font-size:15px;line-height:1.5;
-    color:var(--pine);letter-spacing:.09em;z-index:1
-  }
-#studio #editor #paper-rack.with-proof #whole-card span::after{content:' ›';font:1.1em Georgia,serif}
 @media(max-width:850px) and (orientation:portrait),(max-width:659px){
   #editor #studio-word #note{height:clamp(100.44px,14.5svh,133.92px)}
   #editor #studio-word input:not([type=checkbox]){padding-inline:4px}
@@ -303,8 +312,4 @@
   #studio.writing[data-page=word]:not([data-making]) #studio-word{gap:5px}
   #studio.writing[data-page=word]:not([data-making]) #editor{gap:6px}
   #editor #desk-foot{font-size:14px}
-  @media(prefers-reduced-motion:no-preference){
-    #paper-rack:has(#whole-card:active) #print-sheet{rotate:0deg;translate:0 -2px}
-    #paper-rack #print-sheet{transition:translate .2s,rotate .2s}
-  }
 }

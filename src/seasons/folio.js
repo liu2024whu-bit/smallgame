@@ -1,6 +1,7 @@
 import {lightVerse} from './sky/verses.js';
 import {onSwipe} from './swipe.js';
-import {sections,occasion,plateURL} from './catalog.js';
+import {sections,occasion} from './catalog.js';
+import {signTitle} from './sky/title.js';
 import {chinaDay} from './calendar.js';
 import {makeEdition} from './edition.js';
 import {createFinder,proofStyle,whenText} from './finder.js';
@@ -8,13 +9,14 @@ import {createFinder,proofStyle,whenText} from './finder.js';
 const $=id=>document.getElementById(id);
 const door={christmas:'点亮树梢',spring:'去点小羊灯','year-end':'去湖边倒数'};
 export function createFolio(enter,theatre){
-  const last=new Map(),list=$('list'),tabs=$('tabs'),photo=$('print'),frame=$('picture');
+  const last=new Map(),list=$('list'),tabs=$('tabs'),frame=$('picture');
   const page=$('book'),motion=matchMedia('(prefers-reduced-motion:no-preference)');
   let item,edition,turn;
+  const heading=$('name');
   function turnPage(step){
     turn?.cancel();
     if(!step||!motion.matches||!frame.animate)return;
-    turn=frame.animate([
+    turn=page.querySelector('.season-title').animate([
       {opacity:.38,transform:'translateX('+step*13+'px)'},
       {opacity:1,transform:'translateX(0)'}
     ],{duration:320,easing:'cubic-bezier(.2,.68,.26,1)'});
@@ -74,20 +76,16 @@ export function createFolio(enter,theatre){
     const day=document.createElement('span');
     day.textContent=next.name;
     const stamp=whenText(chapter.info.get(next.id));
-    $('date').replaceChildren(day,stamp?' '+stamp:'');
     const verse=lightVerse(next);
-    $('name').textContent=verse.title;
+    if(next.name===verse.title&&!stamp)$('date').replaceChildren();
+    else $('date').replaceChildren(day,stamp||'');
+    heading.textContent=verse.title;
+    signTitle(heading);
     $('name').classList.toggle('long-title',verse.title.length>=6);
-    $('sample').textContent=(next.chapter&&next.caption)||verse.first+verse.second;
-    $('enter-day').textContent=door[next.id]||'去看看';
+    $('sample').textContent=next.caption;
+    $('enter-day').textContent=door[next.id]||'走进画里';
     frame.setAttribute('aria-label','走进'+next.name+' · '+verse.title);
-    proofStyle(frame,next.id);
-    if(photo.getAttribute('src')!==plateURL(next)||photo.complete&&!photo.naturalWidth){
-      // Keep the current chapter's matching miniature while the full print loads.
-      photo.hidden=true;
-      photo.onload=()=>{photo.hidden=!photo.naturalWidth;};
-      photo.src=plateURL(next);
-    }
+    proofStyle(page,next.id);
     if(changed)turnPage(direction);
     theatre.play({id:next.id,motion:'live'},true);
     document.title='四季来信 · 第20圈以前';

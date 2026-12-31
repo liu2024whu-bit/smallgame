@@ -7,8 +7,7 @@ import {festivalArt,isFestival} from './festival.js';
 
 // Print a moment from each actual scene, using a single pair of manual
 // renderers. No separate animation, network service, or user photos.
-function createPrinter(){
-  const width=324,height=216;
+export function createPrinter(width=324,height=216){
   function layer(){
     const canvas=document.createElement('canvas');
     canvas.width=width;canvas.height=height;

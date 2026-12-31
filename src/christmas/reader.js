@@ -8,7 +8,7 @@ import { receiveParcel, PostError } from './parcel.js';
 import { readLetter } from './letter-code.js';
 import { cardArt,albumPhotos } from './card-art.js';
 import { landscapeFor } from './looks.js';
-import { HEADINGS,lightSign,yearCard,springCard,festivals,cardSeason } from './stationery.js';
+import { HEADINGS,lightSign,yearCard,springCard,festivals,cardSeason,replyRoute } from './stationery.js';
 import { midnightFrame,countdown } from './midnight.js';
 import { createChimes } from './sound.js';
 import { bindBells } from './bells.js';
@@ -54,7 +54,7 @@ function display(card,art,prints,closePreview){
     album.onclick=()=>{if(canvas.classList.contains('inspect'))ornaments.settlePhoto();else reel.open();};
   }
   const insert=card.note!==undefined,puzzle=insert&&!year&&!spring;
-  const respond='./christmas.html'+(year||spring||puzzle?occasion.route:'');
+  const respond='./christmas.html'+replyRoute(card);
   if(!closePreview)$('reply').href=respond;
   let opened=false,solved=false,game,paper,gameState;
   let elapsed=-1,number='';

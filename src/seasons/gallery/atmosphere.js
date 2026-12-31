@@ -1,3 +1,5 @@
+import {createCover} from '../sky/cover.js';
+import {hasStage} from '../sky/view.js';
 import {createStage} from '../sky/stage.js';
 import {intervals,surfacePixels} from './frames.js';
 import {atlasPath,layer} from './pigment.js';
@@ -77,6 +79,8 @@ export function createTheatre($){
   const sky=$('landscape');
   const pause=$('pause');
   const stage=createStage($,()=>invalidate(true));
+  let passage;
+  const cover=createCover($('book'),$('book-paper'),invalidate);
   const touchScreen=matchMedia('(pointer:coarse), (max-width:850px)');
   const art=$('art'),plate=$('illustration'),sheet=$('print-sheet');
   let previousAir=0,dirty=false,airDirty=false,zoom=1;
@@ -115,8 +119,7 @@ export function createTheatre($){
     const small=touchScreen.matches;
     const gallery=document.body.classList.contains('in-gallery');
     const lights=!book&&stage.active();
-    const miniature=writing&&inside.closest('#paper-rack')!==null&&!gallery;
-    const [every,ambient]=intervals(book||miniature,card.motion==='soft',small,writing,seen||lights,ripples.length);
+    const [every,ambient]=intervals(book,card.motion==='soft',small,writing,seen||lights,ripples.length);
     if(!dirty&&ms-now<every){queue();return;}
     if(now&&moving)time+=min(.1,(ms-now)/1000);
     now=ms;
@@ -125,7 +128,12 @@ export function createTheatre($){
     const copy=paused&&reduce.matches?{...card,motion:'still'}:card;
     if(lights){
       stage.draw(card,time,beat,photos,atlas,small,!moving,paused&&reduce.matches);
-    }else if(seen)render(overlay,copy,time,beat,events,false,photos,!book&&sheet.classList.contains('sealed'),plate,small);
+    }else if(seen&&book&&hasStage(card.id)){
+      cover.draw(overlay,card,time,atlas,small,!moving);
+    }else if(seen){
+      if(book)cover.festive(overlay,card);
+      render(overlay,copy,time,beat,events,book,photos,!book&&sheet.classList.contains('sealed'),plate,small);
+    }
     if(!lights&&!book&&!gallery&&(airDirty||moving&&ms-previousAir>=ambient)){
       if(ripples.length)ripples=ripples.filter(e=>time<e.time+e.life);
       render(outside,copy,time,beat,ripples,true,[],false,null,small);
@@ -154,19 +162,26 @@ export function createTheatre($){
     pause.setAttribute('aria-label',pause.title);
     replay.hidden=book||!card||card.motion==='still'||paused||$('print-sheet').classList.contains('sealed');
   }
+  function enter(id){
+    passage=book&&cover.take(id,time,$('book').clientHeight);
+  }
   function play(next,inBook=false,frames=[]){
     photos=frames;
     const editing=!$('editor').hidden;
-    const same=card?.id===next.id&&inBook===book&&editing===writing&&onStage===stage.active();
+    const same=card?.id===next.id&&inBook===book&&onStage===stage.active()&&
+      (onStage||editing===writing);
     onStage=stage.active();
     writing=editing;
     card=next;book=inBook;
     if(!same){
-      time=0;opened=-1;paused=reduce.matches;lastTrail=-1;now=0;
+      const carry=onStage&&passage?.id===next.id?passage:null;
+      passage=null;
+      if(carry)stage.continueFrom(carry);
+      time=carry?.time??0;opened=-1;paused=reduce.matches;lastTrail=-1;now=0;
       observer.disconnect();sizing.disconnect();
       overlay=book?spread:inside;
       outside.hidden=sky.hidden=book;
-      if(book)document.body.removeAttribute('data-view');
+      if(book){cover.open(card);document.body.removeAttribute('data-view');}
       else sizing.observe(outside);
       seen=true;
       observer.observe(overlay);sizing.observe(overlay);
@@ -190,6 +205,7 @@ export function createTheatre($){
   }
   function stop(){
     observer.disconnect();sizing.disconnect();cancelAnimationFrame(frame);frame=0;
+    if(book)cover.clear();
     render(overlay,null);card=null;photos=[];
     resetView();
   }
@@ -265,7 +281,7 @@ export function createTheatre($){
   function showFrame(){
     if(card&&!book)invalidate();
   }
-  return {play,stop,bloom,touch,showFrame,controls,resume,setZoom,stage,
+  return {play,enter,stop,bloom,touch,showFrame,controls,resume,setZoom,stage,
     get time(){return time;},get paused(){return paused;},
     snapshot(){return {time,beat:opened<0?-1:time-opened,events:[...events]};}};
 

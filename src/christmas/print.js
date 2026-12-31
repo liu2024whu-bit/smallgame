@@ -51,9 +51,19 @@ export function printScene(width,height,edge,paper,layers,foreground){
 }
 
 export function encodePrint(canvas,type='image/png'){
+  // On still frames some webviews stop giving toBlob idle time. If a print
+  // is pending, request frame deadlines without repainting the artwork.
+  let frame;
+  const until=performance.now()+4000;
+  function deadline(){if(performance.now()<until)frame=requestAnimationFrame(deadline);}
+  const timer=setTimeout(deadline,320);
   return new Promise((resolve,reject)=>{
     canvas.toBlob(blob=>blob?.size?resolve(blob):reject(Error('图片没有存好。')),type,.95);
-  }).finally(()=>{canvas.width=canvas.height=1;});
+  }).finally(()=>{
+    clearTimeout(timer);
+    if(frame!==undefined)cancelAnimationFrame(frame);
+    canvas.width=canvas.height=1;
+  });
 }
 
 // Keep a real image under the finger in embedded browsers that ignore download.

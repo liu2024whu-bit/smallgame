@@ -12,21 +12,35 @@ import {hitPendant,gripPendant} from '../photos/pendants.js';
 export function createStage($,redraw){
   const panel=$('studio'),button=$('sky-subject'),paper=$('sky-paper'),air=$('air');
   let id,asset,image,mist,signature,turn,held,t=0,start=0,trails=[],latest=null,blocked=false;
-  let view,move,mode,press,quiet,art,arrival,prior,shift;
+  let entry,view,move,mode,press,quiet,art,arrival,prior,shift;
   const fullView=()=>panel.dataset.viewing==='lights';
   const active=()=>panel.dataset.stage==='lights'&&!document.body.classList.contains('in-gallery');
   let slowFrames=cadence();
   function reset(){
     slowFrames=cadence();
     cancel();press=null;turn=null;trails=[];start=null;signature=null;blocked=false;
-    view=move=mode=prior=null;
+    entry=view=move=mode=prior=null;
   }
-  function open(next){
-    reset();id=next;t=0;latest=null;art=null;arrival=0;
+  function continueFrom(scene){
+    // Both rooms use the same painted subject, not a screenshot over the
+    // canvas. Keep its phase while the camera settles into the new space.
+    entry=scene;
+    art=scene.paint.art;arrival=0;start=0;
+    asset=skySource(scene);image=scene.paint.paper;mist=scene.paint.haze;
+    paintToken($('scene-token'),id,art.paint);
+  }
+  function open(next,resume=false){
+    // Trying a letter or returning to its draft only moves the camera.
+    // A new URL still resets all state, even if it names this same day.
+    if(resume&&next===id){cancel();return;}
+    reset();id=next;t=0;latest=null;arrival=0;
+    // A new address must never display photographs from a previous one.
+    air.getContext('2d').clearRect(0,0,air.width,air.height);
+    art=null;
     const token=$('scene-token');
     token.hidden=true;
     pigments(id).then(result=>{
-      if(!result||next!==id)return;
+      if(!result||next!==id||art)return;
       art=result;arrival=t;
       paintToken(token,next,art.paint);
       redraw();
@@ -50,8 +64,15 @@ export function createStage($,redraw){
     const w=air.width,h=air.height;
     if(!w||!h)return;
     const arrange=panel.dataset.making==='arrange';
-    const target=frameFor(w,h,arrange,fullView());
-    const next=arrange?'desk':fullView()?'show':'scene';
+    const target=frameFor(w,h,arrange&&!fullView(),fullView());
+    const next=fullView()?'show':arrange?'desk':'scene';
+    if(entry){
+      if(next==='scene'&&!quiet){
+        const {x,y,span,tall}=entry;
+        view={x:w*x,y:h*y,size:w*span,tall};
+      }
+      entry=null;
+    }
     if(view&&mode!==next)move={view,time,w,h};
     mode=next;
     if(move&&(paused||move.w!==w||move.h!==h||time-move.time>.44))move=null;
@@ -219,5 +240,5 @@ export function createStage($,redraw){
     renderSky(ctx,w,h,card,time,{...props,live:false,painted:sky?.src?.endsWith(skySource(card))??false,art:await pigments(card.id),loaded:0,start:Math.min(props.start,time-2.8),small:false,view,groundView:view,arrange:false,print:true});
     return result;
   }
-  return {active,draw,open,save,restart};
+  return {active,draw,open,save,restart,continueFrom};
 }

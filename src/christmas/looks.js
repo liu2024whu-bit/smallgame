@@ -1,3 +1,5 @@
+import { festivals } from './stationery.js';
+
 // One arrangement per light palette. A single change can be made without
 // replacing the rest of the scene, including the weather and rotation.
 // Neutral values keep old scenes intact.
@@ -51,11 +53,21 @@ export function festivalChoice(season,look,custom,delta){
   const at=entries.findIndex(([,item])=>sameLook(look,item));
   return entries[(at+delta+entries.length)%entries.length][1];
 }
+// The response only carries a season and the type of stationery. No names,
+// text, photo identifiers or other data from the received letter travel back.
+export const fireworkRoute=hash=>hash==='#send-fireworks'||hash?.startsWith('#send-fireworks/')===true;
+export const yearRoute=hash=>hash==='#newyear'||hash===festivals.newyear.route||hash===festivals.newyear.card||fireworkRoute(hash);
 export function festivalRoute(hash){
-  if(hash==='#spring'||hash==='#write-spring')return 'spring';
+  if(hash==='#spring'||hash===festivals.spring.route||hash===festivals.spring.card)return 'spring';
   return yearRoute(hash)?'newyear':'christmas';
 }
-export const yearRoute=hash=>hash==='#newyear'||hash==='#write-newyear'||hash==='#send-fireworks'||hash?.startsWith('#send-fireworks/')===true;
+export function writingRoute(hash){
+  const topic=festivals[festivalRoute(hash)];
+  if(hash===topic.route)return 'letter';
+  if(hash===topic.card)return 'card';
+  if(fireworkRoute(hash))return 'sparks';
+  return null;
+}
 export const sameLook=(a,b)=>Object.keys(OPTIONS).every(key=>a?.[key]===b?.[key]);
 export function invitationLook(hash){
   const palette=hash==='#fireworks'?6:hash==='#lanterns'?8:null;

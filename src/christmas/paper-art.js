@@ -1,3 +1,4 @@
+import { encodePrint } from './print.js';
 import { createFireworks } from './fireworks.js';
 import { swatch } from './sky-paper.js';
 
@@ -182,8 +183,5 @@ export async function keepsake(page,theme){
   ctx.scale(canvas.width/w,canvas.height/h);
   paint(ctx,w,h,isWide(page),images);
   ink(ctx,page,base);
-  return new Promise((ok,fail)=>canvas.toBlob(file=>{
-    canvas.width=canvas.height=1;
-    if(file)ok(file);else fail(Error('图片没有存好。'));
-  },'image/png'));
+  return encodePrint(canvas);
 }

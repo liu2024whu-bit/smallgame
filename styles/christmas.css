@@ -1,6 +1,6 @@
 @font-face {
   font-family:WinterBrush;
-  src:url('../assets/fonts/ma-shan-zheng-winter.woff2?v=350') format('woff2');
+  src:url('../assets/fonts/ma-shan-zheng-winter.woff2?v=351') format('woff2');
   font-display:swap;
 }
 :root { --brush:WinterBrush,var(--font-note); color-scheme:dark; --gold:#ffe7b1; --ice:#dfebee; --sky:#1c3658; }
@@ -455,4 +455,68 @@ body.open main::before {background:linear-gradient(90deg,#031b35cc,transparent 5
 }
 @media(max-width:370px){
   #atelier .tabs button{font-size:14px}
+}
+
+/* During the short house letters the handwriting takes the place of the
+   opening title. The scenery and its original gestures stay in the frame. */
+.story:has(#winter-note[open]) > :not(#winter-note),body:has(#winter-note[open]) #write{display:none}
+#winter-note {
+  position:static;width:100%;max-width:none;max-height:none;inset:auto;margin:0;padding:0;
+  border:none;overflow:visible;background:none;color:#fff6e4;pointer-events:auto;
+  font:clamp(18px,min(1.63vw,3.02dvh),26px)/1.81 WinterPen,var(--font-note);
+  text-shadow:0 2px 6px #09172b,0 0 18px #01132899;
+}
+#winter-note article {outline:none;overflow:auto;max-height:calc(100dvh - 175px);overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#ffd58d69 transparent}
+#winter-note .letter-page {min-height:0;padding:0;background:none;color:inherit;font:inherit;text-align:center;line-break:strict}
+#winter-note .vignette,#winter-note .postscript,#winter-note .paper-status:empty {display:none}
+#winter-note header {margin:0 auto .8em;max-width:none}
+#winter-note .edition {color:var(--script-ink,var(--gold));font-size:.87em;letter-spacing:.16em;margin:0 0 .4em}
+#winter-note h2 {color:var(--gold);font:2em/1.25 var(--brush);letter-spacing:.1em}
+#winter-note .handwriting p {margin:.28em 0;text-wrap:pretty}
+#winter-note .handwriting {margin:auto;width:fit-content;max-width:min(100%,15em);text-align:left}
+#winter-note .midnight .handwriting {max-width:min(100%,17.15em)}
+#winter-note .midnight .handwriting span {display:inline-block;max-width:100%;vertical-align:top}
+#winter-note footer {display:flex;align-items:center;justify-content:center;gap:clamp(4px,1.3vw,24px);margin-top:1em;font-size:clamp(16px,.9em,21px)}
+#winter-note button {white-space:nowrap;padding:0 .46em;min-width:44px}
+#winter-note #winter-answer {gap:.38em;color:#ffe6af}
+#winter-answer::before {content:'';width:1.54em;height:1.26em;background:url('../assets/illustrations/winter-envelope.webp') center/contain no-repeat}
+#winter-note .paper-status {font-size:15px;margin:0}
+@media(orientation:landscape) {
+  body:not(.editing):not(.open) main .story:has(#winter-note[open]) {align-self:center;width:min(36vw,22em);margin:0 0 6dvh 4vw;padding:0;font-size:clamp(18px,1.63vw,26px)}
+  body:not(.editing):has(#winter-note[open]) main::before {background:radial-gradient(ellipse 30% 55% at 29% 45%,#041936ca,transparent)}
+}
+@media(orientation:landscape) and ((max-height:625px) or (max-width:970px)){
+  body:not(.editing):not(.open) main .story:has(#winter-note[open]) {width:max(38vw,214px);margin:0 0 3dvh 3vw}
+  #winter-note {font-size:clamp(15px,1.97vw,18px);line-height:1.53}
+  body:not(.editing):has(#winter-note[open]) main::before {background:radial-gradient(ellipse 34% 83% at 25% 65%,#041936f0,#04193677 52%,transparent)}
+  #winter-note .edition {display:none}
+  #winter-note h2 {font-size:1.69em}
+  #winter-note header {margin-bottom:.42em}
+  #winter-note article {max-height:calc(100dvh - 115px)}
+  #winter-note footer {margin-top:.35em;font-size:15px}
+}
+@media(orientation:portrait){
+  #winter-note {font-size:clamp(16px,min(4.8vw,2.37dvh),24px);line-height:1.64}
+  #winter-note article {max-height:calc(55dvh - 120px)}
+  body:not(.watching):has(#winter-note[open]) #sky {mask-image:linear-gradient(#0004 45%,black 63%)}
+  #winter-note .edition {display:none}
+  #winter-note header {margin-bottom:.6em}
+  #winter-note footer {margin-top:.52em;gap:1.3em}
+  body:not(.watching):not(.open):not(.editing):has(#winter-note[open]) main .stage {height:min(41dvh,91vw);min-height:0;margin-top:0}
+}
+@media(orientation:portrait) and (max-height:685px){
+  #winter-note {font-size:16px;line-height:1.53}
+  #winter-note h2 {font-size:1.7em}
+  #winter-note header,#winter-note footer {margin-block:.16em}
+  #winter-note article {max-height:calc(62dvh - 119px)}
+  body:not(.watching):not(.open):not(.editing):has(#winter-note[open]) main .stage {height:34dvh}
+}
+@media(max-width:619px) and (orientation:landscape){
+  #winter-note footer {gap:2px}
+  #winter-note button {padding:0 .22em}
+}
+@media(prefers-reduced-motion:no-preference){
+  #winter-note[open]:not(.quiet){animation:winter-unfold .5s ease-out both}
+  #winter-note[open].arriving .handwriting{animation:winter-unfold .5s .1s ease-out both}
+  @keyframes winter-unfold {from {opacity:0;transform:translateY(.27em)}to {opacity:1;transform:none}}
 }

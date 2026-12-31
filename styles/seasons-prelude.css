@@ -264,7 +264,7 @@
 #studio[data-receiver] #prelude #stir::before{
   background:url('../assets/illustrations/winter-envelope.webp') center/contain no-repeat;rotate:-10deg
 }
-#studio[data-receiver] #scene-caption{overflow-wrap:anywhere}
+#studio #scene-caption{overflow-wrap:anywhere}
 @media(max-aspect-ratio:1.1){
   #studio[data-receiver] #invitation{top:31%}
 }
@@ -288,6 +288,11 @@
   #studio[data-stage=lights] .next-look{margin-top:3px;margin-bottom:0}
 }
 
+#studio-keep:has(#letterhead:not([hidden])) #letterhead{grid-row:2}
+@media(max-aspect-ratio:11/10),(max-height:680px){
+  #studio-keep:has(#letterhead:not([hidden])) #sample-output{grid-row:3/5}
+  #studio-keep:has(#letterhead:not([hidden])) #size-note{grid-row:5}
+}
 /* The still proof stays inside the drawer. The camera never leaves the subject. */
 #scene-sound:empty,#studio:not([data-making]) :is(#to-scene,#keep-inscription){display:none}
 .at-window #editor header,.at-window #local{display:none}
@@ -305,10 +310,14 @@
 .at-window #editor #to-scene{color:var(--pine);font-size:16px;min-height:44px}
 .at-window #editor footer{grid-row:4;display:flex;gap:4px}
 .at-window #editor footer button{white-space:nowrap;font-size:16px}
-.at-window #studio #editor #paper-rack.with-proof{--proof-height:clamp(115px,16svh,145px);grid-template-columns:.86fr 1fr;gap:12px}
-.at-window #studio #editor #paper-rack #display{display:flex}
-.at-window #studio #editor #paper-rack #papers{gap:6px}
-.at-window #editor #studio-word #note{height:7.44em}
+.at-window #editor #studio-word #note{height:clamp(7.44em,23dvh,13.02em)}
+.at-window #editor[data-finish=paper] #studio-keep #letterhead{margin:.36em .16em}
+@media(min-aspect-ratio:1.101) and (min-height:720px){
+  .at-window #editor #studio-word{align-content:start;row-gap:clamp(10px,1.86dvh,21px);padding-top:2.5dvh}
+  .at-window #studio-word .note-row{margin-bottom:-1.03dvh}
+  .at-window #editor #studio-word .pair,.at-window #editor #studio-word>label{min-height:46px}
+  .at-window #editor #studio-word #note{height:11.16em}
+}
 .at-window #editor #studio-word .pair{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:9px}
 .at-window #editor #studio-word label{gap:.37em}
 .at-window #editor #studio-word input{min-width:0}

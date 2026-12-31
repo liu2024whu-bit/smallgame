@@ -7,6 +7,16 @@ const titles=new Map([
   ['月上桂梢',[307,962,797,148]],
 ]);
 let ready;
+export async function brushFor(title){
+  const crop=titles.get(title);
+  if(!crop)return {};
+  ready??=new Promise(resolve=>{
+    const ink=new Image();
+    ink.onload=()=>resolve(ink);ink.onerror=()=>resolve(null);
+    ink.src='assets/seasons/dusk-brush.webp';
+  });
+  return {img:await ready,crop};
+}
 const requests=new WeakMap();
 export function signTitle(heading,on=true){
   const title=heading.textContent;
@@ -18,12 +28,7 @@ export function signTitle(heading,on=true){
   existing?.remove();
   heading.classList.remove('brushed');
   if(!crop)return;
-  ready??=new Promise(resolve=>{
-    const ink=new Image();
-    ink.onload=()=>resolve(ink);ink.onerror=()=>resolve(null);
-    ink.src='assets/seasons/dusk-brush.webp';
-  });
-  ready.then(img=>{
+  brushFor(title).then(({img})=>{
     if(!img||requests.get(heading)!==request||heading.textContent!==title||heading.hidden||heading.querySelector('canvas'))return;
     const canvas=document.createElement('canvas');
     canvas.setAttribute('aria-hidden','true');canvas.dataset.title=title;

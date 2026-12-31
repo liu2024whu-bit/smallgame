@@ -2,26 +2,26 @@
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8">
-  <meta name="generator" content="第20圈以前 · 四季来信 · Small Room Contributors · SR20 · 3.50.0">
+  <meta name="generator" content="第20圈以前 · 四季来信 · Small Room Contributors · SR20 · 3.51.0">
   <link rel="license" href="guide.html#use">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="theme-color" content="#f5eddb">
+  <meta name="theme-color" content="#101c32">
   <meta name="referrer" content="no-referrer">
   <title>四季来信 · 第20圈以前</title>
   <link rel="icon" href="assets/mark.svg" type="image/svg+xml">
-  <link rel="preload" href="assets/fonts/seasons-title.woff2?v=350" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="styles/seasons.css?v=350">
-  <link rel="stylesheet" href="styles/seasons-folio.css?v=350">
-  <link rel="stylesheet" href="styles/seasons-opening.css?v=350">
-  <link rel="stylesheet" href="styles/seasons-photos.css?v=350">
-  <link rel="stylesheet" href="styles/seasons-mail.css?v=350">
-  <link rel="stylesheet" href="styles/seasons-studio.css?v=350">
-  <link rel="stylesheet" href="styles/seasons-chooser.css?v=350">
-  <link rel="stylesheet" href="styles/seasons-prelude.css?v=350">
-  <link rel="stylesheet" href="styles/seasons-night.css?v=350">
-  <link rel="stylesheet" href="styles/season-reel.css?v=350">
+  <link rel="preload" href="assets/fonts/seasons-title.woff2?v=351" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="styles/seasons.css?v=351">
+  <link rel="stylesheet" href="styles/seasons-folio.css?v=351">
+  <link rel="stylesheet" href="styles/seasons-opening.css?v=351">
+  <link rel="stylesheet" href="styles/seasons-photos.css?v=351">
+  <link rel="stylesheet" href="styles/seasons-mail.css?v=351">
+  <link rel="stylesheet" href="styles/seasons-studio.css?v=351">
+  <link rel="stylesheet" href="styles/seasons-chooser.css?v=351">
+  <link rel="stylesheet" href="styles/seasons-prelude.css?v=351">
+  <link rel="stylesheet" href="styles/seasons-night.css?v=351">
+  <link rel="stylesheet" href="styles/season-reel.css?v=351">
   <script type="module">
-    import('./src/packed/seasons.js?v=350').catch(()=>{
+    import('./src/packed/seasons.js?v=351').catch(()=>{
       const text=document.getElementById('loading');
       text.hidden=false;
       text.textContent='四季来信还没载好。网络恢复后，可以刷新这一页。';
@@ -33,20 +33,19 @@
   <canvas id="sky-paper" hidden aria-hidden="true"></canvas>
   <canvas id="air" aria-hidden="true" hidden></canvas>
   <main id="book" hidden>
+    <div class="almanac-sky" aria-hidden="true"><canvas id="book-paper"></canvas><canvas id="book-light"></canvas></div>
     <header>
       <a href="./">‹　回到小屋</a>
       <h1>四季来信</h1>
       <button id="find-day" aria-haspopup="dialog" aria-controls="day-index">找日子</button>
     </header>
     <section class="season-window" aria-labelledby="name">
-      <button id="picture" aria-label="走进画里">
-        <img id="print" alt="" decoding="async" fetchpriority="high"><canvas id="book-light" aria-hidden="true"></canvas>
-      </button>
+      <button id="picture" aria-label="走进画里"></button>
       <div class="season-title">
         <p id="date"></p>
         <h2 id="name" tabindex="-1"></h2>
         <p id="sample"></p>
-        <button id="enter-day" class="green"></button>
+        <button id="enter-day"></button>
       </div>
     </section>
     <footer class="calendar">
@@ -156,10 +155,6 @@
         <button data-page="word">写信</button><button data-page="scene">布景</button><button data-page="photo">照片</button><button data-page="keep">留存</button>
       </nav>
       <section class="drawer" id="studio-word">
-        <div id="paper-rack">
-          <button id="whole-card" type="button" aria-label="看整张贺卡"><span>看整张</span></button>
-          <div id="papers" role="group" aria-label="贺卡样式"></div>
-        </div>
         <label>题签<input id="title" maxlength="16" placeholder="留空时用节日名" autocomplete="off"></label>
         <div class="pair">
           <label>写给<input id="to" placeholder="称呼" maxlength="12" autocomplete="off"></label>
@@ -202,15 +197,23 @@
         <p class="fine" id="photo-help">可以从八张风景里挑一张，试试挂在画里的样子。</p>
       </section>
       <section class="drawer" id="studio-keep" hidden>
-        <div id="sample-output"><canvas id="output-art"></canvas></div>
+        <div id="finishes" role="group" aria-label="留存样式">
+          <button data-finish="sky" aria-pressed="true">画中信</button>
+          <button data-finish="paper" aria-pressed="false">纸笺</button>
+          <button data-finish="view" aria-pressed="false">只留风景</button>
+        </div>
+        <div id="letterhead" hidden><div id="papers" role="group" aria-label="信纸颜色"></div></div>
+        <button id="sample-output" aria-label="放大看成图" aria-haspopup="dialog" disabled>
+          <canvas id="output-art" width="1" height="1"></canvas>
+        </button>
+        <p id="size-note" class="fine" aria-live="polite"></p>
         <div class="pair">
           <label>画幅<select id="format"><option>竖版</option><option>横版</option></select></label>
           <label>长边<select id="edge"><option value="1920">1920</option><option value="2560">2560</option><option value="3840">3840 · 4K</option></select></label>
         </div>
-        <div class="duet"><button id="save-print">存整张贺卡</button><button id="take-plate">只存画面</button><button id="movie" hidden>存短片</button></div>
-        <label id="night-film" hidden><input type="checkbox" id="film-intro"> 短片从星光聚起时开始</label>
+        <div class="duet"><label id="night-film" hidden><input type="checkbox" id="film-intro"> 从星光聚起时开始</label><button id="movie" hidden>存短片</button></div>
         <p class="fine" id="film-size"></p>
-        <p class="fine">「分享贺卡」里可以存微信长图和离线来信。照片由你决定是否寄出。</p>
+        <p class="fine">这里选的是存图和短片的样式。寄出去的信，依然可以走进画里。</p>
       </section>
       <div id="desk-foot"><button id="to-scene">‹ 回到画里</button><p id="local">刷新前，草稿会留在这里。</p><button id="reset-draft">重写</button></div>
       <footer><button id="try">试着拆开</button><button id="save">存图片</button><button class="green" id="share">分享贺卡</button></footer>
@@ -251,6 +254,10 @@
     <button id="gallery-zoom" aria-pressed="false">放大</button><button id="gallery-pause">定格</button><button id="gallery-replay">重放</button>
     <button id="gallery-picture">存画</button>
   </div>
+  <dialog id="large-proof" aria-label="成图预览">
+    <button data-close aria-label="收起预览">×</button>
+    <div id="proof-page"></div>
+  </dialog>
   <dialog id="film" aria-labelledby="movie-title">
     <header><h2 id="movie-title">贺卡短片</h2><button data-close aria-label="关闭短片">×</button></header>
     <p id="film-note" role="status"></p>

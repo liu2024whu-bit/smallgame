@@ -261,8 +261,10 @@ export function createPostcard(dialog,pauseScene,stage){
   for(const id of ['wish','recipient','signature','invitation'])$(id).oninput=write;
   field.oninput=()=>{selectDrawing(null);setSign(0);write();};
   const pages=['words','photos','style','sparks'];
+  const tabs=new Map();
   $('spark-keep').onclick=()=>$('edit-words').click();
   function page(current){
+    tabs.set(season,current);
     if(sparks.active&&art)art.fireworks(null);
     sparks.toggle(current==='sparks');
     for(const name of pages){
@@ -531,7 +533,7 @@ export function createPostcard(dialog,pauseScene,stage){
     else stage.decorate(0,1,null);
   }
   return {
-    chooseSeason,
+    chooseSeason,finishSession,
     place:lockets.place,
     photos:lockets.visible,
     async open(chosen,angle,moving,sound,{photos,index,puzzle,sparks:showSparks,salvo,season:next,blessing}){
@@ -541,10 +543,13 @@ export function createPostcard(dialog,pauseScene,stage){
       }
       if(dialog.open)return;
       const active=session={};
-      if(puzzle)mail.asPuzzle();
+      if(typeof puzzle==='boolean')mail.asPuzzle(puzzle);
       if(salvo&&season==='newyear')sparks.reset(salvo);
       look=chosen;
-      page(photos?'photos':showSparks&&season==='newyear'?'sparks':'words');
+      // Explicit invitations start on their own tools. Otherwise resume the
+      // page the writer was using on this particular evening.
+      const tab=photos?'photos':showSparks&&season==='newyear'?'sparks':null;
+      page(tab??(typeof puzzle==='boolean'?'words':tabs.get(season)??'words'));
       if(!opened.has(season)){
         $('with-chimes').checked=sound;
         opened.add(season);

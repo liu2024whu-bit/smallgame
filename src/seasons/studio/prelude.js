@@ -32,15 +32,15 @@ export function createPrelude($,desk,theatre,{back,save,letter}){
     const i=[...rail.children].indexOf(document.activeElement);
     rail.children[(i+delta+rail.children.length)%rail.children.length].focus();
   };
-  function compose(item){
-    root.dataset.stage='lights';
-    lines=lightVerse(item);
-    const custom=recipient?draft.card.title?.trim():'';
-    const title=custom&&custom!==item.title&&[...custom].length<=7?custom:lines.title||item.title;
+  let topic;
+  function headingFor(item){
+    const custom=draft.card.title?.trim();
+    const title=custom&&[...custom].length<=7?custom:custom?lines.title:item.name;
     const label=[item.name,lunar[item.id]!==item.name&&lunar[item.id]].filter(Boolean).join('　·　');
     $('occasion').textContent=label;
     $('occasion').hidden=label===title;
     const heading=$('scene-title');
+    if(heading.textContent===title&&heading.dataset.length)return;
     heading.dataset.length=[...title].length;
     heading.replaceChildren(...[...title].map((ch,i)=>{
       const stroke=document.createElement('span');
@@ -48,10 +48,15 @@ export function createPrelude($,desk,theatre,{back,save,letter}){
       return stroke;
     }));
     signTitle(heading);
+  }
+  function compose(item,resume){
+    topic=item;root.dataset.stage='lights';
+    lines=lightVerse(item);
+    headingFor(item);
     $('album-heading').textContent='挑一套喜欢的灯色';
     subject.hidden=$('sky-paper').hidden=false;
     subject.setAttribute('aria-label',item.name+'，轻点或回车点亮，左右拖动可转动，长按或按住空格可散开星光');
-    theatre.stage.open(item.id);
+    theatre.stage.open(item.id,resume);
   }
   function miniatures(id){
     const stars=draft.card.motion==='ink';
@@ -76,6 +81,7 @@ export function createPrelude($,desk,theatre,{back,save,letter}){
     const {card,ritualDone}=draft,words=inscriptions[card.id];
     $('scene-letter').hidden=!ritualDone;
     stir.hidden=!!ritualDone;
+    subject.title=ritualDone?'再看一次「'+lines.action+'」':lines.action;
     keep.hidden=!words||!!card.sketch||!!card.lights&&card.lights!==words;
     if(keep.hidden)return;
     const written=card.lights===words;
@@ -95,7 +101,7 @@ export function createPrelude($,desk,theatre,{back,save,letter}){
     const verse=lines.first+'\n'+lines.second;
     if(recipient){
       phrase.textContent=card.cover?.trim()||verse;
-    }else phrase.textContent=draft.ritualDone?lines.response:verse;
+    }else phrase.textContent=draft.ritualDone?lines.response:card.cover?.trim()||verse;
     if(!reduce.matches&&visible())
       phrase.animate([{opacity:.24,translate:'0 3px'},{opacity:1,translate:'0 0'}],{duration:380,easing:'ease-out'});
   }
@@ -110,7 +116,7 @@ export function createPrelude($,desk,theatre,{back,save,letter}){
     motion.setAttribute('aria-label',quiet?'播放动效':'暂停动效');
     $('show-reel').hidden=recipient&&!draft.photos.length;
     $('scene-motion').hidden=recipient&&card.motion==='still';
-    if(recipient){caption.textContent='读来信';stir.hidden=false;return;}
+    if(recipient){subject.removeAttribute('title');caption.textContent='读来信';stir.hidden=false;return;}
     miniatures(card.id);
     caption.textContent=lines.action;
     const gathered=card.motion==='ink';
@@ -145,6 +151,7 @@ export function createPrelude($,desk,theatre,{back,save,letter}){
   function leave(){
     if(!visible())return;
     note.close();
+    subject.removeAttribute('title');
     $('sky-paper').hidden=subject.hidden=true;
     delete root.dataset.stage;delete root.dataset.receiver;
     delete root.dataset.viewing;recipient=false;
@@ -171,13 +178,14 @@ export function createPrelude($,desk,theatre,{back,save,letter}){
       $('studio-'+section).scrollTop=0;
       $('studio-tabs').querySelector('[aria-pressed=true]').focus({preventScroll:true});
     }else if(was){
+      headingFor(topic);sentence();
       desk.select(draft.page);
       (draft.page==='word'?$('scene-write'):$('arrange')).focus({preventScroll:true});
     }
     reflect();
     theatre.showFrame();
   }
-  function enter(item,data,receive=false,reply=false){
+  function enter(item,data,receive=false,reply=false,resume=false){
     draft=data;recipient=receive;canReply=reply;
     viewport?.addEventListener('resize',fitKeyboard);
     viewport?.addEventListener('scroll',fitKeyboard);
@@ -186,7 +194,7 @@ export function createPrelude($,desk,theatre,{back,save,letter}){
     $('to-folio').firstChild.textContent=receive?'‹ ':'‹ 四季';
     $('to-folio').setAttribute('aria-label',receive?'返回':'回到四季来信');
     $('to-folio').lastElementChild.textContent=receive?'返回':'来信';
-    compose(item);
+    compose(item,resume);
     root.dataset.ink='night';
     sentence();
     stage.hidden=false;

@@ -69,6 +69,7 @@ export function photoEditor($,refresh,tell){
     refresh();
   }
   function append(photos){
+    if(!list.length)toggleGallery(false);
     selected=list.length;
     list.push(...photos);
     if(draft.mounts)draft.mounts=draft.mounts.concat(photos.map(()=>[500,500,1]));
@@ -138,6 +139,7 @@ export function photoEditor($,refresh,tell){
   };
   function toggleGallery(show){
     gallery.hidden=!show;
+    add.textContent=show?'收起画片':'＋ 添画片';
     add.setAttribute('aria-expanded',show);
   }
   function status(){
@@ -220,8 +222,9 @@ export function photoEditor($,refresh,tell){
   function attach(photos,editing,print,card){
     const editor=editing?card:null;
     if(list!==photos||draft!==editor){
-      task++;busy=false;selected=0;toggleGallery(false);
+      task++;busy=false;selected=0;toggleGallery(!!editor&&!photos.length);
     }
+    if(!photos.length&&list===photos&&strip.childElementCount)toggleGallery(true);
     list=photos;layout=print;draft=editor;
     positions(layout,draft);
     const count=draft?photos.length:0;

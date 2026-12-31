@@ -4,8 +4,8 @@ import {lightVerse} from './sky/verses.js';
 import {occasion} from './catalog.js';
 import {papers} from './letter.js';
 
-const faces=['SeasonNote, KaiTi, STKaiti, serif','STSong, SimSun, "Songti SC", serif','"PingFang SC", "Microsoft Yahei", sans-serif'];
-const fonts={body:'SeasonNote, KaiTi, STKaiti, serif',title:'PostTitle, KaiTi, STKaiti, serif'};
+export const faces=['SeasonNote, KaiTi, STKaiti, serif','STSong, SimSun, "Songti SC", serif','"PingFang SC", "Microsoft Yahei", sans-serif'];
+export const fonts={body:'SeasonNote, KaiTi, STKaiti, serif',title:'PostTitle, KaiTi, STKaiti, serif'};
 const graphemes=typeof Intl.Segmenter==='function'?new Intl.Segmenter('zh',{granularity:'grapheme'}):null;
 const pieces=text=>graphemes?[...graphemes.segment(text)].map(p=>p.segment):[...text];
 const close=/^[。，、？！；：…）】》」’”.,!?]/u,open=/[（【《「‘“]$/u;

@@ -31,15 +31,28 @@ export function paperFields(fields,note){
     note:note||fields.wish||name,signature:fields.signature};
 }
 
-// The house, the sample invitations and the sender's preview use the
-// same sheet. Personal salutations and the body are always plain text.
-export function createPaper({greeting,note,signature,reply,year=false,spring=false,edition=HEADINGS[0][1]}){
+// Short examples stay beside the tree, the clock or the lantern. The sender’s
+// proof, received mail and the saved image share the full paper layout.
+async function printInScene(page,theme){
+  const frame=document.createElement('div');
+  frame.id='letter';
+  frame.inert=true;
+  frame.style.visibility='hidden';
+  const copy=page.cloneNode(true);
+  copy.querySelector('h2').removeAttribute('id');
+  frame.append(copy);
+  document.body.append(frame);
+  try{return await keepsake(copy,theme);}
+  finally{frame.remove();}
+}
+
+export function createPaper({greeting,note,signature,reply,scene,year=false,spring=false,edition=HEADINGS[0][1]}){
   const theme=spring?'spring':year?'newyear':'christmas';
   const paper=document.createElement('dialog');
-  paper.id='letter';
+  paper.id=scene?'winter-note':'letter';
   let session=0;
   paper.classList.toggle('first-snow',year||spring);
-  paper.setAttribute('aria-labelledby','greeting');
+  paper.setAttribute('aria-labelledby',scene?'winter-greeting':'greeting');
   paper.innerHTML='<article tabindex="0" aria-label="信纸" autofocus>'+
     '<div class="letter-page">'+
       '<header><p class="edition"></p><h2 id="greeting"></h2></header>'+
@@ -52,7 +65,7 @@ export function createPaper({greeting,note,signature,reply,year=false,spring=fal
   const page=find('.letter-page');
   page.classList.toggle('midnight',year);
   page.classList.toggle('spring-paper',spring);
-  const art=illustrate(page,theme);
+  const art=scene?null:illustrate(page,theme);
   const keep=find('#keep-note'),status=find('.paper-status');
   keep.onclick=async()=>{
     if(keep.disabled)return;
@@ -60,8 +73,9 @@ export function createPaper({greeting,note,signature,reply,year=false,spring=fal
     keep.disabled=true;keep.textContent='冲印中';
     status.textContent='';
     try{
-      const file=await keepsake(page,theme);
-      if(file&&paper.open&&active===session)showImage(file,theme);
+      const file=await (scene?printInScene(page,theme):keepsake(page,theme));
+      if(!file||!paper.open||active!==session)return;
+      if(!scene||!document.querySelector('dialog[open]:not(#winter-note)'))showImage(file,theme);
     }catch{
       if(active===session)status.textContent='画纸还没铺好，稍后可以再试。';
     }finally{
@@ -70,7 +84,7 @@ export function createPaper({greeting,note,signature,reply,year=false,spring=fal
   };
   paper.addEventListener('close',()=>{
     if(paper.open)return;
-    art.hide();paper.remove();
+    art?.hide();paper.remove();
   });
   find('.edition').textContent=edition;
   const title=find('#greeting');
@@ -95,6 +109,11 @@ export function createPaper({greeting,note,signature,reply,year=false,spring=fal
   if(reply)respond.onclick=reply;
   else {respond.hidden=true;find('#fold').textContent='接着写';}
   find('#fold').onclick=()=>paper.close();
+  if(scene){
+    title.id='winter-greeting';
+    // A proof may temporarily cover the open example while writing back.
+    for(const button of paper.querySelectorAll('button'))button.id='winter-'+button.id;
+  }
   let outside=false;
   paper.onpointerdown=e=>{outside=e.target===paper;};
   paper.onclick=e=>{if(outside&&e.target===paper)paper.close();};
@@ -105,8 +124,13 @@ export function createPaper({greeting,note,signature,reply,year=false,spring=fal
     paper.classList.toggle('arriving',!played&&moving);
     paper.classList.toggle('quiet',!moving);
     status.textContent='';
-    document.body.append(paper);
-    paper.showModal();art.show();
+    if(scene){
+      scene.append(paper);
+      paper.show();
+    }else{
+      document.body.append(paper);
+      paper.showModal();art.show();
+    }
     sheet.scrollTop=0;
     played=true;
   };

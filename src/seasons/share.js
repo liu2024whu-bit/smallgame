@@ -1,3 +1,6 @@
+import {materials,vignette} from './sky/print.js';
+import {pigmentsReady} from './gallery/atmosphere.js';
+import {hasStage} from './sky/view.js';
 import {QrCode} from '../vendor/qrcodegen.js';
 import {sendParcel,recallParcel,PostError} from '../christmas/parcel.js';
 import {encodeLetter,linkTo} from './letter.js';
@@ -48,7 +51,7 @@ export function paintQR(url,art,card,expires){
   ctx.font=card.title.trim()===occasion(card.id).title?'78px PostTitle, KaiTi, serif':'68px SeasonNote, KaiTi, serif';
   ctx.fillText(card.title.trim()||occasion(card.id).name,520,102,926);
   // Keep the full scene, including the moon, lanterns and other clues at the edges.
-  if(art?.naturalWidth)ctx.drawImage(art,100,187,840,560);
+  if(art?.naturalWidth||art?.getContext&&art.width)ctx.drawImage(art,100,187,840,560);
   const unit=Math.floor(850/(qr.size+8)),side=unit*qr.size;
   const x=Math.round((out.width-side)/2),y=Math.round(1181-side/2);
   ctx.fillStyle='#142d38';
@@ -96,7 +99,7 @@ export function createShare($,save){
     modes.append(button);
   }
   policy.before(modes);
-  local.textContent='存贺卡';
+  local.textContent='存画中信';
   saves.append(local,long,file,hint);
   send.append(recall,saves);
   visit.append(noCode);
@@ -141,18 +144,34 @@ export function createShare($,save){
     visit.href=link.value=url;
     ready.querySelector('small').textContent=detail;
     notice.textContent=info;
-    ready.hidden=qr.hidden=$('save-code').hidden=false;
-    try{
-      const stamp=paintQR(url,mail.painting,mail.card,expires);
-      const image=stamp.toDataURL('image/png');
-      stamp.width=stamp.height=1;
-      if(!image.startsWith('data:image/png'))throw Error();
-      qr.src=image;
-    }catch{
-      // Even a failed canvas must not lose a working link or its receipt.
-      qr.hidden=$('save-code').hidden=true;noCode.hidden=false;
-      notice.textContent+=' 二维码没印好，可以直接复制链接。';
-    }
+    ready.hidden=noCode.hidden=false;
+    qr.hidden=$('save-code').hidden=true;
+    qr.removeAttribute('src');
+    const current=mail;
+    // Never show the previous print while the landscape is loading. The link
+    // can already be used even if the browser cannot allocate a QR canvas.
+    const issue=art=>{
+      if(current!==mail||!send.open||link.value!==url)return;
+      try{
+        const stamp=paintQR(url,art,current.card,expires);
+        const image=stamp.toDataURL('image/png');
+        stamp.width=stamp.height=1;
+        if(!image.startsWith('data:image/png'))throw Error();
+        qr.src=image;
+        qr.hidden=$('save-code').hidden=false;noCode.hidden=true;
+      }catch{
+        notice.textContent+=' 二维码没印好，可以直接复制链接。';
+      }
+    };
+    if(!hasStage(current.card.id))return issue(current.painting);
+    const {id,design,motion}=current.card;
+    const scene={id,design,motion};
+    current.cover??=Promise.all([materials(scene),pigmentsReady()]).then(([stock,atlas])=>{
+      if(!stock.art)return current.painting;
+      const tile=Object.assign(document.createElement('canvas'),{width:840,height:560});
+      return vignette(tile,scene,stock,atlas);
+    }).catch(()=>current.painting);
+    current.cover.then(issue);
   }
   function showReceipt(){
     const {hash,expires,cancel,single}=receipt;

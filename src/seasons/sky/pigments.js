@@ -50,23 +50,30 @@ function dinnerShade(ctx,w,h,l,top,amount,opacity){
   ctx.restore();
 }
 
+// Share the hinge, foreshortening and depth between the paint and its light.
+export function frameBounds(part,rect,{S=1,X=.5,Y=.5,yaw,tilt}){
+  const [,,sw,sh,cx=sw/2,cy=sh/2]=rect;
+  const depth=part.root?0:part.z*cos(yaw)-part.x*sin(yaw),factor=1/(1-depth*.46);
+  const x=X+S*(part.root?part.x:part.x*cos(yaw)+part.z*sin(yaw))*factor;
+  const y=Y+S*(part.root?part.y:part.y*cos(tilt)-depth*sin(tilt))*factor;
+  const flat=part.round||part.root?1:part.wing?max(.29,cos(yaw)+part.wing*sin(yaw)):.38+.62*cos(yaw);
+  const w=part.width*factor*S,h=(part.height||part.width*sh/sw)*factor*S;
+  const l=-cx*w/sw,top=-cy*h/sh;
+  const angle=part.root?part.angle:part.angle+.055*sin(yaw)*part.y;
+  return {x,y,w,h,l,top,flat,angle};
+}
+
 // The paint and its contour share a local coordinate system. Hanging
 // ornaments turn about the clasp and wheels about their actual brass pin.
 export function paintScene(ctx,art,id,pose,tools){
-  const {S,X,Y,time,age,open,yaw,tilt,look,small,opacity,lit}=pose;
+  const {S,X,Y,time,age,open,look,small,opacity,lit}=pose;
   if(opacity<=.005)return;
   const {star,light,inks}=tools;
   const list=pieces(id,time,age,open);
   for(const part of list){
     const rect=framesFor(id)[part.cell];
-    const [sx,sy,sw,sh,cx=sw/2,cy=sh/2]=rect;
-    const depth=part.root?0:part.z*cos(yaw)-part.x*sin(yaw),factor=1/(1-depth*.46);
-    const x=X+S*(part.root?part.x:part.x*cos(yaw)+part.z*sin(yaw))*factor;
-    const y=Y+S*(part.root?part.y:part.y*cos(tilt)-depth*sin(tilt))*factor;
-    const flat=part.round||part.root?1:part.wing?max(.29,cos(yaw)+part.wing*sin(yaw)):.38+.62*cos(yaw);
-    const w=part.width*factor*S,h=(part.height||part.width*sh/sw)*factor*S;
-    const l=-cx*w/sw,top=-cy*h/sh;
-    const angle=part.root?part.angle:part.angle+.055*sin(yaw)*part.y;
+    const [sx,sy,sw,sh]=rect;
+    const {x,y,w,h,l,top,flat,angle}=frameBounds(part,rect,pose);
     const keep=(inFront(id)?.987:.959)*opacity;
     const glow=opacity*lit*(id==='eve'||id==='laba'?.63:1);
     const rate=look.pulse===3?0:time;

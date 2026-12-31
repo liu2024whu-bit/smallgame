@@ -59,7 +59,7 @@ function fetchSheet(name){
 // Only the river crossing uses a second sheet. The old single flight
 // pose can still draw while the wing frames are unavailable.
 const extras=new Set(['qixi','mid-autumn','valentine','mothers-day','teachers-day',
-  'womens-day','arbor','reading','goodnight','exam','equinox','start-spring','birthday']);
+  'womens-day','chongyang','arbor','reading','goodnight','exam','equinox','start-spring','birthday']);
 let objects;
 export function pigments(id){
   const name=plateFor(id);

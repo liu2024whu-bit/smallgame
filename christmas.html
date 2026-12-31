@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8">
-  <meta name="generator" content="第20圈以前 · 四季来信 · Small Room Contributors · SR20 · 3.50.0">
+  <meta name="generator" content="第20圈以前 · 四季来信 · Small Room Contributors · SR20 · 3.51.0">
   <link rel="license" href="guide.html#use">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#082039">
@@ -10,27 +10,34 @@
   <meta name="description" content="灯亮了，有一封信等你来拆。">
   <link rel="icon" href="assets/mark.svg" type="image/svg+xml">
   <script>
-    const scene=location.hash.endsWith('newyear')?'shore':location.hash.endsWith('spring')?'river':'cottage';
+    // Match festivalRoute before the first image request, including shared firework scores.
+    const hash=location.hash;
+    const year=['#newyear','#write-newyear','#card-newyear','#send-fireworks'].includes(hash)||hash.startsWith('#send-fireworks/');
+    const spring=['#spring','#write-spring','#card-spring'].includes(hash);
+    const scene=year?'shore':spring?'river':'cottage';
     if(scene!=='cottage'){
       document.documentElement.classList.add('await-season');
       document.title=(scene==='river'?'花灯迎春':'零点来信')+' · 第20圈以前';
     }
-    for(const href of ['assets/scenes/christmas-'+scene+'.webp','assets/illustrations/'+(scene==='cottage'?'fir-boughs':'festival-lights')+'.webp']){
+    const backdrop=year?'assets/seasons/dusk-observatory.webp':spring?'assets/seasons/dusk-firelight.webp':
+      hash==='#fireworks'?'assets/scenes/christmas-shore.webp':'assets/scenes/christmas-cottage.webp';
+    const assets=[backdrop,'assets/illustrations/'+(scene==='cottage'?'fir-boughs':'festival-lights')+'.webp'];
+    if(scene==='cottage')assets.push('assets/illustrations/snow-lettering.webp');
+    for(const href of assets){
       const link=document.createElement('link');
       Object.assign(link,{rel:'preload',as:'image',href});
       document.head.append(link);
     }
   </script>
   <link rel="preload" href="assets/illustrations/winter-trimmings.webp" as="image">
-  <link rel="preload" href="assets/illustrations/snow-lettering.webp" as="image">
-  <link rel="preload" href="assets/fonts/winter-pen.woff2?v=350" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/winter-pen.woff2?v=351" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="styles/base.css?v=332">
   <link rel="stylesheet" href="styles/bells.css?v=332">
-  <link rel="stylesheet" href="styles/paper.css?v=350">
-  <link rel="stylesheet" href="styles/christmas.css?v=350">
-  <link rel="stylesheet" href="styles/season-reel.css?v=350">
-  <link rel="stylesheet" href="styles/card.css?v=350">
-  <script type="module" id="winter-game" src="src/packed/winter.js?v=350"></script>
+  <link rel="stylesheet" href="styles/paper.css?v=351">
+  <link rel="stylesheet" href="styles/christmas.css?v=351">
+  <link rel="stylesheet" href="styles/season-reel.css?v=351">
+  <link rel="stylesheet" href="styles/card.css?v=351">
+  <script type="module" id="winter-game" src="src/packed/winter.js?v=351"></script>
   <script>
     // The page can paint before the module graph arrives. Honour the last
     // deliberate press once, including on a slow first visit from the room.
@@ -86,7 +93,7 @@
   <main>
     <div class="story">
       <p class="edition">圣诞夜</p>
-      <h1><img src="assets/illustrations/snow-lettering.webp" width="2172" height="724" alt="雪夜来信"><span id="occasion-title" hidden></span></h1>
+      <h1><img data-src="assets/illustrations/snow-lettering.webp" width="2172" height="724" alt="雪夜来信"><span id="occasion-title" hidden></span></h1>
       <div id="arrival">
         <p class="verse"><span id="first-line">风吹过，铃铛轻轻响。</span><br><span id="second-line">有封信，藏在这棵树里。</span><button id="choose-wish" hidden></button></p>
         <button id="unfold" class="gilt">拨开星光</button>
@@ -102,7 +109,7 @@
       </div>
       <div id="finish" hidden>
         <p class="verse" id="arrival-line">最后一声铃响，<br>信从树梢飘了下来。</p>
-        <button id="read" class="gilt">拆开来信</button>
+        <button id="read" class="gilt" aria-haspopup="dialog">拆开来信</button>
       </div>
       <button id="dress" aria-controls="atelier">布置雪夜</button>
       <div class="art-links">
