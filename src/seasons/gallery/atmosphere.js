@@ -2,7 +2,6 @@ import {createStage} from '../sky/stage.js';
 import {intervals,surfacePixels} from './frames.js';
 import {atlasPath,layer} from './pigment.js';
 import {sceneOf,strength,backdrop} from '../scenes.js';
-import {occasion,plateURL} from '../catalog.js';
 import {picture,surrounds} from './paintings.js';
 import {seasonal} from './seasonal.js';
 import {defaults,background,inPicture,timeRate} from '../studio/design.js';
@@ -176,10 +175,8 @@ export function createTheatre($){
     if(!book){
       const view=background(card);
       document.body.dataset.view=view;
-      const windowScene=!card.design?.view&&document.body.classList.contains('at-window')&&!stage.active();
-      const src=windowScene?plateURL(occasion(card.id)):backdrop(view);
-      if(sky.dataset.src!==src){
-        delete sky.dataset.wash;
+      const src=backdrop(view);
+      if(!onStage&&sky.dataset.src!==src){
         sky.dataset.src=src;
         sky.style.backgroundImage='url("'+src+'")';
       }

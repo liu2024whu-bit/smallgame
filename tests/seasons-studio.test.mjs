@@ -82,16 +82,19 @@ test('a hanging photo keeps its own size and independent pin after the letter is
   assert.deepEqual(next.mounts,card.mounts);
 });
 
-test('every opening has the same solution in the public guide and the maintenance table',async()=>{
+test('the guide follows the current openings and the archive retains every old solution',async()=>{
   const [guide,doc]=await Promise.all(['guide.html','docs/seasons-puzzles.md'].map(f=>
     readFile(new URL('../'+f,import.meta.url),'utf8')));
   assert.equal(leaves.reduce((n,item)=>n+gesture(item).length,0),149);
   const rows=doc.split(/\r?\n/).filter(l=>l.startsWith('| ')).slice(2);
   assert.equal(rows.length,leaves.length);
-  for(const [i,{name,id}] of leaves.entries()){
+  for(const [i,{name,id,chapter}] of leaves.entries()){
     const [,section,day,solution]=rows[i].split('|').map(s=>s.trim());
     assert.ok(section&&solution&&name===day);
-    assert.ok(guide.includes('seasons.html#read/'+id+'">'+day+'</a>　'+solution),id);
+    if(chapter){
+      assert.ok(guide.includes('href="'+chapter[1]+'"'),id);
+      assert.ok(!guide.includes('#read/'+id+'"'),id);
+    }else assert.ok(guide.includes('seasons.html#read/'+id+'">'+day+'</a>　'+solution),id);
   }
 });
 

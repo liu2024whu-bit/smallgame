@@ -1,3 +1,4 @@
+import {sparkEditor} from './spark-editor.js';
 import {springEdition} from './spring-edition.js';
 import { printOptions,encodePrint,showPrint } from './print.js';
 import { foldLetter } from './night-letter.js';
@@ -46,6 +47,7 @@ export function createPostcard(dialog,pauseScene,stage){
   let vertical=portrait();
   let season='christmas',wishIndex=0,wishes=greetings[0];
   const drafts=new Map(),opened=new Set();
+  const sparks=sparkEditor($,write,time=>art.fireworks(autoplay?time:null));
   $('wish').value=wishes[0];
   $('film-card').hidden=!movie;
   function status(){
@@ -97,6 +99,7 @@ export function createPostcard(dialog,pauseScene,stage){
       heading:Number($('inscription').value),face:Number($('script-kind').value),tint,
       locketSize:lockets.level,mounts:lockets.mounts(),
       tune:Number($('tune').value),
+      salvo:season==='newyear'?sparks.score:undefined,
       wish:lines.length>4?lines.join(' '):wish,
     };
   }
@@ -162,7 +165,7 @@ export function createPostcard(dialog,pauseScene,stage){
     if(e.target===canvas.parentElement&&art?.enlarged)art.done();
   });
   canvas.onpointerdown=e=>{
-    if(!art||drag||$('card-fields').disabled||e.button!==0||crop.begin(e))return;
+    if(sparks.active||!art||drag||$('card-fields').disabled||e.button!==0||crop.begin(e))return;
     const rect=canvas.getBoundingClientRect();
     const ratio=canvas.width/rect.width;
     const grip=art.grab((e.clientX-rect.left)*ratio,(e.clientY-rect.top)*ratio);
@@ -248,6 +251,7 @@ export function createPostcard(dialog,pauseScene,stage){
     $('inscription').value=String(festivals[season].heading);
     $('miniatures').value=$('script-kind').value='0';
     $('invitation').value='';
+    if(season==='newyear')sparks.reset();
     mail.reset();
     $('recipient').placeholder=HEADINGS[Number($('inscription').value)][0];
     lockets.reset();
@@ -256,8 +260,11 @@ export function createPostcard(dialog,pauseScene,stage){
   };
   for(const id of ['wish','recipient','signature','invitation'])$(id).oninput=write;
   field.oninput=()=>{selectDrawing(null);setSign(0);write();};
-  const pages=['words','photos','style'];
+  const pages=['words','photos','style','sparks'];
+  $('spark-keep').onclick=()=>$('edit-words').click();
   function page(current){
+    if(sparks.active&&art)art.fireworks(null);
+    sparks.toggle(current==='sparks');
     for(const name of pages){
       $('post-'+name).hidden=name!==current;
       $('edit-'+name).setAttribute('aria-pressed',String(name===current));
@@ -267,10 +274,11 @@ export function createPostcard(dialog,pauseScene,stage){
   for(const name of pages)$('edit-'+name).onclick=()=>{
     if(art.enlarged)art.done();
     lockets.select(-1);
-    if(name==='photos'&&lit)illuminate(false);
+    if((name==='photos'||name==='sparks')&&lit)illuminate(false);
     page(name);
   };
   function headings(){
+    $('edit-sparks').hidden=season!=='newyear';
     $('inscription').replaceChildren();
     HEADINGS.forEach(([text],id)=>{
       if(cardSeason({heading:id})===season)$('inscription').add(new Option(text,id));
@@ -526,7 +534,7 @@ export function createPostcard(dialog,pauseScene,stage){
     chooseSeason,
     place:lockets.place,
     photos:lockets.visible,
-    async open(chosen,angle,moving,sound,{photos,index,puzzle,season:next,blessing}){
+    async open(chosen,angle,moving,sound,{photos,index,puzzle,sparks:showSparks,salvo,season:next,blessing}){
       chooseSeason(next);
       if(blessing&&!sign&&!drawing&&!field.value&&!customLamp){
         placeholder=field.placeholder=blessing;
@@ -534,8 +542,9 @@ export function createPostcard(dialog,pauseScene,stage){
       if(dialog.open)return;
       const active=session={};
       if(puzzle)mail.asPuzzle();
+      if(salvo&&season==='newyear')sparks.reset(salvo);
       look=chosen;
-      page(photos?'photos':'words');
+      page(photos?'photos':showSparks&&season==='newyear'?'sparks':'words');
       if(!opened.has(season)){
         $('with-chimes').checked=sound;
         opened.add(season);

@@ -1,5 +1,6 @@
 import {arrangePhotos,drawPhotoMount} from './photos/layout.js';
 import {printedPhotos} from './studio/design.js';
+import {lightVerse} from './sky/verses.js';
 import {occasion} from './catalog.js';
 import {papers} from './letter.js';
 
@@ -158,7 +159,8 @@ export function drawCard(canvas,layout,card,photos,painting,stock,px,inside){
   }
   const title=card.title.trim()||occasion(card.id).name;
   ctx.fillStyle=paper.ink;
-  const face=title===occasion(card.id).title?fonts.title:faces[card.face||0];
+  const item=occasion(card.id);
+  const face=title===item.title||title===lightVerse(item).title?fonts.title:faces[card.face||0];
   textLine(ctx,title,layout.titleX??width/2,titleY,head,'center',layout.titleMax??(width-margin*2-(card.paper==='blossom'?112:0)),face);
   for(const [line,x,y,size,align,accent] of rows){
     ctx.fillStyle=accent?paper.accent:paper.ink;

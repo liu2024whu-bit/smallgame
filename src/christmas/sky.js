@@ -78,7 +78,7 @@ export function createSky(canvas,{manual=false}={}){
       }
     }
   }
-  let inscription=0,chorus=-1,movieTime=-1;
+  let inscription=0,chorus=-1,movieTime=-1,ownDisplay=false;
   function draw(writing=inscription){
     ctx.clearRect(0,0,width,height);
     ctx.globalCompositeOperation='lighter';
@@ -101,7 +101,7 @@ export function createSky(canvas,{manual=false}={}){
       lanterns.draw(ctx,wishPaper,width,height,time-started,dot,wind,moving,manual,bloom,false);
     }
     const year=clock?.elapsed??-1;
-    if(mode===3||show.active||year>=0)show.draw(width,height,time-started,dot,wind,manual,bloom,mode===3,t,year);
+    if(!ownDisplay&&(mode===3||show.active||year>=0))show.draw(width,height,time-started,dot,wind,manual,bloom,mode===3,t,year);
     if(year>=0&&(!manual||year<seconds))countdown(ctx,width,height,year,dot,glow,manual);
     ctx.globalAlpha=1;
   }
@@ -129,7 +129,8 @@ export function createSky(canvas,{manual=false}={}){
     clock.last=number;
     clock.onChange(number);
   }
-  function advance(dt,writing=0,elapsed=-1,year=-1){
+  function advance(dt,writing=0,elapsed=-1,year=-1,custom=false){
+    ownDisplay=custom;
     if(manual)clock=year<0?null:{elapsed:year};
     movieTime=elapsed;
     inscription=writing;

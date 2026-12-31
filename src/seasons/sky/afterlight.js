@@ -5,9 +5,9 @@ import {responseFor} from './echoes.js';
 
 const {sin,cos,sqrt}=Math;
 const blossoms=new Map([
-  ['valentine',motif.rose],['mothers-day',motif.rose],['womens-day',motif.blush],
+  ['mothers-day',motif.rose],['womens-day',motif.blush],
   ['teachers-day',motif.gold],['start-spring',motif.plum],['little-year',motif.plum],
-  ['equinox',motif.blush],['chongyang',motif.gold],['mid-autumn',motif.gold],
+  ['equinox',motif.blush],['chongyang',motif.gold],
   ['autumn',motif.ginkgo],['meeting',motif.ginkgo],['national',motif.maple],
   ['arbor',motif.leaf],['start-autumn',motif.gold],
 ]);
@@ -34,7 +34,7 @@ export function pool(id){
 // and hand-painted motifs here are shared with the paper on the reverse.
 export function afterlight(ctx,view,atlas,look,id,seconds,small,landing,painted=0){
   if(id==='dragon-boat'&&painted>.5)return;
-  if(seconds<0||seconds>=3.72||id==='laba'||id==='exam'||id==='fathers-day'||id==='may20')return;
+  if(seconds<0||seconds>=3.72||id==='laba'||id==='exam'||id==='fathers-day')return;
   const {x,y,size}=view;
   ctx.save();
   ctx.translate(x-size/2,y-size/2);
@@ -63,7 +63,7 @@ export function afterlight(ctx,view,atlas,look,id,seconds,small,landing,painted=
         if(i%8===0)p.star(4,px,py,23,a);
         else p.point(4,px,py,5+13*s,a);
       }else{
-        const px=(id==='mid-autumn'?.713:.5)+side*d*.31*sin(2.51*u)+wind*.115*u;
+        const px=.5+side*d*.31*sin(2.51*u)+wind*.115*u;
         const py=.36-sin(u*3.9)*(.038+.184*s)+.485*u*u;
         const diameter=(16+v*21)*(flower===motif.gold?.64:1);
         p.point(0,px,py,diameter*1.71,a*.31,1,1);

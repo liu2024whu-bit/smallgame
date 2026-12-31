@@ -6,15 +6,15 @@
 
 从首页进「四季来信」，点小画就能走进节日。这里有 48 幅水彩，其中 41 幅有日子，另有 7 幅随时可寄。右上角的「找日子」可以按月份翻，也认得「风筝」「五一」和「12/25」。[七夕](https://liu2024whu-bit.github.io/smallgame/seasons.html#qixi)顺着双星织一座桥，[春节](https://liu2024whu-bit.github.io/smallgame/seasons.html#spring)给小羊灯挑句吉利话。想写贺卡，画旁就有入口。
 
-[一起跨年](https://liu2024whu-bit.github.io/smallgame/seasons.html#write/year-end) · [烟花怎么寄](https://liu2024whu-bit.github.io/smallgame/guide.html#midnight)
+[一起跨年](https://liu2024whu-bit.github.io/smallgame/christmas.html#newyear) · [烟花怎么寄](https://liu2024whu-bit.github.io/smallgame/guide.html#midnight)
 
-跨年夜可以在湖上点出自己的烟花。点「写进信里」后，烟花会跟着链接或二维码一起寄出去。拆开信的人也能放几朵，带进自己的回信里。「留存」可以把倒数、烟花和信纸一起录成短片。元旦清晨，江上的渡船迎着朝阳出发。
+在跨年夜的湖边等到零点，点「寄烟花」，就能在画里放一场自己的烟花。金柳、红梅、霜花、双环、流萤，最多八朵。收信的人也能看到它们一朵接一朵地亮起来。到了元旦清晨，江上的渡船迎着朝阳出发。
 
 [写一张七夕贺卡](https://liu2024whu-bit.github.io/smallgame/seasons.html#write/qixi) · [贺卡图解及画中线索](https://liu2024whu-bit.github.io/smallgame/guide.html#seasons)
 
-在画里划过一程，或分别轻点两处，也能用画边的按钮。画中的回音会带来一封信，还可以把题字留在画上。指尖从画里掠过，会留下一小串光。五幅小画可以直接换景，点「星尘成画」，星光会慢慢拼出这幅水彩。圣诞树、跨年钟和小羊灯各有一本画册，能直接选喜欢的夜色。布景页能撤回和重做，换了主意也不必重写信或重新选照片。「赏画」里能双指放大、拖动看细节，电脑上也能用滚轮。来信和回信直接打开，不必经过布景页。
+情人节在花店门前等一朵玫瑰开。五月二十日的电影散场以后，片尾还藏了个小彩蛋。中秋轻轻摇落一枝桂花，花落在水里，月亮也跟着晃了一下。碰过画里的小物件，点「读来信」，信就在原处展开。喜欢猜谜的话，写贺卡时可以勾上「画里藏信」。
 
-每张卡都有两封可改写的短笺、三种纸样、三种字迹和可选的铃声。手机上选纸时，旁边就能看到成稿的样子。点「看整张」能读全文，点「试着拆开」能从收信人的角度玩一遍。每个日子都有独立的画中动效，也能选「静画」「微光」或「星尘成画」。原画和四种节日布景在「全部」里铺开，可以细调光色、风向、飘落物和指尖回应。画一笔灯画，或用光写几个字，收信时也能看到。「记住这套」只保留当天的布景设置，正文、灯画、照片和回信草稿都不会跨刷新保存。
+每张卡都有两封可改写的短笺、三种纸样、三种字迹和可选的铃声。手机上选纸时，旁边就能看到成稿的样子。点「看整张」能读全文，点「试着拆开」能从收信人的角度玩一遍。每个日子都有独立的画中动效，也能选「静画」「微光」或「只看星光」。原画和四种节日布景在「全部」里铺开，可以细调光色、风向、飘落物和指尖回应。画一笔灯画，或用光写几个字，收信时也能看到。「记住这套」只保留当天的布景设置，正文、灯画、照片和回信草稿都不会跨刷新保存。
 
 最多六张照片或内置风景画片，可以夹在信里、挂在画里或两处都放，每一张能单独移动、换大小、重新取景。纯文字或小图可直接放在链接里，不加密。高清取景照需要确认后才会连同信件在本机加密寄存七天。下文的信箱说明同样适用。拿到完整链接或二维码的人可以看信和转发。
 
@@ -22,7 +22,7 @@
 
 ## 冬日的三个互动场景
 
-圣诞节、跨年夜和春节直接通往各自的互动场景。圣诞树下，四枚铃铛藏着一封信。跨年夜，星光钟拨到零点，湖边的烟花拼出 2027。到了春节，在水乡挑一句心愿，等小羊来拜年。三个场景都可以通过「另一幅画」进入水彩版。
+圣诞节、跨年夜和春节直接通往各自的互动场景。圣诞树下，四枚铃铛藏着一封信。跨年夜，星光钟拨到零点，湖边的烟花拼出 2027。到了春节，在水乡挑一句心愿，等小羊来拜年。
 
 三个节日的草稿分开留在当前页面。写好贺卡，从「写信与分享」里选「解铃读信」「零点读信」或「灯下读信」，可以多写一封 180 字以内的信。寄出前能在本机试收，带照片也可以先看。离开或刷新前请保存链接，拿到完整链接或二维码的人都能读信。
 
@@ -75,7 +75,7 @@
 
 - `src/seasons/` 的入口是 `main.js`。每幅画的日期、题签、短笺和布景资料放在 `prints/` 对应季节下，`catalog.js` 统一提供稳定的标识。`edition.js` 按日期编排和检索，`folio.js`、`finder.js` 分别处理翻页与查找，`proofs.js` 按固定标识定位缩略图。`opening/` 单独管理 3∶2 画幅上的机关位置和操作顺序，修改后同步核对[图解](docs/seasons-puzzles.md)和 `guide.html`。
 - `studio/` 管理编辑、搭配与手绘，`gallery/` 管理赏画、动效和粒子。`photos/` 处理取景、放大、挂件和纸面排布。`printing.js` 让预览和存图采用相同的字距与断行，`export/` 统一静态输出和短片构图。
-- `studio/rituals.js` 按物件名选用画中触点，`studio/studies.js` 按画面设置四种布景。每次换画也需要按原构图重做对应季节的缩略图，并同步更换缓存版本。
+- `sky/verses.js` 集中放各个日子的开场和回应，`sky/token.js` 从场景中取出对应物件，`studio/scene-letter.js` 负责在原景里读信，`studio/studies.js` 配置布景。跨年烟花的编辑和播放由 `src/christmas/spark-editor.js` 及 `spark-score.js` 管理，预览、存图与短片使用同一组落点。
 - 春节当前使用 2027 丁未年插画和题字。新生肖的灯面、剪纸与祝福放在 `src/christmas/spring-edition.js` 对应的年份下，另外预留新题签编号，保留原来的分享链接。三只小羊取「三阳开泰」的谐音，见[故宫博物院的白玉三羊执壶](https://www.dpm.org.cn/collection/jade/230856.html)。
 - `calendar.js` 按北京时间推荐两周内最近的日子。「找日子」里的「近些天」列出今天起 45 天内的日子。元旦进入这段时间时，「新岁」同步翻到下一年。农历和节气对照香港天文台公历与农历年表（[2026](https://www.hko.gov.hk/tc/gts/time/calendar/text/files/T2026c.txt)、[2027](https://www.hko.gov.hk/tc/gts/time/calendar/text/files/T2027c.txt)、[2028](https://www.hko.gov.hk/tc/gts/time/calendar/text/files/T2028c.txt)、[2029](https://www.hko.gov.hk/tc/gts/time/calendar/text/files/T2029c.txt)、[2030](https://www.hko.gov.hk/tc/gts/time/calendar/text/files/T2030c.txt)、[2031](https://www.hko.gov.hk/tc/gts/time/calendar/text/files/T2031c.txt)、[2032](https://www.hko.gov.hk/tc/gts/time/calendar/text/files/T2032c.txt)）。新增年份时在对应画的 `date.days` 和可选的 `date.also` 末尾补当年月日，腊八取春节前的腊月初八，端午等按非闰月计算。没有年表的年份保留节气和农历名，不推算公历日期。
 - [小年](https://www.shlgbj.gov.cn/view/7049)兼收腊月廿三和廿四，同一张画只列一次。另可查阅[二月二](https://wwj.zhengzhou.gov.cn/mtgz/9951923.jhtml)、[劳动节和青年节](https://app.www.gov.cn/govdata/gov/202411/12/521605/article.html)、[世界问候日](https://www.shcn.gov.cn/col7343/20241122/1271950.html)的日期资料。

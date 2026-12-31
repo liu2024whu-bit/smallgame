@@ -120,6 +120,50 @@ function firstFireworks(p,t){
     if(v>0&&v<1)p.burst(x,y,v,r,[0,1,4],29);
   }
 }
-const echoes={eve:firstFireworks,graduation:trail,youth:floor,goodnight:stars,'dragon-boat':splash,reading:book,ordinary:twoWings,
+// Two trails of film dust come into focus before the last frame fades.
+function lastFrame(p,t){
+  const n=p.small?91:156;
+  for(const side of [-1,1])for(let i=0;i<n;i++){
+    const f=i/n,s=seed(i+72),a=PI*f;
+    const age=t-.11-1.49*f-.16*s;
+    if(age<=0)continue;
+    const loose=rise((t-2.13-.35*s)/1.18);
+    const edge=.009+.02*seed(i+48)+.15*loose;
+    const x=.446+side*(.399*sin(a)**3+(s-.5)*edge);
+    const y=.403-.025*(13*cos(a)-5*cos(a*2)-2*cos(a*3)-cos(a*4))
+      +(seed(i+301)-.5)*edge-.126*loose;
+    const alpha=rise(age*6)*(1-loose)*(.72+.27*sin(t*6+i));
+    p.point(i%4?side<0?6:0:4,x,y,5+9*s,alpha);
+    if(i%29===8)p.star(4,x,y,17+18*s,alpha);
+  }
+  const kiss=fade((t-1.62)/1.21);
+  if(kiss)p.star(0,.446,.828,69,kiss);
+}
+function roses(p,t){
+  // Petals slip off the bouquet in two eddies with different depths.
+  for(let i=0;i<17;i++){
+    const u=(t-.83*seed(i+92))/2.8;
+    if(u<=0||u>=1)continue;
+    const side=i%2?-1:1,a=3.34*u+seed(i)*.81;
+    const x=.5+side*(.075+.309*seed(i+5))*sin(a),y=.361-.226*sin(4.9*u)+u*.278+.11*seed(i+73);
+    const alpha=fade(u)*.9;
+    p.point(6,x,y,47,alpha*.36,1,1);
+    p.object(motif.rose,x,y,15+18*seed(i+22),a*side,alpha,.7+.28*sin(i+8*u));
+  }
+}
+function osmanthus(p,t){
+  for(let i=0;i<23;i++){
+    const u=(t-.96*seed(i))/2.74;
+    if(u<=0||u>=1)continue;
+    const d=seed(i+116),x=.72-.34*u+.27*(d-.5)+.041*sin(9*u+i);
+    const y=.25+.61*u+.075*sin(4*u+5*d);
+    const alpha=fade(u);
+    p.point(0,x,y,32,alpha*.4,1,1);
+    p.object(motif.gold,x,y,9+d*11,3.4*u+i,alpha);
+    if(i%5===0&&u>.65)p.wave(x,.745,65,(u-.65)/.35,0);
+  }
+}
+const echoes={may20:lastFrame,valentine:roses,'mid-autumn':osmanthus,
+  eve:firstFireworks,graduation:trail,youth:floor,goodnight:stars,'dragon-boat':splash,reading:book,ordinary:twoWings,
   'dragon-head':kite,halloween:nightLights,birthday:party};
 export const responseFor=id=>echoes[id];

@@ -1,6 +1,7 @@
 import {maxLockets,sizes,validPin} from './lockets.js';
 import {OPTIONS,restoreLook} from './looks.js';
-import {HEADINGS,ALBUMS,TINTS,SIGNS} from './stationery.js';
+import {maxShots,validScore} from '../seasons/gallery/score.js';
+import {HEADINGS,ALBUMS,TINTS,SIGNS,yearCard} from './stationery.js';
 
 // The fragment is the portable copy. Only fixed fields and palette indexes travel.
 // An explicit opt-in can append reduced, freshly rendered WebP crops.
@@ -96,6 +97,12 @@ export function letterCode({look,angle=0,bells=false,moving=true,fields,lamp='',
     checkPrint(b);
     bytes.push(b.length>>8,b.length&255,...b);
   }
+  // Zero was never a valid pen stroke. Only the clock may add this block.
+  // Cards without fireworks retain their original bytes and version.
+  if(fields.salvo!==undefined){
+    ensure(yearCard(fields)&&validScore(fields.salvo));
+    bytes.push(0,fields.salvo.length,...fields.salvo.flat());
+  }
   bytes.push(...sketch(drawing));
   // A trailing length detects partial copies even at a pen lift.
   bytes.push(bytes.length>>8,bytes.length&255);
@@ -156,6 +163,13 @@ export function readLetter(hash){
   }
   const strokes=[];
   ensure(pos<=length);
+  if(pos<length&&bytes[pos]===0){
+    ensure(yearCard(fields));pos++;
+    const n=take(maxShots+1);
+    ensure(n>0&&pos+4*n<=length);
+    fields.salvo=Array.from({length:n},()=>[take(),take(),take(),take()]);
+    ensure(validScore(fields.salvo));
+  }
   while(pos<length){
     const n=take();
     ensure(n>0&&pos+n*2<=length&&strokes.length<160);

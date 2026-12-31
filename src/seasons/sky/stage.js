@@ -2,6 +2,7 @@ import {camera,ground,skySource,skyImage,frameFor,vapour,along,mountFrame} from 
 import {cadence} from './budget.js';
 import {holdTime} from './press.js';
 import {pigments} from './plates.js';
+import {paintToken} from './token.js';
 import {renderSky} from './draw.js';
 import {inPicture,timeRate} from '../studio/design.js';
 import {hitPendant,gripPendant} from '../photos/pendants.js';
@@ -22,14 +23,21 @@ export function createStage($,redraw){
   }
   function open(next){
     reset();id=next;t=0;latest=null;art=null;arrival=0;
+    const token=$('scene-token');
+    token.hidden=true;
     pigments(id).then(result=>{
-      if(result&&next===id){art=result;arrival=t;redraw();}
+      if(!result||next!==id)return;
+      art=result;arrival=t;
+      paintToken(token,next,art.paint);
+      redraw();
     });
     if(!mist)vapour().then(m=>{mist=m;redraw();});
   }
   function draw(card,time,beat,photos,atlas,small,paused,still){
     if(id!==card.id)open(card.id);
     t=time;start??=time;
+    // A very early tap should already have something to animate.
+    if(beat>=0&&time-start<2.4)start=Math.min(start,time-Math.min(2.4,beat*3.5));
     quiet=paused||still||card.motion==='still'||card.motion==='soft';
     if((still||paused&&time===start)&&start>time-2.8)start=time-2.8;
     if(quiet||press?.end!==undefined&&t-press.end>1.61)press=null;
@@ -154,7 +162,7 @@ export function createStage($,redraw){
       if(turn)turn={...turn,time:t,speed:e.timeStamp-held.at<116?held.travel:0};
     }else{
       const p=point(e);
-      if(panel.dataset.receiver||fullView()){blocked=true;glow(p,false);$('stir').dispatchEvent(new Event('illuminate'));}
+      if(panel.dataset.receiver||panel.dataset.reading||fullView()){blocked=true;glow(p,false);$('stir').dispatchEvent(new Event('illuminate'));}
       else glow(p,false);
     }
     held=null;
@@ -165,7 +173,7 @@ export function createStage($,redraw){
   button.oncontextmenu=e=>{if(press)e.preventDefault();};
   button.onclick=e=>{
     if(!blocked||!e.detail){
-      if(fullView()||panel.dataset.receiver)$('stir').dispatchEvent(new Event('illuminate'));
+      if(fullView()||panel.dataset.receiver||panel.dataset.reading||panel.dataset.making==='arrange')$('stir').dispatchEvent(new Event('illuminate'));
       else $('stir').click();
     }
     blocked=false;
@@ -192,7 +200,7 @@ export function createStage($,redraw){
       return;
     }
     if(!['ArrowLeft','ArrowRight'].includes(e.key))return;
-    e.preventDefault();e.stopPropagation();e.stopPropagation();
+    e.preventDefault();e.stopPropagation();
     turn={angle:(e.key==='ArrowLeft'?-1:1)*.67,time:t,speed:0};
     redraw();
   };

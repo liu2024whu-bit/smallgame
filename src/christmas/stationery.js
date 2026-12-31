@@ -27,11 +27,11 @@ export const cardSeason=fields=>legacy[fields.heading??0];
 export const yearCard=fields=>cardSeason(fields)==='newyear';
 export const springCard=fields=>cardSeason(fields)==='spring';
 export const festivals={
-  christmas:{title:'圣诞',leaf:'christmas',painting:'小院里的树',caption:'圣诞夜',
+  christmas:{title:'圣诞',leaf:'christmas',caption:'圣诞夜',
     heading:0,example:0,lamp:'平安喜乐',route:'#write-bells',cover:'轻点雪夜，拆开来信',subject:'圣诞树'},
-  newyear:{title:'跨年',leaf:'year-end',painting:'湖上烟花',caption:'跨年夜 · 2027',
+  newyear:{title:'跨年',leaf:'year-end',caption:'跨年夜 · 2027',
     heading:yearTitle,example:1,lamp:'2027',route:'#write-newyear',cover:'一起倒数，等零点烟花',subject:'星光钟'},
-  spring:{title:'新春',leaf:'spring',painting:springEdition.painting,caption:springEdition.stem+springEdition.animal+'年 · 正月初一',
+  spring:{title:'新春',leaf:'spring',caption:springEdition.stem+springEdition.animal+'年 · 正月初一',
     heading:springTitle,example:2,lamp:springEdition.wishes[0],route:'#write-spring',cover:'轻点花灯，看看新年心愿',subject:springEdition.subject},
 };
 export const wishes=springEdition.wishes;

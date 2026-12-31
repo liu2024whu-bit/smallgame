@@ -1,30 +1,21 @@
+import {sceneLetter} from './scene-letter.js';
 import {signTitle} from '../sky/title.js';
 import {lightVerse,lightName} from '../sky/verses.js';
-import {hasStage} from '../sky/view.js';
-import {plateURL,occasion} from '../catalog.js';
-import {createMargins} from './margins.js';
 import {previews} from './chooser.js';
 import {looksFor} from './studies.js';
-import {createRitual} from './ritual.js';
 import {inscriptions} from './rituals.js';
-import {midnight} from '../gallery/score.js';
-import {invitationFor} from './invitations.js';
 import {onSwipe} from '../swipe.js';
 import {lunar} from '../calendar.js';
-import {background,inPicture} from './design.js';
-import {nightView} from '../gallery/palette.js';
 
-// The stage borrows the actual picture. Keeping its element, canvas and clock
-// means a pendant has the same hit area here, in the letter and in the gallery.
-export function createPrelude($,desk,theatre,{back,write,read,save,showNight,openMail}){
-  const root=$('studio'),art=$('art'),stage=$('prelude'),editor=$('editor');
+// The scene, letter and writing tools share one camera and one animation clock.
+export function createPrelude($,desk,theatre,{back,save,letter}){
+  const root=$('studio'),stage=$('prelude'),editor=$('editor');
   const motion=$('scene-motion'),stir=$('stir'),caption=$('action-label');
-  const margins=createMargins($('landscape'),art,$('illustration'));
+  const note=sceneLetter($,letter);
   const reduce=matchMedia('(prefers-reduced-motion:reduce)');
   const rail=$('quick-looks'),ink=$('scene-ink'),illustrate=previews(rail);
-  const album=$('scene-album'),other=$('other-view'),subject=$('sky-subject');
-  const light=()=>root.dataset.stage==='lights';
-  let draft,lines,recipient=false;
+  const album=$('scene-album'),subject=$('sky-subject');
+  let draft,lines,recipient=false,canReply=false;
   $('open-looks').onclick=()=>{
     album.showModal();
     rail.querySelector('[aria-pressed=true]')?.focus({preventScroll:true});
@@ -41,11 +32,9 @@ export function createPrelude($,desk,theatre,{back,write,read,save,showNight,ope
     const i=[...rail.children].indexOf(document.activeElement);
     rail.children[(i+delta+rail.children.length)%rail.children.length].focus();
   };
-  function switchView(){
-    const item=occasion(draft.card.id);
-    const on=hasStage(item.id)&&!draft.painting;
-    root.dataset.stage=on?'lights':'paint';
-    lines=on?lightVerse(item):invitationFor(item.id);
+  function compose(item){
+    root.dataset.stage='lights';
+    lines=lightVerse(item);
     const custom=recipient?draft.card.title?.trim():'';
     const title=custom&&custom!==item.title&&[...custom].length<=7?custom:lines.title||item.title;
     const label=[item.name,lunar[item.id]!==item.name&&lunar[item.id]].filter(Boolean).join('　·　');
@@ -53,41 +42,25 @@ export function createPrelude($,desk,theatre,{back,write,read,save,showNight,ope
     $('occasion').hidden=label===title;
     const heading=$('scene-title');
     heading.dataset.length=[...title].length;
-    if(on){
-      heading.replaceChildren(...[...title].map((ch,i)=>{
-        const stroke=document.createElement('span');
-        stroke.textContent=ch;stroke.style.setProperty('--order',i);
-        return stroke;
-      }));
-    }else heading.textContent=title;
-    signTitle(heading,on&&!custom);
-    if(!recipient)miniatures(item.id);
-    $('album-heading').textContent=on?'挑一套喜欢的灯色':'挑一幅喜欢的画';
-    subject.hidden=$('sky-paper').hidden=!on;
-    $('stage-art').hidden=on;
-    other.hidden=!hasStage(item.id);
-    $('other-label').textContent=on?'水彩画':'星光';
-    other.setAttribute('aria-label',on?'水彩画 · '+item.title:'回到星光里');
-    $('tiny-painting').style.backgroundImage='url("'+plateURL(item)+'")';
-    $('arrange').textContent=on?'布置星光':'布置画面';
-    const done=on?draft.ritualDone:draft.printDone;
-    ritual.start(item,lines.first+'\n'+lines.second,done,lines.response);
+    heading.replaceChildren(...[...title].map((ch,i)=>{
+      const stroke=document.createElement('span');
+      stroke.textContent=ch;stroke.style.setProperty('--order',i);
+      return stroke;
+    }));
+    signTitle(heading);
+    $('album-heading').textContent='挑一套喜欢的灯色';
+    subject.hidden=$('sky-paper').hidden=false;
     subject.setAttribute('aria-label',item.name+'，轻点或回车点亮，左右拖动可转动，长按或按住空格可散开星光');
-    if(on)theatre.stage.open(item.id);
+    theatre.stage.open(item.id);
   }
-  other.onclick=()=>{
-    draft.painting=!draft.painting;
-    switchView();
-    desk.showLook();theatre.play(draft.card,false,draft.photos);reflect();
-  };
   function miniatures(id){
-    const stars=light()&&draft.card.motion==='ink';
-    const key=id+'-'+root.dataset.stage+'-'+stars;
+    const stars=draft.card.motion==='ink';
+    const key=id+'-'+stars;
     if(rail.dataset.plate===key)return;
     rail.dataset.plate=key;
     rail.replaceChildren(...looksFor(id).map(({name},i)=>{
       const button=document.createElement('button'),canvas=document.createElement('canvas');
-      if(light())name=lightName(id,i,name);
+      name=lightName(id,i,name);
       button.dataset.theme=i;button.title=name;
       button.setAttribute('aria-label',name);
       canvas.width=450;canvas.height=300;canvas.setAttribute('aria-hidden','true');
@@ -95,14 +68,15 @@ export function createPrelude($,desk,theatre,{back,write,read,save,showNight,ope
       button.onclick=()=>{desk.choose(i);album.close();};
       return button;
     }));
-    illustrate(id,light(),stars);
+    illustrate(id,true,stars);
   }
   const keep=$('keep-inscription');
   function offer(){
     if(recipient)return;
-    $('scene-letter').hidden=!ritual.finished;
-    const {card}=draft,words=inscriptions[card.id];
-    keep.hidden=!ritual.finished||!words||!!card.sketch||!!card.lights&&card.lights!==words;
+    const {card,ritualDone}=draft,words=inscriptions[card.id];
+    $('scene-letter').hidden=!ritualDone;
+    stir.hidden=!!ritualDone;
+    keep.hidden=!words||!!card.sketch||!!card.lights&&card.lights!==words;
     if(keep.hidden)return;
     const written=card.lights===words;
     keep.textContent=written?'收起画中的字':'题上「'+words+'」';
@@ -112,15 +86,19 @@ export function createPrelude($,desk,theatre,{back,write,read,save,showNight,ope
     const {card}=draft;
     if(!card.sketch)desk.keepShow({lights:card.lights?undefined:inscriptions[card.id]});
   };
-  const ritual=createRitual($,theatre,()=>{
-    if(light())draft.ritualDone=true;
-    else draft.printDone=true;
-    offer();
-    if(!theatre.paused&&draft.card.motion!=='still'){
-      theatre.bloom();
-      if(draft.card.tune)desk.listen(true);
-    }
-  });
+  function shine(){
+    if(!theatre.paused&&draft.card.motion!=='still')theatre.bloom();
+  }
+  function sentence(){
+    const phrase=$('scene-caption');
+    const {card}=draft;
+    const verse=lines.first+'\n'+lines.second;
+    if(recipient){
+      phrase.textContent=card.cover?.trim()||verse;
+    }else phrase.textContent=draft.ritualDone?lines.response:verse;
+    if(!reduce.matches&&visible())
+      phrase.animate([{opacity:.24,translate:'0 3px'},{opacity:1,translate:'0 0'}],{duration:380,easing:'ease-out'});
+  }
   const visible=()=>!stage.hidden;
   const adjusting=()=>root.dataset.making==='arrange';
   function reflect(){
@@ -131,20 +109,15 @@ export function createPrelude($,desk,theatre,{back,write,read,save,showNight,ope
     motion.textContent=quiet?'动效关':'动效开';
     motion.setAttribute('aria-label',quiet?'播放动效':'暂停动效');
     $('show-reel').hidden=recipient&&!draft.photos.length;
-    if(recipient){caption.textContent='拆开来信';return;}
+    $('scene-motion').hidden=recipient&&card.motion==='still';
+    if(recipient){caption.textContent='读来信';stir.hidden=false;return;}
     miniatures(card.id);
     caption.textContent=lines.action;
     const gathered=card.motion==='ink';
     ink.setAttribute('aria-pressed',String(gathered));
-    if(light()){
-      ink.textContent=gathered?'还原画色':'只看星光';
-      ink.title=gathered?'让水彩在星光里显出来':'留下星光勾出的轮廓，寄出的信里也能看见';
-    }else{
-      ink.textContent=gathered?'还原动效':'星尘成画';
-      ink.title=gathered?'回到刚才的动效':'让星尘聚成这幅画，写好的贺卡也会带上这段动效';
-    }
+    ink.textContent=gathered?'还原画色':'只看星光';
+    ink.title=gathered?'让水彩在星光里显出来':'留下星光勾出的轮廓，寄出的信里也能看见';
     for(const b of rail.children)b.setAttribute('aria-pressed',String(+b.dataset.theme===desk.look));
-    ritual.enable(!light()&&!adjusting()&&!midnight(card.id)&&!(inPicture(card)&&draft.photos.length));
     offer();
     const name=$('look-name').textContent;
     $('open-looks').style.setProperty('--lamp',$('look-name').style.getPropertyValue('--glint')||'#ffd987');
@@ -158,69 +131,73 @@ export function createPrelude($,desk,theatre,{back,write,read,save,showNight,ope
       $('open-looks').setAttribute('aria-label','打开画册，当前是'+name);
       $('arrange').setAttribute('aria-label','调整布景，当前是'+name);
     }
-    root.dataset.ink=light()||nightView(background(card))?'night':'day';
-    $('stage-art').classList.toggle('has-photos',inPicture(card)&&draft.photos.length>0);
-    root.dataset.backdrop=card.design?.view?'chosen':'original';
-    if(!light()&&!card.design?.view)margins();
+  }
+  const viewport=window.visualViewport;
+  function fitKeyboard(){
+    if(!adjusting()||!viewport)return;
+    const height=Math.round(viewport.height);
+    const raised=viewport.scale<=1.05&&innerHeight-height>110;
+    editor.classList.toggle('on-keyboard',raised);
+    editor.style.setProperty('--input-height',height+'px');
+    editor.style.setProperty('--input-offset',Math.round(viewport.offsetTop)+'px');
+    if(raised&&editor.contains(document.activeElement))document.activeElement.scrollIntoView({block:'nearest'});
   }
   function leave(){
     if(!visible())return;
-    ritual.enable(false);
+    note.close();
     $('sky-paper').hidden=subject.hidden=true;
     delete root.dataset.stage;delete root.dataset.receiver;
     delete root.dataset.viewing;recipient=false;
     $('invitation').inert=false;$('scene-write').hidden=false;
     $('scene-view').textContent='赏画';
     if(album.open)album.close();
-    stage.hidden=$('arrange-done').hidden=true;
-    delete root.dataset.making;delete root.dataset.ink;delete root.dataset.side;delete root.dataset.backdrop;
+    stage.hidden=true;
+    delete root.dataset.making;delete root.dataset.ink;
     document.body.classList.remove('at-window');
+    viewport?.removeEventListener('resize',fitKeyboard);
+    viewport?.removeEventListener('scroll',fitKeyboard);
+    editor.classList.remove('on-keyboard');
     editor.inert=false;
-    $('message').before(art);
     draft=null;
   }
-  function arrange(on,photos=false){
-    const was=adjusting();
+  function arrange(section){
+    const was=adjusting(),on=!!section;
+    note.close();
     root.dataset.making=on?'arrange':'scene';
     editor.inert=!on;
-    $('arrange-done').hidden=!on;
     $('invitation').hidden=on;
     if(on){
-      desk.select(photos?'photo':'scene');
-      $(photos?'studio-photo':'studio-scene').scrollTop=0;
-      $(photos?'pick':'look-name').focus({preventScroll:true});
-    }else if(was)$('arrange').focus({preventScroll:true});
+      desk.select(section);fitKeyboard();
+      $('studio-'+section).scrollTop=0;
+      $('studio-tabs').querySelector('[aria-pressed=true]').focus({preventScroll:true});
+    }else if(was){
+      desk.select(draft.page);
+      (draft.page==='word'?$('scene-write'):$('arrange')).focus({preventScroll:true});
+    }
     reflect();
+    theatre.showFrame();
   }
-  function enter(item,data,receive=false){
-    draft=data;recipient=receive;
+  function enter(item,data,receive=false,reply=false){
+    draft=data;recipient=receive;canReply=reply;
+    viewport?.addEventListener('resize',fitKeyboard);
+    viewport?.addEventListener('scroll',fitKeyboard);
     if(receive)root.dataset.receiver='letter';
+    $('scene-write').textContent=draft.reply?'写回信':'写贺卡';
     $('to-folio').firstChild.textContent=receive?'‹ ':'‹ 四季';
     $('to-folio').setAttribute('aria-label',receive?'返回':'回到四季来信');
     $('to-folio').lastElementChild.textContent=receive?'返回':'来信';
-    switchView();
-    // Keep the text opposite the painted subject and the gesture's starting point.
-    $('stage-art').dataset.plate=item.id;
-    const mark=lines.motif;
-    stage.style.setProperty('--mark',mark%4*100/3+'% '+Math.floor(mark/4)*100/3+'%');
-    if(recipient){
-      root.dataset.ink='night';
-      const who=data.card.to?.trim();
-      $('scene-caption').textContent=who&&[...who].length<=15?who+'，\n有一封信给你。':'有一封信，\n等你亲手拆开。';
-    }
-    const west=['mid-autumn','womens-day','mothers-day','solstice','autumn','national','halloween','christmas','ordinary','fathers-day','minor-heat','spring','lantern','little-year'];
-    root.dataset.side=west.includes(item.id)?'right':'left';
+    compose(item);
+    root.dataset.ink='night';
+    sentence();
     stage.hidden=false;
     document.body.classList.add('at-window');
-    $('stage-art').append(art);
-    art.style.cssText='';
-    arrange(false);
+    arrange();
     $('scene-title').focus({preventScroll:true});
   }
-  $('arrange').onclick=()=>arrange(true);
+  $('arrange').onclick=()=>arrange('scene');
   ink.onclick=()=>{
     album.close();
-    if(light()&&!reduce.matches)theatre.stage.restart();
+    if(!reduce.matches)theatre.stage.restart();
     const mode=draft.card.motion;
     if(mode==='ink')desk.setMotion(draft.beforeInk||'live');
     else{
@@ -229,13 +206,18 @@ export function createPrelude($,desk,theatre,{back,write,read,save,showNight,ope
       desk.setMotion('ink');
     }
   };
-  $('to-scene').onclick=()=>arrange(false);
-  onSwipe(stage,e=>!recipient&&visible()&&!adjusting()&&!e.target.closest('button,a,#art'),desk.next);
+  $('to-scene').onclick=()=>arrange();
+  onSwipe(stage,e=>!recipient&&!root.dataset.reading&&visible()&&!adjusting()&&!e.target.closest('button,a,#art'),desk.next);
   $('scene-prev').onclick=()=>desk.next(-1);
   $('scene-next').onclick=()=>desk.next(1);
+  function read(){
+    if(!visible()||adjusting()||root.dataset.reading==='letter')return;
+    note.read(draft,canReply,recipient?stir:$('scene-letter'));
+    shine();
+  }
   $('scene-letter').onclick=read;
   $('scene-save').onclick=save;
-  $('scene-write').onclick=$('to-desk').onclick=write;
+  $('scene-write').onclick=()=>arrange('word');
   $('to-folio').onclick=back;
   motion.onclick=()=>{
     if(recipient){$('pause').click();reflect();return;}
@@ -246,25 +228,30 @@ export function createPrelude($,desk,theatre,{back,write,read,save,showNight,ope
     reflect();
   };
   stir.onclick=()=>{
-    if(recipient)return openMail();
-    if(midnight(draft.card.id))return showNight();
-    ritual.perform();
+    if(recipient)return read();
+    shine();
+    if(draft.ritualDone)return;
+    draft.ritualDone=true;
+    sentence();offer();
+    if(!reduce.matches)$('scene-letter').animate([{opacity:.2,transform:'translateY(5px)'},{opacity:1}],{duration:400});
+    if(document.activeElement===document.body)$('scene-letter').focus({preventScroll:true});
   };
-  stir.addEventListener('illuminate',()=>theatre.bloom());
+  stir.addEventListener('illuminate',shine);
   reduce.addEventListener('change',reflect);
   function closeTools(){
+    if(root.dataset.reading==='letter')return note.close(true);
     if(!adjusting())return false;
-    arrange(false);return true;
+    arrange();return true;
   }
   stage.addEventListener('keydown',e=>{
-    if(recipient||root.dataset.viewing||adjusting()||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey)return;
+    if(recipient||root.dataset.reading||root.dataset.viewing||adjusting()||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey)return;
     if(e.key==='ArrowLeft'||e.key==='ArrowRight'){
       e.preventDefault();desk.next(e.key==='ArrowLeft'?-1:1);
       if(rail.contains(e.target))rail.children[desk.look]?.focus({preventScroll:true});
     }
   });
   function photos(){
-    if(!recipient&&light()&&visible())arrange(true,true);
+    if(!recipient&&visible())arrange('photo');
   }
-  return {enter,leave,reflect,visible,closeTools,photos};
+  return {enter,leave,reflect,visible,closeTools,photos,arrange,read,search:note.puzzle};
 }

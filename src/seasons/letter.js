@@ -1,9 +1,9 @@
 import {designString,decodeDesign,fields} from './studio/design.js';
 import {strokes} from './studio/signature.js';
 import {decodeTiny} from './mail/tiny.js';
+import {lightVerse} from './sky/verses.js';
 import {occasion} from './catalog.js';
 import {motions} from './scenes.js';
-import {gesture} from './opening.js';
 import {midnight,validScore} from './gallery/score.js';
 
 export const papers=[
@@ -13,7 +13,7 @@ export const papers=[
 ];
 export function fresh(item,warmer=false){
   const paper=item.paper;
-  return {id:item.id,paper,title:item.title,to:'',note:warmer&&item.alternative||item.text,from:'',play:!!gesture(item),motion:'live',prints:[]};
+  return {id:item.id,paper,title:lightVerse(item).title,to:'',note:warmer&&item.alternative||item.text,from:'',play:false,motion:'live',prints:[]};
 }
 
 // Version and field order belong to a printed edition, never to a menu index.

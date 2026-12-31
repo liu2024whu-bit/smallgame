@@ -226,5 +226,5 @@ export function createEditor($,{repaint,redraw,tell,restart}){
   function keepShow(patch){
     if(history.apply(patch))restore();
   }
-  return {bind,stop,format,summarize,hang:()=>editDesign({pendant:2}),select,listen,next,choose,showLook,get look(){return look;},setMotion,keepShow};
+  return {bind,stop,format,summarize,select,listen,next,choose,get look(){return look;},setMotion,keepShow};
 }

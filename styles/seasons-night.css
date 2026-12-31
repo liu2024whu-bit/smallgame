@@ -1,6 +1,5 @@
 /* The picture, controls and the captured film use the same safe waterline. */
 #projection #midnight{width:auto;min-width:78px;padding:0 8px;font:16px var(--hand);color:#ffe3a4}
-#night-edit{display:block;margin:5px auto 0;color:var(--pine)}
 #night-film{display:flex;align-items:center;gap:.55em;min-height:44px;cursor:pointer}
 body:has(#midnight-sky[open]){overflow:hidden}
 #midnight-sky{
@@ -20,43 +19,11 @@ body:has(#midnight-sky[open]){overflow:hidden}
 #night-save:disabled{visibility:hidden}
 #midnight-sky :focus-visible{outline-color:#ffe3a4}
 #night-bottom{bottom:var(--safe-y);display:flex;justify-content:center;align-items:center;gap:20px;pointer-events:none}
-#night-compose,#night-actions{display:flex;align-items:center;gap:8px;pointer-events:auto}
-#night-bottom button,#night-wish{min-height:45px;line-height:1.3;padding:0 17px;
+#night-actions{display:flex;align-items:center;gap:8px;pointer-events:auto}
+#night-bottom button{min-height:45px;line-height:1.3;padding:0 17px;
   border:1px solid #eec68568;color:#fff1d3;border-radius:30px;background:#0a1839df;box-shadow:0 3px 11px #020b204f}
 #night-top #night-close,#night-top #night-save{background:#0a172d4d;border-radius:26px;padding:0 12px}
 #night-voice{font-weight:500;text-shadow:0 1px 4px #020819,0 0 5px #020819,0 0 12px #020819}
-#night-compose{position:relative}
-#night-flowers{
-  position:absolute;bottom:calc(100% + 8px);left:50%;transform:translateX(-50%);
-  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:min(304px,90vw);
-  padding:7px;gap:3px;border-radius:18px;box-shadow:0 8px 28px #050b1c6b,inset 0 0 0 1px #ffe9a635;
-  background:#081634f7
-}
-#night-flowers[hidden]{display:none}
-#night-flowers button{
-  display:grid;place-items:center;min-height:45px;border:0;background:none;box-shadow:none;
-  padding:2px 4px 6px;color:#ffefce;font:16px var(--hand);border-radius:12px
-}
-#night-flowers button:is([aria-pressed=true],:hover){background:#f8d7981c;box-shadow:inset 0 0 0 1px #f4dc9966}
-#night-flowers canvas{display:block;width:61px;max-width:100%;height:auto}
-#midnight-sky:has(#night-flowers:not([hidden])) #night-voice{visibility:hidden}
-#night-pick{white-space:nowrap;--tip:#ffcb77}
-#night-pick[data-hue="1"]{--tip:#ff86aa}
-#night-pick[data-hue="2"]{--tip:#89deff}
-#night-pick[data-hue="3"]{--tip:#c39bff}
-#night-pick[data-hue="4"]{--tip:#85ffdc}
-#night-pick::before{display:inline-block;content:"";width:8px;height:8px;margin-right:.38em;
-  border-radius:50%;background:var(--tip);box-shadow:0 0 9px var(--tip);vertical-align:.12em}
-#night-bottom button:disabled{opacity:.68}
-#night-wish{font:19px var(--hand);color:#ffe09a;width:10em;text-align:center;letter-spacing:.06em}
-#night-wish::placeholder{color:#eadfc8;font:16px var(--hand);letter-spacing:.03em}
-#night-bottom,#night-voice{transform:translateY(calc(-1 * var(--keyboard,0px)))}
-#midnight-sky:has(#night-wish:focus) #night-voice{visibility:hidden}
-@media (max-width:690px) and (max-height:750px) and (min-height:536px){
-  #midnight-sky:has(#night-compose:not([hidden])) #night-voice{
-    width:fit-content;padding:4px 12px;background:#08142cbd;margin-inline:auto;border-radius:16px
-  }
-}
 #night-bottom #night-done{background:#ffedc6;color:#35253c;border-color:#ffe5ae}
 #night-voice{text-align:center;pointer-events:none;bottom:calc(var(--safe-y) + 59px);font-size:16px;color:#fff5d9}
 #midnight-sky:has(#night-bottom[hidden]) #night-voice{bottom:14%}
@@ -64,47 +31,18 @@ body:has(#midnight-sky[open]){overflow:hidden}
   #night-top button:hover,#night-bottom button:enabled:hover{color:#ffdd8e;border-color:#ffdd8e}
   #night-bottom #night-done:hover{background:#fff6e0;color:#432845}
 }
-@media(max-width:690px) and (min-height:535px){
-  #night-bottom{flex-direction:column;gap:10px}
-  #midnight-sky:has(#night-compose:not([hidden])) #night-voice{bottom:calc(var(--safe-y) + 110px)}
-}
 @media(max-width:690px),(max-height:535px){
   #midnight-sky{font-size:16px}
   #night-bottom{gap:9px}
-  #night-bottom button,#night-wish{padding:0 13px}
+  #night-bottom button{padding:0 13px}
   #night-voice{font-size:15px}
-  #night-wish{font-size:18px;width:min(10em,100vw - 220px)}
-  #night-compose{gap:5px}
-  #night-compose button{padding-inline:10px}
 }
 @media(max-height:535px){
   #night-top{top:env(safe-area-inset-top)}
   #night-name{font-size:20px}
   #night-bottom{bottom:max(6px,env(safe-area-inset-bottom))}
-  #night-bottom button,#night-wish{min-height:40px;padding:0 10px}
+  #night-bottom button{min-height:40px;padding:0 10px}
   #night-voice{bottom:calc(47px + env(safe-area-inset-bottom));font-size:14px}
-  #night-wish{width:min(10em,100vw - 435px);font-size:17px}
-  #night-flowers{grid-template-columns:repeat(3,minmax(0,1fr));max-width:100%}
-  #night-flowers canvas{width:min(14dvh,50px)}
-}
-@media(max-width:375px){
-  #night-compose button{font-size:15px;padding-inline:8px}
-  #night-wish{width:calc(100vw - 180px);font-size:16px}
-  #night-wish::placeholder{font-size:14px}
-}
-@media(max-height:535px) and (max-width:546px){
-  #night-bottom{gap:3px}
-  #night-top,#night-bottom{left:3px;right:3px}
-  #night-bottom button{font-size:14px;white-space:nowrap;padding:0 5px}
-  #night-compose,#night-actions{gap:2px}
-  #night-wish{width:calc(100vw - 316px)}
-  #night-pick::before{display:none}
-}
-@media(max-height:535px) and (max-width:467px){
-  #night-bottom{flex-direction:column}
-  #night-compose #night-wish{width:min(50vw,162px)}
-  #midnight-sky:has(#night-compose:not([hidden])) #night-voice{bottom:calc(87px + env(safe-area-inset-bottom))}
-  #night-flowers canvas{width:min(10dvh,40px)}
 }
 @media(prefers-reduced-motion:no-preference){
   #night-bottom:not([hidden]){animation:arrive .42s ease-out}

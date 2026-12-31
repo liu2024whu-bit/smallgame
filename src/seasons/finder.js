@@ -1,3 +1,4 @@
+import {lightVerse} from './sky/verses.js';
 import {proofFor} from './proofs.js';
 
 // A festival can span two days, including the last and first day of a month.
@@ -49,7 +50,7 @@ export function createFinder($,edition,select){
       if(day.dates.length){
         whenNode.append(relative||day.year+'年',document.createElement('br'),whenText(day,true));
       }else whenNode.textContent=day.when;
-      title.textContent=item.date?.lunar&&item.date.lunar!==item.name?item.date.lunar:item.title;
+      title.textContent=item.date?.lunar&&item.date.lunar!==item.name?item.date.lunar:lightVerse(item).title;
       row.append(name,whenNode,title);
       row.onclick=()=>{dialog.close();select(item);};
       fragment.append(row);

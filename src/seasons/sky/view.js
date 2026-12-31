@@ -7,8 +7,7 @@ import {imageAt} from '../photos.js';
 import {skyWash} from '../../christmas/sky-paper.js';
 import {rise} from '../../christmas/growth.js';
 
-// The fir, clock and sheep already have a first scene. Their #write links
-// must always open the second illustration, including in older messages.
+// These three occasions have their own native opening in christmas.html.
 export const hasStage=id=>!!occasion(id)&&!occasion(id).chapter;
 // An explicit weather choice follows the card. Automatic weather belongs
 // to the scene, except when the sender chooses a different landscape.

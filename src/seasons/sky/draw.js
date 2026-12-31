@@ -451,22 +451,32 @@ export function renderSky(ctx,w,h,card,t,props={}){
         }
         ctx.restore();
       }
-      const x=X+(k*(.207-.151*open)+.011*sin(clock))*S,y=Y+(-.366+sin(clock+k)*.011-.018*open)*S;
+      const x=X+(k*(.207-.196*open)+.011*sin(clock))*S,y=Y+(-.366+sin(clock+k*(1-open))*.011-.018*open)*S;
       if(open)for(let i=0;i<75;i++){
         const l=i/75,f=rise((showAt-l*.54)/.89)*(1-rise((showAt-2.49-l*.25)/1.21));
-        const dx=k*(.207-.151*f)+.011*sin(clock-l*.42)+.019*l*cos(clock*3+i);
-        const dy=-.366+sin(clock+k-l*.3)*.011-.018*f+.051*l*seed(i+90);
+        const dx=k*(.207-.196*f)+.011*sin(clock-l*.42)+.019*l*cos(clock*3+i);
+        const dy=-.366+sin(clock+k*(1-f)-l*.3)*.011-.018*f+.051*l*seed(i+90);
         light(inks[k<0?0:3][0],X+S*dx,Y+S*dy,S*(.005+.008*seed(i)),open*(1-l)*.67);
       }
       star(x,y,(65+11*cos(clock*2+k))*factor,grows,k<0?0:3);
     }
-    star(X,Y-S*.138,S*.112,open*.85);
+    // Light falls only once the two stars touch, and lands under the bridge.
+    const meet=rise((showAt-.65)/.32)*(1-rise((showAt-1.23)/1.23));
+    if(meet>0)star(X+.011*S*sin(clock),Y+(-.384+.011*sin(clock))*S,S*.151,meet);
+    if(showAt>.81)for(let i=0;i<(compact?32:58);i++){
+      const u=(showAt-.81-.57*seed(i))/(1.66+.5*seed(i+60));
+      if(u<=0||u>=1)continue;
+      const dx=.011*sin(clock-u*2)+(seed(i+39)-.5)*.38*sin(u*2.5);
+      const dy=-.384+.629*u*u;
+      light(inks[i%3?0:3][0],X+dx*S,Y+dy*S,S*(.007+.017*seed(i+125)),fade(u)*.79);
+    }
+    star(X,Y-S*.138,S*.092,open*.66);
   }
   ctx.restore();
   if(!soft&&open&&!look.path){
     const landing=dew?project(dewTip[0]+sway(dewTip[1]),.196,dewTip[2],yaw,tilt):null;
     if(landing)landing[0]+=dropX;
-    afterlight(ctx,view,atlas,look,id,showAt,small,landing,fill);
+    afterlight(ctx,view,atlas,look,id,showAt,compact,landing,fill);
   }
   if(events.length&&!reduced){
     ctx.save();

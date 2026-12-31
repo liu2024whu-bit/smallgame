@@ -1,3 +1,4 @@
+import {lightVerse} from './sky/verses.js';
 import {onSwipe} from './swipe.js';
 import {sections,occasion,plateURL} from './catalog.js';
 import {chinaDay} from './calendar.js';
@@ -5,7 +6,7 @@ import {makeEdition} from './edition.js';
 import {createFinder,proofStyle,whenText} from './finder.js';
 
 const $=id=>document.getElementById(id);
-const door={christmas:'点亮树梢',spring:'去点小羊灯','year-end':'去湖边倒数',newyear:'去江边看日出',qixi:'去织鹊桥','mid-autumn':'去赏月',lantern:'去逛灯会'};
+const door={christmas:'点亮树梢',spring:'去点小羊灯','year-end':'去湖边倒数'};
 export function createFolio(enter,theatre){
   const last=new Map(),list=$('list'),tabs=$('tabs'),photo=$('print'),frame=$('picture');
   const page=$('book'),motion=matchMedia('(prefers-reduced-motion:no-preference)');
@@ -74,11 +75,12 @@ export function createFolio(enter,theatre){
     day.textContent=next.name;
     const stamp=whenText(chapter.info.get(next.id));
     $('date').replaceChildren(day,stamp?' '+stamp:'');
-    $('name').textContent=next.title;
-    $('name').classList.toggle('long-title',next.title.length>=6);
-    $('sample').textContent=next.caption||next.invitation.first+next.invitation.second;
-    $('enter-day').textContent=door[next.id]||next.invitation.action;
-    frame.setAttribute('aria-label','走进'+next.name+' · '+next.title);
+    const verse=lightVerse(next);
+    $('name').textContent=verse.title;
+    $('name').classList.toggle('long-title',verse.title.length>=6);
+    $('sample').textContent=(next.chapter&&next.caption)||verse.first+verse.second;
+    $('enter-day').textContent=door[next.id]||'去看看';
+    frame.setAttribute('aria-label','走进'+next.name+' · '+verse.title);
     proofStyle(frame,next.id);
     if(photo.getAttribute('src')!==plateURL(next)||photo.complete&&!photo.naturalWidth){
       // Keep the current chapter's matching miniature while the full print loads.

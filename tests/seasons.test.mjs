@@ -114,7 +114,8 @@ test('links only carry the selected card and survive forwarding',()=>{
 test('search follows printed subjects and is optional on every card',()=>{
   assert.equal(leaves.filter(gesture).length,leaves.length);
   for(const item of leaves){
-    assert.equal(fresh(item).play,!!gesture(item));
+    assert.equal(fresh(item).play,false);
+    assert.equal(decodeLetter(encodeLetter({...fresh(item),play:true})).play,true);
     for(const step of gesture(item)??[]){
       const [clue,x,y,r]=step;
       assert.ok(clue.length<=32&&r>0&&x>=0&&x<=1&&y>=0&&y<=1,item.id);
@@ -129,7 +130,8 @@ test('paper leaves room for the clue, words and all six photos',()=>{
   assert.deepEqual(linesFor('春风吹过，柳树绿了。',s=>s.length,4),['春风吹','过，柳树','绿了。']);
   for(const {id:paper} of papers){
     const card={...fresh(occasion('qixi')),paper,note:'春'.repeat(180),to:'收信人',from:'落款'};
-    const cover=compose(card,false,6,measure);
+    assert.equal(compose(card,false,6,measure).clueY,null);
+    const cover=compose({...card,play:true},false,6,measure);
     assert.ok(cover.clueY>cover.art.y+cover.art.h&&cover.clueY+74<cover.height);
     assert.deepEqual([cover.rows.length,cover.pictures.length],[0,0]);
     for(let count=0;count<=6;count++){

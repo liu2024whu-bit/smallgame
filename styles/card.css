@@ -478,3 +478,25 @@ body #send:not([data-writing]):not(:has(#test-code[href])) :is(#share-tools,#tes
  #mail-route{font-size:15px}
  #mail-route select{padding:4px}
 }
+/* A personalised sky is another tool on the clock card, using its own
+   frame for placement. Keep the paint samples on a night background. */
+#post #card-preview.sparking{cursor:crosshair;touch-action:manipulation}
+#post #spark-samples{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));
+  padding:clamp(4px,1vh,12px);gap:6px;border-radius:7px;background:#19233a var(--land,none) center/cover;
+  box-shadow:inset 0 0 0 200px #121a32ab}
+#post #spark-samples button{display:grid;justify-items:center;gap:0;color:#fff0d7;
+  line-height:1.5;letter-spacing:.06em;font-size:16px;padding:3px 2px 7px;border-radius:6px;
+  border:1px solid transparent;background:#10193659}
+#post #spark-samples button:is([aria-pressed=true],:focus-visible){border-color:#ffd490;background:#ffdf9b24}
+#post #spark-samples canvas{width:clamp(41px,9.4dvh,80px);max-width:100%;aspect-ratio:1}
+#post #spark-caption{font:16px/1.68 var(--font-note);margin:.29em 0;color:#614939}
+#post #post-sparks .card-line button{font-size:16px;min-height:44px;color:var(--pine)}
+#post #post-sparks .card-line button:disabled{opacity:.45}
+@media(max-width:500px),(max-height:570px){
+  #post .stationery-tabs:has(#edit-sparks:not([hidden])){gap:2px}
+  #post .stationery-tabs:has(#edit-sparks:not([hidden])) button{font-size:clamp(14px,4.05vw,16px);padding-inline:1px}
+  #post #spark-samples{gap:3px;padding:4px}
+  #post #spark-samples button{padding:2px;font-size:15px}
+  #post #spark-samples canvas{width:clamp(38px,6dvh,52px)}
+  #post #spark-caption{font-size:15px;margin:0}
+}

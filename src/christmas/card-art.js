@@ -5,6 +5,7 @@ import { loadOrnaments } from './ornaments.js';
 import { createTree } from './tree.js';
 import { pose, hitPhoto, closeup, glass, photoSpan, rimRadius, unturn } from './lockets.js';
 import { CAROL_BEAT } from './sound.js';
+import {paintSparks} from './spark-score.js';
 import { countdown } from './midnight.js';
 import { winterArt } from './sky-paper.js';
 import { createSky } from './sky.js';
@@ -290,7 +291,10 @@ export async function cardArt(canvas,look,angle,{reader=false,animateEditor=fals
     controls.crop?.(index);
   }
   let letteringProgress=0,tint=-1,ratio=1,writing;
-  let reveal=1,opening=true,midnight=-1;
+  let reveal=1,opening=true,midnight=-1,trial=null;
+  function fireworks(context,fields,seconds=null,film=false){
+    if(fields?.salvo)paintSparks(context,canvas.width/ratio,canvas.height/ratio,fields.salvo,seconds,film);
+  }
   function typeset(){
     ink.clearRect(0,0,canvas.width/ratio,canvas.height/ratio);
     if(!writing)return;
@@ -413,7 +417,14 @@ export async function cardArt(canvas,look,angle,{reader=false,animateEditor=fals
     tree.paint(delta,words,pulse,formed,elapsed,clock);
     poses=tree.mounts;
     const counting=clock>=0&&clock<countdown;
-    if(look.sky||newYear||clock>=0)night.paint(delta,words,elapsed,clock);
+    const custom=!!(newYear&&writing.salvo);
+    if(look.sky||newYear||clock>=0)night.paint(delta,words,elapsed,clock,custom);
+    if(custom&&(!reader||clock>=countdown)){
+      const film=elapsed>=0;
+      if(!reader&&!film&&trial!==null)trial+=delta;
+      const seconds=film?elapsed-firstPhoto:reader?(readingStill?null:clock-countdown):trial;
+      fireworks(sky.getContext('2d'),writing,seconds,film);
+    }
     ctx.drawImage(back,0,0);
     ctx.drawImage(sky,0,0);
     ctx.drawImage(lights,0,0);
@@ -434,8 +445,10 @@ export async function cardArt(canvas,look,angle,{reader=false,animateEditor=fals
   function prepareLights(words){
     if(inscription!==words){tree.inscription(words);inscription=words;}
   }
+  let readingStill=false;
   const controls={
-    midnight(value){midnight=value;},
+    midnight(value,still=false){midnight=value;readingStill=still;},
+    fireworks(time){trial=time;paint(0);},
     layout,paint,fill:tree.fill,
     mark(index,bring=false){
       if(index===marked&&!bring)return;
@@ -491,7 +504,7 @@ export async function cardArt(canvas,look,angle,{reader=false,animateEditor=fals
     print(edge,fields,glowing=lightsOnly){
       const w=canvas.width/ratio,h=canvas.height/ratio;
       const lights=ctx=>tree.print(ctx,Number(glowing));
-      return printScene(w,h,edge,p=>landscapeOn(p,w,h),[layer=>night.print(layer,Number(glowing)),lights],p=>{
+      return printScene(w,h,edge,p=>landscapeOn(p,w,h),[layer=>{night.print(layer,Number(glowing));fireworks(layer,fields);},lights],p=>{
         if(!glowing)hanging(p,poses);
         lettering(p,fields,vertical,look);
       });
@@ -527,6 +540,7 @@ export async function cardArt(canvas,look,angle,{reader=false,animateEditor=fals
           p.translate(-h*.5,0);
         }
         night.print(p,0);
+        fireworks(p,fields);
       };
       const branches=p=>{
         p.save();

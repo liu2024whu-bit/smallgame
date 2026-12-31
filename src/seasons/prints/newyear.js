@@ -61,7 +61,7 @@ export default [
     date:{days:['0303','0220','0209','0227','0217','0206','0225'],lunar:'正月十五'},
     tags:'元宵 正月十五 汤圆 花灯',
     caption:'一条街的灯都亮了，逛逛去？',
-    text:'跟着一只兔子灯走了半条街，差点忘了买汤圆。\n元宵节快乐！愿你一家团团圆圆，日子甜甜美美。',
+    text:'灯会那么多人，我还是一眼就认出了你。\n汤圆还热着，咱们边吃边逛吧。元宵快乐！',
     alternative:'过了十五才算过完年。\n前几天没见着，今晚一起逛灯会，好不好？',
     invitation:{script:'Lantern Festival',first:'谁家的兔子灯跑在前头？',second:'拐个弯，就是灯市了。',action:'点亮灯街',motif:9},
     scene:{view:'canal',name:'一街灯火',kind:'lantern',x:.3,y:.58},

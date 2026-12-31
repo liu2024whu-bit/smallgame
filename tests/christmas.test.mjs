@@ -66,7 +66,7 @@ test('Custom trees survive cycling in both directions and invalid settings fall 
   }
 });
 
-test('the original invitations stay in their own scene and lead back to matching painted cards',async()=>{
+test('the original invitations stay in their own scene and return to their entry in the calendar',async()=>{
   const {HEADINGS,festivals,cardSeason}=await import('../src/christmas/stationery.js');
   const {festivalRoute}=await import('../src/christmas/looks.js');
   const {occasion}=await import('../src/seasons/catalog.js');
@@ -77,7 +77,7 @@ test('the original invitations stay in their own scene and lead back to matching
     assert.equal(cardSeason({heading:topic.heading}),season);
     assert.equal(topic.leaf,leaf);
     assert.equal(occasion(topic.leaf).id,leaf);
-    assert.match(topic.painting,/\p{Script=Han}/u);
+    assert.equal(occasion(leaf).chapter[1],season==='christmas'?'christmas.html':'christmas.html#'+season);
     assert.doesNotMatch(topic.caption,/[a-z]/i);
   }
   const printed=['christmas','christmas','christmas','christmas','newyear','newyear','spring','spring','spring'];

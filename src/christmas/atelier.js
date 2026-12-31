@@ -275,10 +275,10 @@ export function createAtelier({tree,sky,note,refresh,leaveShow}){
     const story=document.querySelector('.story');
     story.hidden=edit;
     if(edit)document.querySelector('.stage').append($('chooser'));
-    else $('painted').before($('chooser'));
+    else story.querySelector('.art-links').append($('chooser'));
     $('viewfinder').hidden=!watch;
     $('resume').textContent=show?(season==='spring'?'‹ 回到河边':'‹ 回到湖边'):'‹ 继续布置';
-    $('open-year').hidden=true;
+    $('open-year').hidden=$('send-sky').hidden=true;
     $('viewfinder').classList.toggle('counting',show);
     document.querySelector('.winter-nav').hidden=watch;
     refresh();

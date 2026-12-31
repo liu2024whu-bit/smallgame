@@ -10,11 +10,34 @@ import { LOOKS,restoreLook,newYearLook,clockLook,springLook,yearRoute,nextLook,s
 import { letterPage } from '../src/christmas/night-letter.js';
 import { videoSettings } from '../src/christmas/frames.js';
 import { QrCode } from '../src/vendor/qrcodegen.js';
+import {playhead} from '../src/christmas/spark-score.js';
 import { midnightFrame } from '../src/christmas/midnight.js';
 import { chimeLights,openNotes } from '../src/christmas/sound.js';
 
 const fields={recipient:'小熊',wish:'一起看雪吧。\n❄️',signature:'小鹿',cover:'轻轻一碰',heading:2,tint:3,face:1,tune:2};
 const card={look:{...restoreLook(LOOKS[6]),rhythm:2,glow:2,fireflies:1,wind:2},fields,lamp:'岁岁平安',angle:-1.342,bells:true,moving:false};
+
+test('clock fireworks travel with the original card, independently of drawings, text and mounts',()=>{
+  const plain={...card,fields:{...fields,heading:yearTitle}};
+  const salvo=[[0,100,0,4],[60,27,16,1],[99,18,0,0]];
+  const special={...plain,fields:{...plain.fields,salvo,mounts:[{pin:240,level:1}]},
+    note:'新年好',drawing:[[[.1,.4],[.6,.5]]],layout:[1]};
+  const received=readLetter(letterCode(special));
+  assert.deepEqual(received.fields.salvo,salvo);
+  assert.equal(playhead(salvo,1).length,1);
+  assert.equal(playhead(salvo,1.61).length,3);
+  assert.equal(playhead(salvo,null).length,3);
+  const long=[salvo[0],...Array(7).fill(salvo[1])];
+  assert.ok(playhead(long,3.65,true).some(s=>s.age<.1));
+  assert.deepEqual(playhead(long,6.18,true),[]);
+  assert.deepEqual(received.fields.mounts,special.fields.mounts);
+  assert.equal(received.drawing.length,1);
+  assert.equal(received.note,'新年好');
+  assert.equal(readLetter(letterCode(plain)).fields.salvo,undefined);
+  assert.throws(()=>letterCode({...card,fields:{...fields,salvo}}));
+  for(const invalid of [[],[[40,50,1,3]],[[101,0,0,4]],[[0,23,0,5]],Array(9).fill(salvo[0])])
+    assert.throws(()=>letterCode({...plain,fields:{...plain.fields,salvo:invalid}}));
+});
 
 test('the inserted page is optional, bounded and independent of the cover',()=>{
   assert.equal(readLetter(letterCode(card)).note,undefined);

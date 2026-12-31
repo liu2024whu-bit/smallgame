@@ -55,7 +55,7 @@ export function festivalRoute(hash){
   if(hash==='#spring'||hash==='#write-spring')return 'spring';
   return yearRoute(hash)?'newyear':'christmas';
 }
-export const yearRoute=hash=>hash==='#newyear'||hash==='#write-newyear';
+export const yearRoute=hash=>hash==='#newyear'||hash==='#write-newyear'||hash==='#send-fireworks'||hash?.startsWith('#send-fireworks/')===true;
 export const sameLook=(a,b)=>Object.keys(OPTIONS).every(key=>a?.[key]===b?.[key]);
 export function invitationLook(hash){
   const palette=hash==='#fireworks'?6:hash==='#lanterns'?8:null;

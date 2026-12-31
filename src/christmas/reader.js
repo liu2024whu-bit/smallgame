@@ -87,6 +87,7 @@ function display(card,art,prints,closePreview){
     if(animated())frame=requestAnimationFrame(tick);
     else{
       if(elapsed>=0)playClock(countdown);
+      if(year&&opened)art.midnight(countdown+.88,true);
       ornaments?.settle();art.reveal(opened,false);art.inscription(lights,opened);
     }
   }
@@ -104,7 +105,7 @@ function display(card,art,prints,closePreview){
     envelope.setAttribute('aria-pressed',opened);
     seal.textContent=opened?'再看一眼圣诞树':fields.cover||(canvas.classList.contains('inspect')?'拆开来信':'轻点雪夜，拆开来信');
     if(puzzle&&!opened)seal.textContent=solved?'重读来信':fields.cover||'摇响四枚铃铛，拆开来信';
-    if(year)seal.textContent=elapsed>=0?'跳过倒数':opened?'再看一眼烟花':fields.cover||(animated()?'一起倒数，等零点烟花':'拆开新年来信');
+    if(year)seal.textContent=elapsed>=0?'跳过倒数':opened?'收起祝福':fields.cover||(animated()?'一起倒数，等零点烟花':'拆开新年来信');
     if(spring)seal.textContent=opened?'再看一眼花灯':fields.cover||occasion.cover;
     $('letter-words').textContent=opened?[greeting,fields.wish,fields.signature].filter(Boolean).join('。'):greeting;
     $('reply').hidden=!opened||!!closePreview;
@@ -124,7 +125,7 @@ function display(card,art,prints,closePreview){
     opened=value;
     if(year){
       if(!opened)art.midnight(-1);
-      else if(!animated())art.midnight(countdown+.88);
+      else if(!animated())art.midnight(countdown+.88,true);
     }
     ornaments?.toggle(opened);
     art.reveal(opened,animated());

@@ -1,6 +1,6 @@
 @font-face {
   font-family:WinterBrush;
-  src:url('../assets/fonts/ma-shan-zheng-winter.woff2?v=349') format('woff2');
+  src:url('../assets/fonts/ma-shan-zheng-winter.woff2?v=350') format('woff2');
   font-display:swap;
 }
 :root { --brush:WinterBrush,var(--font-note); color-scheme:dark; --gold:#ffe7b1; --ice:#dfebee; --sky:#1c3658; }
@@ -77,24 +77,6 @@ main {position:relative;min-height:max(340px,100dvh);display:grid;grid-template-
 .story {position:relative;z-index:1;pointer-events:none}
 .story button {pointer-events:auto;vertical-align:middle}
 .await-season :is(.story,#to-seasons,#guide-link) {visibility:hidden}
-/* A miniature of the same scene links to its painted postcard. */
-#painted {
-  display:flex;pointer-events:auto;width:max-content;max-width:100%;gap:.6em;white-space:nowrap;
-  margin:clamp(4px,1dvh,14px) auto 0;color:#f4e8ce;
-  font:clamp(15px,1.1vw,18px)/1.35 var(--font-note);letter-spacing:.04em;
-}
-#painted::before {
-  content:'';flex:none;width:2.6em;aspect-ratio:3/2;
-  background:url('../assets/seasons/proofs/start-winter.webp?v=349') 50% 50%/300% 300% no-repeat;
-  box-shadow:0 0 0 2px #f5ecda,0 3px 9px #07132180;
-  transform:rotate(-4deg);transition:transform .22s;
-}
-.new-year #painted::before {background-position:100% 50%}
-.spring #painted::before {background-image:url('../assets/seasons/proofs/newyear.webp?v=349');background-position:0 50%}
-
-#painted:is(:hover,:focus-visible) {color:#fff7df}
-#painted:is(:hover,:focus-visible)::before {transform:rotate(0) translateY(-2px)}
-.open #painted {display:none}
 .new-year #unfold::before {background-position:0 0}
 body:is(.new-year,.spring) h1 {width:fit-content;margin-block:.1em;color:#ffedc1;text-shadow:0 2px 16px #dc862355,0 3px 7px #0a0f25}
 
@@ -166,8 +148,6 @@ body:not(.open) .verse {letter-spacing:.09em;margin-top:1em}
 #dress:hover {background:#435965}
 #chooser {display:flex;align-items:center;justify-content:center;color:#ffeecb;text-shadow:0 1px 5px #132346}
 .art-links{display:flex;justify-content:center;align-items:center;margin-top:clamp(8px,2.2dvh,28px);gap:.6em}
-.art-links #painted{margin:0;padding-inline:.28em;gap:.68em}
-.art-links #painted::before{width:2.18em}
 .open .art-links{display:none}
 #look-album #guide-link{display:flex;width:max-content;margin:8px auto 0;color:var(--gold);font:16px var(--font-note)}
 .story #chooser {width:max-content}
@@ -183,7 +163,6 @@ body:not(.open) .verse {letter-spacing:.09em;margin-top:1em}
   .story .art-links{gap:.24em}
   .story .art-links #look{font-size:14px;padding-inline:.2em}
   .story .art-links #chooser :is(#previous,#next){width:32px}
-  .art-links #painted::before{width:1.88em}
 }
 #chooser button:hover {color:#fff;text-shadow:0 0 10px #ffd494}
 #chooser #previous,#chooser #next {font-size:25px;color:var(--script-ink)}
@@ -248,6 +227,12 @@ body:not(.open) .verse {letter-spacing:.09em;margin-top:1em}
 #capture {color:#ffe7ae;min-width:72px}
 #viewfinder.counting {font-size:clamp(14px,3.8vw,16px)}
 #viewfinder.counting button {padding-inline:clamp(6px,2.3vw,16px);min-width:0}
+#viewfinder #send-sky{color:#ffdfa1;white-space:nowrap}
+#viewfinder #send-sky:is(:hover,:focus-visible){background:#ffe8b01a}
+@media(max-width:475px){
+  #viewfinder.counting:has(#send-sky:not([hidden])){justify-content:space-evenly;width:96vw;max-width:394px;gap:0;padding-inline:3px;font-size:clamp(13px,3.69vw,15px)}
+  #viewfinder.counting button{padding-inline:clamp(3px,1.15vw,6px);white-space:nowrap;letter-spacing:.015em;min-height:42px}
+}
 #viewfinder.counting #open-year {color:#fff1be;background:#fbc0601f}
 #viewfinder.counting:has(#open-year[hidden]) :is(#hold-view,#capture) {display:none}
 .watching main::before {display:none}
@@ -386,7 +371,6 @@ body.open main::before {background:linear-gradient(90deg,#031b35cc,transparent 5
   main::before {background:radial-gradient(ellipse 36% 62% at 32% 35%,#03183452,transparent)}
 }
 @media (orientation:landscape) and (max-width:739px) {
-  #painted{gap:.36em;padding-inline:0;font-size:13px}
   .story #chooser #look{font-size:14px}
   .story #chooser #previous,.story #chooser #next{width:36px}
   .story .gilt {min-width:117px;padding-inline:8px;font-size:15px}
@@ -408,7 +392,6 @@ body.open main::before {background:linear-gradient(90deg,#031b35cc,transparent 5
   body.editing:not(.watching) main{grid-template-columns:49% 51%}
   body.editing:not(.watching) #atelier{margin-left:-4vw}
   body:not(.open) .verse{margin-block:.24em .56em;line-height:1.48}
-  body:not(.open) #painted{gap:.35em;font-size:13px;letter-spacing:.02em}
 }
 @media (max-height:390px) and (orientation:landscape) {
   .open .story {padding-bottom:0}
@@ -469,7 +452,6 @@ body.open main::before {background:linear-gradient(90deg,#031b35cc,transparent 5
 }
 @media (max-height:740px) and (orientation:portrait),(max-height:440px) and (orientation:landscape) {
   .story .edition {display:none}
-  #painted {margin-top:0;font-size:14px}
 }
 @media(max-width:370px){
   #atelier .tabs button{font-size:14px}

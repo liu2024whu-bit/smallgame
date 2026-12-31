@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {occasion} from '../src/seasons/catalog.js';
-import {midnight,sequence,shot,maxShots,lengthOfShow,zero,validScore,crossing} from '../src/seasons/gallery/score.js';
+import {midnight,replySky,replyShots,sequence,shot,maxShots,lengthOfShow,zero,validScore,crossing} from '../src/seasons/gallery/score.js';
 import {leapDuration} from '../src/seasons/gallery/tide.js';
 import {frameFor} from '../src/seasons/gallery/midnight.js';
 import {encodeLetter,decodeLetter,fresh} from '../src/seasons/letter.js';
@@ -62,4 +62,12 @@ test('one undo restores the previous fireworks and lettering together',()=>{
   assert.deepEqual(card.salvo,wishes);
   assert.ok(history.redo());assert.equal(card.salvo.length,1);
   history.reset();assert.equal(card.salvo,undefined);
+});
+
+test('replying to an older river scene passes only the new firework taps to the unified editor',()=>{
+  assert.deepEqual(replyShots(replySky(wishes)),wishes);
+  assert.equal(replySky([]),'#send-fireworks');
+  for(const hash of ['#send-fireworks','#send-fireworks/1,2,0,2/', '#send-fireworks/8,7,,1',
+    '#send-fireworks/0,0,4,1','#send-fireworks/7,7,0,2?note=abc',replySky(wishes)+'/0,0,2,2'])
+    assert.equal(replyShots(hash),undefined);
 });

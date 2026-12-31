@@ -1,4 +1,5 @@
 /*! 第20圈以前 · 四季来信 | SR20 · Small Room Contributors | See LICENSE */
+import {replyShots} from '../seasons/gallery/score.js';
 import {signTitle} from '../seasons/sky/title.js';
 import { CARDS, inTune, restoreWinter } from '../puzzles/christmas.js';
 import { LANTERN_SKY } from './sky-paper.js';
@@ -40,7 +41,7 @@ function sceneText(){
   const edition=document.querySelector('.story .edition');
   document.body.classList.toggle('new-year',year);
   document.body.classList.toggle('spring',spring);
-  const {leaf,painting,caption}=festivals[season];
+  const {leaf,caption}=festivals[season];
   edition.textContent=caption;
   const artwork=document.querySelector('.story h1 img');
   artwork.hidden=spring||year||!!artwork.dataset.failed;
@@ -56,8 +57,6 @@ function sceneText(){
   $('branches').textContent=spring?'花灯':year?'星光钟':'圣诞树';
   $('weather').textContent=spring||year?'夜色':'雪夜';
   $('to-seasons').href='seasons.html#book/'+leaf;
-  $('painted').href='seasons.html#write/'+leaf;
-  $('painted').ariaLabel='水彩画 · '+painting;
   $('guide-link').href='guide.html#'+season;
   $('again').textContent=spring?'再许个愿':year?'再倒数一次':'再玩一次';
   letter?.close();
@@ -93,7 +92,7 @@ function startYear(){
     if(state.sound&&audio.setEnabled(true))audio.clock(number);
     if(!done)return;
     arrived=true;
-    $('open-year').hidden=false;
+    $('open-year').hidden=$('send-sky').hidden=false;
     $('open-year').textContent=yearRead?'重读来信':'拆开来信';
     tree.reflect(tree.crown.x,tree.crown.y);
   },tree.clock);
@@ -161,7 +160,7 @@ $('write').onclick=()=>write();
 $('options').addEventListener('click',e=>{
   if(e.target.closest('#dress-photos')&&!$('write').disabled)write({photos:true});
 });
-async function write({photos=false,index=-1,puzzle=false}={}){
+async function write({photos=false,index=-1,puzzle=false,sparks=false,salvo}={}){
   finishDelivery();
   $('write').disabled=true;
   $('write').textContent='铺开中…';
@@ -173,7 +172,7 @@ async function write({photos=false,index=-1,puzzle=false}={}){
     $('write').disabled=false;
     audio.stop();
     $('write').textContent='写贺卡';
-    await postcard.open(atelier.look,tree.angle,moving,state.sound,{photos,index,puzzle,season:atelier.season,
+    await postcard.open(atelier.look,tree.angle,moving,state.sound,{photos,index,puzzle,sparks,salvo,season:atelier.season,
       blessing:atelier.spring&&springSent?wishes[wishIndex]:''});
   } catch {
     $('write').textContent='重试贺卡';
@@ -258,6 +257,7 @@ $('unfold').onclick=()=>atelier.spring?sendWish():atelier.newYear?startYear():sp
 $('gather').onclick=()=>spread(false);
 $('read').onclick=read;
 $('open-year').onclick=()=>{atelier.back();read();};
+$('send-sky').onclick=()=>{atelier.back();write({sparks:true});};
 $('again').onclick=()=>{
   if(atelier.newYear)return startYear();
   audio.stop();
@@ -296,11 +296,18 @@ addEventListener('hashchange',()=>{
     tree.wish('');sky.clearWish();sceneText();showScene();
     tree.grow();
   }
-  if(location.hash===festivals[atelier.season].route)write({puzzle:true});
+  followInvitation();
 });
+function followInvitation(){
+  if(location.hash===festivals[atelier.season].route)write({puzzle:true});
+  else if(location.hash==='#send-fireworks'||location.hash.startsWith('#send-fireworks/')){
+    const salvo=replyShots(location.hash);
+    if(location.hash.includes('/'))history.replaceState(null,'','#send-fireworks');
+    write({sparks:true,salvo});
+  }
+}
 sceneText();showOrder();showScene();
-tree.grow();
-if(location.hash===festivals[atelier.season].route)write({puzzle:true});
+tree.grow();followInvitation();
 
 const title=document.querySelector('h1 img');
 title.decode().then(()=>{

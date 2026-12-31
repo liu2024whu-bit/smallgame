@@ -81,7 +81,7 @@ export default [
     date:{days:['0907','0908','0907','0907','0907','0908','0907']},
     tags:'芦苇 白鹭 早安',
     caption:'岸边一只白鹭，水里也有一只。',
-    text:'早啊。\n今天出门早，在河边碰见一只白鹭。怕惊动它，我连走路都轻了些。',
+    text:'早呀。今早河边的芦花白了一片，走近才发现，里面还藏着一只白鹭。\n天凉了，出门记得带件外套。',
     alternative:'有颗露珠一直挂在草尖上。\n我等着它掉下来，倒先把自己的鞋尖弄湿了。',
     invitation:{script:'Morning Dew',first:'水里的白鹭一动不动，',second:'草尖的露珠快落下来了。',action:'看露珠落下',motif:7},
     scene:{view:'summer',name:'露落浅滩',kind:'rain',x:.47,y:.66},
