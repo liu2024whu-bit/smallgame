@@ -1,3 +1,4 @@
+import {setPaper} from './sky/daylight.js';
 import {lightVerse} from './sky/verses.js';
 import {onSwipe} from './swipe.js';
 import {sections,occasion} from './catalog.js';
@@ -85,6 +86,7 @@ export function createFolio(enter,theatre){
     const direction=step||Math.sign(index-(item?.section??index));
     item=next;
     page.dataset.season=index;
+    setPaper(page,next);
     const [night,middle]=tone(next.id),petal=motif[next.id]??leaves[index];
     page.style.setProperty('--night',night);
     page.style.setProperty('--middle',middle);

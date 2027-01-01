@@ -3,7 +3,7 @@ import {printedPhotos} from './design.js';
 
 // A letter borrows only the quiet half of the landscape. The uncut plate
 // and its original hit targets move together for a sender's optional puzzle.
-export function sceneLetter($,{save,reply,inspect,listen,stop}){
+export function sceneLetter($,{save,reply,inspect,listen,stop},radio){
   const root=$('studio'),page=$('scene-note'),search=$('scene-search');
   const prose=$('letter-lines'),pictures=$('letter-photos'),title=$('scene-title');
   const art=$('art'),clue=$('clue'),music=$('read-music');
@@ -31,6 +31,7 @@ export function sceneLetter($,{save,reply,inspect,listen,stop}){
     }
     $('projection').append(music);
     delete root.dataset.reading;
+    radio.dim(false);
     if(focus)(returnHere?.offsetWidth?returnHere:title).focus({preventScroll:true});
     returnHere=null;
     return true;
@@ -58,6 +59,7 @@ export function sceneLetter($,{save,reply,inspect,listen,stop}){
     const {card,photos}=data;
     returnHere=focus;
     root.dataset.reading='letter';
+    radio.dim(true);
     const heading=card.title.trim();
     $('letter-title').textContent=[...heading].length>7?heading:'';
     $('letter-to').textContent=card.to.trim();

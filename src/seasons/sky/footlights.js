@@ -131,10 +131,11 @@ export function glints(pose,width,height){
     const flicker=.56+.18*sin(phase)+.094*cos(phase*2.2)+.67*(pose.sound||0);
     const room=poem?readable(x/width,y/height):1;
     const lamp=(.16+.36*flicker+.52*wave)*(.45+.55*grows)*room;
+    const near=pose.fill*(look.palette?0:.61);
     const ink=inks[0],span=Math.min(H*1.03,W);
     light(ink[1],x,y,span*(i?.069:.119),lamp*.83);
-    light(ink[0],x,y,span*(i?.027:.04),lamp);
-    if(wave)star(x,y,span*.041,wave*.69*room);
+    light(ink[0],x,y,span*(i?.027:.04),lamp*(1-near));
+    if(wave)star(x,y,span*.041,wave*.69*room*(1-near));
     if(water){
       // The distant windows already have a reflection in the wash.
       // A few moving flecks suffice, and none land on the rocks.
@@ -198,8 +199,8 @@ export function floatingLight(pose,j){
 const supports={
   equinox:[.205,.082,.411],valentine:[.24,.108,.402], 'mothers-day':[.177,.065,.408], 'teachers-day':[.226,.106,.403],
   'womens-day':[.177,.065,.408], chongyang:[.16,.062,.408], arbor:[.289,.153,.396],
-  birthday:[.724,.457,.312],eve:[.795,.369,.295],thanks:[.691,.39,.229],
-  'winter-solstice':[.605,.213,.303],laba:[.603,.231,.308],
+  birthday:[.724,.457,.314],eve:[.795,.431,.302],thanks:[.691,.39,.225],
+  'winter-solstice':[.605,.251,.306],laba:[.603,.268,.308],
   'minor-heat':[.358,.225,.327],halloween:[.604,.33,.284],'heavy-snow':[.513,.293,.358],
 };
 let umber,indigo;
@@ -220,9 +221,9 @@ export function footlights(ctx,pose,level,height=0){
   const side=id==='birthday'||id==='reading'||id==='arbor'||id==='minor-heat'||id==='womens-day'?-1:1;
   function rest(x,y,span,foot,amount=1){
     const cx=X+S*x,cy=Y+S*y,a=amount*fill;
-    light(shadow,cx+S*span*.091*side,cy-.008*S,S*span*1.24,a*.67,.178);
-    light(shadow,cx,cy,S*foot*1.39,a*.92,.162);
-    light(shadow,cx,cy,S*foot,a,.075);
+    light(shadow,cx+S*span*.184*side,cy-.004*S,S*span*1.48,a*.46,.196);
+    light(shadow,cx,cy-.008*S,S*foot*1.55,a*.84,.196);
+    light(shadow,cx,cy,S*foot*1.1,a*.95,.099);
   }
   ctx.globalCompositeOperation='source-over';
   if(id==='youth'){
@@ -253,7 +254,7 @@ export function footlights(ctx,pose,level,height=0){
   ctx.globalCompositeOperation='lighter';
   if(outside||id==='fathers-day'||id==='reading')return;
   // A candle tints the desk at its near edge and dims when blown out.
-  const warm=id==='birthday'?1-.82*open:id==='christmas-eve'?1:.46;
+  const warm=id==='birthday'?1-.82*open:id==='christmas-eve'?1:id==='halloween'?.71:.17;
   const pulse=look.pulse===3?1:.88+.12*cos(clock*1.51)+.27*(pose.sound||0);
   const width=plate?.[0]??.4,base=plate?.[2]??level;
   const x=X-S*(id==='christmas-eve'?.061:.012);
@@ -274,7 +275,7 @@ export function keepsakes(ctx,pose,behind=false){
     ctx.scale(flat,1);ctx.globalCompositeOperation='source-over';ctx.globalAlpha=fill*op;
     ctx.drawImage(art,a,b,c,d,-.5*S*w,-.5*S*h,w*S,h*S);ctx.restore();
   }
-  if(vases.has(id)){
+  if(vases.has(id)&&!pose.meadow){
     const type=vases.get(id),bud=type===1;
     const w=bud?.106:type===2?.233:.188;
     const y=type===2?.307:bud?.329:.323;
@@ -283,14 +284,14 @@ export function keepsakes(ctx,pose,behind=false){
     if(behind)return;
     const shimmer=.45+.17*cos(clock*1.78)+.28*open;
     const x=X+(spring?.033:0)*S,level=Y+(spring?.348:y)*S;
-    light(ink[1],x,level,S*w*1.7,fill*shimmer*.38);
-    star(x-S*w*.205,level-S*.014,S*.029,fill*shimmer);
+    light(ink[1],x,level,S*w*1.7,fill*shimmer*.14);
+    if(type===0)star(x-S*w*.205,level-S*.014,S*.021,fill*shimmer*.71);
   }
   if(id==='birthday'){
     draw(3,.007,.241,.138,.013*sin(clock*2));
     for(let j=-1;j<2;j++){
       const x=X+S*j*.105,y=Y-S*(.325-j*j*.016);
-      light(ink[1],x,y,S*.237,fill*(1-open)*(.8+.19*sin(7*clock+j)));
+      light(ink[1],x,y,S*.183,fill*(1-open)*(.39+.09*sin(7*clock+j)));
     }
   }else if(id==='reading'){
     if(umber){

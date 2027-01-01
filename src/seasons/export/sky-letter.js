@@ -1,3 +1,4 @@
+import {daylight} from '../sky/daylight.js';
 import {brushFor} from '../sky/title.js';
 import {eveningTone,frameFor} from '../sky/view.js';
 import {renderSky} from '../sky/draw.js';
@@ -66,11 +67,12 @@ function viewFor(plan){
 function pen(ctx,card,plan,ink,photos){
   const {top,head,title,maxWidth,heading,cx,size,mounts,rows}=plan;
   ctx.save();
-  ctx.shadowColor='#090d28b3';ctx.shadowBlur=9*ctx.getTransform().a;
+  const day=daylight(card);
+  ctx.shadowColor=day?'#fff9eac9':'#090d28b3';ctx.shadowBlur=9*ctx.getTransform().a;
   ctx.textBaseline='middle';ctx.textAlign='center';
-  ctx.fillStyle='#fff5d9';
+  ctx.fillStyle=day?.ink??'#fff5d9';
   const y=top+head*.52;
-  if(ink?.img){
+  if(ink?.img&&!day){
     const width=min(head*5.13,maxWidth),h=width*ink.crop[3]/ink.crop[2];
     ctx.drawImage(ink.img,...ink.crop,cx-width/2,y-h/2,width,h);
   }else{
@@ -80,7 +82,7 @@ function pen(ctx,card,plan,ink,photos){
   ctx.font=size+'px '+faces[card.face||0];
   for(const row of rows){
     ctx.textAlign=row.align==='right'?'right':'left';
-    ctx.fillStyle=row.align==='body'?'#fff9ea':'#ffdda9';
+    ctx.fillStyle=row.align==='body'?(day?.ink??'#fff9ea'):(day?.seal??'#ffdda9');
     ctx.fillText(row.line,row.x,row.y,maxWidth);
   }
   ctx.restore();
@@ -95,7 +97,7 @@ export function measureLetter(card,wide,count,scroll=false){
   },pictures.map(p=>({...p,y:p.y-photoArea.y})),scroll);
 }
 function shade(ctx,w,h,view,card){
-  const ink=eveningTone(card)[0],wide=!view.tall;
+  const ink=daylight(card)?.paper??eveningTone(card)[0],wide=!view.tall;
   const wash=wide?ctx.createLinearGradient(0,0,w*.56,0):ctx.createLinearGradient(0,0,0,view.y-.19*view.size);
   wash.addColorStop(0,ink+'72');wash.addColorStop(.54,ink+'69');
   wash.addColorStop(.81,ink+'4a');wash.addColorStop(1,ink+'00');

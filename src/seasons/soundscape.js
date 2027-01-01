@@ -1,3 +1,4 @@
+import {songs} from './songs.js';
 import {bounces} from './sky/movement.js';
 import {meetingAt,waterAt,rings,rowing,splashAt} from './sky/cues.js';
 
@@ -7,32 +8,32 @@ export const records=[
   {id:'pages',name:'慢慢翻页'},
   {id:'starlight',name:'晚一点的星光'},
   {id:'birthday',name:'生日快乐'},
-];
+].map(song=>({...song,file:'assets/audio/'+song.id+'.mp3'}));
+const library=new Map([...records,...songs].map(song=>[song.id,song]));
 const scenes=[
-  ['window','harbour','newyear','journey','labour'],
-  ['window','crockery','laba','eve','winter-solstice','thanks'],
-  ['window','paper','reading','graduation','exam','teachers-day'],
-  ['window','leaves','arbor','equinox','start-spring','womens-day','ordinary','dragon-head'],
-  ['window','ring','hello','solstice'],
-  ['pages','leaves','national','autumn','start-autumn','chongyang','valentine','mothers-day','start-summer'],
-  ['pages','paper','meeting','little-year','lantern'],
-  ['pages','film','may20'],
-  ['pages','radio','fathers-day'],
-  ['pages','bounce','youth'],
-  ['pages','air','childrens-day','minor-heat'],
-  ['pages','knock','halloween'],
-  ['pages','stroke','dragon-boat'],
-  ['pages','lantern','spring'],
-  ['starlight','dew','white-dew','qingming','mid-autumn'],
-  ['starlight','stars','qixi','goodnight'],
-  ['starlight','snow','christmas-eve','start-winter','heavy-snow','christmas'],
-  ['starlight','firework','year-end'],
-  ['birthday','air','birthday'],
+  ['harbour','newyear','journey','labour'],
+  ['crockery','laba','eve','winter-solstice','thanks'],
+  ['paper','reading','graduation','exam','teachers-day'],
+  ['leaves','arbor','equinox','start-spring','womens-day','ordinary','dragon-head'],
+  ['ring','hello','solstice'],
+  ['leaves','national','autumn','start-autumn','chongyang','valentine','mothers-day','start-summer'],
+  ['paper','meeting','little-year','lantern'],
+  ['film','may20'],
+  ['radio','fathers-day'],
+  ['bounce','youth'],
+  ['air','childrens-day','minor-heat'],
+  ['knock','halloween'],
+  ['stroke','dragon-boat'],
+  ['lantern','spring'],
+  ['dew','white-dew','qingming','mid-autumn'],
+  ['stars','qixi','goodnight'],
+  ['snow','christmas-eve','start-winter','heavy-snow','christmas'],
+  ['firework','year-end'],
+  ['air','birthday'],
 ];
-export const repertoire=new Map(scenes.flatMap(([record,effect,...days])=>days.map(id=>[id,{record,effect}])));
+export const repertoire=new Map(scenes.flatMap(([effect,...days])=>days.map(id=>[id,{record:id,effect}])));
 export function selection(id,override){
-  const record=override||repertoire.get(id)?.record;
-  return records.find(r=>r.id===record)||records[0];
+  return library.get(override)??library.get(id)??records[0];
 }
 
 // The same contact times drive the ink and foley. Discrete effects are

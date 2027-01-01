@@ -40,6 +40,9 @@ export async function checkSceneSound(browser,origin){
     await $('#tuner .power').tap();
     await $('#receiver[data-playing=false]').waitFor();
     await $('#tuner .foley button').tap();
+    await $('#tuner select').selectOption('dragon-boat');
+    await $('#receiver[data-playing=true]').waitFor();
+    assert.equal(await $('#tuner strong').textContent(),'竞渡');
     await $('#tuner .programme button').nth(2).tap();
     await $('#receiver[data-playing=true]').waitFor();
     await page.waitForFunction(()=>document.querySelector('#tuner strong').textContent==='慢慢翻页');
@@ -53,7 +56,7 @@ export async function checkSceneSound(browser,origin){
     assert.equal(await $('#tuner .foley button').first().getAttribute('aria-pressed'),'false');
     assert.equal(await $('#receiver').getAttribute('data-playing'),'false');
     assert.ok(tracks.every(([host,,ok])=>host===start.origin&&ok));
-    assert.deepEqual(new Set(tracks.map(([,file])=>file)),new Set(['starlight.mp3','pages.mp3']));
+    assert.deepEqual(new Set(tracks.map(([,file])=>file)),new Set(['qixi.mp3','dragon-boat.mp3','pages.mp3']));
     assert.deepEqual(errors,[]);
   }finally{await page.close();}
 }

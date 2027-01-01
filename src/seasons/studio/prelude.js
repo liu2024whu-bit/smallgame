@@ -1,3 +1,4 @@
+import {setPaper} from '../sky/daylight.js';
 import {sceneLetter} from './scene-letter.js';
 import {tone} from '../sky/view.js';
 import {signTitle} from '../sky/title.js';
@@ -12,7 +13,7 @@ import {lunar} from '../calendar.js';
 export function createPrelude($,desk,theatre,{radio,back,save,letter}){
   const root=$('studio'),stage=$('prelude'),editor=$('editor');
   const motion=$('scene-motion'),stir=$('stir'),caption=$('action-label');
-  const note=sceneLetter($,letter);
+  const note=sceneLetter($,letter,radio);
   const reduce=matchMedia('(prefers-reduced-motion:reduce)');
   const rail=$('quick-looks'),ink=$('scene-ink'),illustrate=previews(rail);
   const album=$('scene-album'),subject=$('sky-subject');
@@ -42,7 +43,7 @@ export function createPrelude($,desk,theatre,{radio,back,save,letter}){
     const font=parseFloat(getComputedStyle(name).fontSize);
     return ()=>{
       const title=$('scene-title');
-      if(text!==title.textContent||!title.offsetWidth)return;
+      if(text!==title.textContent||!title.offsetWidth||getComputedStyle(title).flexDirection==='column')return;
       stage.dataset.passage='';
       const box=title.getBoundingClientRect();
       const dx=old.left-box.left+.5*(old.width-box.width);
@@ -136,6 +137,8 @@ export function createPrelude($,desk,theatre,{radio,back,save,letter}){
   function reflect(){
     if(!visible())return;
     const {card}=draft;
+    setPaper(root,card);
+    if(root.dataset.daylight==='poem'&&$('scene-title').textContent!==lines.title)root.dataset.daylight='sun';
     const quiet=theatre.paused||card.motion==='still';
     motion.setAttribute('aria-pressed',String(!quiet));
     motion.textContent=quiet?'继续':'暂停';
@@ -151,7 +154,10 @@ export function createPrelude($,desk,theatre,{radio,back,save,letter}){
     ink.title=gathered?'让水彩在星光里显出来':'留下星光勾出的轮廓，寄出的信里也能看见';
     for(const b of rail.children)b.setAttribute('aria-pressed',String(+b.dataset.theme===desk.look));
     offer();
-    const name=$('look-name').textContent;
+    const look=$('look-name').textContent;
+    const name=look===$('scene-title').textContent?'换个布景':look;
+    $('open-looks').setAttribute('aria-label','打开画册，当前是'+look);
+    $('arrange').setAttribute('aria-label','调整布景，当前是'+look);
     $('open-looks').style.setProperty('--lamp',$('look-name').style.getPropertyValue('--glint')||'#ffd987');
     if($('scene-look').textContent!==name){
       if(!reduce.matches&&!adjusting()&&$('scene-look').textContent){
@@ -160,8 +166,6 @@ export function createPrelude($,desk,theatre,{radio,back,save,letter}){
         label.animate([{opacity:.35,transform:'translateY(3px)'},{opacity:1}],{duration:240,easing:'ease-out'});
       }
       $('scene-look').textContent=name;
-      $('open-looks').setAttribute('aria-label','打开画册，当前是'+name);
-      $('arrange').setAttribute('aria-label','调整布景，当前是'+name);
     }
   }
   // The last line of a long sheet fades into the paper only while there
@@ -226,7 +230,7 @@ export function createPrelude($,desk,theatre,{radio,back,save,letter}){
     $('scene-view').textContent='赏画';
     if(album.open)album.close();
     stage.hidden=true;
-    delete root.dataset.making;delete root.dataset.ink;
+    delete root.dataset.making;delete root.dataset.ink;delete root.dataset.daylight;
     document.body.classList.remove('at-window');
     viewport?.removeEventListener('resize',fitKeyboard);
     viewport?.removeEventListener('scroll',fitKeyboard);

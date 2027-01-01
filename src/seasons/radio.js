@@ -12,6 +12,7 @@ export function createRadio({report=()=>{},winter=false,initialSound=true}={}){
   let settings;
   try{settings=JSON.parse(localStorage.getItem(key));}catch{}
   const prefs=preferences(settings??{on:initialSound,effects:initialSound});
+  let reading=false;
   let day,override,activated=false,context,media,music,fx,instruments,meter,samples;
   let active,swapping,playing=false,generation=0,muted=false,duck,returnLevel,peak=0;
   let queue=[],last=-1,failed=false,notify=()=>{};
@@ -24,7 +25,7 @@ export function createRadio({report=()=>{},winter=false,initialSound=true}={}){
   function mix(){
     if(!context)return;
     const vol=audible()&&!swapping?prefs.level:0;
-    music.gain.setTargetAtTime(vol*(duck?.11:.61)*(active==='birthday'?1.21:1),context.currentTime,vol?.22:.044);
+    music.gain.setTargetAtTime(vol*(duck?.11:reading?.32:.61)*(active==='birthday'?1.21:1),context.currentTime,vol?.22:.044);
     fx.gain.setTargetAtTime(live()&&prefs.effects?.52:0,context.currentTime,.016);
   }
   function quiet(ms=1550){
@@ -69,7 +70,7 @@ export function createRadio({report=()=>{},winter=false,initialSound=true}={}){
     if(!live()||failed)return;
     playing=false;failed=true;
     notify();
-    report('琴声还没接上，稍后可以再听。');
+    report('这首还没放出来，过一会儿再试试吧。');
   }
   function start(){
     if(!audible()||failed||!media)return;
@@ -79,7 +80,7 @@ export function createRadio({report=()=>{},winter=false,initialSound=true}={}){
     const run=++generation;
     if(active!==id||media.error){
       active=id;
-      media.src='assets/audio/'+id+'.mp3';
+      media.src=track().file;
     }
     mix();
     media.onerror=()=>{if(run===generation&&audible())unavailable();};
@@ -119,7 +120,7 @@ export function createRadio({report=()=>{},winter=false,initialSound=true}={}){
   function visit(id){
     if(day===id)return;
     silence();
-    day=id;override=null;activated=false;failed=false;
+    day=id;reading=false;override=null;activated=false;failed=false;
     update();
   }
   function change(values){
@@ -158,7 +159,12 @@ export function createRadio({report=()=>{},winter=false,initialSound=true}={}){
     if(document.hidden){silence();update();context?.suspend().catch(()=>{});}
     else if(activated)activate();
   }
-  // A letter's chime and movie preview have their own controls and soundtrack.
+  // While reading, lower the music without changing the listening preference.
+  function dim(value){
+    if(reading===value)return;
+    reading=value;mix();
+  }
+  // A movie preview or a separate letter has its own soundtrack.
   function cover(){
     const next=!!document.querySelector('dialog[open]:not(#winter-note)');
     if(next===muted)return;
@@ -173,7 +179,7 @@ export function createRadio({report=()=>{},winter=false,initialSound=true}={}){
     silence();generation++;media?.pause();playing=false;
   });
   window.addEventListener('pageshow',e=>{if(e.persisted)visibility();});
-  return {activate,change,advance,touch,visit,quiet,silence,pulse,track,
+  return {dim,activate,change,advance,touch,visit,quiet,silence,pulse,track,
     tune(id){override=id;change({on:true,level:prefs.level||.53});},
     get automatic(){return !override;},
     get playing(){return playing;},get failed(){return failed;},

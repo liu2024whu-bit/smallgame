@@ -1,7 +1,8 @@
 import {reflection} from './reflection.js';
 import {rise} from '../../christmas/growth.js';
 import {swatch} from '../../christmas/sky-paper.js';
-import {framesFor,thread,painting} from './plates.js';
+import {framesFor,thread} from './plates.js';
+import {material,watercolour} from './materials.js';
 import {pieces} from './marionette.js';
 import {leafLight} from './movement.js';
 import {cycle} from '../gallery/pigment.js';
@@ -69,13 +70,13 @@ export function paintScene(ctx,art,id,pose,tools){
   const {S,X,Y,time,age,open,look,small,opacity,lit}=pose;
   if(opacity<=.005)return;
   const {star,light,inks}=tools;
-  const list=pieces(id,time,age,open);
+  const list=pieces(id,time,age,open,pose.meadow);
   for(const part of list){
     const rect=framesFor(id)[part.cell];
-    const [sx,sy,sw,sh]=rect;
+    const finish=material(id,part.cell);
     const frame=frameBounds(part,rect,pose);
     const {x,y,w,h,l,top,flat,angle}=frame;
-    const keep=(inFront(id)?.987:.959)*opacity;
+    const keep=(id==='solstice'?.88:.991)*opacity;
     const glow=opacity*lit*(id==='eve'||id==='laba'?.63:1);
     const rate=look.pulse===3?0:time;
     const pulse=.5+.5*cos(2*rate),head=1.61*cycle(rate*.188)-.22;
@@ -122,19 +123,23 @@ export function paintScene(ctx,art,id,pose,tools){
     }
     ctx.globalAlpha=keep;
     if(id==='eve'&&part.cell===4)dinnerShade(ctx,w,h,l,top,open,keep);
-    const source=painting(art,rect);
-    if(source===art)ctx.drawImage(art,sx,sy,sw,sh,l,top,w,h);
-    else ctx.drawImage(source,l,top,w,h);
-    ctx.globalCompositeOperation='lighter';
+    if(id==='meeting'){
+      ctx.shadowColor='#5b2e19aa';
+      ctx.shadowBlur=S*(.012+.039*open);
+      ctx.shadowOffsetY=S*(.008+.056*open);
+      ctx.shadowOffsetX=-S*(.007+.018*open);
+    }
+    ctx.drawImage(watercolour(art,rect,finish),l,top,w,h);
+    if(id==='meeting')ctx.shadowColor='transparent';
+    // A glint on paint reflects the local colour. Additive light is
+    // reserved for real sources such as lanterns and cabin windows.
     const [outline,interior]=thread(art,rect);
     const sizes=min(1,part.width*2.16);
     const side=S*(.016+.028*sizes);
-    if(part.width>.245)light(inks[look.palette?0:3][1],0,0,w*.92,glow*.172,h/w);
-    const fadeBelow=part.water||id==='hello'||id==='youth'||id==='fathers-day'||
-      id==='reading'||id==='birthday'||id==='winter-solstice'||id==='laba'||id==='eve'||id==='thanks';
+    const polish=look.palette?max(.59,finish.gloss):finish.gloss;
     for(let k=0;k<2;k++){
       const bank=k?interior:outline;
-      const budget=(small?147:248)*sizes*(k?.58:1)*(list.length>=4?.81:1);
+      const budget=(small?58:104)*sizes*(k?.82:.57)*(list.length>=4?.71:1);
       const skip=max(1,Math.ceil(bank.length/budget));
       for(let j=0;j<bank.length;j+=skip){
         const {u,v,ink,a,b}=bank[j];
@@ -144,29 +149,33 @@ export function paintScene(ctx,art,id,pose,tools){
         const pass=rise(1-abs(turn-head)*7);
         const beat=age<0?0:rise(1-abs(turn-.62*age+.08)*6);
         const lum=cos(a*19+rate*(.96+b)),quad=lum*lum*lum*lum,flash=quad*quad;
-        const col=look.palette?0:a>.71?ink:a<.19?1:0;
-        // Leave the bottom edge in shade, especially on a stone pier or
-        // beneath crockery. Rim light belongs on the top and sides.
-        const shade=id==='qingming'?.44:rice||waterReed?1-rise((v-.68)/.233):fadeBelow?1-.93*rise((v-.786)/.174):1;
-        const alpha=(k?.49:.86)*glow*(.23+.59*flash+.62*pass+.93*beat)*shade;
-        const r=side*(.092+.205*b+.115*flash);
+        const col=look.palette?0:a>.28?ink:1;
+        // Let the upper edge catch a passing light. The rest falls off
+        // into shadow without tracing a complete line around the object.
+        const shade=(1-rise((v-(rice||waterReed?.51:.64))/.3))*(1-.62*rise(u+.4*v));
+        const alpha=glow*(polish*(.17+.54*flash+.51*pass)+.72*beat)*shade;
+        if(alpha<.055)continue;
+        const r=side*(.139+.116*b+.09*flash);
         light(inks[col][0],xx,yy,r,alpha);
-        if(a<.088&&flash>.21){
-          light(inks[col][1],xx,yy,side*1.78,alpha*.53);
-          star(xx,yy,side*1.18,alpha*flash,col);
+        if(a<.064&&flash>.52&&alpha>.24){
+          star(xx,yy,side*.83,alpha*flash*.74,col);
         }
       }
     }
+    ctx.globalCompositeOperation='lighter';
     const detail=lights[id];
     if(detail){
       for(const [i,[u,v]] of detail.entries()){
         const xx=l+w*u,yy=top+h*v,flock=id==='qixi';
         const round=id==='lantern'||id==='halloween';
         const fire=flock?rise((age-.45+.192*abs(2-i))/.48):0;
-        const a=glow*(.58+.28*cos(rate*1.78+i*1.72)+.21*open+.41*fire);
-        light(inks[0][1],xx,yy,side*(round?9:4),a);
-        light(inks[0][0],xx,yy,side*(round?3.9:.79),a);
-        if(!round)star(xx,yy,side*(1.24+.7*fire),a);
+        const a=glow*(.32+.113*cos(rate*1.78+i*1.72)+.14*open+.22*fire);
+        const tint=look.palette?0:round?7:id==='solstice'?3:0;
+        light(inks[tint][1],xx,yy,side*(round?8.7:3.8),a*.83);
+        if(!round){
+          light(inks[tint][0],xx,yy,side*.59,a*.78);
+          if(flock||!part.water)star(xx,yy,side*(.89+.41*fire),a*.73,tint);
+        }
       }
     }
     if(id==='dragon-head'&&look.flow!==4){
@@ -205,7 +214,7 @@ export function paintScene(ctx,art,id,pose,tools){
       const a=part.dial*.327-2;
       star(l+w*(.73+.084*sin(a)),top+h*(.527-.113*cos(a)),S*.053,glow);
     }
-    if(id==='mid-autumn')light(inks[0][1],0,0,w*1.34,glow*(.32+.11*pulse));
+    if(id==='mid-autumn')light(inks[0][1],0,0,w*1.34,glow*(.061+.039*pulse));
     ctx.restore();
   }
 }

@@ -37,9 +37,9 @@ test('each occasion has a local recording and an ordered cue list',()=>{
 });
 
 test('manual tuning, separate mute switches and corrupt local settings',()=>{
-  assert.equal(selection('qixi').id,'starlight');
+  assert.equal(selection('qixi').id,'qixi');
   assert.equal(selection('qixi','window').id,'window');
-  assert.equal(selection('qixi','').id,'starlight');
+  assert.equal(selection('qixi','').id,'qixi');
   assert.equal(selection('birthday').id,'birthday');
   assert.deepEqual(preferences(null),preferences({level:NaN}));
   assert.deepEqual(preferences({effects:false,level:10}),{on:true,effects:false,level:1});

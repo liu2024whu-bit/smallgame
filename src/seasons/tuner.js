@@ -1,4 +1,5 @@
-import {records} from './soundscape.js';
+import {sections,leaves} from './catalog.js';
+import {records,selection} from './soundscape.js';
 
 // A single bedside radio for both stages. No extra screen between the
 // button and the music. The tuning dial uses the existing radio watercolour.
@@ -16,18 +17,31 @@ export function wireRadio(button,radio,{bells}={}){
     <div class="tuner-volume">
       <label for="air-level">音量</label><input id="air-level" type="range" min="0" max="100" step="1">
     </div>
-    <div class="programme" role="group" aria-label="选曲"></div>
+    <div class="programme" role="group" aria-label="选曲"><select aria-label="按节日选曲"></select></div>
     <div class="foley"></div>`;
   document.body.append(panel);
   const find=s=>panel.querySelector(s);
   const level=find('input'),power=find('.power'),programme=find('.programme');
   const title=find('strong'),running=find('small'),sounds=find('.foley');
-  const playlist=[{name:'随画面换曲',id:''},...records];
+  const other=find('select');
+  const placeholder=new Option('更多曲子','');
+  other.add(placeholder);
+  sections.forEach((label,section)=>{
+    const group=document.createElement('optgroup');
+    group.label=label;
+    for(const day of leaves){
+      if(day.section!==section||day.id==='birthday')continue;
+      group.append(new Option(day.name+' · '+selection(day.id).name,day.id));
+    }
+    other.append(group);
+  });
+  other.onchange=()=>radio.tune(other.value);
+  const playlist=[{name:'随节日换曲',id:''},...records];
   const choices=playlist.map(item=>{
     const choice=document.createElement('button');
     choice.textContent=item.name;
     choice.onclick=()=>radio.tune(item.id);
-    programme.append(choice);
+    programme.insertBefore(choice,other);
     return choice;
   });
   const effects=document.createElement('button');
@@ -46,6 +60,8 @@ export function wireRadio(button,radio,{bells}={}){
   function reflect(){
     const {playing,failed,prefs,automatic}=radio;
     const song=radio.track();
+    other.value=automatic||records.includes(song)?'':song.id;
+    placeholder.text=other.value?'随节日换曲':'更多曲子';
     level.value=Math.round(prefs.level*100);
     const label=failed?'暂时没接上':playing?'正在听':prefs.on?'这一首':'已暂停';
     if(running.textContent!==label)running.textContent=label;

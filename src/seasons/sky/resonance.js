@@ -11,8 +11,8 @@ const blend=(a,b,u)=>a+(b-a)*u;
 
 // The painted subjects and the cloud of grains have different depths.
 // Keep the contact point on the visible surface through turns and dissolves.
-export function contactSpace({id,clock,open,yaw,tilt,painted,project},t){
-  const parts=pieces(id,clock,t,open),rects=framesFor(id);
+export function contactSpace({id,clock,open,yaw,tilt,painted,project,meadow},t){
+  const parts=pieces(id,clock,t,open,meadow),rects=framesFor(id);
   function ink(x,y,z=0){
     const [u,v]=project(x,y,z,yaw,tilt);
     return [.5+u,.5+v];

@@ -1,3 +1,4 @@
+import {daylight} from './daylight.js';
 import {setting,panorama} from './places.js';
 import {occasion,plateURL} from '../catalog.js';
 import {backdrop} from '../scenes.js';
@@ -146,7 +147,8 @@ export function ground(ctx,w,h,card,img,view,haze){
   tint(ctx,w,h,defaults(card).vignette,view);
 }
 function landscape(ctx,w,h,card,img,view,haze){
-  const [deep,middle,glow]=eveningTone(card),{tall,x,y,size}=view;
+  const day=daylight(card);
+  const [deep,middle,glow]=day?[day.sky,day.paper,day.glow]:eveningTone(card),{tall,x,y,size}=view;
   ctx.save();
   const grad=ctx.createLinearGradient(0,0,0,h);
   grad.addColorStop(0,deep);grad.addColorStop(.625,middle);grad.addColorStop(1,glow);

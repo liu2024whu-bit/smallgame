@@ -25,8 +25,8 @@ export default [
   {
     id:'autumn',name:'秋分',title:'长椅空着',paper:'vellum',
     date:{days:['0923','0923','0922','0923','0923','0923','0922']},
-    caption:'路灯亮了，长椅上铺了一层金黄。',
-    text:'公园里有张长椅，落满了银杏叶。\n本来想坐一会儿，走近了又有点舍不得。',
+    caption:'长椅上铺了薄薄一层银杏叶。',
+    text:'坐了一会儿，捡了好几片银杏叶。\n挑了把最好看的小扇子，夹在信里寄给你。',
     alternative:'刚才有片黄叶搭了段顺风车。\n在我肩上，从公园门口一直坐到了路口。',
     invitation:{script:'A Golden Afternoon',first:'树影正好落在长椅上，',second:'又落了几片银杏叶。',action:'吹落银杏',motif:5},
     scene:{view:'autumn',name:'银杏飞旋',kind:'ginkgo',x:.34,y:.2},

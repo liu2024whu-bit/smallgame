@@ -1,0 +1,89 @@
+/* Cloth at the foot of the calendar takes its colour from the open page. */
+#book[data-daylight]{
+  --hem:var(--day-paper);--gold:var(--day-seal);--ivory:var(--day-ink);
+  color:var(--ivory);text-shadow:0 1px 5px var(--day-paper);
+}
+#book[data-daylight]::before{
+  background:linear-gradient(transparent calc(100% - var(--rail) - var(--floor) - 11.5svh),
+    var(--hem) calc(100% - var(--rail) - var(--floor) + 18px))
+}
+#book[data-daylight]::after{background:var(--fiber) center/cover;mix-blend-mode:multiply;opacity:.23;
+  mask-image:linear-gradient(transparent,black 56%)}
+#book[data-daylight] :is(.calendar,#date,#list small){color:var(--ivory)}
+#book[data-daylight] #date span::after{color:var(--gold)}
+#book[data-daylight] #name{ text-shadow:none }
+#book[data-daylight] #list button::before{box-shadow:0 1px 4px #623c2329}
+#book[data-daylight] #tabs [aria-pressed=true]::after{background:linear-gradient(90deg,transparent,var(--gold),transparent)}
+/* Keep the drawing tools, popovers and letters on their own paper. */
+#studio[data-daylight] #prelude{
+  --soft-shadow:#fff9e7e0;--deep:var(--day-ink);--accent:var(--day-seal);
+  --rule:#66432060;--paper:255 249 234;
+}
+#studio[data-daylight] #scene-title span{
+  background:none;color:var(--day-ink);text-shadow:none;filter:none;
+}
+#studio[data-daylight] #letter-lines{ text-shadow:inherit;scrollbar-color:var(--day-seal) transparent }
+#studio[data-daylight] #scene-note::before{
+  background:radial-gradient(ellipse closest-side,var(--day-paper),transparent 98%)
+}
+#studio[data-daylight] :is(#scene-title,#scene-caption,header){text-shadow:0 1px 5px var(--day-paper)}
+#book[data-daylight] #name.brushed canvas,#studio[data-daylight] #scene-title.brushed canvas{
+  filter:brightness(.28) saturate(1.6)
+}
+#book[data-daylight] #enter-day,#studio[data-daylight] #prelude :is(#stir,#scene-letter){
+  background:var(--day-ink) var(--fiber) center/cover;background-blend-mode:multiply;
+  color:var(--day-paper);box-shadow:0 4px 10px #6a43282b,inset 0 0 0 1px #ffffff30
+}
+#studio[data-daylight] #prelude #scene-write{
+  background:var(--day-paper) var(--fiber) center/cover;color:var(--day-ink)
+}
+#studio[data-daylight] #prelude #arrange{
+  background:rgb(var(--paper)/.68);border-color:var(--rule);color:var(--day-ink)
+}
+#studio[data-daylight] #prelude :is(.letter-actions button,#read-now):hover{
+  background:var(--day-paper);color:var(--day-ink)
+}
+#studio[data-daylight] #open-looks::before{box-shadow:inset 0 0 0 1px #88542e61,0 0 8px #edab4361}
+#studio[data-daylight] #prelude #receiver:is([data-playing=true],[aria-expanded=true]){color:var(--day-seal)}
+/* A short seal inscription, read top to bottom. Never turn custom writing
+   or the letter on its side. Small phones retain the horizontal heading. */
+@media(min-width:1060px) and (min-height:690px) and (min-aspect-ratio:1.101),
+      (min-width:370px) and (min-height:764px) and (max-aspect-ratio:3/4){
+  #studio[data-daylight=poem][data-making=scene]:not([data-reading]):not([data-receiver]):not([data-viewing]) #poem:has([data-length="4"]){
+    display:grid;place-items:center;justify-content:center;
+    grid-template-areas:'words heading seal';gap:2.36vw;padding-bottom:3.25vh;
+    margin-top:3vh;
+  }
+  #studio[data-daylight=poem]:not([data-reading]):not([data-receiver]) #poem:has([data-length="4"]) #occasion{
+    grid-area:seal;align-self:start;margin:.47em 0 0;writing-mode:vertical-rl;
+    font-size:clamp(15px,1.16vw,24px);color:var(--day-seal)
+  }
+  #studio[data-daylight=poem]:not([data-reading]):not([data-receiver]) #scene-title[data-length="4"]{
+    grid-area:heading;display:flex;flex-direction:column;
+    font-size:min(5.55vw,8.56dvh);line-height:1.1;margin:0
+  }
+  #studio[data-daylight=poem]:not([data-reading]):not([data-receiver]) #poem:has([data-length="4"]) .scene-verse{
+    grid-area:words;writing-mode:vertical-rl;text-align:start;padding-top:1.27em;
+    height:min(40dvh,28vw);line-height:2.12
+  }
+  #studio[data-daylight=poem]:not([data-reading]):not([data-receiver]) #poem:has([data-length="4"]) #scene-caption{
+    display:block;min-height:0;font-size:min(1.43vw,2.12vh);text-wrap:wrap
+  }
+  #studio[data-daylight=poem]:not([data-reading]):not([data-receiver]) #invitation:has([data-length="4"]){top:48%}
+}
+
+@media(min-width:370px) and (min-height:764px) and (max-aspect-ratio:3/4){
+  #studio[data-daylight=poem][data-making=scene]:not([data-reading]):not([data-receiver]):not([data-viewing]) #poem:has([data-length="4"]){
+    gap:clamp(16px,5vw,36px);padding-bottom:1.35dvh;margin-top:0
+  }
+  #studio[data-daylight=poem]:not([data-reading]):not([data-receiver]) #scene-title[data-length="4"]{
+    font-size:min(10.8vw,5dvh)
+  }
+  #studio[data-daylight=poem]:not([data-reading]):not([data-receiver]) #poem:has([data-length="4"]) .scene-verse{
+    height:21dvh;padding-top:0
+  }
+  #studio[data-daylight=poem]:not([data-reading]):not([data-receiver]) #poem:has([data-length="4"]) #scene-caption{
+    font-size:clamp(14px,min(4.25vw,1.93dvh),20px)
+  }
+  #studio[data-daylight=poem]:not([data-reading]):not([data-receiver]) #invitation:has([data-length="4"]){top:calc(28% + 5px)}
+}

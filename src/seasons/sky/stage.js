@@ -1,3 +1,4 @@
+import {daylight,subjectFrame} from './daylight.js';
 import {camera,ground,skySource,skyImage,frameFor,vapour,mountFrame} from './view.js';
 import {departure,reframe,travel} from './passage.js';
 import {cadence} from './budget.js';
@@ -90,7 +91,7 @@ export function createStage($,redraw,radio){
     mode=next;
     if(move&&(quiet||move.w!==w||move.h!==h||time-move.time>=move.duration))move=null;
     view=move?travel(id,w,h,move.view,target,(time-move.time)/move.duration):target;
-    const key=[w,h,id,next,target.y,target.size,card.design?.palette,card.design?.vignette,image?.src,!!mist].join();
+    const key=[w,h,id,next,daylight(card)?.sky,target.y,target.size,card.design?.palette,card.design?.vignette,image?.src,!!mist].join();
     if(move||key!==signature){
       // Only dissolve between different washes. The camera carries a single
       // image so railings and their reflections can never appear twice.
@@ -122,7 +123,8 @@ export function createStage($,redraw,radio){
     renderSky(ctx,w,h,card,time,props);
   }
   function point(e){
-    const r=air.getBoundingClientRect(),v=view||frameFor(air.width,air.height,panel.dataset.making==='arrange',fullView());
+    const r=air.getBoundingClientRect();
+    const v=latest?subjectFrame(latest.card,latest.props.view):frameFor(air.width,air.height,panel.dataset.making==='arrange',fullView());
     return {x:((e.clientX-r.left)*air.width/r.width-v.x)/v.size,
       y:((e.clientY-r.top)*air.height/r.height-v.y)/v.size,size:v.size*r.width/air.width};
   }
@@ -133,7 +135,7 @@ export function createStage($,redraw,radio){
   }
   function pendant(pt){
     if(!latest||!inPicture(latest.card)||!latest.props.photos.length)return null;
-    const {card,props,time}=latest,span=Math.min(1.04,air.width*.94/props.view.size);
+    const {card,props,time}=latest,span=Math.min(1.04,air.width*.94/subjectFrame(card,props.view).size);
     const mount=mountFrame(card,props.turn,time);
     const clock=props.still||card.motion==='still'?3.6:time*timeRate(card);
     const index=hitPendant(card,props.photos,clock,pt.x/span+.5-mount.x,

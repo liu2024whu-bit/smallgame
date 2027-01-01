@@ -359,7 +359,7 @@
   overflow:auto;overflow-wrap:anywhere;overscroll-behavior:contain;text-wrap:pretty;scrollbar-width:thin;
   scrollbar-color:#fad79c9c transparent;outline:none;text-shadow:0 1px 4px #0a1537,0 1px 10px var(--soft-shadow)
 }
-#letter-lines p{white-space:pre-wrap}
+#letter-lines p{white-space:pre-wrap;text-wrap:balance}
 #letter-title:not(:empty){text-align:center;font-size:1.12em;margin-bottom:.45em;color:var(--accent)}
 #letter-lines.continues{mask-image:linear-gradient(black calc(100% - 1.38em),transparent)}
 #scene-note:has(.continues) .letter-actions{position:relative}

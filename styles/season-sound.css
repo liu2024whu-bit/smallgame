@@ -34,6 +34,9 @@
 .tuner-volume{padding:3px 4px 2px;color:#ebe6d2;font-size:15px}
 #air-level{margin:0;flex:1;min-width:0;cursor:pointer;height:40px;accent-color:#ffe3a4;touch-action:pan-y}
 .programme{border-block:1px solid #d1dbed36;display:grid;grid-template-columns:1fr 1fr;column-gap:8px}
+#tuner .programme select{grid-column:1/-1;min-width:0;width:100%;height:43px;border:0;border-top:1px solid #d1dbed26;
+  background:transparent;font:inherit;font-size:15px;color:#ffdf9e;padding-inline:3px;cursor:pointer;overflow:hidden;text-overflow:ellipsis}
+#tuner .programme :is(option,optgroup){color:#293548;background:#fff9ee}
 #tuner .programme button:first-child{grid-column:1/-1}
 #tuner .programme button{justify-content:start;gap:7px;white-space:nowrap;font-size:15px;letter-spacing:.01em}
 #tuner .programme button::before{content:'';width:14px;aspect-ratio:1;background:url('../assets/seasons/keepsakes.webp') 100% 100% / 400% 400%;opacity:0}

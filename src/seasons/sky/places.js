@@ -1,3 +1,4 @@
+import {daylight,morning} from './daylight.js';
 import {occasion,plateURL} from '../catalog.js';
 
 // The far bank, sill and grass are measured in the original washes. Keep
@@ -47,16 +48,16 @@ const studies={
   may20:[.68,.32,[[.478,.168],[.242,.092],[.883,.268]]],
   autumn:[.7,.38,[[.473,.27],[.53,.39],[.819,.44]]],
   national:[.58,.87,[[.776,.298],[.544,.284],[.266,.477]]],
-  chongyang:[.59,.92,[[.792,.223],[.296,.214]]],
+  chongyang:[.59,.68,[[.792,.223],[.296,.214]]],
   graduation:[.63,.35,[[.342,.258],[.636,.2],[.769,.102]]],
   ordinary:[.68,.27,[[.346,.355],[.482,.38],[.936,.197]]],
   'childrens-day':[.725,.57,[[.803,.207],[.74,.602]]],
   'start-autumn':[.656,.09,[[.821,.46],[.867,.413],[.38,.64]]],
   goodnight:[.71,.135,[[.532,.242],[.621,.319],[.822,.491]]],
   'dragon-head':[.587,.05,[[.253,.566],[.678,.556]],'view-summer'],
-  equinox:[.685,.027,[[.465,.304],[.852,.41]]],
+  equinox:[.685,.28,[[.465,.304],[.852,.41]]],
   'start-winter':[.63,.78,[[.463,.288],[.63,.328],[.79,.246]]],
-  meeting:[.714,.327,[[.416,.49],[.677,.29],[.778,.365]],'view-autumn'],
+  meeting:[.657,.376,[[.082,.075],[.797,.869],[.938,.105]],'desk'],
   'white-dew':[.664,.97,[[.773,.385],[.592,.337]]],
 };
 for(const [id,[line,anchor,lamps,painting=id]] of Object.entries(studies))
@@ -72,7 +73,7 @@ const levels={
   solstice:.32,
 };
 const focus={valentine:.29,'mothers-day':.83,birthday:.167,'teachers-day':.244,
-  'fathers-day':.26,reading:.116,exam:.247,arbor:.806,'minor-heat':.51,'womens-day':.24,
+  'fathers-day':.26,reading:.431,exam:.247,arbor:.806,'minor-heat':.51,'womens-day':.24,
   qixi:.258,newyear:.124,qingming:.17,'dragon-boat':.373,hello:.201,solstice:.138,
   'christmas-eve':.726,thanks:.251,halloween:.64,eve:.25,laba:.326,'winter-solstice':.22};
 // A low horizon on a wide monitor would cut off the desk, so sample a
@@ -108,8 +109,10 @@ export function position(id,w,h,view){
 // The joins stay in the quiet parts of the painting. Extend only a bare
 // tabletop or water. A room, a hillside or a figure keeps its native ratio.
 export function panorama(ctx,w,h,card,img,view,tone,fibre){
-  const {X,Y,W,H,bottom}=position(card.id,w,h,view);
-  const [deep,mid,light]=tone;
+  const plan=position(card.id,w,h,view);
+  const {X,Y,W,H,bottom}=plan;
+  const day=daylight(card);
+  const [deep,mid,light]=day?[day.sky,day.paper,day.glow]:tone;
   const {x,y,size,tall}=view;
   ctx.save();
   ctx.imageSmoothingQuality=view.place?'low':'high';
@@ -134,6 +137,11 @@ export function panorama(ctx,w,h,card,img,view,tone,fibre){
     edge.addColorStop(0,deep+'00');edge.addColorStop(.51,deep+'29');
     edge.addColorStop(1,extent<h?deep:deep+'9a');
     ctx.fillStyle=edge;ctx.fillRect(0,seam,w,h-seam);
+  }
+  if(day){
+    morning(ctx,w,h,view,plan,day,fibre);
+    ctx.restore();
+    return;
   }
   const chosen=card.design?.palette;
   // Carry a little light up from the horizon into the inscription. On tall

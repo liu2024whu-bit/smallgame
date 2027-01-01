@@ -31,7 +31,7 @@ test('all 47 settings exist and keep the original four shores on the Christmas t
   }
   assert.equal(sources.size,34);
   for(const id of ids)if(setting(id).study)
-    assert.equal(setting(id).url,({'dragon-head':'assets/seasons/view-summer.webp',meeting:'assets/seasons/view-autumn.webp'})[id]??plateURL(occasion(id)));
+    assert.equal(setting(id).url,({'dragon-head':'assets/seasons/view-summer.webp',meeting:'assets/seasons/desk.webp'})[id]??plateURL(occasion(id)));
   for(const url of sources){
     const bytes=readFileSync(new URL('../'+url,import.meta.url));
     assert.equal(bytes.toString('ascii',8,12),'WEBP',url);

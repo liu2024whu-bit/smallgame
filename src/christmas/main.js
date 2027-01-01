@@ -76,6 +76,7 @@ function sceneText(){
   letter=createPaper({...winterLetters[festivals[season].example],scene:story,reply:()=>write({puzzle:true})});
   letter.addEventListener('close',event=>{
     if(event.target!==letter||letter.open)return;
+    radio.dim(false);
     settings();
     if(!post.open)focus('read');
   });
@@ -227,6 +228,7 @@ function settings(){
   $('sound').title=state.sound?'关掉铃声':'打开铃声';
   $('motion').setAttribute('aria-pressed',moving);
   $('motion').textContent=moving?'暂停':'继续';
+  $('motion').ariaLabel=moving?'暂停画面':'继续播放画面';
   $('replay').textContent=state.sound?'再听一遍':'再看一遍';
   $('replay').hidden=atelier.season!=='christmas'||!state.sound&&!moving;
   atelier.render(state.opened,moving);
@@ -271,6 +273,7 @@ function read(){
   else {state.delivered=true;save();}
   $('read').textContent='重读来信';
   letter.present(moving);
+  radio.dim(true);
   settings();
 }
 $('sound').onclick=()=>{

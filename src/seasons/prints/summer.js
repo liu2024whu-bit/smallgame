@@ -15,7 +15,7 @@ export default [
     id:'childrens-day',name:'儿童节',title:'下课以后',paper:'vellum',
     date:{on:'0601'},
     tags:'61 六一',
-    caption:'下课啦！一架纸飞机飞过了操场。',
+    caption:'下课铃一响，风车就转了起来。',
     text:'你猜我今天在小卖部看见什么了？\n小时候吃的那种糖，连糖纸都没变。买了两颗，咱俩一人一颗。\n六一快乐！',
     alternative:'要是今天还有放学铃，铃一响我就去找你玩。\n大朋友，儿童节快乐！',
     invitation:{script:'After School',first:'两只风车一前一后，',second:'把风送给了纸飞机。',action:'风车接力',motif:11},

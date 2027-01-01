@@ -9,6 +9,6 @@ export const inscriptions={
   chongyang:'福寿安康',halloween:'有糖吃啦','start-autumn':'秋收满满','white-dew':'天凉添衣',
   'start-winter':'愿你冬日暖',thanks:'谢谢你呀','winter-solstice':'团团圆圆',
   'christmas-eve':'岁岁平安',christmas:'圣诞快乐','heavy-snow':'瑞雪兆丰年',hello:'好久不见',
-  birthday:'生日快乐',meeting:'相识有幸',graduation:'前程似锦',exam:'金榜题名',journey:'一路顺风',
+  birthday:'生日快乐',meeting:'很高兴认识你',graduation:'前程似锦',exam:'金榜题名',journey:'一路顺风',
   ordinary:'今天也开心',goodnight:'晚安，好梦',
 };

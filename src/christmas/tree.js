@@ -1,6 +1,7 @@
 import { defaultMounts, hangPhotos, hitPhoto, glassCenter, pinNear, wirePoint, fillMounts, pictureAngle } from './lockets.js';
 import { createFestival,festivalArt,festivalHit,festivalMounts,isFestival,placeLambs,illuminateLambs } from './festival.js';
 import {garlandLight,glimmer} from './lustre.js';
+import {lettering,onLamp,paperCentre,printScale,goldType,imprint} from './silk.js';
 import {wake,flare,tipLight,coast,homecoming} from './branch-light.js';
 import { TINTS } from './stationery.js';
 import { chimeLights } from './sound.js';
@@ -197,7 +198,7 @@ export function treeModel(small,shape=0){
 }
 
 // Sample the ink once. The same lights that form the branches settle onto the strokes.
-function sampleLetters(words,count){
+function sampleLetters(words,count,retain){
   const sheet=document.createElement('canvas');
   sheet.width=sheet.height=480;
   const ink=sheet.getContext('2d');
@@ -225,6 +226,7 @@ function sampleLetters(words,count){
   const samples=[];
   for(let i=3;i<data.length;i+=4)if(data[i]>135)samples.push(i>>2);
   if(!samples.length)return null;
+  retain?.(sheet);
   // Store reading order alongside each target so the sweep also runs backwards on the return.
   const targets=new Float32Array(count*3);
   for(let i=0;i<count;i++){
@@ -263,7 +265,9 @@ export function createTree(canvas,stage,{moving,manual=false,pulse:listen}){
     x:Math.random(),y:Math.random(),speed:.011+Math.random()*.049,size:2.7+Math.random()**3*12,
   }));
   let width,height,scale,cx,top;
-  let wordX,wordY,wordScale,wishAt=null,withLambs=false;
+  let wordX,wordY,wordScale,wishAt=null,withLambs=false,foil=null;
+  const keepType=sheet=>{foil=goldType(sheet);};
+  const target={};
   let open=false,lit=false,spread=0,angle=0,velocity=0,drag=null;
   const distant=makeStarfield(stamp,compact);
   const star=glimmer();
@@ -545,22 +549,29 @@ export function createTree(canvas,stage,{moving,manual=false,pulse:listen}){
     stamp(cherry,windowX,windowY,land*.073,.22*(1-mix));
     if(isFestival(style.shape)){
       snow(0,snowCount,windowX,windowY);
-      festival(ctx,{sound,style,cx,top,scale,land,bottom:height,windowX,windowY,time,phase,angle,progress,writing,brush:sparkle,sway,glint,wire,points,flashAge,brushX,brushY,touch});
-      if(letters&&writing>0)for(let i=0;i<points.length;i++){
+      const onSilk=style.shape===LAMP&&(withLambs||wishAt!==null);
+      const tilt=festival(ctx,{sound,style,cx,top,scale,land,bottom:height,windowX,windowY,time,phase,angle,progress,writing,onSilk,brush:sparkle,sway,glint,wire,points,flashAge,brushX,brushY,touch});
+      const c=Math.cos(tilt),s=Math.sin(tilt);
+      const settled=onSilk&&foil?rise((writing-.57)/.41):0;
+      const lift=onSilk?rise((writing-.17)/.51)*(1-settled):1;
+      if(letters&&writing>0&&lift>0)for(let i=0;i<points.length;i++){
         const p=points[i],k=i*3;
         const reach=rise(writing*1.72-.67*letters[k+2]-.05*p.seed/TAU);
         if(!reach)continue;
-        const endX=wordX+wordScale*letters[k],endY=wordY+wordScale*letters[k+1];
+        if(onSilk)onLamp(target,cx,top,scale,c,s,letters[k],letters[k+1]);
+        const endX=onSilk?target.x:wordX+wordScale*letters[k];
+        const endY=onSilk?target.y:wordY+wordScale*letters[k+1];
         // A slight curl carries the grain onto the next stroke. Resting
         // letters can be printed directly, even before the strand has lit.
         const bend=reach*(1-reach)*.33*scale;
         const x=reach===1?endX:p.screenX+(endX-p.screenX)*reach+bend*Math.cos(p.seed);
         const y=reach===1?endY:p.screenY+(endY-p.screenY)*reach+bend*Math.sin(p.seed);
         const nib=handmade?(p.light?.0125:.008):(p.light?.015:.01);
-        stamp(ink,x,y,scale*nib,(.45+.16*Math.cos(time+p.seed))*reach);
-        if(i%31===0&&bend>0)stamp(ink,x,y,scale*.041,.25*rise(1-Math.abs(reach-.8)*6));
+        stamp(ink,x,y,scale*nib*(onSilk?.47:1),(.45+.16*Math.cos(time+p.seed))*reach*lift);
+        if(!onSilk&&i%31===0&&bend>0)stamp(ink,x,y,scale*.041,.25*rise(1-Math.abs(reach-.8)*6));
       }
-      if(withLambs&&writing>0)illuminateLambs(ctx,wordX,wordY,wordScale,writing,lightFoil);
+      if(settled)imprint(ctx,foil,cx,top,scale,tilt,withLambs,settled);
+      if(withLambs&&writing>0)illuminateLambs(ctx,cx,top,scale,tilt,writing,lightFoil);
       if(pinsOnWire.length)mounts=hangPhotos(pinsOnWire,scale,levels,time,sway);
       if(moving)dust.release(time,scale,sparkle,flake,1-writing,grain);
       fireflies(1-writing);snow(1,snowCount,windowX,windowY);
@@ -738,7 +749,10 @@ export function createTree(canvas,stage,{moving,manual=false,pulse:listen}){
         if(glintPass>.1&&depth>0){
           stamp(bulb||sparkle,px,py,size*2.8,clear*brightness*fade*glintPass*.36);
         }
-        const specular=clear*brightness*fade*(ring?.76:1);
+        // Warm paper needles still show between the lights. A struck
+        // bulb may briefly catch the full reflection when the tree turns.
+        const soft=foliage&&style.glow===0?.76+.24*rise(lift-.15):1;
+        const specular=clear*brightness*fade*(ring?.76:1)*soft;
         if(bulb){
           const pearl=factor*(.011+.007*p.along)*perspective;
           stamp(bulb,px,py,pearl*2.18,specular*(.69-.18*bare));
@@ -864,9 +878,9 @@ export function createTree(canvas,stage,{moving,manual=false,pulse:listen}){
   function advance(dt){
     if(wishAt!==null){
       const t=time-wishAt;
-      wordX=cx;wordY=top+scale*.435;wordScale=scale*.72;
+      wordX=cx;wordY=top+scale*paperCentre;wordScale=scale*printScale;
       writing=moving?Math.min(rise(t/1.14),rise((4.6-t)/1.24)):1;
-      if(moving&&t>=4.6){wishAt=null;letters=null;withLambs=false;}
+      if(moving&&t>=4.6){wishAt=null;letters=foil=null;withLambs=false;}
     }
     if(moving){
       time+=dt;
@@ -957,7 +971,8 @@ export function createTree(canvas,stage,{moving,manual=false,pulse:listen}){
     get angle(){return angle;},
     inscription(words){
       handmade=Array.isArray(words);
-      letters=handmade?inkTargets(words,points.length):sampleLetters(words,points.length);
+      foil=null;
+      letters=handmade?inkTargets(words,points.length):sampleLetters(words,points.length,style.shape===LAMP?keepType:null);
       withLambs=placeLambs(letters,style.shape,words);
     },
     paint(dt,amount=0,pulse=-10,formed=1,elapsed=-1,clock=-1){
@@ -992,8 +1007,10 @@ export function createTree(canvas,stage,{moving,manual=false,pulse:listen}){
     wish(words){
       const active=!!words;
       wishAt=active?time:null;
-      letters=active?sampleLetters(words,points.length):null;
+      foil=null;
+      letters=active?sampleLetters(words,points.length,keepType):null;
       withLambs=placeLambs(letters,style.shape,words);
+      if(letters&&style.shape===LAMP&&!withLambs)lettering(letters,false);
       if(active){ink=glow('#ffe19a',true);completeGrowth();}
       writing=0;request();
     },

@@ -5,6 +5,16 @@ import {TAU} from './grains.js';
 
 const {cos,sin}=Math;
 
+// Height, width, tilt and attachment on the stem. The rose has a long
+// exposed stem. Daisies sit on finer leaves, and the carnations gather
+// into the narrower blue-and-white vase.
+const foliage={
+  valentine:[[.182,.083,-.78,.244],[.27,.137,1.13,.197],[.222,.119,-1.09,.101],[.137,.072,.55,.072]],
+  'mothers-day':[[.224,.124,-1.27,.223],[.251,.111,.81,.247],[.19,.101,-.62,.169],[.198,.088,1.39,.115]],
+  'teachers-day':[[.206,.076,-1.39,.208],[.16,.074,.83,.236],[.241,.065,-.48,.169],[.22,.075,1.08,.128]],
+  'womens-day':[[.181,.124,1.2,.219],[.263,.149,-.92,.251],[.205,.113,1.46,.147],[.146,.064,-1.43,.123]]
+};
+
 // Knot position measured in the painted cell. The short length of silk
 // below the pivot and the whole ornament swing as one piece.
 const knots={
@@ -23,7 +33,7 @@ export function suspension(id,time,open){
 // Anchors are in the space of the subject, with depth towards the viewer.
 // All pieces have their own pivot. A turning wheel and its stand, or a
 // dumpling and its plate, must never be glued together.
-export function pieces(id,time,age,open){
+export function pieces(id,time,age,open,meadow=false){
   const parts=[];
   const place=(cell,x,y,z,width,angle=0,options={})=>{
     parts.push({cell,x,y,z,width,angle,...options});
@@ -170,6 +180,12 @@ export function pieces(id,time,age,open){
       }
       break;
     case 'chongyang':
+      if(meadow){
+        place(1,-.083,.265,-.032,.108,-1.03+wind,{height:.246});
+        place(5,.244*wind,-.029,.025,.395+.028*open,wind*.68);
+        place(1,.062,.211,-.048,.106,.84+wind,{height:.201});
+        break;
+      }
       place(1,.041,.207,-.021,.108,.474+.28*wind,{height:.213});
       place(5,.27*wind,-.091,.025,.607+.031*open,wind*.6);
       break;
@@ -177,12 +193,14 @@ export function pieces(id,time,age,open){
       place(3,-.106,.077,.004,.347,-.6+wind);
       place(4,.137,.141,.071,.269,.207+wind);
       for(const k of [-1,1])place(1,.033+k*.075,.267,.018,.103,k*1.14+.54*wind,{height:.176});
+      if(meadow)place(1,.036,.342,-.025,.078,.83+wind,{height:.142});
       break;
     case 'valentine':case 'mothers-day':case 'teachers-day':case 'womens-day':{
       const rose=id==='valentine',mum=id==='mothers-day',daisy=id==='teachers-day';
-      for(const k of [-1,1])for(let j=0;j<2;j++)
-        place(1,k*(.099+j*.036),.191-j*.074,-.014+.014*j,.134+j*.015,
-          k*(.98+.26*j)+wind,{height:.266+.038*j});
+      for(const [height,width,tilt,level] of foliage[id]){
+        const angle=tilt+wind,arm=.48*height;
+        place(1,arm*sin(angle)+.16*wind,level-arm*cos(angle),-.014,width,angle,{height});
+      }
       if(rose){
         const f=bloom(age);
         place(0,.265*wind,-.128-.009*f,.068,.514*(1+.111*f),-.173+wind*.57+.041*f);

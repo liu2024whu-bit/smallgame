@@ -3,6 +3,7 @@ import {gilt} from './lantern-light.js';
 import {glimmer,haloPoint,chimeWave,sidelight} from './lustre.js';
 import {village,strokeOfTwelve} from './dial.js';
 import {shore} from './winter-shore.js';
+import {silkBack,lambPrint,lettering} from './silk.js';
 import { rise } from './growth.js';
 import { CLOCK,LAMP } from './looks.js';
 import {springEdition} from './spring-edition.js';
@@ -12,7 +13,7 @@ import { countdown } from './midnight.js';
 // garland around the rim, never a position on the dial or the painted lamb.
 const turn=Math.PI*2;
 export const isFestival=shape=>shape===CLOCK||shape===LAMP;
-let loading,sheet,printing,lambs;
+let loading,sheet,printing,lambs,silk;
 export function festivalArt(shape){
   if(!loading){
     const art=new Image();
@@ -25,35 +26,20 @@ export function festivalArt(shape){
     print.src=springEdition.print;
     printing=print.decode().then(()=>{lambs=print;},()=>{printing=null;});
   }
-  return Promise.all([loading,printing]);
+  return Promise.all([loading,printing]).then(()=>{
+    if(sheet&&!silk)silk=silkBack(sheet);
+  });
 }
 
 // The same space is reserved on the lamp, in the reader and in exported frames.
 // Scale once when sampling, so the light trails also end on the lifted lettering.
 export function placeLambs(targets,shape,words){
   if(!targets||shape!==LAMP||words!==springEdition.wishes[0])return false;
-  for(let i=0;i<targets.length;i+=3){
-    targets[i]*=.72;
-    targets[i+1]=targets[i+1]*.72-.279;
-  }
+  lettering(targets,true);
   return true;
 }
-export function illuminateLambs(ctx,x,y,span,writing,shine){
-  const lit=rise((writing-.39)/.6);
-  if(!lambs||!lit)return;
-  const w=span*.66,h=w*lambs.naturalHeight/lambs.naturalWidth;
-  const top=y+span*.192-h/2;
-  ctx.save();
-  ctx.globalCompositeOperation='source-over';
-  ctx.globalAlpha=lit*.94;
-  ctx.drawImage(lambs,x-w/2,top,w,h);
-  ctx.globalCompositeOperation='lighter';
-  const a=rise((writing-.54)/.45);
-  // Three little glints follow the curls stamped into the gold paper.
-  shine(x-w*.25,top+h*.39,w*.145,rise(a*2.2)*.21);
-  shine(x+w*.085,top+h*.276,w*.175,rise(a*2.2-.6)*.3);
-  shine(x+w*.312,top+h*.329,w*.14,rise(a*2.2-1.2)*.22);
-  ctx.restore();
+export function illuminateLambs(ctx,x,top,size,tilt,writing,shine){
+  lambPrint(ctx,lambs,x,top,size,tilt,writing,shine);
 }
 export function clockTime(elapsed){
   // The clock waits at 23:52. Wind it to the final three seconds, then
@@ -115,19 +101,32 @@ function hand(dot,gold,light,size,angle,length,weight){
 // The two source coordinates are the painted axle and the top knot.
 // Every pass (including the offscreen 4K card) pivots on those points.
 const foil=[[1127,520],[1124,380],[1185,279],[1203,326],[1236,368],[1503,270],[1444,462]];
-function subject(ctx,stamp,spring,size,time,tilt,phase,gold,light,hot,opacity){
+function subject(ctx,stamp,spring,size,time,tilt,phase,gold,light,hot,opacity,reverse){
   if(spring){
     ctx.translate(0,-.415*size);
     ctx.rotate(tilt);
     const k=size*.835/887;
-    stamp(hot,0,.388*size,.99*size,.33);
+    stamp(hot,0,.388*size,.99*size,.19+.07*reverse);
     if(sheet){
       ctx.globalCompositeOperation='source-over';ctx.globalAlpha=opacity;
-      ctx.drawImage(sheet,910,0,864,887,(910-1328)*k,0,864*k,887*k);
+      // The silk below the brass bead lags a turn at its own suspension
+      // point. Both crops meet in the narrow red neck under the bead.
+      ctx.drawImage(sheet,910,0,864,719,(910-1328)*k,0,864*k,719*k);
+      ctx.save();
+      ctx.translate(0,718*k);
+      ctx.rotate(.044*Math.sin(time*1.27-.94)-.72*tilt+.092*Math.sin(reverse*Math.PI));
+      ctx.drawImage(sheet,1210,718,234,169,(1210-1328)*k,0,234*k,169*k);
+      ctx.restore();
+      if(silk&&reverse>0){
+        ctx.globalAlpha=opacity*reverse;
+        ctx.drawImage(silk,(1014-1328)*k,188*k,620*k,426*k);
+      }
       ctx.globalCompositeOperation='lighter';
     }
     // Candlelight through the paper, centred behind the cut-out.
-    stamp(gold,0,size*.364,size*.57,.21+.054*Math.sin(time*2.7)+.033*Math.sin(time*5.3));
+    stamp(gold,0,size*.364,size*.57,(.127+.028*Math.sin(time*2.7)+.012*Math.sin(time*5.3))*(1-.69*reverse));
+    const passing=Math.sin(Math.PI*reverse);
+    if(passing>.001)stamp(gold,(reverse-.5)*size*.4,size*.396,size*.45,.35*passing);
     stamp(light,0,size*.65,size*.086,.35+.22*Math.sin(time*1.4));
     // The centres are measured on the original print, relative to the knot.
     // Moving lights follow the blossoms and the two gold cloud curls, never
@@ -135,7 +134,7 @@ function subject(ctx,stamp,spring,size,time,tilt,phase,gold,light,hot,opacity){
     for(let i=0;i<foil.length;i++){
       const [x,y]=foil[i];
       const pulse=.5+.5*Math.cos(time*1.44-i*1.19);
-      const strength=.14+.52*pulse**4;
+      const strength=(.07+.39*pulse**4)*(1-reverse);
       stamp(gold,(x-1328)*k,y*k,size*.067,strength*.52);
       stamp(glimmer(),(x-1328)*k,y*k,size*.043,strength);
     }
@@ -176,11 +175,12 @@ export function createFestival(stamp,glow){
   const sample={};
   const cold=glow('#9de7ff'),pink=glow('#ff95b2'),mist=glow('#bc9cff'),jade=glow('#75ffdf');
   const air=[cold,jade,pink,gold,mist,hot];
-  function draw(ctx,{sound=0,style,cx,top,scale,land,bottom,windowX,windowY,time,phase,angle,progress,writing,brush,sway,glint,wire,points,flashAge,brushX,brushY,touch=0}){
+  function draw(ctx,{sound=0,style,cx,top,scale,land,bottom,windowX,windowY,time,phase,angle,progress,writing,onSilk,brush,sway,glint,wire,points,flashAge,brushX,brushY,touch=0}){
     const spring=style.shape===LAMP;
     const growth=rise(progress/.43),fade=1-rise(writing/.83);
     const cy=top+scale*(spring?.429:.466);
-    const tilt=spring?.034*Math.sin(time*1.27)+.032*sway:0;
+    const reverse=onSilk&&silk?rise((writing-.025)/.45):0;
+    const tilt=spring?.023*Math.sin(time*1.27)+.032*sway-.047*Math.sin(reverse*Math.PI):0;
     const shift=angle;
     const shine=[1,.63,1.22][style.glow],spark=style.rhythm===3?0:time;
     const beat=(style.rhythm===1?.82+.17*Math.cos(time*2.6):1)+.24*sound;
@@ -211,7 +211,7 @@ export function createFestival(stamp,glow){
     // swing on the knot, while a turning halo leaves the clock face upright.
     const outer=scale*(.84+.16*growth);
     const cosine=Math.cos(tilt),sine=Math.sin(tilt);
-    const spread=rise(progress*5)*fade*beat*shine;
+    const spread=rise(progress*5)*fade*beat*shine*(spring?.52:phase<0?.61:.84);
     const active=touch>0&&scale>0;
     const stride=style.trail===1?11:style.trail===2?13:17;
     for(let i=0;i<points.length;i++){
@@ -240,7 +240,7 @@ export function createFestival(stamp,glow){
       // the knots and the clock face, even when the colour is set to bright.
       const pigment=air[style.sky];
       const wind=style.wind===1?-1:style.wind===2?1:0;
-      const count=scale<370?126:216;
+      const count=spring?(scale<370?42:76):scale<370?96:154;
       const hue=style.garland===1?light:glint;
       for(let i=0;i<count;i++){
         const p=sidelight(sample,i,spring,style.sky,style.trail,spark,shift,wind);
@@ -257,18 +257,18 @@ export function createFestival(stamp,glow){
       }
     }
     const r=rise((progress-.035)/.44);
-    if(r*fade>.001){
+    const opacity=r*(onSilk&&silk?1:fade);
+    if(opacity>.001){
       ctx.save();
       ctx.translate(cx,cy);
       const s=scale*(.85+r*.15);
-      if(fade*r<.999){
+      if(opacity<.999){
         // Use the growing pool of light as a transition behind the picture.
         stamp(brush,0,0,s*.86,fade*r);
       }
-      const opacity=fade*r;
-      subject(ctx,(img,x,y,d,a)=>stamp(img,x,y,d,a*opacity),spring,s,spark,tilt,phase,gold,light,hot,opacity);
+      subject(ctx,(img,x,y,d,a)=>stamp(img,x,y,d,a*opacity),spring,s,spark,tilt,phase,gold,light,hot,opacity,reverse);
       if(spring&&style.trail!==3&&opacity>.01){
-        gilt((sprite,x,y,d,a)=>stamp(sprite,x,y,d,a*opacity),gold,light,s*.835/887,spark);
+        gilt((sprite,x,y,d,a)=>stamp(sprite,x,y,d,a*opacity*(1-reverse)),gold,light,s*.835/887,spark);
       }else if(!spring&&style.trail!==3&&phase>=0&&opacity>.01){
         strokeOfTwelve((sprite,x,y,d,a)=>stamp(sprite,x,y,d,a*opacity),gold,light,cold,s,phase);
       }
@@ -297,7 +297,7 @@ export function createFestival(stamp,glow){
       if(f<.1||f>.875||i%2||!fade)continue;
       const formed=rise((progress-.2-.42*f)*4);
       const shineAt=style.rhythm===2?Math.cos((f*turn)*2-spark*3.8):style.rhythm===4?Math.sin((f*turn)*4-spark*3):Math.cos((f*turn)-spark*1.3);
-      const a=fade*formed*shine*beat*(.25+.51*rise(shineAt*2-1));
+      const a=fade*formed*shine*beat*(.25+.51*rise(shineAt*2-1))*(spring?.33:phase<0?.62:.81);
       const x0=pin.screenX,y0=pin.screenY;
       const bead=i%(style.garland===1?8:16)===0;
       stamp(trims[style.garland]||(bead?light:brush),x0,y0,scale*(bead?.014:.005),a);
@@ -310,6 +310,7 @@ export function createFestival(stamp,glow){
       }
     }
     if(flashAge<1.5)stamp(light,cx,cy,scale*.89,.27*rise(1-flashAge)*fade);
+    return tilt;
   }
   return draw;
 }
