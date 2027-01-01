@@ -98,3 +98,27 @@ test('twin and tide paths stay distinct, and hiding them clears both depth passe
   assert.deepEqual(render(3),{dots:[],flecks:[]});
   assert.deepEqual(render(1),twin);
 });
+
+test('Star paths return to the same depth pass and position after a full turn',()=>{
+  const dots=[],dust=createDust((...stroke)=>dots.push(stroke),true);
+  const capture=angle=>{
+    dust.prepare({cx:156,top:11,scale:270,angle,shape:0,shift:1,time:4,progress:1,fade:1,turn:0,elapsed:3,trail:1});
+    return [true,false].map(back=>{
+      dust.draw(back,1,2);
+      return dots.splice(0).map(values=>values.map(v=>Math.round(v*1e7)));
+    });
+  };
+  const face=capture(.4);
+  assert.notDeepEqual(face,capture(.4+Math.PI/2));
+  assert.deepEqual(face,capture(.4+Math.PI*2));
+});
+
+test('Clock and lantern strokes use the visitor’s brush even without preparing a fir',()=>{
+  const dust=createDust(()=>{},true),marks=[];
+  dust.sweep(100,80,79,2,300);
+  for(const mode of [1,2,3]){
+    dust.release(2.13,300,1,2,1,(...args)=>marks.push(args),mode);
+    assert.ok(marks.length>0&&marks.every(a=>a[0]===mode&&a.every(Number.isFinite)));
+    marks.length=0;
+  }
+});

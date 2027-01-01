@@ -1,4 +1,6 @@
 import {lightFestival} from './firefly.js';
+import {loadTrims} from './ornaments.js';
+import {flurry} from './flurries.js';
 import {gilt} from './lantern-light.js';
 import {glimmer,haloPoint,chimeWave,sidelight} from './lustre.js';
 import {village,strokeOfTwelve} from './dial.js';
@@ -20,13 +22,14 @@ export function festivalArt(shape){
     art.src='assets/illustrations/festival-lights.webp';
     loading=art.decode().then(()=>{sheet=art;},()=>{loading=null;});
   }
-  if(shape!==LAMP)return loading;
+  // The clock and lamp use the ice-crystal brush too, but need no fir textures.
+  if(shape!==LAMP)return Promise.all([loading,loadTrims()]);
   if(!printing){
     const print=new Image();
     print.src=springEdition.print;
     printing=print.decode().then(()=>{lambs=print;},()=>{printing=null;});
   }
-  return Promise.all([loading,printing]).then(()=>{
+  return Promise.all([loading,printing,loadTrims()]).then(()=>{
     if(sheet&&!silk)silk=silkBack(sheet);
   });
 }
@@ -175,15 +178,24 @@ export function createFestival(stamp,glow){
   const sample={};
   const cold=glow('#9de7ff'),pink=glow('#ff95b2'),mist=glow('#bc9cff'),jade=glow('#75ffdf');
   const air=[cold,jade,pink,gold,mist,hot];
+  const spectrum=[gold,cold,pink,mist,hot,light,null,jade,glow('#ff9540')];
   function draw(ctx,{sound=0,style,cx,top,scale,land,bottom,windowX,windowY,time,phase,angle,progress,writing,onSilk,brush,sway,glint,wire,points,flashAge,brushX,brushY,touch=0}){
     const spring=style.shape===LAMP;
     const growth=rise(progress/.43),fade=1-rise(writing/.83);
     const cy=top+scale*(spring?.429:.466);
     const reverse=onSilk&&silk?rise((writing-.025)/.45):0;
     const tilt=spring?.023*Math.sin(time*1.27)+.032*sway-.047*Math.sin(reverse*Math.PI):0;
-    const shift=angle;
+    // A rightward drag decreases the fir bearing. At twelve o'clock
+    // the same gesture moves the festive rim to the right.
+    const shift=-angle;
+    const lamp=spectrum[style.palette]??glint;
+    const speed=Math.min(1,Math.abs(sway)/2.7);
     const shine=[1,.63,1.22][style.glow],spark=style.rhythm===3?0:time;
     const beat=(style.rhythm===1?.82+.17*Math.cos(time*2.6):1)+.24*sound;
+    // Match both reflected light and the moving flecks to the selected
+    // glass. Keep the painted clock and the gold details of the lamp clear.
+    ctx.globalCompositeOperation='lighter';
+    stamp(lamp,cx,cy,scale*1.21,growth*fade*shine*(.21+.095*speed));
     if(style.trail!==3&&style.scene===(spring?3:2)){
       shore(ctx,stamp,gold,light,spring?hot:cold,land,bottom,cx,spark,spring,phase,writing,shine);
     }
@@ -211,9 +223,18 @@ export function createFestival(stamp,glow){
     // swing on the knot, while a turning halo leaves the clock face upright.
     const outer=scale*(.84+.16*growth);
     const cosine=Math.cos(tilt),sine=Math.sin(tilt);
-    const spread=rise(progress*5)*fade*beat*shine*(spring?.52:phase<0?.61:.84);
+    const spread=rise(progress*5)*fade*beat*shine*(spring?.84:phase<0?.91:1)*(1+.46*speed);
     const active=touch>0&&scale>0;
-    const stride=style.trail===1?11:style.trail===2?13:17;
+    // Coloured light comes from behind the moving rim, leaving the lamp
+    // print and the hour marks clear. The album prints this very pass.
+    if(spread>.01)for(let i=0;i<6;i++){
+      const a=shift+i*turn/6;
+      const water=style.palette===6?spectrum[i]:lamp;
+      const span=outer*(spring?.348:.373);
+      stamp(water,cx+Math.sin(a)*span,cy-Math.cos(a)*span,
+        outer*(i%2?.51:.37),spread*(.17+.05*Math.cos(2*a+spark)));
+    }
+    const stride=style.trail===1?9:style.trail===2?11:13;
     for(let i=0;i<points.length;i++){
       const visible=style.trail!==3&&spread>0&&i%stride===0;
       // Every 31st grain is sampled by the folded card.
@@ -228,8 +249,8 @@ export function createFestival(stamp,glow){
       const flicker=.5+.5*Math.sin(spark*(1+seed*.25)+i*1.37);
       const proximity=active?touch*rise(1-Math.hypot(px-brushX,py-brushY)/(scale*.19)):0;
       const alpha=(.19+.66*flicker+.48*proximity)*spread*point.light;
-      const size=.005+.007*flicker**3+.007*proximity;
-      stamp(i%4?glint:brush,px,py,Math.max(2,outer*size),alpha);
+      const size=.007+.008*flicker**3+.007*proximity;
+      stamp(i%4?brush:light,px,py,Math.max(2.8,outer*size),alpha);
       if(i%7===0||proximity>.28){
         stamp(glint,px,py,.043*outer,.27*alpha);
         if(flicker>.8)stamp(glimmer(),px,py,.04*outer,alpha*rise((flicker-.8)*5));
@@ -240,7 +261,7 @@ export function createFestival(stamp,glow){
       // the knots and the clock face, even when the colour is set to bright.
       const pigment=air[style.sky];
       const wind=style.wind===1?-1:style.wind===2?1:0;
-      const count=spring?(scale<370?42:76):scale<370?96:154;
+      const count=spring?(scale<370?85:142):scale<370?125:193;
       const hue=style.garland===1?light:glint;
       for(let i=0;i<count;i++){
         const p=sidelight(sample,i,spring,style.sky,style.trail,spark,shift,wind);
@@ -249,11 +270,34 @@ export function createFestival(stamp,glow){
         const y=cy+span*(sine*p.x+cosine*(p.y+.415)-.415);
         const flicker=.5+.5*Math.cos(i*1.745+spark*2.7);
         const alpha=p.light*spread*(.35+.65*flicker);
-        const ink=i%4===1?hue:pigment;
+        const ink=style.palette===6?spectrum[i%6]:i%4===1?hue:i%3===0?pigment:lamp;
         const d=Math.max(3,scale*(.0065+.012*flicker**3)*p.size);
         stamp(ink,x,y,d,alpha);
+        if(style.spark&&i%11===0&&flicker>.27)
+          flurry(ctx,style.spark,x,y,scale*(.019+.013*flicker),alpha*.81,shift+spark*.93+i);
         if(i%9===1)stamp(ink,x,y,d*5.4,alpha*.27);
         if(i%21===0&&flicker>.55)stamp(glimmer(),x,y,d*3.6,alpha*rise((flicker-.55)*2.3));
+      }
+    }
+    // A handful of star tips travel with the mount. Fade the ones
+    // passing behind the silk so the eye can follow a complete turn.
+    if(style.trail!==3&&spread>.01){
+      for(let i=0;i<7;i++){
+        const a=shift+i*turn/7+.021*Math.sin(i+spark);
+        const peak=(.5+.5*Math.cos(spark*1.53+i*2.3))**4;
+        const power=spread*(.48+.41*peak);
+        const span=outer*(spring?.398:.386);
+        const px=cx+span*Math.sin(a),py=cy-span*Math.cos(a);
+        const colour=style.palette===6?spectrum[i%6]:i%2?light:lamp;
+        stamp(colour,px,py,outer*.096,power*.41);
+        stamp(glimmer(),px,py,outer*(.034+.036*peak),power);
+        for(let j=1;j<17;j++){
+          const b=a+(sway<0?-1:1)*j*(.012+.009*speed);
+          const f=1-j/17;
+          const x=cx+(span+.008*outer*Math.sin(j+i))*Math.sin(b);
+          const y=cy-span*Math.cos(b);
+          stamp(colour,x,y,outer*(.005+.012*f),power*f*f);
+        }
       }
     }
     const r=rise((progress-.035)/.44);

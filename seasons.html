@@ -2,30 +2,31 @@
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8">
-  <meta name="generator" content="第20圈以前 · 四季来信 · Small Room Contributors · SR20 · 3.55.0">
+  <meta name="generator" content="第20圈以前 · 四季来信 · Small Room Contributors · SR20 · 3.56.0">
   <link rel="license" href="guide.html#use">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#101c32">
   <meta name="referrer" content="no-referrer">
   <title>四季来信 · 第20圈以前</title>
   <link rel="icon" href="assets/mark.svg" type="image/svg+xml">
-  <link rel="preload" href="assets/fonts/seasons-title.woff2?v=355" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="styles/seasons.css?v=355">
-  <link rel="stylesheet" href="styles/seasons-folio.css?v=355">
-  <link rel="stylesheet" href="styles/seasons-opening.css?v=355">
-  <link rel="stylesheet" href="styles/seasons-photos.css?v=355">
-  <link rel="stylesheet" href="styles/seasons-mail.css?v=355">
-  <link rel="stylesheet" href="styles/seasons-studio.css?v=355">
-  <link rel="stylesheet" href="styles/seasons-chooser.css?v=355">
-  <link rel="stylesheet" href="styles/season-invitation.css?v=355">
-  <link rel="stylesheet" href="styles/seasons-prelude.css?v=355">
-  <link rel="stylesheet" href="styles/seasons-night.css?v=355">
-  <link rel="stylesheet" href="styles/season-reel.css?v=355">
-  <link rel="stylesheet" href="styles/season-sound.css?v=355">
-  <link rel="stylesheet" href="styles/seasons-daylight.css?v=355">
-  <link rel="stylesheet" href="styles/seasons-inscription.css?v=355">
+  <link rel="preload" href="assets/fonts/seasons-title.woff2?v=356" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="styles/seasons.css?v=356">
+  <link rel="stylesheet" href="styles/seasons-folio.css?v=356">
+  <link rel="stylesheet" href="styles/seasons-opening.css?v=356">
+  <link rel="stylesheet" href="styles/seasons-photos.css?v=356">
+  <link rel="stylesheet" href="styles/seasons-mail.css?v=356">
+  <link rel="stylesheet" href="styles/seasons-studio.css?v=356">
+  <link rel="stylesheet" href="styles/seasons-chooser.css?v=356">
+  <link rel="stylesheet" href="styles/season-invitation.css?v=356">
+  <link rel="stylesheet" href="styles/seasons-prelude.css?v=356">
+  <link rel="stylesheet" href="styles/seasons-night.css?v=356">
+  <link rel="stylesheet" href="styles/seasons-film.css?v=356">
+  <link rel="stylesheet" href="styles/season-reel.css?v=356">
+  <link rel="stylesheet" href="styles/season-sound.css?v=356">
+  <link rel="stylesheet" href="styles/seasons-daylight.css?v=356">
+  <link rel="stylesheet" href="styles/seasons-inscription.css?v=356">
   <script type="module">
-    import('./src/packed/seasons.js?v=355').catch(()=>{
+    import('./src/packed/seasons.js?v=356').catch(()=>{
       const text=document.getElementById('loading');
       text.hidden=false;
       text.textContent='四季来信还没载好。网络恢复后，可以刷新这一页。';
@@ -70,12 +71,16 @@
   </dialog>
   <dialog id="scene-album" aria-labelledby="album-heading">
     <header><h2 id="album-heading">挑一幅喜欢的</h2><button id="album-back" aria-label="收起画册">×</button></header>
-    <div id="quick-looks"></div>
-    <button id="scene-ink" aria-pressed="false">只看星光</button>
+    <div id="quick-looks" class="many"></div>
+    <div class="album-tools">
+      <button id="scene-ink" aria-pressed="false">只看星光</button>
+      <a href="guide.html#seasons" target="_blank" rel="noopener">图文手册 ›</a>
+    </div>
   </dialog>
   <main id="studio" hidden>
     <section id="prelude" aria-labelledby="scene-title" hidden>
       <button id="sky-subject" hidden></button>
+      <button id="scene-front" hidden aria-controls="sky-subject">转一圈</button>
       <header>
         <button id="to-folio" aria-label="回到四季来信">‹&nbsp;四季<span>来信</span></button>
         <nav aria-label="画中小桌">
@@ -106,9 +111,13 @@
           <button id="scene-next" aria-label="下一套布景">›</button>
           <button id="arrange">布置画面</button>
         </div>
+        <div id="scene-encore" hidden>
+          <button id="scene-replay">再看一次</button>
+          <button id="scene-play">画里找信</button>
+        </div>
         <section id="scene-search" aria-label="画里找信" hidden>
           <div id="scene-print"></div>
-          <button id="read-now">直接读信</button>
+          <div class="search-choices"><button id="close-search" hidden>回到画里</button><button id="read-now">直接读信</button></div>
         </section>
         <article id="scene-note" aria-label="来信" hidden>
           <div id="letter-lines" tabindex="0" role="region" aria-label="信的正文">
@@ -214,7 +223,10 @@
           <label>画幅<select id="format"><option>竖版</option><option>横版</option></select></label>
           <label>长边<select id="edge"><option value="1920">1920</option><option value="2560">2560</option><option value="3840">3840 · 4K</option></select></label>
         </div>
-        <div class="duet"><label id="night-film" hidden><input type="checkbox" id="film-intro"> 从星光聚起时开始</label><button id="movie" hidden>存短片</button></div>
+        <div class="duet" id="film-tools">
+          <label id="night-film" hidden><input type="checkbox" id="film-intro"> 从星光聚起时开始</label>
+          <div><button id="try-film" aria-label="试看短片" aria-haspopup="dialog" aria-controls="film" hidden>试看</button><button id="movie" hidden>存短片</button></div>
+        </div>
         <p class="fine" id="film-size"></p>
         <p class="fine">这些样式只用来存图和录短片。寄出的信照样能玩。</p>
       </section>
@@ -265,8 +277,9 @@
     <header><h2 id="movie-title">贺卡短片</h2><button data-close aria-label="关闭短片">×</button></header>
     <p id="film-note" role="status"></p>
     <progress id="progress" aria-label="短片导出进度" max="100" value="0" hidden></progress>
+    <div id="film-screen"></div>
     <video id="preview-film" playsinline controls muted hidden></video>
-    <footer><button id="cancel-film" data-close>取消</button><a class="green" id="take-film" hidden>保存短片</a></footer>
+    <footer><button id="cancel-film" data-close>取消</button><button id="replay-film" class="green" hidden>再看一遍</button><a class="green" id="take-film" hidden>保存短片</a></footer>
   </dialog>
   <dialog id="send" aria-labelledby="send-title">
     <header><h2 id="send-title">寄出这封信</h2><button data-close aria-label="关闭分享">×</button></header>

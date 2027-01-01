@@ -72,7 +72,7 @@ export function createAtelier({tree,sky,note,refresh,leaveShow}){
   let original=look,previousCustom=custom,editing=false,watching=false;
   let group=0,animating=true;
   const snap=$('snap'),capture=$('capture'),hold=$('hold-view');
-  let frozen=false,midnight=false;
+  let frozen=false,midnight=false,fromScene=false;
   function freeze(value){
     frozen=value;
     hold.textContent=value?'继续':'定格';
@@ -200,7 +200,7 @@ export function createAtelier({tree,sky,note,refresh,leaveShow}){
     tabs.forEach((id,i)=>$(id).setAttribute('aria-pressed',index===i));
     $('options').replaceChildren();
     const special=season!=='christmas';
-    const available=special?[['palette','garland'],groups[1],groups[2],['trail','fall']]:groups;
+    const available=special?[['palette','garland'],groups[1],groups[2],['trail','spark','fall']]:groups;
     let photoButton;
     for(const part of available[group]){
       const [title,...items]=OPTIONS[part];
@@ -209,7 +209,7 @@ export function createAtelier({tree,sky,note,refresh,leaveShow}){
       row.setAttribute('role','group');
       row.ariaLabel=title;
       const label=document.createElement('span');
-      label.textContent=special&&part==='speed'?'灯环':title;
+      label.textContent=title;
       row.append(label);
       const choices=document.createElement('div');
       items.forEach((name,n)=>{
@@ -257,7 +257,8 @@ export function createAtelier({tree,sky,note,refresh,leaveShow}){
     refreshMotion();
   }
 
-  function changeMode(edit,watch=false,show=false){
+  function changeMode(edit,watch=false,show=false,direct=false){
+    fromScene=direct;
     resetSave();
     if(frozen)freeze(false);
     if(midnight&&!show)leaveShow();
@@ -277,7 +278,7 @@ export function createAtelier({tree,sky,note,refresh,leaveShow}){
     if(edit)document.querySelector('.stage').append($('chooser'));
     else story.querySelector('.art-links').prepend($('chooser'));
     $('viewfinder').hidden=!watch;
-    $('resume').textContent=show?(season==='spring'?'‹ 回到河边':'‹ 回到湖边'):'‹ 继续布置';
+    $('resume').textContent=direct?'‹ 返回':show?(season==='spring'?'‹ 回到河边':'‹ 回到湖边'):'‹ 继续布置';
     $('open-year').hidden=$('send-sky').hidden=true;
     $('viewfinder').classList.toggle('counting',show);
     document.querySelector('.winter-nav').hidden=watch;
@@ -291,7 +292,12 @@ export function createAtelier({tree,sky,note,refresh,leaveShow}){
   $('look').onclick=()=>album.open(season,look,custom);
   tabs.forEach((id,i)=>$(id).onclick=()=>controls(i));
   $('dress').onclick=()=>changeMode(true);
-  const back=()=>changeMode(watching&&!midnight);
+  $('scene-view').onclick=()=>changeMode(true,true,false,true);
+  const back=()=>{
+    const restore=fromScene;
+    changeMode(watching&&!midnight&&!restore);
+    if(restore)$('scene-view').focus({preventScroll:true});
+  };
   $('resume').onclick=back;
   $('watch').onclick=()=>{changeMode(true,true);tree.grow(true);};
   $('done').onclick=()=>changeMode(false);

@@ -9,6 +9,7 @@ import { CARDS, inTune, restoreWinter } from '../puzzles/christmas.js';
 import { LANTERN_SKY } from './sky-paper.js';
 import { createAtelier } from './atelier.js';
 import { createSky } from './sky.js';
+import { syncTurn } from './turn-control.js';
 import { createTree } from './tree.js';
 import { createChimes } from './sound.js';
 import { bindBells } from './bells.js';
@@ -30,7 +31,11 @@ let motionPreference=typeof saved?.motion==='boolean'?saved.motion:null;
 let moving=motionPreference??!reduced.matches;
 const radio=createRadio({winter:true,initialSound:state.sound,report:text=>{$('notice').textContent=text;}});
 wireRadio($('receiver'),radio,{bells:$('sound')});
-const tree=createTree($('lights'),document.querySelector('.stage'),{moving,pulse:radio.pulse});
+const front=$('scene-front');
+const tree=createTree($('lights'),document.querySelector('.stage'),{
+  moving,pulse:radio.pulse,onTurn:(...state)=>syncTurn(front,...state)
+});
+front.onclick=()=>tree.revolve(front.dataset.home==='true');
 const audio=createChimes();
 const sky=createSky($('sky'));
 const atelier=createAtelier({tree,sky,note:index=>cue('note',index),refresh:settings,leaveShow});
@@ -232,8 +237,9 @@ function settings(){
   $('replay').textContent=state.sound?'再听一遍':'再看一遍';
   $('replay').hidden=atelier.season!=='christmas'||!state.sound&&!moving;
   atelier.render(state.opened,moving);
+  $('tree').setAttribute('aria-keyshortcuts','ArrowLeft ArrowRight Home');
   $('tree').ariaLabel=letter?.open?'收起来信，左右拖动可以旋转':atelier.editing?'左右拖动或用方向键旋转，轻点'+(atelier.look.sky===LANTERN_SKY?'放灯':'放烟花'):
-    atelier.spring?(springSent?'读春节来信':'放一盏写着心愿的花灯'):atelier.newYear?(arrived?'读新年来信':'开始跨年倒数'):inTune(state.order)?'读圣诞来信，左右拖动或用方向键转动圣诞树':'轻点拨开星光，左右拖动或用方向键转动圣诞树';
+    atelier.spring?(springSent?'读春节来信':'放一盏写着心愿的花灯')+'，左右拖动可转动灯环':atelier.newYear?(arrived?'读新年来信':'开始跨年倒数')+'，左右拖动可转动灯环':inTune(state.order)?'读圣诞来信，左右拖动或用方向键转动圣诞树':'轻点拨开星光，左右拖动或用方向键转动圣诞树';
   tree.set({opened:state.opened,complete:finished(),animate:moving,editing:atelier.editing});
 }
 function showScene(){

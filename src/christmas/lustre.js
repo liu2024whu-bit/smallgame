@@ -53,8 +53,10 @@ export function haloPoint(out,i,seed,spring,trail,t,rotation,progress,phase){
     const fold=sin(u*turn*1.25+t*.92+i%3*2.09+rotation);
     const radius=(.341+scatter+curl+.023*fold)*wave**.69;
     const v=.273-.643*u;
-    x=lane*radius*(1-lift)+.028*lift*dust;
-    y=v+(.245-v)*lift+.016*fold*wave;
+    // Follow a turn of the mount all the way around its brass pivot.
+    const dx=lane*radius*(1-lift)+.028*lift*dust,dy=v+(.245-v)*lift+.016*fold*wave;
+    x=dx*cos(rotation)-dy*sin(rotation);
+    y=dy*cos(rotation)+dx*sin(rotation);
     intensity=rise(u*6)*rise((1-u)*7)*(.69+.31*fold);
   }else{
     // Twelve scallops fasten the orbit to the hour marks. At the last
@@ -114,8 +116,11 @@ export function sidelight(out,i,spring,sky,trail,time,rotation,wind){
       y=.408-.884*u+(.036+.03*z)*twist*edge;
       light*=.56+.44*cos(a*.9+time*.84)**2;
     }
+    const dx=x,dy=y;
+    x=dx*cos(rotation)-dy*sin(rotation);
+    y=dy*cos(rotation)+dx*sin(rotation);
   }else{
-    const bearing=a+rotation*.42+lane*.05;
+    const bearing=a+rotation+lane*.05;
     const hue=cos(bearing*12-time*.42),spoke=.5+.5*cos(bearing*12);
     let r;
     if(sky===1)r=distance+.092*sin(3*a-time*.52+lane*.64);

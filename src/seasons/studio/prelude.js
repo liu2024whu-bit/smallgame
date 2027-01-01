@@ -1,3 +1,4 @@
+import {gesture} from '../opening.js';
 import {setPaper} from '../sky/daylight.js';
 import {sceneLetter} from './scene-letter.js';
 import {tone} from '../sky/view.js';
@@ -10,7 +11,7 @@ import {onSwipe} from '../swipe.js';
 import {lunar} from '../calendar.js';
 
 // The scene, letter and writing tools share one camera and one animation clock.
-export function createPrelude($,desk,theatre,{radio,back,save,letter}){
+export function createPrelude($,desk,theatre,{radio,back,save,letter,play,stopPlay}){
   const root=$('studio'),stage=$('prelude'),editor=$('editor');
   const motion=$('scene-motion'),stir=$('stir'),caption=$('action-label');
   const note=sceneLetter($,letter,radio);
@@ -21,7 +22,10 @@ export function createPrelude($,desk,theatre,{radio,back,save,letter}){
   $('open-looks').onclick=()=>{
     theatre.stage.delivery.end();
     album.showModal();
-    rail.querySelector('[aria-pressed=true]')?.focus({preventScroll:true});
+    album.scrollTop=0;
+    const selected=rail.querySelector('[aria-pressed=true]');
+    selected?.focus({preventScroll:true});
+    selected?.scrollIntoView({block:'nearest'});
   };
   $('album-back').onclick=()=>album.close();
   album.onclick=e=>{if(e.target===album){
@@ -29,10 +33,11 @@ export function createPrelude($,desk,theatre,{radio,back,save,letter}){
     if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)album.close();
   }};
   album.onkeydown=e=>{
-    const delta=({ArrowRight:1,ArrowLeft:-1})[e.key];
+    const i=[...rail.children].indexOf(document.activeElement);
+    if(i<0)return;
+    const delta=({ArrowRight:1,ArrowLeft:-1,ArrowDown:3,ArrowUp:-3})[e.key];
     if(!delta)return;
     e.preventDefault();
-    const i=[...rail.children].indexOf(document.activeElement);
     rail.children[(i+delta+rail.children.length)%rail.children.length].focus();
   };
   let topic;
@@ -78,10 +83,11 @@ export function createPrelude($,desk,theatre,{radio,back,save,letter}){
     root.style.setProperty('--paper',[1,3,5].map(i=>parseInt(night.slice(i,i+2),16)).join(' '));
     lines=lightVerse(item);
     headingFor(item);
-    album.style.setProperty('--night',night);
-    $('album-heading').textContent='换一换光景';
+    $('album-heading').textContent=lines.title;
     subject.hidden=$('sky-paper').hidden=false;
-    subject.setAttribute('aria-label',item.name+'，轻点或回车点亮，左右拖动可转动，长按或按住空格可散开星光');
+    $('scene-front').hidden=true;
+    subject.setAttribute('aria-keyshortcuts','ArrowLeft ArrowRight Home');
+    subject.setAttribute('aria-label',item.name+'，轻点或回车点亮，左右拖动或用方向键旋转，Home 回正，长按或按住空格可散开星光');
     theatre.stage.open(item.id,resume);
   }
   function miniatures(id){
@@ -107,6 +113,8 @@ export function createPrelude($,desk,theatre,{radio,back,save,letter}){
     const {card,ritualDone}=draft,words=inscriptions[card.id];
     $('scene-letter').hidden=!ritualDone;
     stir.hidden=!!ritualDone;
+    $('scene-encore').hidden=!ritualDone;
+    $('scene-play').hidden=!gesture(topic);
     subject.title=ritualDone?'再看一次「'+lines.action+'」':lines.action;
     keep.hidden=!words||!!card.sketch||!!card.lights&&card.lights!==words;
     if(keep.hidden)return;
@@ -146,7 +154,7 @@ export function createPrelude($,desk,theatre,{radio,back,save,letter}){
     motion.setAttribute('aria-label',quiet?'播放动效':'暂停动效');
     $('show-reel').hidden=recipient&&!draft.photos.length;
     $('scene-motion').hidden=recipient&&card.motion==='still';
-    if(recipient){subject.removeAttribute('title');caption.textContent='读来信';stir.hidden=false;return;}
+    if(recipient){$('scene-encore').hidden=true;subject.removeAttribute('title');caption.textContent='读来信';stir.hidden=false;return;}
     miniatures(card.id);
     caption.textContent=lines.action;
     const gathered=card.motion==='ink';
@@ -301,6 +309,20 @@ export function createPrelude($,desk,theatre,{radio,back,save,letter}){
     note.read(draft,canReply,recipient?stir:$('scene-letter'));
     shine();
   }
+  $('scene-replay').onclick=()=>stir.click();
+  // The optional game uses the same print and physical hit areas as a
+  // delivered letter, without switching routes or mutating its play flag.
+  $('scene-play').onclick=()=>{
+    if(recipient||adjusting()||!visible()||root.dataset.reading)return;
+    theatre.stage.delivery.end();
+    note.puzzle(()=>{stopPlay();read();},true);
+    play();
+  };
+  $('close-search').onclick=()=>{
+    if(!recipient&&root.dataset.reading==='search'){
+      stopPlay();note.close();$('scene-play').focus({preventScroll:true});
+    }
+  };
   $('scene-letter').onclick=read;
   $('scene-save').onclick=save;
   $('scene-write').onclick=()=>arrange('word');
@@ -329,6 +351,7 @@ export function createPrelude($,desk,theatre,{radio,back,save,letter}){
   reduce.addEventListener('change',reflect);
   function closeTools(){
     if(root.dataset.reading==='letter')return note.close(true);
+    if(root.dataset.reading==='search'&&!recipient){$('close-search').click();return true;}
     if(!adjusting())return false;
     arrange();return true;
   }

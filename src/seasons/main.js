@@ -6,6 +6,7 @@ import {midnight,replySky} from './gallery/score.js';
 import {festivals} from '../christmas/stationery.js';
 import {createNight} from './gallery/show.js';
 import {createTheatre} from './gallery/atmosphere.js';
+import {lastLook,storeLastLook} from './studio/design.js';
 import {createEditor} from './studio/editor.js';
 import {createProof,printOutput} from './studio/output.js';
 import {paperRack} from './studio/rack.js';
@@ -31,7 +32,7 @@ const book=$('book'),studio=$('studio'),panel=$('editor'),sheet=$('print-sheet')
 const radio=createRadio({report:tell});
 const closeTuner=wireRadio($('receiver'),radio);
 const theatre=createTheatre($,radio);
-const film=createFilm($);
+const film=createFilm($,{listen:()=>desk.listen(true),stop:()=>desk.stop()});
 const choose=createFolio(enterTopic,theatre);
 const print=$('canvas'),image=$('illustration');
 const rack=paperRack($),proof=createProof($);
@@ -52,6 +53,7 @@ const reel=createReel($('show-reel'),()=>({
 }));
 const prelude=createPrelude($,desk,theatre,{radio,
   back:returnToBook,save:()=>exportImage(true),
+  play:()=>opening.start(current),stopPlay:opening.stop,
   letter:{save,reply:()=>visit('reply',current),inspect:attach.inspect,listen:()=>desk.listen(true),stop:desk.stop}
 });
 const gallery=createGallery($,theatre,attach,{
@@ -108,6 +110,7 @@ function refresh(){
   $('message').hidden=!open;
   updateWords();
   $('clue').hidden=screen?studio.dataset.reading!=='search':open||!card.play;
+  $('scene-play').disabled=!painted;
   sheet.classList.toggle('folded',!open&&!card.play);
   $('unfold').hidden=open;
   $('unfold').classList.toggle('green',!card.play);
@@ -119,14 +122,14 @@ function refresh(){
   $('reply').href='#reply/'+current.id;
   $('try').disabled=$('save').disabled=$('share').disabled=!painted;
   $('save-copy').disabled=!painted;
-  $('movie').disabled=$('scene-save').disabled=!painted;
+  $('try-film').disabled=$('movie').disabled=$('scene-save').disabled=!painted;
   studio.toggleAttribute('data-hanging',mode==='write'&&card.design?.pendant===1);
   if(mode==='write')desk.summarize(photos,film.supported);
   gallery.sync();
   prelude.reflect();
   $('movie').hidden=card.motion==='still'||!film.supported;
   $('midnight').hidden=!midnight(card.id)||!open||mode!=='delivered';
-  $('night-film').hidden=$('movie').hidden;
+  $('night-film').hidden=$('try-film').hidden=mode!=='write'||card.motion==='still';
   // Moving a proof into the editor or switching paper changes its containing
   // block. A tab change alone need not trigger a window resize or a keystroke.
   schedulePrint();
@@ -283,6 +286,7 @@ function restart(){
   const {reply}=editingDraft;
   const blank=fresh(current);
   if(reply)blank.note='';
+  else storeLastLook(blank);
   Object.assign(editingDraft,{card:blank,photos:[],placed:false,ritualDone:false,beforeInk:null,page:'word',style:'sky',intro:true,closer:false,versions:[blank.note,current.alternative]});
   const here=prelude.visible();
   show(editingDraft,'write',{scenic:here});
@@ -338,8 +342,12 @@ $('unfold').onclick=unseal;
 sheet.onclick=()=>{if(card&&!open&&!card.play)unseal();};
 $('save').onclick=$('save-copy').onclick=save;
 $('film-intro').onchange=()=>editingDraft.intro=$('film-intro').checked;
-$('movie').onclick=()=>film.start({...card},[...photos],painted,page,
-  {...desk.format(),intro:$('film-intro').checked});
+function playFilm(preview){
+  if(mode!=='write'||!painted||card.motion==='still')return;
+  film.start({...card},[...photos],painted,page,{...desk.format(),intro:$('film-intro').checked,preview});
+}
+$('movie').onclick=()=>playFilm(false);
+$('try-film').onclick=()=>playFilm(true);
 $('share').onclick=()=>share({...card},[...photos],painted,page);
 for(const btn of document.querySelectorAll('[data-close]'))btn.onclick=()=>btn.closest('dialog').close();
 document.addEventListener('keydown',e=>{
@@ -427,6 +435,7 @@ function route(){
       const reply=kind==='reply';
       const draft=fresh(item);
       if(reply)draft.note='';
+      else Object.assign(draft,lastLook(id));
       drafts.set(key,{reply,card:draft,photos:[],closer:false,versions:[draft.note,item.alternative]});
     }
     show(drafts.get(key),'write',{scenic:true});

@@ -36,7 +36,8 @@ export function sceneLetter($,{save,reply,inspect,listen,stop},radio){
     returnHere=null;
     return true;
   }
-  function puzzle(skip){
+  function puzzle(skip,local=false){
+    $('close-search').hidden=!local;
     root.dataset.reading='search';
     $('scene-print').append(art,clue);
     art.style.cssText='';

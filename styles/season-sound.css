@@ -55,7 +55,6 @@
   #studio[data-reading] #prelude #to-folio span{display:none}
 }
 @media(max-width:390px){
-  #studio:not([data-receiver]) #prelude #to-folio span{display:none}
   #studio #prelude header nav{gap:0}
 }
 @media(max-width:351px){

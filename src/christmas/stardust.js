@@ -64,7 +64,7 @@ export function createDust(stamp,compact){
     round=fromRound*(1-shift)+Number(shape===2)*shift;
     const climb=rise(progress/.91);
     const head=climb+elapsed*.139;
-    const spin=.54*angle+.17*sin(time*.64);
+    const spin=angle+.17*sin(time*.64);
     const intensity=trail===3?0:fade*rise(progress/.095);
     const twin=trail===1,wave=trail===2;
     for(let i=0;i<count;i++){
@@ -117,14 +117,14 @@ export function createDust(stamp,compact){
         vx:dx*.64+rx*.088*scale,vy:(dy-.4)*scale*.09,size:scale*(.006+.021*f)});
     }
   }
-  function release(time,scale,light,flake,fade,grain){
+  function release(time,scale,light,flake,fade,grain,spark=mode){
     for(const p of drift){
       const age=time-p.born;
       if(age>=1)continue;
       const x=p.x+p.vx*(1-(1-age)**3);
       const y=p.y+age*p.vy+age*age*scale*.125;
       const opacity=fade*(1-age)**1.4;
-      if(mode&&p.size>scale*.019)grain(mode,x,y,p.size*1.48,opacity,p.vy+age*3);
+      if(spark&&p.size>scale*.019)grain(spark,x,y,p.size*1.48,opacity,p.vy+age*3);
       else stamp(p.vy<0?light:flake,x,y,p.size*(1-.58*age),opacity);
     }
     while(drift.length&&time-drift[0].born>=1)drift.shift();

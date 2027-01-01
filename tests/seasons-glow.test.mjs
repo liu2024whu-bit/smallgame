@@ -47,7 +47,7 @@ test('no trail between taps, no extra light over a still picture or rain',()=>{
 });
 
 test('album, saved look and both arrow directions agree on every page',()=>{
-  for(const [season,count] of [['christmas',9],['newyear',6],['spring',6]]){
+  for(const [season,count] of [['christmas',9],['newyear',9],['spring',9]]){
     const base=lookAlbum(season);
     assert.equal(base.length,count);
     assert.equal(lookAlbum(season,restoreLook(base[0][1])).length,count);

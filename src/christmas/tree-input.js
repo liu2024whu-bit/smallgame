@@ -82,9 +82,11 @@ export function bindTree(button,tree,actions){
     else if(tap&&(!(e.pointerId>0)||e.pointerId===tap.id))activate(tap);
   };
   button.onkeydown=e=>{
-    if(e.key==='ArrowRight'||e.key==='ArrowLeft'){
+    if(e.key==='Home'){
+      e.preventDefault();tree.revolve(true);
+    }else if(e.key==='ArrowRight'||e.key==='ArrowLeft'){
       e.preventDefault();
-      tree.turn(e.key==='ArrowRight'?-.35:.35);
+      tree.turn(e.key==='ArrowRight'?-Math.PI/8:Math.PI/8);
     }
   };
 }

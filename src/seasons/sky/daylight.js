@@ -35,11 +35,15 @@ const framing={
   'dragon-head':[.85,.078,-.013],graduation:[.771,.056,-.107],
   'start-winter':[.69,-.119,-.083],'white-dew':[.849,.097,.031],
 };
-export function subjectFrame(card,field){
+// Small subjects stay on their painted marks until the colour has lifted.
+// The free-standing sculpture can then fill the space in front of the scene.
+export function subjectFrame(card,field,bearing=0){
   const f=framing[card.id];
   if(!f||!daylight(card)||card.design?.pendant)return field;
   const {x,y,size,tall}=field;
-  return {x:x+f[1]*size,y:y+f[2]*size,size:f[0]*size,tall};
+  const v=f[0]<.8?Math.max(0,Math.min(1,(1-Math.cos(bearing)-.035)/.47)):0;
+  const pull=v*v*(3-2*v);
+  return {x:x+f[1]*size*(1-pull),y:y+f[2]*size*(1-pull),size:(f[0]+(.89-f[0])*pull)*size,tall};
 }
 
 // Extend the unpainted sky with a graded wash. The edge of each original

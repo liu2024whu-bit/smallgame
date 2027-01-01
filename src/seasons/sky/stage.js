@@ -1,5 +1,8 @@
+import {keepNextTap} from '../../christmas/touch.js';
 import {daylight,subjectFrame} from './daylight.js';
-import {camera,ground,skySource,skyImage,frameFor,vapour,mountFrame} from './view.js';
+import {syncTurn} from '../../christmas/turn-control.js';
+import {turntable,stroke} from './turn.js';
+import {ground,skySource,skyImage,frameFor,vapour,mountFrame} from './view.js';
 import {departure,reframe,travel} from './passage.js';
 import {cadence} from './budget.js';
 import {createDelivery} from './delivery.js';
@@ -15,7 +18,8 @@ import {hitPendant,gripPendant} from '../photos/pendants.js';
 export function createStage($,redraw,radio){
   const panel=$('studio'),button=$('sky-subject'),paper=$('sky-paper'),air=$('air');
   const delivery=createDelivery($,air);
-  let id,asset,image,mist,signature,turn,held,t=0,start=0,trails=[],latest=null,blocked=false;
+  const dial=turntable(),face=$('scene-front');
+  let id,asset,image,mist,signature,held,t=0,start=0,trails=[],latest=null,blocked=false;
   let entry,view,move,mode,press,quiet,art,arrival,prior,shift,welcomeAt;
   const fullView=()=>panel.dataset.viewing==='lights';
   const active=()=>panel.dataset.stage==='lights'&&!document.body.classList.contains('in-gallery');
@@ -38,7 +42,7 @@ export function createStage($,redraw,radio){
   function reset(){
     delivery.end();
     slowFrames=cadence();
-    cancel();press=null;turn=null;trails=[];start=null;signature=null;blocked=false;
+    cancel();press=null;dial.reset();trails=[];start=null;signature=null;blocked=false;
     entry=view=move=mode=prior=welcomeAt=null;
   }
   function continueFrom(scene){
@@ -84,8 +88,9 @@ export function createStage($,redraw,radio){
     const w=air.width,h=air.height;
     if(!w||!h)return;
     const arrange=panel.dataset.making==='arrange';
+    if(arrange&&panel.dataset.page==='photo'&&mode!=='desk-photo')dial.step(t,0,quiet);
     const target=frameFor(w,h,arrange&&!fullView(),fullView(),space);
-    const next=fullView()?'show':arrange?'desk':'scene';
+    const next=fullView()?'show':arrange?(panel.dataset.page==='photo'?'desk-photo':'desk'):'scene';
     if(quiet||next!=='scene'||panel.dataset.reading||panel.dataset.receiver)delivery.end();
     const landing=entry&&next==='scene'&&!quiet;
     if(landing)view=reframe(w,entry.shot);
@@ -111,7 +116,13 @@ export function createStage($,redraw,radio){
     }
     trails=trails.filter(e=>time-e.time<e.life);
     const slow=!quiet&&slowFrames(t);
-    const props={view,delivery,live:true,slow,pulse:quiet?0:radio.pulse(),painted:image?.src?.endsWith(src)??false,groundView:view,small,arrange,press,art,loaded:paused?0:arrival,print:fullView(),beat,photos,atlas,turn,start,events:trails,still};
+    const bearing=dial.frame(card,time,time-start,quiet,!!panel.dataset.reading||arrange&&panel.dataset.page!=='scene');
+    const turn=dial.event;
+    const manual=turn&&!turn.auto&&!turn.round&&(!turn.home||t-turn.time<turn.duration)&&
+      (card.motion!=='ink'||card.design?.speed===0||t-turn.time<3.8);
+    syncTurn(face,manual?bearing:0,turn?.arc&&t-turn.time<turn.duration,quiet);
+    const props={view,bearing,delivery,live:true,slow,pulse:quiet?0:radio.pulse(),painted:image?.src?.endsWith(src)??false,groundView:view,small,arrange,press,art,loaded:paused?0:arrival,print:fullView(),beat,photos,atlas,turn,start,events:trails,still};
+    if(held?.photo)props.mountClock=held.photo.clock;
     latest={card,time,props};
     const ctx=air.getContext('2d');
     ctx.clearRect(0,0,w,h);
@@ -134,8 +145,12 @@ export function createStage($,redraw,radio){
   }
   function point(e){
     const r=air.getBoundingClientRect();
-    const v=latest?subjectFrame(latest.card,latest.props.view):frameFor(air.width,air.height,panel.dataset.making==='arrange',fullView());
-    return {x:((e.clientX-r.left)*air.width/r.width-v.x)/v.size,
+    // Measure a stroke against its starting frame, even when the subject
+    // moves closer during the turn. Otherwise the finger feeds back into yaw.
+    const v=held?.frame??(latest?
+      subjectFrame(latest.card,latest.props.view,latest.props.bearing):
+      frameFor(air.width,air.height,panel.dataset.making==='arrange',fullView()));
+    return {frame:v,x:((e.clientX-r.left)*air.width/r.width-v.x)/v.size,
       y:((e.clientY-r.top)*air.height/r.height-v.y)/v.size,size:v.size*r.width/air.width};
   }
   function glow(pt,hand){
@@ -145,14 +160,14 @@ export function createStage($,redraw,radio){
   }
   function pendant(pt){
     if(!latest||!inPicture(latest.card)||!latest.props.photos.length)return null;
-    const {card,props,time}=latest,span=Math.min(1.04,air.width*.94/subjectFrame(card,props.view).size);
-    const mount=mountFrame(card,props.turn,time);
+    const {card,props,time}=latest,span=Math.min(1.04,air.width*.94/pt.frame.size);
+    const yaw=props.bearing,mount=mountFrame(card,yaw,time);
     const clock=props.still||card.motion==='still'?3.6:time*timeRate(card);
     const index=hitPendant(card,props.photos,clock,pt.x/span+.5-mount.x,
-      (pt.y/span-mount.y)*1.5+.5,20/(pt.size*span));
+      (pt.y/span-mount.y)*1.5+.5,20/(pt.size*span),yaw,mount);
     if(index<0)return null;
-    const grip=panel.dataset.receiver?null:gripPendant(card,props.photos,index,mount);
-    return {index,card,original:card.pins,grip,span};
+    const grip=panel.dataset.receiver?null:gripPendant(card,props.photos,index,mount,yaw,clock);
+    return {index,card,clock,original:card.pins,grip,span};
   }
   function cancel(){
     const photo=held?.photo;
@@ -161,24 +176,28 @@ export function createStage($,redraw,radio){
       else delete photo.card.pins;
       redraw();
     }
-    held=null;blocked=false;press=null;
+    dial.release(t);held=null;blocked=false;press=null;
   }
   button.addEventListener('pointerdown',e=>{
-    if(!active()||e.button!==0||!e.isPrimary)return;
+    if(held||!active()||e.button!==0||!e.isPrimary)return;
     const p=point(e);
-    held={...p,photo:pendant(p),last:p.x,id:e.pointerId,at:e.timeStamp,travel:0,angle:turn?Math.atanh(camera(turn,t)):0};
+    held={...p,photo:pendant(p),last:p.x,id:e.pointerId,at:e.timeStamp,travel:0,angle:dial.grab(t)};
     press=!quiet&&!held.photo?{x:p.x,y:p.y,time:t}:null;
     blocked=false;button.setPointerCapture(e.pointerId);
   });
-  button.addEventListener('pointermove',e=>{
+  function track(e,final=false){
     if(!active()||!e.isPrimary)return;
     const p=point(e);
-    if(!held?.photo&&(!trails.length||t-trails.at(-1).time>.027))glow(p,true);
+    if(!final&&!held?.photo&&(!trails.length||t-trails.at(-1).time>.027))glow(p,true);
     if(!held||e.pointerId!==held.id)return;
     const dx=p.x-held.x,dy=p.y-held.y;
-    if(!blocked&&Math.hypot(dx,dy)*p.size<7)return;
+    if(!blocked&&Math.hypot(dx,dy)*p.size<(e.pointerType==='touch'?8:5))return;
+    if(!blocked&&Math.abs(dy)>Math.abs(dx)*1.35&&!held.photo&&(!press||t-press.time<=holdTime)){
+      held.vertical=true;
+    }
+    if(held.vertical){blocked=true;return;}
     if(press){
-      if(t-press.time>holdTime){press.x=p.x;press.y=p.y;blocked=true;return;}
+      if(t-press.time>holdTime&&Math.abs(dy)>Math.abs(dx)*1.35){press.x=p.x;press.y=p.y;blocked=true;return;}
       press=null;
     }
     blocked=true;
@@ -187,11 +206,14 @@ export function createStage($,redraw,radio){
       if(grip){card.pins=grip(dx/span,dy/span);redraw();}
       return;
     }
-    const speed=Math.max(-3,Math.min(3,(p.x-held.last)*2100/Math.max(12,e.timeStamp-held.at)));
-    held.last=p.x;held.at=e.timeStamp;held.travel=held.travel*.65+speed*.35;
-    turn={angle:Math.max(-2,Math.min(2,held.angle+dx*3.3)),time:t,speed:0};
+    if(p.x===held.last)return;
+    held.travel=stroke(held.travel,p.x-held.last,e.timeStamp-held.at);
+    held.last=p.x;held.at=e.timeStamp;
+    dial.drag(held.angle+dx*5,t);
     redraw();
-  });
+  }
+  button.addEventListener('pointermove',track);
+  keepNextTap(button,()=>held&&blocked&&!held.vertical);
   // Holding still opens the same invitation as a tap. Panning the
   // stardust, spinning the object and moving photographs stay independent.
   function settle(){
@@ -199,6 +221,9 @@ export function createStage($,redraw,radio){
   }
   button.addEventListener('pointerup',e=>{
     if(e.pointerId!==held?.id)return;
+    track(e,true);
+    const coast=blocked&&!held.vertical&&!held.photo&&!press&&!quiet&&e.timeStamp-held.at<85;
+    dial.release(t,coast?held.travel:0);
     if(held.photo){
       const {index}=held.photo;
       const tap=!blocked;
@@ -206,14 +231,13 @@ export function createStage($,redraw,radio){
       if(tap)$('look-photos').dispatchEvent(new CustomEvent('inspect',{detail:index}));
       return;
     }
+    if(held.vertical){held=null;press=null;blocked=true;return;}
     if(press&&(blocked||t-press.time>holdTime+.103)){
       if(!blocked)settle();
       press.end=t;held=null;blocked=true;redraw();return;
     }
     press=null;
-    if(blocked){
-      if(turn)turn={...turn,time:t,speed:e.timeStamp-held.at<116?held.travel:0};
-    }else{
+    if(!blocked){
       const p=point(e);
       if(panel.dataset.receiver||panel.dataset.reading||fullView()){blocked=true;glow(p,false);$('stir').dispatchEvent(new Event('illuminate'));}
       else glow(p,false);
@@ -223,6 +247,7 @@ export function createStage($,redraw,radio){
   for(const type of ['lostpointercapture','pointercancel'])button.addEventListener(type,e=>{
     if(held?.id===e.pointerId)cancel();
   });
+  for(const name of ['resize','blur'])window.addEventListener(name,()=>{if(held)cancel();});
   button.oncontextmenu=e=>{if(press)e.preventDefault();};
   button.onclick=e=>{
     if(!blocked||!e.detail){
@@ -252,14 +277,20 @@ export function createStage($,redraw,radio){
       if(!e.repeat)press={time:t,x:0,y:0,keyboard:true};
       return;
     }
-    if(!['ArrowLeft','ArrowRight'].includes(e.key))return;
+    if(!['ArrowLeft','ArrowRight','Home'].includes(e.key))return;
     e.preventDefault();e.stopPropagation();
-    turn={angle:(e.key==='ArrowLeft'?-1:1)*.67,time:t,speed:0};
+    dial.step(t,e.key==='Home'?0:e.key==='ArrowLeft'?-1:1,quiet);
+    redraw();
+  };
+  face.onclick=()=>{
+    if(face.dataset.home==='true')dial.step(t,0,quiet);
+    else if(quiet)dial.step(t,1,true);
+    else dial.revolve(t);
     redraw();
   };
   function restart(){
     delivery.end();
-    start=t;welcomeAt=null;trails=[];turn=press=null;redraw();
+    start=t;welcomeAt=null;trails=[];dial.reset();press=null;redraw();
   }
   async function save(edge){
     if(!latest)return null;

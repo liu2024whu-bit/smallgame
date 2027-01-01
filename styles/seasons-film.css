@@ -1,0 +1,29 @@
+/* Share a row on the narrow side of the print drawer. */
+#studio-keep #film-tools{flex-wrap:wrap}
+#studio-keep #film-tools>div{display:flex;align-items:center;justify-content:space-evenly;gap:4px}
+#studio-keep #film-tools #night-film{white-space:normal}
+#editor #studio-keep #try-film{min-width:48px;padding-inline:4px;white-space:nowrap}
+#editor #studio-keep #try-film:hover{color:var(--rose)}
+.at-window #editor #studio-keep #film-tools #movie{padding-inline:.55em;min-width:68px}
+#studio-keep #film-tools:has(#try-film[hidden]){display:none}
+
+#film[data-preview]{
+  width:min(94vw,850px);padding:10px 18px 12px;
+}
+#film[data-portrait]{width:min(94vw,max(318px,calc(51.75dvh - 45px)))}
+#film[data-preview] header{margin:0}
+#film[data-preview] #film-screen canvas{
+  display:block;margin:auto;max-width:100%;max-height:calc(92dvh - 144px);
+  border-radius:3px;box-shadow:0 3px 10px #4730182b
+}
+#film[data-preview] progress{margin:9px auto 0;height:5px}
+#film[data-preview] footer{margin-top:6px;justify-content:space-between}
+#film[data-preview] #replay-film{white-space:nowrap}
+#film[data-preview] #film-note:empty{display:none}
+@media(max-height:510px) and (orientation:landscape){
+  #film[data-preview]{padding:6px 14px}
+  #film[data-preview] header{position:absolute;top:5px;right:5px}
+  #film[data-preview] #movie-title{position:absolute;width:1px;height:1px;overflow:hidden}
+  #film[data-preview] #film-screen canvas{max-width:calc(100% - 84px);max-height:calc(92dvh - 84px)}
+  #film[data-preview] #film-note{padding:10px 40px 0 0}
+}

@@ -7,7 +7,9 @@ import {footlights,glints,keepsakes,sendLight,clearWater} from './footlights.js'
 import {paintScene,dissolve,inFront} from './pigments.js';
 import {foil} from './goldleaf.js';
 import {fittings,inlaid,stainsFor,pageFlower} from './brushwork.js';
-import {wingFrame} from './plates.js';
+import {magpies} from './magpies.js';
+import {orbit} from './orbit.js';
+import {frontAngle,spinRate} from './turn.js';
 import {wisps} from './wisps.js';
 import {loosen} from './press.js';
 import {rise} from '../../christmas/growth.js';
@@ -49,9 +51,23 @@ function brushes(palette){
   }
   return lamps.get(palette);
 }
-let shadow,galaxy;
-function twilight(){
-  return shadow??=swatch([[0,'#14213df7'],[.36,'#192e50e9'],[.58,'#204568b2'],[.81,'#334f7e3a'],[1,'#45617700']]);
+let galaxy;
+const shadows=new Map();
+function twilight(fold){
+  if(shadows.has(fold))return shadows.get(fold);
+  const shadow=swatch([[0,'#213353f8'],[.32,'#27395ce8'],[.59,'#3b507cb1'],[.81,'#4a5b844a'],[1,'#695e8600']]);
+  // Fade out before reaching the inscription. Cache the three washes
+  // so a rotation never needs a full-size mask or a readback.
+  if(fold){
+    const c=shadow.getContext('2d'),n=shadow.width;
+    const fade=c.createLinearGradient(0,0,fold==='left'?n:0,fold==='top'?n:0);
+    fade.addColorStop(.234,'#0000');fade.addColorStop(.28,'#0001');
+    fade.addColorStop(.35,'#000e');fade.addColorStop(.4,'#000');
+    c.globalCompositeOperation='destination-in';
+    c.fillStyle=fade;c.fillRect(0,0,n,n);
+  }
+  shadows.set(fold,shadow);
+  return shadow;
 }
 
 export function project(x,y,z,yaw,tilt){
@@ -64,8 +80,6 @@ export function project(x,y,z,yaw,tilt){
 export function renderSky(ctx,w,h,card,t,props={}){
   const {small=false,photos=[],atlas,arrange,print=false,turn,events=[],still=false}=props;
   const {id}=card,field=props.view||frameFor(w,h,arrange,print);
-  const day=daylight(card),view=subjectFrame(card,field);
-  const {size:S,x:X,y:Y,tall}=view;
   const slow=props.live&&props.slow,compact=small||slow;
   const look=defaults(card),reduced=still||card.motion==='still',soft=card.motion==='soft';
   const clock=reduced?3.6:t*timeRate(card);
@@ -74,8 +88,14 @@ export function renderSky(ctx,w,h,card,t,props={}){
   const open=showAt<0?0:rise(showAt/meetingAt)*(1-rise((showAt-2.49)/1.21));
   const lit=clampLamp(look.glow)*(soft?.82:1);
   const inks=brushes(look.palette);
-  const twist=turn?camera(turn,t)*.94:0;
-  const yaw=twist+sin(clock*.462)*.16+.078+open*.12*sin(showAt*1.64);
+  const grains=card.motion==='ink';
+  const twist=frontAngle(props.bearing??camera(turn,t));
+  const day=daylight(card),view=subjectFrame(card,field,twist);
+  const {size:S,x:X,y:Y,tall}=view;
+  // Keep all coats of paint facing forward. Past the edge of the wash,
+  // the volume consists solely of particles with their own depths.
+  const peel=rise((abs(twist)-.117)/.485);
+  const yaw=twist+(grains?0:1-peel)*(sin(clock*.462)*.16+.078+open*.12*sin(showAt*1.64));
   const tilt=-.116+.043*cos(clock*.653);
   const ca=cos(yaw),sa=sin(yaw),ct=cos(tilt),st=sin(tilt);
   const grows=rise(elapsed/2.31);
@@ -89,7 +109,6 @@ export function renderSky(ctx,w,h,card,t,props={}){
   const solid=!!props.art&&card.motion!=='ink';
   // A still may only be drawn once after the sheet decodes.
   const loaded=props.loaded&&!reduced?rise((t-props.loaded)/.61):1;
-  const peel=soft||reduced?0:rise((abs(twist)-.095)/.757);
   const unbound=1-(1-peel)*(1-dissolve(press,t));
   const fill=solid?loaded*rise((elapsed-(soft?.21:1.31))/(soft?.94:1.11))*(1-unbound):0;
   const focus=soft||look.pulse===3||look.path?0:open*shimmer;
@@ -105,13 +124,17 @@ export function renderSky(ctx,w,h,card,t,props={}){
     ctx.translate(X,Y);
     ctx.scale(field.size,field.size);
     ctx.globalAlpha=unbound;
-    ctx.drawImage(twilight(),-.87,-.87,1.74,1.74);
+    const fold=print||arrange?'':tall&&Y>h*.6?'top':!tall&&X>w*.6?'left':'';
+    ctx.drawImage(twilight(fold),-1.14,-1.14,2.28,2.28);
     ctx.restore();
   }
   const weather=atmosphere(card),gain=soft?.52:.88-.19*focus;
   const skyHeight=tall&&!print?min(h*.56,field.size*1.23):h;
   if(tall&&!print)ctx.translate(0,field.y-skyHeight/2);
   const air=layer(ctx,w,skyHeight,atlas,gain,weather,clock,compact);
+  // Custom ribbons are rendered around the subject here. The gallery
+  // renderer still supplies the weather, horizon and distant fireworks.
+  air.spatial=true;
   air.air={left:tall||print?.06:.444,right:.964,horizon:.66,scene:sceneOf(id),rain:weather.fall===8};
   scenery(air,clock,true);
   ctx.restore();
@@ -137,14 +160,17 @@ export function renderSky(ctx,w,h,card,t,props={}){
   if(look.dust){
     const dust=look.dust*(compact?74:137),rich=look.dust>1;
     const unit=min(w,h)/520;
+    const spin=twist+(grains?0:spinRate(card)*clock*.54),dc=cos(spin),ds=sin(spin);
     if(day)ctx.globalCompositeOperation='source-over';
     for(let i=0;i<dust;i++){
       const n=seed(i+81),u=cycle(seed(i+163)+clock*(.011+.023*n)),a=2.3*i+clock*.8;
-      const x=w*(seed(i+206)+.012*sin(a)),y=h*(1-u);
+      const dx=seed(i+206)-.5,dz=seed(i+475)-.5,depth=dz*dc-dx*ds;
+      const x=w*(.5+dx*dc+dz*ds+.012*sin(a)),y=h*(1-u+.04*depth);
+      if(x<0||x>w)continue;
       const onPaper=!print&&(tall?y<h*.47:x<w*.49&&y<h*.7);
       const quiet=onPaper&&(!tall||abs(x/w-.5)<.36)?.16:1;
       const opacity=quiet*fade(u)*(.19+.6*cos(a)**6)*(1-.54*focus)*(rich?1:.78);
-      const size=(2.6+5.4*n*n)*unit;
+      const size=(2.6+5.4*n*n)*unit*(1+.54*depth);
       const c=i%5===0?3:i%3?1:0;
       light(day?foil(c):inks[c][0],x,y,size*(day?1.6:1),opacity*(day?.61:1));
       if(i%11===0)star(x,y,18*unit,opacity*.81,c);
@@ -166,7 +192,7 @@ export function renderSky(ctx,w,h,card,t,props={}){
   const sound=soft||reduced||look.pulse===3||!props.live?0:props.pulse||0;
   const glow=lit*shimmer*(1+.23*sound);
   const meadow=day&&(id==='equinox'||id==='chongyang');
-  const cues={meadow,sound,S,X,Y,yaw,tilt,id,open,clock,t,showAt,poem:!tall&&!print&&!arrange,small:compact,look,fill:fill*shimmer,grows,wind:look.wind===1?-1:1,
+  const cues={meadow,sound,day:!!day,twist,S,X,Y,yaw,tilt,id,open,clock,t,showAt,poem:!tall&&!print&&!arrange,small:compact,look,fill:fill*shimmer,grows,wind:look.wind===1?-1:1,
     art:props.art?.props,light,star,inks,place};
   if(focus)exposure(ctx,cues,tone(id)[0],focus*lit*grows);
   if(!look.view){
@@ -175,7 +201,10 @@ export function renderSky(ctx,w,h,card,t,props={}){
   }
   if(below&&!meadow)footlights(ctx,cues,below,height);
   const flock=id==='qixi',wind=look.wind===1?-1:1;
-  const wave=turn&&t>turn.time?rise(1-abs(t-turn.time-.33)/.66):0;
+  const wave=turn&&t>turn.time&&turn.speed?rise(1-abs(t-turn.time-.33)/.66):0;
+  const edge=sa**4;
+  const orbitLight=shimmer*(soft?.23:grains?1:look.flow?.94:.69+.31*unbound)*(1-.28*focus);
+  orbit(cues,'back',orbitLight);
   const entry=card.motion==='ink'?1.28:1;
   const incoming=elapsed<3.1&&!soft?arrival(id):null,flight={};
   const size=small?6.6:5.44;
@@ -204,8 +233,10 @@ export function renderSky(ctx,w,h,card,t,props={}){
     for(let i=0;i<=stitches;i++){
       const f=i/stitches,d=f*length;
       const belowPin=Math.max(0,d-(root-from));
-      const x=X-hs*belowPin+S*(.0012*sin(i*1.8)+.0024*sin(6.28*f));
-      const y=from+d-(1-hc)*belowPin;
+      const local=-hs*belowPin/S;
+      const [u,v]=project(local,(from+d-(1-hc)*belowPin-Y)/S,0,twist,tilt*peel);
+      const x=X+S*(u+.0012*sin(i*1.8)+.0024*sin(6.28*f));
+      const y=Y+S*v;
       const sheen=.53+.42*cos(d*171/S+clock*.5);
       const strength=grows*rise(f*3.6)*(.62+.32*sheen);
       light(inks[k][0],x,y,S*.0063,strength*.76);
@@ -284,7 +315,7 @@ export function renderSky(ctx,w,h,card,t,props={}){
     if(fill>0)paintScene(ctx,props.art.paint,id,{S,X,Y,time:clock,age:showAt,open,yaw,tilt,look,small:compact,
       opacity:fill*shimmer,lit,meadow,day:!!day,ambientOnly:soft,landing:props.landing},{star,light,inks});
   }
-  const trailLight=lit*grows*(1-.31*focus)*(1-paper*(day?.18:flock?.27:.38))*(1+sound*.44);
+  const trailLight=lit*grows*(1-.55*orbitLight)*(1-.31*focus)*(1-paper*(day?.18:flock?.27:.38))*(1+sound*.44);
   const trail=!look.flow&&!soft&&wisps(id,{S,X,Y,time:clock,wind,open,lit:trailLight,small:compact,yaw,tilt},
     {light,star,inks,day,ctx});
   if(trail)trail(false);
@@ -451,6 +482,9 @@ export function renderSky(ctx,w,h,card,t,props={}){
     }
     const loose=loosen(flight,press,x,y,z,a,v,t);
     if(loose){x=flight.x;y=flight.y;z=flight.z;}
+    // At the edge a paper sheet has several lit fibres through its
+    // thickness. Keep their positions deterministic as the camera turns.
+    z+=(flock?.103:.084)*edge*(v-.5)*sin(a);
     const depth=z*ca-x*sa,d=depth*ct+y*st,s=1/(1-.61*d);
     let u=(x*ca+z*sa)*s,b=(y*ct-depth*st)*s;
     if(p.part===39&&twig){
@@ -481,7 +515,7 @@ export function renderSky(ctx,w,h,card,t,props={}){
       :look.pulse===3?.12:look.pulse===4?.32+.32*cos(22*Math.hypot(u,b)-clock*3):blink;
     const settling=incoming?rise(1-abs(grow-.824)*5.68):0;
     const flash=echo+.51*pass+.55*loose+(day?1.2:.73)*settling;
-    let alpha=softness*(.38+gleam*.45+flash*.491+wave*.18)*(.91+.81*d)*opacity*glow*(.09+.91*grow)*(keep?1:1-fill);
+    let alpha=(1-(flock?.47:id==='mid-autumn'?.12:.38)*edge)*softness*(.38+gleam*.45+flash*.491+wave*.18)*(.91+.81*d)*opacity*glow*(.09+.91*grow)*(keep?1:1-fill);
     const xx=X+u*S,yy=Y+b*S;
     const radius=(size+gleam*1.35+flash*1.68)*factor*p.size*s*(priority?persistent?detail:boost:1);
     if(alpha<.032)continue;
@@ -533,13 +567,14 @@ export function renderSky(ctx,w,h,card,t,props={}){
   }
   if(sunlit)ctx.globalCompositeOperation='lighter';
   if(foreground)paint();
+  orbit(cues,'front',orbitLight);
   const hanging=photos.length&&inPicture(card);
   const span=min(S*1.04,w*.94);
-  const mount=hanging&&mountFrame(card,turn,t);
-  const poses=hanging&&pendantPoses(card,photos,clock);
+  const mount=hanging&&mountFrame(card,twist,t);
+  const poses=hanging&&pendantPoses(card,photos,props.mountClock??clock,twist,mount);
   if(cues.art){
     if(hanging&&(flock||id==='mid-autumn')){
-      cues.frames=poses.map(p=>({
+      cues.frames=poses.filter(p=>!p.hidden).map(p=>({
         x:(p.x/900-.5+mount.x)*span/S,
         y:((p.y-300)/900+mount.y)*span/S,
         r:(p.radius+7)*span/(900*S),
@@ -548,42 +583,7 @@ export function renderSky(ctx,w,h,card,t,props={}){
     keepsakes(ctx,cues);
   }
   if(trail)trail(true);
-  if(flock){
-    for(const k of [-1,1]){
-      const a=.68*clock+k*1.36;
-      const flight=.198+.045*cos(a)-.104*open;
-      const bx=X+S*(k*flight+.026*sa),by=Y+S*(-.239+.036*sin(a*1.68)+.026*k+.025*open);
-      const span=S*(k<0?.169:.148);
-      const wing=clock*5.23+k*1.83+open*.61;
-      const bird=props.art?.bird;
-      light(inks[k<0?0:3][1],bx,by,span*1.4,.4*grows);
-      if(bird||atlas?.naturalWidth){
-        ctx.save();ctx.translate(bx,by+.025*span*sin(wing));ctx.rotate(k*.16-.119*sin(a));
-        ctx.scale(-k,1);ctx.globalCompositeOperation='source-over';
-        ctx.globalAlpha=grows;
-        if(bird){
-          const [sx,sy,w,h,cx,cy]=wingFrame(wing);
-          const unit=span/w;
-          ctx.drawImage(bird,sx,sy,w,h,(.26*w-cx)*unit,-cy*unit,w*unit,h*unit);
-        }else{
-          ctx.drawImage(atlas,1,625,206,206,-span/2,-span/2,span,span);
-        }
-        ctx.restore();
-      }
-      const x=X+(k*(.207-.196*open)+.011*sin(clock))*S,y=Y+(-.366+sin(clock+k*(1-open))*.011-.018*open)*S;
-      if(open)for(let i=0;i<75;i++){
-        const l=i/75,f=rise((showAt-l*.54)/.89)*(1-rise((showAt-2.49-l*.25)/1.21));
-        const dx=k*(.207-.196*f)+.011*sin(clock-l*.42)+.019*l*cos(clock*3+i);
-        const dy=-.366+sin(clock+k*(1-f)-l*.3)*.011-.018*f+.051*l*seed(i+90);
-        light(inks[k<0?0:3][0],X+S*dx,Y+S*dy,S*(.005+.008*seed(i)),open*(1-l)*.67);
-      }
-      star(x,y,(65+11*cos(clock*2+k)+21*sound)*factor,grows,k<0?0:3);
-    }
-    // Light falls only once the two stars touch, and lands under the bridge.
-    const meet=rise((showAt-.65)/.32)*(1-rise((showAt-1.23)/1.23));
-    if(meet>0)star(X+.011*S*sin(clock),Y+(-.384+.011*sin(clock))*S,S*.151,meet);
-    star(X,Y-S*.138,S*.092,open*.66);
-  }
+  if(flock)magpies(ctx,cues,props.art?.bird,atlas);
   ctx.restore();
   if(!soft&&open&&!look.path&&canopy[id]){
     scatter(ctx,view,atlas,look,showAt,compact,{meadow,id,clock,yaw,tilt,open,shimmer,project,painted:fill});

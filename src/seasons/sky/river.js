@@ -7,7 +7,7 @@ function arch(w){
   const deck=x=>.217-.292*(1-(x/.441)**2);
   for(const side of [-1,1]){
     const z=side*.081;
-    cloud(474,(u,v,q,i)=>{
+    cloud(386,(u,v,q,i)=>{
       const x=.884*(u-.5),y=deck(x);
       return [x,y-(i%2?.055:0),z,i%9?gold:cream,1.2,abs(2*u-1)];
     },.004);
@@ -20,16 +20,22 @@ function arch(w){
       const a=u*PI,x=.411*cos(a),y=.219-.256*sin(a);
       return [x,y+(i%4===0?.008:0),z,i%4===0?sky:gold,.92,u];
     },.0035);
-    cloud(551,(u,v,q,i)=>{
+    cloud(440,(u,v,q,i)=>{
       const a=u*PI,x=.404*cos(a);
       const base=deck(x),h=.219-.256*sin(a)-base;
-      return [x,base+v*h,z,q<.63?lilac:gold,.79,u];
+      return [x,base+v*h,z*(.22+.78*q),q<.63?lilac:gold,.79,u];
     },.005);
   }
   for(let i=-30;i<=30;i++){
     const x=i*.0143;
     ray([x,deck(x),-.081],[x,deck(x),.081],i%5===0?cream:sky,11,.002,.82);
   }
+  // Tie each arch to its companion. Seen from the end these stones
+  // describe the floor of the bridge and the cooler vault underneath it.
+  cloud(432,(u,v,q)=>{
+    const a=u*PI,z=(2*v-1)*.081;
+    return [.405*cos(a),.219-(.242+.013*q)*sin(a),z,v<.2?lilac:sky,.86,u];
+  },.002);
   // Strings of lamps hang from the posts, attached at both ends.
   for(let i=-6;i<6;i++){
     const x=i*.061;
@@ -99,7 +105,7 @@ function moon(w,id){
     // Both edges share their two tips. The darker disk is offset to the right.
     cloud(2553,(u,v,q,i)=>{
       const a=(u-.5)*PI,t=sin(a),f=i%7===0?i%14?1:0:v;
-      const dx=(f*.616-1)*cos(a),z=.097*sqrt(f*(1-f))*cos(a);
+      const dx=(f*.616-1)*cos(a),z=(i%2?.175:-.175)*sqrt(f*(1-f))*cos(a);
       return [.123+r*(dx*.8+t*.6),y+r*(-dx*.6+t*.8),z,i%4?gold:cream,.79+.17*q];
     });
     for(const [a,b,c] of [[.183,.045,.037],[.067,-.081,.024],[.27,-.111,.016]]){
@@ -112,7 +118,7 @@ function moon(w,id){
   }
   cloud(2822,(u,v,q,i)=>{
     const a=u*TAU,d=i%8===0?1:sqrt(v),xx=d*cos(a),yy=d*sin(a);
-    return [x+r*xx,y+r*yy,r*.147*sqrt(1-d*d),q>.53?gold:cream,.7+.32*q,u];
+    return [x+r*xx,y+r*yy,r*(i%2?1:-1)*sqrt(1-d*d),q>.53?gold:cream,.7+.32*q,u];
   },.0023);
   hoop(x,y,0,r,r,0,gold,344,.97);
   for(let i=0;i<3;i++){

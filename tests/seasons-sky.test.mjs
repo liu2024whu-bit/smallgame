@@ -27,7 +27,8 @@ test('Every other topic has its own reproducible subject, gesture and complete p
     for(const p of dots){
       assert.ok(Object.values(p).every(Number.isFinite),item.id);
       assert.ok(p.size>0&&Number.isInteger(p.ink)&&p.ink>=0&&p.ink<=7,item.id);
-      for(const turn of [-1,0,1]){
+      for(let step=0;step<12;step++){
+        const turn=step*Math.PI/6;
         const [u,v]=project(p.x,p.y,p.z,turn,-.123);
         assert.ok(Math.abs(u)<.49&&Math.abs(v)<.506,item.id);
       }
@@ -81,5 +82,6 @@ test('The clean view, desk and greeting share the same projection during a turn'
   }
   const turn={angle:.35,speed:2,time:3};
   assert.ok(camera(turn,3.6)>camera(turn,3));
-  assert.ok(camera(turn,3.6)<1&&camera(turn,12)<.025);
+  assert.ok(camera(turn,12)>camera(turn,3.6));
+  assert.ok(Math.abs(camera(turn,12)-(.35+2/3.4))<1e-10);
 });

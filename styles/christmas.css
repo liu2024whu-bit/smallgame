@@ -1,6 +1,6 @@
 @font-face {
   font-family:WinterBrush;
-  src:url('../assets/fonts/ma-shan-zheng-winter.woff2?v=355') format('woff2');
+  src:url('../assets/fonts/ma-shan-zheng-winter.woff2?v=356') format('woff2');
   font-display:swap;
 }
 :root { --brush:WinterBrush,var(--font-note); color-scheme:dark; --gold:#ffe7b1; --ice:#dfebee; --sky:#1c3658; }
@@ -33,44 +33,6 @@ body.sky-fireworks:not(.watching) #sky,body.sky-lanterns:not(.watching) #sky {ma
 .winter-nav [aria-pressed=true] {color:var(--gold)}
 .winter-nav #write {letter-spacing:.05em;color:#ffedbe}
 .winter-nav #write:hover {color:white;text-shadow:0 0 12px #ffd8809e}
-#look-album{
-  padding:10px clamp(16px,2.3vw,32px) 21px;margin:auto;max-height:91dvh;
-  width:min(92vw,83dvh,770px);overflow:auto;color:#ffeccc;
-  background:#10233b url('../assets/seasons/indigo.webp') center/cover;
-  border:1px solid #f6d79983;border-radius:17px;
-  box-shadow:inset 0 0 0 5px #0a1c3126,0 30px 80px #04112c61;
-  scrollbar-width:thin;overscroll-behavior:contain;
-}
-#look-album::backdrop{background:#091628ae;backdrop-filter:blur(7px)}
-#look-album header {display:flex;align-items:center;justify-content:space-between;margin-block:0 9px}
-#look-album h2 {color:inherit;font:400 clamp(23px,3.7dvh,35px)/1.3 var(--brush);letter-spacing:.09em;margin:0}
-#look-album #album-close {min-width:44px;font:25px/1 Georgia;justify-self:end;margin-right:-10px;color:#ffebce}
-#album-prints{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(8px,1.9dvh,20px) clamp(12px,1.5vw,22px)}
-#album-prints button {display:grid;justify-items:center;width:100%;padding:0;gap:6px;
-  color:#efe4cd;letter-spacing:.1em;font:clamp(15px,2.04dvh,20px)/1.4 var(--font-note)}
-#album-prints canvas{display:block;width:100%;aspect-ratio:1.5;
-  background:#19385b;border-radius:8px;box-shadow:0 0 0 1px #dac5a049,0 4px 13px #00142c52}
-#album-prints button[aria-pressed=true]{color:#ffcf76}
-#album-prints button[aria-pressed=true] canvas{box-shadow:0 0 0 2px #162943,0 0 0 3.5px #ffda94,0 3px 17px #edb6574d}
-@media (prefers-reduced-motion:no-preference) {
-  #look-album[open] {animation:album-in .23s ease-out}
-  #album-prints canvas {transition:translate .22s ease}
-  #album-prints button:hover canvas {translate:0 -3px}
-}
-@keyframes album-in{from{opacity:.1;transform:translateY(7px)}to{opacity:1;transform:none}}
-@media(max-aspect-ratio:3/4){
-  #look-album{width:min(94vw,640px)}
-  #album-prints{grid-template-columns:repeat(2,minmax(0,1fr))}
-  #album-prints.many{grid-template-columns:repeat(3,minmax(0,1fr));gap:21px 10px}
-  #album-prints.many button{font-size:clamp(14px,3.86vw,18px);letter-spacing:.055em}
-  #album-prints.many canvas{aspect-ratio:1;object-fit:cover}
-  #look-album:has(.many) {padding-inline:min(3.8vw,23px)}
-}
-@media(orientation:landscape) and (max-height:610px){
-  #look-album{width:min(84vw,135dvh);padding-block:4px 16px}
-  #album-prints{grid-template-columns:repeat(3,minmax(0,1fr))}
-  #album-prints canvas{max-width:40dvh}
-}
 main {position:relative;min-height:max(340px,100dvh);display:grid;grid-template-columns:35% 65%;align-items:center;padding:0 4vw 0 9vw;}
 .story {position:relative;z-index:1;pointer-events:none}
 .story button {pointer-events:auto;vertical-align:middle}

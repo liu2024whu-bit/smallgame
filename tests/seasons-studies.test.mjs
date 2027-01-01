@@ -6,13 +6,13 @@ import {background,designString,neutral,theme} from '../src/seasons/studio/desig
 import {looksFor,studyDesign,studyIndex} from '../src/seasons/studio/studies.js';
 import {sceneHistory} from '../src/seasons/studio/history.js';
 
-test('each painting keeps its landscape and touch action through all four detail studies',()=>{
+test('each painting keeps its landscape and touch action through all eight light and detail studies',()=>{
   for(const {id,scene} of leaves){
     const studies=looksFor(id);
-    assert.equal(studies.length,5,id);
+    assert.equal(studies.length,9,id);
     assert.equal(studies[0].name,scene.name);
     assert.deepEqual(studies[0].settings,neutral);
-    assert.equal(new Set(studies.map(s=>s.name)).size,5,id);
+    assert.equal(new Set(studies.map(s=>s.name)).size,9,id);
     const visible=new Set();
     for(const [i,{name,x,y,settings}] of studies.entries()){
       if(i){

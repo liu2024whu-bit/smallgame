@@ -1,3 +1,4 @@
+import {lightStudies} from './light-studies.js';
 import {sceneOf} from '../scenes.js';
 import {palette} from '../gallery/palette.js';
 import {neutral,defaults,designString} from './design.js';
@@ -319,7 +320,7 @@ export function looksFor(id){
   if(!cache.has(id)){
     const {wind}=palette(id);
     const original={name:sceneOf(id).name,settings:neutral};
-    const rows=studies[id].map(([name,x,y,style])=>({
+    const rows=studies[id].concat(lightStudies(id,studies[id])).map(([name,x,y,style])=>({
       name,x,y,settings:Object.freeze({...neutral,wind,...style}),
     }));
     cache.set(id,[original,...rows]);

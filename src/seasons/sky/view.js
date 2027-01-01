@@ -1,3 +1,5 @@
+import {camera} from './turn.js';
+export {camera};
 import {daylight} from './daylight.js';
 import {setting,panorama} from './places.js';
 import {occasion,plateURL} from '../catalog.js';
@@ -212,12 +214,5 @@ function landscape(ctx,w,h,card,img,view,haze){
 // the 3:2 paper as well, so converting any one of them to a pin is seamless.
 export function mountFrame(card,turn,time){
   if(card.pins?.length)return {x:0,y:0};
-  return {x:turn ? .024*camera(turn,time) : 0,y:card.id==='qixi' ? .443 : 0};
-}
-// Dragging changes the viewing angle, with a soft limit so thin subjects
-// do not disappear edge on. Release momentum decays in seconds, not frames.
-export function camera(input,t){
-  const dt=Math.max(0,t-input.time);
-  const a=input.angle+input.speed*(-Math.expm1(-dt*3.4)/3.4);
-  return Math.tanh(a)*(1-.98*rise((dt-1.3)/5.3));
+  return {x:.003*Math.sin(typeof turn==='number'?turn:camera(turn,time)),y:card.id==='qixi' ? .443 : 0};
 }

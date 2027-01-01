@@ -1,3 +1,4 @@
+import {filmBearing} from '../sky/turn.js';
 import {daylight} from '../sky/daylight.js';
 import {brushFor} from '../sky/title.js';
 import {eveningTone,frameFor} from '../sky/view.js';
@@ -126,9 +127,10 @@ export async function skyPrint(card,photos,edge,wide=false,plain=false){
 
 // The film keeps the same horizon and painted subject. Only the ink moves
 // when a letter is longer than the space above the desk or beside the river.
-export async function letterFilm(card,photos,{edge,wide,intro,style}){
+export async function letterFilm(card,photos,{edge,wide,intro,style},signal){
   const plain=style==='view';
   const [stock,atlas,ink]=await Promise.all([materials(card),pigmentsReady(),brushFor(card.title.trim()),fontsReady()]);
+  if(signal?.aborted)throw signal.reason;
   const scale=edge/1920,w=wide?edge:edge*9/16,h=wide?edge*9/16:edge;
   const plan=plain?null:measureLetter(card,wide,photos.length,true);
   const film=canvas(w,h),ctx=film.getContext('2d',{alpha:false});
@@ -140,7 +142,8 @@ export async function letterFilm(card,photos,{edge,wide,intro,style}){
   const lead=intro?2.93:.36,duration=lead+max(6.45,card.tune?9:0,travel/112+4.6);
   function draw(_,t){
     ctx.drawImage(base,0,0);
-    renderSky(ctx,w,h,card,t+(intro?0:3.6),{...props,photos,atlas,print:plain,beat:t-lead+.23});
+    const bearing=filmBearing(card,t,lead);
+    renderSky(ctx,w,h,card,t+(intro?0:3.6),{...props,bearing,photos,atlas,print:plain,beat:t-lead+.23});
     if(!plan||t<lead-.24)return;
     const progress=min(1,max(0,(t-lead-1.9)/(duration-lead-3.8)));
     const appear=min(1,(t-lead+.24)/.96);

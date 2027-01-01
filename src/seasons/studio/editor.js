@@ -3,7 +3,7 @@ import {createPen} from '../../christmas/hand-light.js';
 import {createChimes} from '../../christmas/sound.js';
 import {choice} from '../scenes.js';
 import {looksFor,studyDesign,studyIndex} from './studies.js';
-import {defaults,groups,fields,colors,remember,personal} from './design.js';
+import {defaults,groups,fields,colors,remember,personal,storeLastLook} from './design.js';
 import {lightName} from '../sky/verses.js';
 import {createChooser,decorateField} from './chooser.js';
 import {sketch,strokes} from './signature.js';
@@ -118,6 +118,7 @@ export function createEditor($,{radio,repaint,redraw,tell,restart}){
     $('look-reset').disabled=!history.changed;
   }
   function changed(){
+    if(draft&&!draft.reply)storeLastLook(card);
     historyKeys();repaint();
   }
   function restore(){

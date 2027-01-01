@@ -19,7 +19,7 @@ export const fields={
   dust:['星尘','隐去','疏朗','繁星'],
   flow:['光带','随画','双旋','潮汐','弧光','隐去'],
   wind:['风向','微风','往左','往右'],
-  speed:['节奏','舒缓','如常','轻快'],
+  speed:['转速','手动','慢转','快转'],
   flies:['萤火','不见','三两','一群'],
   spark:['指尖','星光','花瓣','金箔','霜晶','彩光'],
   path:['轻点','随画','烟花','纸灯','蝴蝶','花雨','纸飞机'],
@@ -101,3 +101,27 @@ export function personal(id){
 }
 export const printedPhotos=card=>defaults(card).pendant!==1;
 export const inPicture=card=>defaults(card).pendant!==0;
+
+// Store only bounded lighting options for re-opening the same subject.
+// A separate key protects an explicitly saved favourite from later edits.
+const last=id=>'smallgame:seasons:window:1:'+id;
+const modes=['live','ink','soft','still'];
+export function storeLastLook(card){
+  const motion=modes.indexOf(card.motion);
+  if(motion<0)return;
+  const data=designString({...defaults(card),pendant:0});
+  if(!decodeDesign(data))return;
+  try{
+    const value=String(motion)+data;
+    if(value==='0'+designString(neutral))localStorage.removeItem(last(card.id));
+    else if(localStorage.getItem(last(card.id))!==value)localStorage.setItem(last(card.id),value);
+  }catch{ /* A private tab can still share the current picture. */ }
+}
+export function lastLook(id){
+  try{
+    const record=localStorage.getItem(last(id));
+    if(!record||!/^[0-3]/.test(record))return;
+    const design=decodeDesign(record.slice(1));
+    if(design&&!design.pendant)return {design,motion:modes[record[0]]};
+  }catch{ /* Use the untouched original in a read-only tab. */ }
+}

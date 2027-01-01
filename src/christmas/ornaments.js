@@ -17,10 +17,14 @@ function load(src,cols,rows,size){
 }
 
 export const artwork={trims:[],fir:[],trunk:null};
-let loading;
+let loading,trimming;
+export function loadTrims(){
+  return trimming??=load('assets/illustrations/winter-trimmings.webp',4,2,192)
+    .then(trims=>artwork.trims=trims);
+}
 export function loadOrnaments(){
   return loading??=Promise.all([
-  load('assets/illustrations/winter-trimmings.webp',4,2,192),
+  loadTrims(),
   load('assets/illustrations/fir-boughs.webp',1,3,256),
   load('assets/illustrations/fir-trunk.webp',1,1,192),
 ]).then(([trims,fir,[trunk]])=>Object.assign(artwork,{trims,fir,trunk}));

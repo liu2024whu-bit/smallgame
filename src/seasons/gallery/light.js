@@ -160,11 +160,11 @@ export function scenery(p,t,outside){
   if(fall===8&&density)drizzle(p,t,outside);
   if(fall===2)snow(p,t,density*(outside?98:50));
   if(petals[fall])drift(p,t,petals[fall],density*(outside?16:7));
-  if(flow===1){
+  if(!p.spatial&&flow===1){
     for(let j=0;j<2;j++)p.trail(q=>skyPath(q,.54+.21*sin(q*8+t*.49+j*PI)),t,110,j?[5,0,2]:[0,3,4],.78,.76);
-  }else if(flow===2){
+  }else if(!p.spatial&&flow===2){
     p.trail(q=>[q,.77+.05*cos(q*6-t*.75)+.034*sin(q*3+t*.26)],t,172,[0,2,4],.72,1.32);
-  }else if(flow===3){
+  }else if(!p.spatial&&flow===3){
     p.trail(q=>skyPath(q,.94-.68*sin(q*PI)+.065*sin(5*q+t*.53)),t,164,[0,4],.8,.93);
   }
   for(let i=0;i<flies*(outside?15:8);i++){
