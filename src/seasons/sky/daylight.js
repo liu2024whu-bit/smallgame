@@ -50,30 +50,34 @@ export function morning(ctx,w,h,view,position,light,fibre){
   const {x,y,size,tall}=view;
   const wash=g=>{ctx.fillStyle=g;ctx.fillRect(0,0,w,h);};
   const seam=ctx.createLinearGradient(0,Y,0,Y+H);
-  seam.addColorStop(0,sky);seam.addColorStop(.075,sky+'92');
+  seam.addColorStop(0,sky);seam.addColorStop(.095,sky+'b2');
   seam.addColorStop(.26,sky+'38');seam.addColorStop(.6,sky+'11');
   seam.addColorStop(.93,paper+'05');seam.addColorStop(1,sky+'15');
-  wash(seam);
+  if(Y>1){
+    ctx.save();ctx.beginPath();ctx.rect(0,Y-1,w,h);ctx.clip();wash(seam);ctx.restore();
+  }else wash(seam);
   const front=tall&&y>h*.615;
   if(front){
     const air=ctx.createLinearGradient(0,0,0,h);
-    air.addColorStop(0,sky+'bd');air.addColorStop(.28,paper+'d9');
-    air.addColorStop(.43,sky+'af');air.addColorStop(.618,sky+'00');
+    air.addColorStop(0,sky+'47');air.addColorStop(.26,paper+'61');
+    air.addColorStop(.42,paper+'1e');air.addColorStop(.59,sky+'00');
     wash(air);
+    const sheet=ctx.createRadialGradient(.48*w,.254*h,0,.47*w,.26*h,.68*w);
+    sheet.addColorStop(0,paper+'ac');sheet.addColorStop(.42,paper+'4e');sheet.addColorStop(1,paper+'00');wash(sheet);
     const sun=ctx.createRadialGradient(.84*w,.36*h,0,.84*w,.36*h,.57*h);
-    sun.addColorStop(0,glow+'65');sun.addColorStop(1,glow+'00');wash(sun);
+    sun.addColorStop(0,glow+'39');sun.addColorStop(1,glow+'00');wash(sun);
   }else if(!tall&&x>w*.55){
     const quiet=ctx.createLinearGradient(0,0,w*.69,0);
-    quiet.addColorStop(0,paper+'91');quiet.addColorStop(.193,paper+'dc');
-    quiet.addColorStop(.55,paper+'ee');quiet.addColorStop(.72,paper+'9b');
+    quiet.addColorStop(0,paper+'46');quiet.addColorStop(.193,paper+'9b');
+    quiet.addColorStop(.44,paper+'ef');quiet.addColorStop(.72,paper+'88');
     quiet.addColorStop(1,paper+'00');wash(quiet);
   }
   const edge=ctx.createLinearGradient(0,0,0,h*.19);
-  edge.addColorStop(0,sky+'ed');edge.addColorStop(.44,sky+'98');edge.addColorStop(1,sky+'00');wash(edge);
+  edge.addColorStop(0,sky+'da');edge.addColorStop(.44,sky+'5b');edge.addColorStop(1,sky+'00');wash(edge);
   const veil=ctx.createRadialGradient(x,y,.06*size,x,y,.53*size);
   veil.addColorStop(0,paper+'60');veil.addColorStop(1,paper+'00');wash(veil);
   if(fibre?.naturalWidth){
-    ctx.globalCompositeOperation='soft-light';ctx.globalAlpha=.135;
+    ctx.globalCompositeOperation='soft-light';ctx.globalAlpha=.29;
     const d=Math.max(w/fibre.naturalWidth,h/fibre.naturalHeight);
     ctx.drawImage(fibre,(w-d*fibre.naturalWidth)/2,0,d*fibre.naturalWidth,d*fibre.naturalHeight);
   }

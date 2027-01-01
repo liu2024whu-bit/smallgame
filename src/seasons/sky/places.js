@@ -1,3 +1,4 @@
+import {rise} from '../../christmas/growth.js';
 import {daylight,morning} from './daylight.js';
 import {occasion,plateURL} from '../catalog.js';
 
@@ -106,6 +107,19 @@ export function position(id,w,h,view){
   return {X,Y,W,H,horizon:Y+line*H,bottom:Y+H};
 }
 
+// Use only leaves, sky, light or a curtain. Exclude recognisable objects
+// such as the school, the park light and the pavilion from the upper wash.
+// Values are the horizontal anchor and the deepest usable part of the print.
+const airCrops={
+  graduation:[.281,.206],autumn:[.296,.238],national:[0,.158],chongyang:[.31,.33],
+  ordinary:[.12,.163],goodnight:[.88,.119],may20:[.14,.104],
+  'start-winter':[.04,.228],'white-dew':[.84,.105],'start-autumn':[.58,.179],
+  equinox:[.055,.166],'childrens-day':[.046,.206],meeting:[.009,.142],
+  solstice:[.13,.185],valentine:[.955,.189],reading:[.899,.179],birthday:[.123,.274],
+  'mothers-day':[.976,.158],qingming:[.26,.22],newyear:[.64,.258],
+  'minor-heat':[.91,.158],'womens-day':[.164,.17],arbor:[.81,.183],
+  exam:[.046,.136],qixi:[.143,.263],lantern:[.42,.23],
+};
 // The joins stay in the quiet parts of the painting. Extend only a bare
 // tabletop or water. A room, a hillside or a figure keeps its native ratio.
 export function panorama(ctx,w,h,card,img,view,tone,fibre){
@@ -116,7 +130,27 @@ export function panorama(ctx,w,h,card,img,view,tone,fibre){
   const {x,y,size,tall}=view;
   ctx.save();
   ctx.imageSmoothingQuality=view.place?'low':'high';
-  const {study,name}=setting(card.id);
+  const {study,name,anchor}=setting(card.id);
+  // Carry the open sky, foliage or upper window across the paper above
+  // a portrait landscape. Keep the room and horizon at their measured
+  // scale. A moving camera fades the wash out before reaching the desk.
+  const lift=tall?rise((y/h-.54)/.132)*rise(Y/(.29*h)):0;
+  if(lift){
+    ctx.save();
+    const [edge,part]=airCrops[card.id]??[study?anchor:focus[card.id]??.5,.245];
+    const ih=Math.min(img.naturalHeight*part,img.naturalWidth*Y/w),iw=ih*w/Y;
+    ctx.globalAlpha=lift;
+    ctx.beginPath();ctx.rect(0,0,w,Y+1);ctx.clip();
+    ctx.drawImage(img,(img.naturalWidth-iw)*edge,0,iw,ih,0,0,w,Y+1);
+    ctx.globalAlpha=1;
+    const veil=ctx.createLinearGradient(0,0,0,Y);
+    veil.addColorStop(0,deep+(day?'92':'76'));
+    veil.addColorStop(.48,deep+(day?'c2':'a3'));
+    veil.addColorStop(.72,deep+(day?'a3':'77'));
+    veil.addColorStop(1,deep);
+    ctx.fillStyle=veil;ctx.fillRect(0,0,w,h);
+    ctx.restore();
+  }
   const sunlit=name==='sill'||name==='canal'||name==='party'||name==='eaves';
   if(study||bottom>=h){
     ctx.drawImage(img,X,Y,W,H);
@@ -148,15 +182,20 @@ export function panorama(ctx,w,h,card,img,view,tone,fibre){
   // screens the first brushstroke of sky can begin halfway down the paper.
   const start=Math.max(0,Y-1),end=Math.max(start+1,bottom);
   const sky=ctx.createLinearGradient(0,start,0,end);
+  // Above the join retain the texture instead of painting over it twice.
+  if(lift){
+    ctx.save();ctx.beginPath();ctx.rect(0,Math.max(0,Y-1),w,h);ctx.clip();
+  }
   sky.addColorStop(0,deep+(Y>=-1?'ff':sunlit?'bc':'74'));
   sky.addColorStop(.24,deep+(chosen?'b9':sunlit?'91':study?'93':'50'));
   sky.addColorStop(.56,deep+(sunlit?'6c':study?'58':chosen?'60':'14'));
   sky.addColorStop(.79,mid+(chosen?'73':study?'33':'15'));
   sky.addColorStop(1,deep+(study?'50':'1c'));
   ctx.fillStyle=sky;ctx.fillRect(0,0,w,h);
+  if(lift)ctx.restore();
   if(tall){
     const top=ctx.createLinearGradient(0,0,0,h*.62);
-    top.addColorStop(0,deep+'54');top.addColorStop(.46,deep+'cb');top.addColorStop(1,deep+'00');
+    top.addColorStop(0,deep+'54');top.addColorStop(.46,deep+'79');top.addColorStop(1,deep+'00');
     ctx.fillStyle=top;ctx.fillRect(0,0,w,h);
     const glint=ctx.createRadialGradient(w*.83,h*.31,0,w*.73,h*.26,h*.56);
     glint.addColorStop(0,mid+'66');glint.addColorStop(1,mid+'00');

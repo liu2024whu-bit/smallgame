@@ -18,9 +18,12 @@ export async function brushFor(title){
   return {img:await ready,crop};
 }
 const requests=new WeakMap();
-export function signTitle(heading,on=true){
+export function signTitle(heading,on=true,original=false){
   const title=heading.textContent;
   const crop=on&&titles.get(title);
+  // Keep the letters in the DOM. A changed title, including a player's own
+  // words, must shed the previous inscription before its ink can arrive.
+  heading.classList.toggle('inscribed',on&&!crop&&(original||heading.id==='name'));
   const existing=heading.querySelector('canvas');
   if(existing&&existing.dataset.title===title&&crop)return;
   const request={};

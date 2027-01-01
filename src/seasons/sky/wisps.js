@@ -1,4 +1,5 @@
 import {seed,cycle,fade} from '../gallery/pigment.js';
+import {foil} from './goldleaf.js';
 import {motionOf} from '../reel/motion.js';
 import {TAU} from './grains.js';
 
@@ -6,10 +7,10 @@ const {sin,cos,abs,max}=Math;
 
 // The head and its fading dust follow one path. Depth selects the draw
 // pass, so a stream is covered by the object when it turns away.
-export function wisps(id,{S,X,Y,time,wind,open,lit,small,yaw,tilt},{light,star,inks}){
+export function wisps(id,{S,X,Y,time,wind,open,lit,small,yaw,tilt},{light,star,inks,day,ctx}){
   const kind=motionOf(id);
   const ca=cos(yaw),sa=sin(yaw),ct=cos(tilt),st=sin(tilt);
-  const count=small?150:257;
+  const count=small?96:174;
   const speed=kind==='ember'?.134:kind==='breeze'?.126:.093;
   const visit=time*speed*wind+.142*open*wind;
   const banks=id==='qixi',water=kind==='tide'&&id!=='mid-autumn';
@@ -20,7 +21,7 @@ export function wisps(id,{S,X,Y,time,wind,open,lit,small,yaw,tilt},{light,star,i
     const now=banks?visit*1.37:visit*(lane?1.22:1)+.48*lane;
     for(let i=0;i<count;i++){
       const t=i/count,n=seed(i+317*lane),q=seed(i+821);
-      const tail=t*t*(lane?.26:.38);
+      const tail=t*(.28+.72*t)*(lane?.27:.39);
       const f=cycle(now-wind*tail),a=TAU*f;
       const j=(n+q-1)*(.002+.068*t*t);
       const noise=.012*t*sin(53*a)+j;
@@ -57,18 +58,21 @@ export function wisps(id,{S,X,Y,time,wind,open,lit,small,yaw,tilt},{light,star,i
       const depth=z*ca-x*sa,scale=1/(1-.36*depth);
       const px=X+S*(x*ca+z*sa)*scale,py=Y+S*(y*ct-depth*st)*scale;
       const blink=.48+.52*cos(time*2.9+n*21)**4;
-      const alpha=lit*gain*(1-t)**.79*(.56+.36*open)*(lane?.79:1)*blink*(.77+depth);
+      const alpha=lit*gain*(1-t)**.79*(.77+.28*open)*(lane?.79:1)*blink*(.88+depth);
       if(alpha<.045)continue;
       const bank=depth<0?far:near;
-      bank.push(px,py,S*(.003+.008*n*n),alpha,i%6?colours[lane]:1,i===0?1:0);
+      bank.push(px,py,S*(.0038+.009*n*n)*(day?1.16:1),alpha,i%6?colours[lane]:1,i===0?1:0);
     }
   }
   return front=>{
     const bank=front?near:far;
+    if(day){ctx.save();ctx.globalCompositeOperation='source-over';}
     for(let i=0;i<bank.length;i+=6){
       const x=bank[i],y=bank[i+1],r=bank[i+2],a=bank[i+3],c=bank[i+4];
-      light(inks[c][0],x,y,r,a);
-      if(bank[i+5])star(x,y,.053*S,max(.09,a*2),c);
+      light(day?foil(c):inks[c][0],x,y,r,a);
+      if(i%42===0)light(inks[c][1],x,y,r*5,a*.61);
+      if(bank[i+5])star(x,y,.058*S,max(.09,a*2),c);
     }
+    if(day)ctx.restore();
   };
 }

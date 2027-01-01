@@ -2,28 +2,30 @@
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8">
-  <meta name="generator" content="第20圈以前 · 四季来信 · Small Room Contributors · SR20 · 3.54.0">
+  <meta name="generator" content="第20圈以前 · 四季来信 · Small Room Contributors · SR20 · 3.55.0">
   <link rel="license" href="guide.html#use">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#101c32">
   <meta name="referrer" content="no-referrer">
   <title>四季来信 · 第20圈以前</title>
   <link rel="icon" href="assets/mark.svg" type="image/svg+xml">
-  <link rel="preload" href="assets/fonts/seasons-title.woff2?v=354" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="styles/seasons.css?v=354">
-  <link rel="stylesheet" href="styles/seasons-folio.css?v=354">
-  <link rel="stylesheet" href="styles/seasons-opening.css?v=354">
-  <link rel="stylesheet" href="styles/seasons-photos.css?v=354">
-  <link rel="stylesheet" href="styles/seasons-mail.css?v=354">
-  <link rel="stylesheet" href="styles/seasons-studio.css?v=354">
-  <link rel="stylesheet" href="styles/seasons-chooser.css?v=354">
-  <link rel="stylesheet" href="styles/seasons-prelude.css?v=354">
-  <link rel="stylesheet" href="styles/seasons-night.css?v=354">
-  <link rel="stylesheet" href="styles/season-reel.css?v=354">
-  <link rel="stylesheet" href="styles/season-sound.css?v=354">
-  <link rel="stylesheet" href="styles/seasons-daylight.css?v=354">
+  <link rel="preload" href="assets/fonts/seasons-title.woff2?v=355" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="styles/seasons.css?v=355">
+  <link rel="stylesheet" href="styles/seasons-folio.css?v=355">
+  <link rel="stylesheet" href="styles/seasons-opening.css?v=355">
+  <link rel="stylesheet" href="styles/seasons-photos.css?v=355">
+  <link rel="stylesheet" href="styles/seasons-mail.css?v=355">
+  <link rel="stylesheet" href="styles/seasons-studio.css?v=355">
+  <link rel="stylesheet" href="styles/seasons-chooser.css?v=355">
+  <link rel="stylesheet" href="styles/season-invitation.css?v=355">
+  <link rel="stylesheet" href="styles/seasons-prelude.css?v=355">
+  <link rel="stylesheet" href="styles/seasons-night.css?v=355">
+  <link rel="stylesheet" href="styles/season-reel.css?v=355">
+  <link rel="stylesheet" href="styles/season-sound.css?v=355">
+  <link rel="stylesheet" href="styles/seasons-daylight.css?v=355">
+  <link rel="stylesheet" href="styles/seasons-inscription.css?v=355">
   <script type="module">
-    import('./src/packed/seasons.js?v=354').catch(()=>{
+    import('./src/packed/seasons.js?v=355').catch(()=>{
       const text=document.getElementById('loading');
       text.hidden=false;
       text.textContent='四季来信还没载好。网络恢复后，可以刷新这一页。';
@@ -96,13 +98,13 @@
         </div>
         <div class="scene-buttons">
           <button id="stir"><canvas id="scene-token" width="108" height="108" aria-hidden="true" hidden></canvas><span id="action-label"></span></button>
-          <button id="scene-letter" hidden>读来信</button>
-          <button id="arrange">布置画面</button>
+          <button id="scene-letter" hidden><span id="post-seal" aria-hidden="true"></span>拆开来信</button>
         </div>
-        <div class="next-look" role="group" aria-label="换一套布景">
+        <div class="next-look" role="group" aria-label="挑选和调整布景">
           <button id="scene-prev" aria-label="上一套布景">‹</button>
           <button id="open-looks" title="挑选布景" aria-controls="scene-album" aria-haspopup="dialog"><span id="scene-look" aria-live="polite"></span></button>
           <button id="scene-next" aria-label="下一套布景">›</button>
+          <button id="arrange">布置画面</button>
         </div>
         <section id="scene-search" aria-label="画里找信" hidden>
           <div id="scene-print"></div>

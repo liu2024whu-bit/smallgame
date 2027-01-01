@@ -5,11 +5,13 @@ import {daybreak} from './morning.js';
 import {sampling} from './budget.js';
 import {footlights,glints,keepsakes,sendLight,clearWater} from './footlights.js';
 import {paintScene,dissolve,inFront} from './pigments.js';
+import {foil} from './goldleaf.js';
 import {fittings,inlaid,stainsFor,pageFlower} from './brushwork.js';
 import {wingFrame} from './plates.js';
 import {wisps} from './wisps.js';
 import {loosen} from './press.js';
 import {rise} from '../../christmas/growth.js';
+import {starRiver} from '../../christmas/galaxy.js';
 import {glimmer} from '../../christmas/lustre.js';
 import {swatch} from '../../christmas/sky-paper.js';
 import {seed,cycle,fade,layer} from '../gallery/pigment.js';
@@ -47,7 +49,7 @@ function brushes(palette){
   }
   return lamps.get(palette);
 }
-let shadow;
+let shadow,galaxy;
 function twilight(){
   return shadow??=swatch([[0,'#14213df7'],[.36,'#192e50e9'],[.58,'#204568b2'],[.81,'#334f7e3a'],[1,'#45617700']]);
 }
@@ -85,7 +87,8 @@ export function renderSky(ctx,w,h,card,t,props={}){
   const points=sculpture(id);
   const press=!soft&&!reduced&&props.press;
   const solid=!!props.art&&card.motion!=='ink';
-  const loaded=props.loaded?rise((t-props.loaded)/.61):1;
+  // A still may only be drawn once after the sheet decodes.
+  const loaded=props.loaded&&!reduced?rise((t-props.loaded)/.61):1;
   const peel=soft||reduced?0:rise((abs(twist)-.095)/.757);
   const unbound=1-(1-peel)*(1-dissolve(press,t));
   const fill=solid?loaded*rise((elapsed-(soft?.21:1.31))/(soft?.94:1.11))*(1-unbound):0;
@@ -123,15 +126,31 @@ export function renderSky(ctx,w,h,card,t,props={}){
     light(inks[c][0],x,y,d*.46,a*.89);
     light(glimmer(),x,y,d,a);
   }
-  // Candle dust crosses the entire page, thinned around the poem.
-  const dust=day&&look.dust===1?16:look.dust*(compact?95:156);
-  for(let i=0;i<dust;i++){
-    const n=seed(i+81),u=cycle(seed(i+163)+clock*(.011+.023*n)),a=2.3*i+clock*.8;
-    const x=w*(seed(i+206)+.012*sin(a)),y=h*(1-u);
-    const quiet=look.dust===1?1-paper*(i%5?.86:.21):1;
-    const opacity=quiet*fade(u)*(.18+.69*cos(a)**6)*(1-.54*focus)*(print?1:tall?y<h*.44?.43:1:x<w*.45?.43:1);
-    light(inks[i%7===0?3:1][0],x,y,(2+6*n*n)*factor,opacity);
-    if(i%14===0)star(x,y,17*factor,opacity*(look.dust===1?1-.78*paper:1));
+  // A faint continuation of the Christmas sky reaches above the fold.
+  // Keep its brightest stars off the lettering, even on a narrow screen.
+  if(id==='qixi'&&look.dust&&!look.sky&&!look.view&&!look.palette){
+    galaxy??=starRiver(swatch,[inks[0][0],inks[1][0],inks[3][0],inks[5][0]]);
+    ctx.save();ctx.globalAlpha=.33;
+    galaxy(ctx,w,h,clock,(brush,x,y,d,a)=>{if(!slow||a>.22)light(brush,x,y,d,a*.61);});
+    ctx.restore();
+  }
+  if(look.dust){
+    const dust=look.dust*(compact?74:137),rich=look.dust>1;
+    const unit=min(w,h)/520;
+    if(day)ctx.globalCompositeOperation='source-over';
+    for(let i=0;i<dust;i++){
+      const n=seed(i+81),u=cycle(seed(i+163)+clock*(.011+.023*n)),a=2.3*i+clock*.8;
+      const x=w*(seed(i+206)+.012*sin(a)),y=h*(1-u);
+      const onPaper=!print&&(tall?y<h*.47:x<w*.49&&y<h*.7);
+      const quiet=onPaper&&(!tall||abs(x/w-.5)<.36)?.16:1;
+      const opacity=quiet*fade(u)*(.19+.6*cos(a)**6)*(1-.54*focus)*(rich?1:.78);
+      const size=(2.6+5.4*n*n)*unit;
+      const c=i%5===0?3:i%3?1:0;
+      light(day?foil(c):inks[c][0],x,y,size*(day?1.6:1),opacity*(day?.61:1));
+      if(i%11===0)star(x,y,18*unit,opacity*.81,c);
+      else if(i%7===0)light(inks[c][1],x,y,size*5,opacity*.4);
+    }
+    if(day)ctx.globalCompositeOperation='lighter';
   }
   const place=look.view||props.painted===false||!props.art?null:position(id,w,h,props.groundView||field);
   const bank=ripple&&place?setting(id).name:null;
@@ -263,11 +282,11 @@ export function renderSky(ctx,w,h,card,t,props={}){
   }else if(id==='heavy-snow')underpaint(0,.067,0,.7,1,.48,1.28);
   function paint(){
     if(fill>0)paintScene(ctx,props.art.paint,id,{S,X,Y,time:clock,age:showAt,open,yaw,tilt,look,small:compact,
-      opacity:fill*shimmer,lit,meadow,ambientOnly:soft},{star,light,inks});
+      opacity:fill*shimmer,lit,meadow,day:!!day,ambientOnly:soft,landing:props.landing},{star,light,inks});
   }
-  const trailLight=lit*grows*(1-.43*focus)*(1-paper*(flock?.31:.78));
+  const trailLight=lit*grows*(1-.31*focus)*(1-paper*(day?.18:flock?.27:.38))*(1+sound*.44);
   const trail=!look.flow&&!soft&&wisps(id,{S,X,Y,time:clock,wind,open,lit:trailLight,small:compact,yaw,tilt},
-    {light,star,inks});
+    {light,star,inks,day,ctx});
   if(trail)trail(false);
   const foreground=inFront(id);
   if(id==='arbor')keepsakes(ctx,cues,true);
@@ -282,6 +301,10 @@ export function renderSky(ctx,w,h,card,t,props={}){
   const pulseAt=showAt>=0&&showAt<2.56?showAt*.595-.069:-1;
   // Two banks: the distant sparkle is smaller and cooler than the foreground.
   const {samples,boost,detail}=sampling(points,id,small,print&&!props.live,fill>=.999,slow);
+  // Give the assembling grains a painted edge against the pale sky.
+  // Switch the whole bank together instead of changing blend mode per dot.
+  const sunlit=day&&incoming&&fill<.995;
+  if(sunlit)ctx.globalCompositeOperation='source-over';
   for(let j=0;j<samples.length;j++){
     const {index:i,p,persistent,priority,delay}=samples[j];
     const a=p.angle,v=p.s;
@@ -456,8 +479,9 @@ export function renderSky(ctx,w,h,card,t,props={}){
     const gleam=look.pulse===1?.29+.28*cos(clock*1.5+u*3+b)
       :look.pulse===2?(.5+.5*cos(11*u-4*b-clock*2.5))**3
       :look.pulse===3?.12:look.pulse===4?.32+.32*cos(22*Math.hypot(u,b)-clock*3):blink;
-    const flash=echo+.51*pass+.55*loose;
-    let alpha=softness*(.38+gleam*.45+flash*.491+wave*.18)*(.91+.81*d)*opacity*glow*(.36+.64*grow)*(keep?1:1-fill);
+    const settling=incoming?rise(1-abs(grow-.824)*5.68):0;
+    const flash=echo+.51*pass+.55*loose+(day?1.2:.73)*settling;
+    let alpha=softness*(.38+gleam*.45+flash*.491+wave*.18)*(.91+.81*d)*opacity*glow*(.09+.91*grow)*(keep?1:1-fill);
     const xx=X+u*S,yy=Y+b*S;
     const radius=(size+gleam*1.35+flash*1.68)*factor*p.size*s*(priority?persistent?detail:boost:1);
     if(alpha<.032)continue;
@@ -469,7 +493,7 @@ export function renderSky(ctx,w,h,card,t,props={}){
       ctx.globalCompositeOperation='source-over';
       const strength=meadow?1-rise((y-.28)/.133):foot?.08:id==='minor-heat'&&!frame?.13:1;
       light(tint?stains.light:stains.dark,xx,yy,radius*(frame?1.43:1.64),fill*shimmer*(.48+.29*p.s)*strength);
-      ctx.globalCompositeOperation='lighter';
+      if(!sunlit)ctx.globalCompositeOperation='lighter';
       alpha*=1-fill*(.94-.24*echo);
     }else if(p.part===38||id==='meeting'&&p.z<-.08){
       alpha*=1-fill*(.927-.31*echo);
@@ -495,6 +519,7 @@ export function renderSky(ctx,w,h,card,t,props={}){
       if(i%3===0)light(inks[1][1],xx,yy,S*(.051+.056*v),alpha*.57*(1-fill));
       if(i%37===0)star(xx,yy,S*.023,alpha*.86*(1-fill));
     }
+    if(sunlit)light(foil(p.ink),xx,yy,radius*1.18,alpha*(1-fill)*.81);
     light(color[0],xx,yy,radius,alpha);
     if(i%7===0&&alpha>.152)light(color[1],xx,yy,radius*5.1,alpha*.32);
     else if(i%17===0)light(color[1],xx,yy,radius*5,alpha*.43);
@@ -506,6 +531,7 @@ export function renderSky(ctx,w,h,card,t,props={}){
       light(color[0],x,y,radius*4,alpha*.34*clear*rise((.456-v)*6)*(keep?1-fill:1),.105);
     }
   }
+  if(sunlit)ctx.globalCompositeOperation='lighter';
   if(foreground)paint();
   const hanging=photos.length&&inPicture(card);
   const span=min(S*1.04,w*.94);
@@ -585,5 +611,6 @@ export function renderSky(ctx,w,h,card,t,props={}){
     }
     ctx.restore();
   }
+  if(props.live&&!print&&!arrange)props.delivery?.draw(ctx,cues);
 }
 const clampLamp=n=>[.69,1,1.23][n]||1;

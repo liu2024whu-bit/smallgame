@@ -19,6 +19,7 @@ export function createPrelude($,desk,theatre,{radio,back,save,letter}){
   const album=$('scene-album'),subject=$('sky-subject');
   let draft,lines,recipient=false,canReply=false;
   $('open-looks').onclick=()=>{
+    theatre.stage.delivery.end();
     album.showModal();
     rail.querySelector('[aria-pressed=true]')?.focus({preventScroll:true});
   };
@@ -68,7 +69,7 @@ export function createPrelude($,desk,theatre,{radio,back,save,letter}){
       stroke.textContent=ch;stroke.style.setProperty('--order',i);
       return stroke;
     }));
-    signTitle(heading);
+    signTitle(heading,true,title===lines.title);
   }
   function compose(item,resume){
     topic=item;root.dataset.stage='lights';
@@ -240,6 +241,7 @@ export function createPrelude($,desk,theatre,{radio,back,save,letter}){
     draft=null;
   }
   function arrange(section){
+    theatre.stage.delivery.end();
     const was=adjusting(),on=!!section;
     note.close();
     root.dataset.making=on?'arrange':'scene';
@@ -293,6 +295,7 @@ export function createPrelude($,desk,theatre,{radio,back,save,letter}){
   $('scene-next').onclick=()=>desk.next(1);
   function read(){
     if(!visible()||adjusting()||root.dataset.reading==='letter')return;
+    theatre.stage.delivery.end();
     radio.silence();
     if(!draft.card.tune)radio.activate();
     note.read(draft,canReply,recipient?stir:$('scene-letter'));
@@ -313,10 +316,13 @@ export function createPrelude($,desk,theatre,{radio,back,save,letter}){
   stir.onclick=()=>{
     if(recipient)return read();
     shine();
-    if(draft.ritualDone)return;
-    draft.ritualDone=true;
-    sentence();offer();
-    if(!reduce.matches)$('scene-letter').animate([{opacity:.2,transform:'translateY(5px)'},{opacity:1}],{duration:400});
+    const {card}=draft;
+    if(!draft.ritualDone){
+      draft.ritualDone=true;
+      sentence();offer();
+    }
+    if(!reduce.matches&&!theatre.paused&&!['still','soft'].includes(card.motion)&&card.design?.pulse!==3)
+      theatre.stage.delivery.send(card.id);
     if(document.activeElement===document.body)$('scene-letter').focus({preventScroll:true});
   };
   stir.addEventListener('illuminate',shine);

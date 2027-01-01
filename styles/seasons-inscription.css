@@ -1,0 +1,55 @@
+/* The original paintings have their own lettering. Typeset titles take the
+   colour of the page, even when the player swaps daylight for night. */
+:is(#book,#studio) .inscribed{
+  --pool:#fffdf5;--tip:#ffe0ad;--dust:#ffe3a2;
+  --shade:drop-shadow(0 .035em .07em #10153470);
+}
+:is(#book,#studio)[data-daylight] .inscribed{
+  --pool:var(--day-ink);--tip:color-mix(in srgb,var(--day-ink) 57%,var(--day-seal));--dust:#b7792a;
+  --shade:drop-shadow(0 .02em .05em var(--day-paper));
+}
+/* Leave the seal-style vertical poems and their responsive layout alone. */
+@supports(background-clip:text) and (mask-composite:intersect){
+  #book #name.inscribed,#studio:not([data-daylight=poem]) #scene-title.inscribed{
+    letter-spacing:0;
+    & span{
+      position:relative;display:inline-block;
+      text-shadow:none;color:transparent;filter:var(--shade);
+      background:linear-gradient(163deg,var(--pool) 20%,transparent 74%),
+        linear-gradient(8deg,var(--tip),var(--pool) 49%),var(--fiber) center/2.2em;
+      background-blend-mode:normal,multiply,normal;
+      background-clip:text;
+      rotate:-1.2deg;translate:0 .016em;transform:skewX(-7deg) scaleY(1.12);
+      animation:none;
+    }
+    & span:nth-child(even){rotate:1.5deg;translate:0 -.035em;transform:skewX(-5deg) scaleY(1.06)}
+    & span:first-child{rotate:-2.8deg;translate:0 .015em;transform:skewX(-8deg) scale(1.05,1.18)}
+    & span:last-child{rotate:-1deg;translate:0 -.025em;transform:skewX(-7deg) scale(1.05,1.13)}
+    /* The trailing brush and three flecks under the last two characters
+       of the winter painting, cropped clear of the lettering above. */
+    & span:last-child::after{
+      content:'';position:absolute;right:-.03em;top:calc(50% + .515em);translate:0 -50%;
+      width:2.18em;height:max(13px,.22em);pointer-events:none;transform-origin:left;
+      background:linear-gradient(100deg,var(--pool),var(--dust) 57%,var(--tip));
+      mask:linear-gradient(108deg,transparent 9%,#000 22%),
+        url('../assets/illustrations/snow-lettering.webp') 90.74% 88.15%/217.39% 641% no-repeat;
+      mask-composite:intersect;
+      clip-path:polygon(4% 10%,23% 59%,32% 60%,53% 26%,55% 0,59% 0,61% 30%,79% 56%,100% 25%,100% 100%,4% 100%);
+    }
+    & span:nth-child(2):last-child::after{width:1.82em}
+    @media(forced-colors:active){
+      & span{color:CanvasText;background:none;filter:none}
+      & span:last-child::after{content:none}
+    }
+  }
+  @media(prefers-reduced-motion:no-preference){
+    #studio:not([data-daylight=poem]) #prelude:not([data-passage]) #scene-title.inscribed span{
+      animation:set-ink .57s calc(var(--order)*.085s) cubic-bezier(.21,.67,.26,1) backwards;
+    }
+    #prelude:not([data-passage]) #scene-title.inscribed span:last-child::after{
+      animation:finish-ink .6s calc(.23s + var(--order)*.085s) ease-out backwards;
+    }
+  }
+}
+@keyframes set-ink{from{opacity:0;translate:-.065em .075em}}
+@keyframes finish-ink{from{opacity:0;scale:.6 1}}

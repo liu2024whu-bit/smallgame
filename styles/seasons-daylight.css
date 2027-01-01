@@ -30,15 +30,14 @@
 #book[data-daylight] #name.brushed canvas,#studio[data-daylight] #scene-title.brushed canvas{
   filter:brightness(.28) saturate(1.6)
 }
-#book[data-daylight] #enter-day,#studio[data-daylight] #prelude :is(#stir,#scene-letter){
+#book[data-daylight] #enter-day{
   background:var(--day-ink) var(--fiber) center/cover;background-blend-mode:multiply;
   color:var(--day-paper);box-shadow:0 4px 10px #6a43282b,inset 0 0 0 1px #ffffff30
 }
-#studio[data-daylight] #prelude #scene-write{
-  background:var(--day-paper) var(--fiber) center/cover;color:var(--day-ink)
-}
-#studio[data-daylight] #prelude #arrange{
-  background:rgb(var(--paper)/.68);border-color:var(--rule);color:var(--day-ink)
+#studio[data-daylight] #prelude :is(#stir,#scene-letter){
+  --ink:var(--day-ink);--edge:color-mix(in srgb,var(--day-seal) 50%,transparent);
+  --wash:#fff5df85;--aura:#ffe4ab73;border-color:#fff6d8db;
+  box-shadow:inset 0 0 0 3px #fff7e580,inset 0 0 0 4px var(--edge),0 4px 12px #673d2029,0 0 18px var(--aura)
 }
 #studio[data-daylight] #prelude :is(.letter-actions button,#read-now):hover{
   background:var(--day-paper);color:var(--day-ink)

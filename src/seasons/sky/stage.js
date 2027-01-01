@@ -2,6 +2,7 @@ import {daylight,subjectFrame} from './daylight.js';
 import {camera,ground,skySource,skyImage,frameFor,vapour,mountFrame} from './view.js';
 import {departure,reframe,travel} from './passage.js';
 import {cadence} from './budget.js';
+import {createDelivery} from './delivery.js';
 import {holdTime} from './press.js';
 import {pigments} from './plates.js';
 import {paintToken} from './token.js';
@@ -13,8 +14,9 @@ import {hitPendant,gripPendant} from '../photos/pendants.js';
 // A static watercolour is repainted only after resizing or a change of setting.
 export function createStage($,redraw,radio){
   const panel=$('studio'),button=$('sky-subject'),paper=$('sky-paper'),air=$('air');
+  const delivery=createDelivery($,air);
   let id,asset,image,mist,signature,turn,held,t=0,start=0,trails=[],latest=null,blocked=false;
-  let entry,view,move,mode,press,quiet,art,arrival,prior,shift;
+  let entry,view,move,mode,press,quiet,art,arrival,prior,shift,welcomeAt;
   const fullView=()=>panel.dataset.viewing==='lights';
   const active=()=>panel.dataset.stage==='lights'&&!document.body.classList.contains('in-gallery');
   let slowFrames=cadence(),space;
@@ -34,14 +36,15 @@ export function createStage($,redraw,radio){
   const sizing=new ResizeObserver(measure);
   for(const node of [desk,header,panel])sizing.observe(node);
   function reset(){
+    delivery.end();
     slowFrames=cadence();
     cancel();press=null;turn=null;trails=[];start=null;signature=null;blocked=false;
-    entry=view=move=mode=prior=null;
+    entry=view=move=mode=prior=welcomeAt=null;
   }
   function continueFrom(scene){
     // Both rooms use the same painted subject, not a screenshot over the
     // canvas. Keep its phase while the camera settles into the new space.
-    entry=scene;
+    entry=scene;welcomeAt=scene.time;
     art=scene.paint.art;arrival=0;start=0;
     asset=skySource(scene);image=scene.paint.paper;mist=scene.paint.haze;
     paintToken($('scene-token'),id,art.paint);
@@ -83,6 +86,7 @@ export function createStage($,redraw,radio){
     const arrange=panel.dataset.making==='arrange';
     const target=frameFor(w,h,arrange&&!fullView(),fullView(),space);
     const next=fullView()?'show':arrange?'desk':'scene';
+    if(quiet||next!=='scene'||panel.dataset.reading||panel.dataset.receiver)delivery.end();
     const landing=entry&&next==='scene'&&!quiet;
     if(landing)view=reframe(w,entry.shot);
     entry=null;
@@ -107,7 +111,7 @@ export function createStage($,redraw,radio){
     }
     trails=trails.filter(e=>time-e.time<e.life);
     const slow=!quiet&&slowFrames(t);
-    const props={view,live:true,slow,pulse:quiet?0:radio.pulse(),painted:image?.src?.endsWith(src)??false,groundView:view,small,arrange,press,art,loaded:paused?0:arrival,print:fullView(),beat,photos,atlas,turn,start,events:trails,still};
+    const props={view,delivery,live:true,slow,pulse:quiet?0:radio.pulse(),painted:image?.src?.endsWith(src)??false,groundView:view,small,arrange,press,art,loaded:paused?0:arrival,print:fullView(),beat,photos,atlas,turn,start,events:trails,still};
     latest={card,time,props};
     const ctx=air.getContext('2d');
     ctx.clearRect(0,0,w,h);
@@ -120,7 +124,13 @@ export function createStage($,redraw,radio){
         ctx.globalAlpha=1;
       }
     }
-    renderSky(ctx,w,h,card,time,props);
+    // Keep the painting already visible on the calendar. Its light travels
+    // in a separate phase so neither the subject nor the weather restarts.
+    // Direct links get the longer grain-by-grain entrance in renderSky.
+    if(quiet||next!=='scene'||beat>=0||press||turn||time-welcomeAt>=2.36)welcomeAt=null;
+    if(welcomeAt!==null&&card.motion==='live'&&card.design?.pulse!==3){
+      renderSky(ctx,w,h,card,time,{...props,landing:time-welcomeAt});
+    }else renderSky(ctx,w,h,card,time,props);
   }
   function point(e){
     const r=air.getBoundingClientRect();
@@ -182,6 +192,11 @@ export function createStage($,redraw,radio){
     turn={angle:Math.max(-2,Math.min(2,held.angle+dx*3.3)),time:t,speed:0};
     redraw();
   });
+  // Holding still opens the same invitation as a tap. Panning the
+  // stardust, spinning the object and moving photographs stay independent.
+  function settle(){
+    if(!fullView()&&!panel.dataset.reading&&!panel.dataset.receiver&&panel.dataset.making==='scene'&&!$('stir').hidden)$('stir').click();
+  }
   button.addEventListener('pointerup',e=>{
     if(e.pointerId!==held?.id)return;
     if(held.photo){
@@ -192,6 +207,7 @@ export function createStage($,redraw,radio){
       return;
     }
     if(press&&(blocked||t-press.time>holdTime+.103)){
+      if(!blocked)settle();
       press.end=t;held=null;blocked=true;redraw();return;
     }
     press=null;
@@ -219,7 +235,7 @@ export function createStage($,redraw,radio){
     if(!press?.keyboard||press.end!==undefined)return;
     if(t-press.time>holdTime+.103){
       press.end=t;
-      redraw();
+      settle();redraw();
     }else{
       press=null;
       button.click();
@@ -242,7 +258,8 @@ export function createStage($,redraw,radio){
     redraw();
   };
   function restart(){
-    start=t;trails=[];turn=press=null;redraw();
+    delivery.end();
+    start=t;welcomeAt=null;trails=[];turn=press=null;redraw();
   }
   async function save(edge){
     if(!latest)return null;
@@ -257,6 +274,7 @@ export function createStage($,redraw,radio){
     return result;
   }
   function leave(){
+    delivery.end();
     const card=latest?.card;
     if(!card||card.id!==id||!view||!art||!asset||!image?.src?.endsWith(asset)||
       card.design?.view||card.motion!=='live'||quiet||!air.width||!air.height)return;
@@ -264,5 +282,5 @@ export function createStage($,redraw,radio){
     return {id,at:Math.max(t-3.6,0),shot:departure(id,air.width,air.height,view),
       paint:{art,paper:image,haze:mist,painted:true}};
   }
-  return {active,draw,open,save,restart,continueFrom,leave};
+  return {active,draw,open,save,delivery,restart,continueFrom,leave};
 }

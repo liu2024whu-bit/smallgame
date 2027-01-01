@@ -7,6 +7,8 @@ import {pieces} from './marionette.js';
 import {leafLight} from './movement.js';
 import {cycle} from '../gallery/pigment.js';
 import {holdTime} from './press.js';
+import {welcome} from './welcome.js';
+import {burnish} from './goldleaf.js';
 
 const {cos,sin,abs,min,max}=Math;
 const lights={
@@ -71,7 +73,7 @@ export function paintScene(ctx,art,id,pose,tools){
   if(opacity<=.005)return;
   const {star,light,inks}=tools;
   const list=pieces(id,time,age,open,pose.meadow);
-  for(const part of list){
+  for(const [index,part] of list.entries()){
     const rect=framesFor(id)[part.cell];
     const finish=material(id,part.cell);
     const frame=frameBounds(part,rect,pose);
@@ -79,9 +81,9 @@ export function paintScene(ctx,art,id,pose,tools){
     const keep=(id==='solstice'?.88:.991)*opacity;
     const glow=opacity*lit*(id==='eve'||id==='laba'?.63:1);
     const rate=look.pulse===3?0:time;
-    const pulse=.5+.5*cos(2*rate),head=1.61*cycle(rate*.188)-.22;
+    const pulse=.5+.5*cos(2*rate);
     ctx.save();
-    const rice=id==='start-autumn',waterReed=id==='white-dew';
+    const waterReed=id==='white-dew';
     if(waterReed&&part===list[0]){
       const water=Y+.254*S;
       // A shallow broken reflection at the bases. The nacre bands
@@ -131,37 +133,11 @@ export function paintScene(ctx,art,id,pose,tools){
     }
     ctx.drawImage(watercolour(art,rect,finish),l,top,w,h);
     if(id==='meeting')ctx.shadowColor='transparent';
-    // A glint on paint reflects the local colour. Additive light is
-    // reserved for real sources such as lanterns and cabin windows.
-    const [outline,interior]=thread(art,rect);
+    const banks=thread(art,rect);
     const sizes=min(1,part.width*2.16);
     const side=S*(.016+.028*sizes);
     const polish=look.palette?max(.59,finish.gloss):finish.gloss;
-    for(let k=0;k<2;k++){
-      const bank=k?interior:outline;
-      const budget=(small?58:104)*sizes*(k?.82:.57)*(list.length>=4?.71:1);
-      const skip=max(1,Math.ceil(bank.length/budget));
-      for(let j=0;j<bank.length;j+=skip){
-        const {u,v,ink,a,b}=bank[j];
-        const xx=l+w*u,yy=top+h*v;
-        const turn=id==='little-year'?cycle(.25+Math.atan2(v-.5,u-.5)/6.283185):id==='qixi'?1-abs(2*u-1):id==='lantern'||id==='solstice'?v:
-          id==='valentine'||id==='mid-autumn'?cycle(Math.atan2(v-.5,u-.5)/6.283185+.5):1-v;
-        const pass=rise(1-abs(turn-head)*7);
-        const beat=age<0?0:rise(1-abs(turn-.62*age+.08)*6);
-        const lum=cos(a*19+rate*(.96+b)),quad=lum*lum*lum*lum,flash=quad*quad;
-        const col=look.palette?0:a>.28?ink:1;
-        // Let the upper edge catch a passing light. The rest falls off
-        // into shadow without tracing a complete line around the object.
-        const shade=(1-rise((v-(rice||waterReed?.51:.64))/.3))*(1-.62*rise(u+.4*v));
-        const alpha=glow*(polish*(.17+.54*flash+.51*pass)+.72*beat)*shade;
-        if(alpha<.055)continue;
-        const r=side*(.139+.116*b+.09*flash);
-        light(inks[col][0],xx,yy,r,alpha);
-        if(a<.064&&flash>.52&&alpha>.24){
-          star(xx,yy,side*.83,alpha*flash*.74,col);
-        }
-      }
-    }
+    burnish(ctx,id,part,index,list.length,frame,pose,tools,banks,glow,polish);
     ctx.globalCompositeOperation='lighter';
     const detail=lights[id];
     if(detail){
@@ -215,6 +191,7 @@ export function paintScene(ctx,art,id,pose,tools){
       star(l+w*(.73+.084*sin(a)),top+h*(.527-.113*cos(a)),S*.053,glow);
     }
     if(id==='mid-autumn')light(inks[0][1],0,0,w*1.34,glow*(.061+.039*pulse));
+    if(pose.landing!==undefined)welcome(ctx,id,part,frame,pose,tools,banks[0],banks[1],list.length);
     ctx.restore();
   }
 }

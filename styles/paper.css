@@ -1,7 +1,7 @@
 /* Stationery shared by the tree, the sender's proof and the recipient. */
 @font-face {
   font-family:WinterPen;
-  src:url('../assets/fonts/winter-pen.woff2?v=354') format('woff2');
+  src:url('../assets/fonts/winter-pen.woff2?v=355') format('woff2');
   font-display:swap;
 }
 #letter,#souvenir {

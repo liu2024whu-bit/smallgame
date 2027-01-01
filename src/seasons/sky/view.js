@@ -156,7 +156,11 @@ function landscape(ctx,w,h,card,img,view,haze){
   const original=!defaults(card).view;
   if(original&&img?.naturalWidth&&img.src?.endsWith(setting(card.id)?.url)){
     panorama(ctx,w,h,card,img,view,[deep,middle,glow],fibre);
-    skyHaze(ctx,view,haze,vapours[card.id]);
+    if(view.tall&&view.y>h*.55&&!day){
+      // The same transparent nocturne used above the tree, over the sky
+      // only. Interiors keep the colour of their own windows.
+      if(!inside.has(card.id)||vapours[card.id])skyWash(ctx,haze,w,h,1);
+    }else skyHaze(ctx,view,haze,vapours[card.id]);
     ctx.restore();
     return;
   }
