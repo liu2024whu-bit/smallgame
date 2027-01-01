@@ -1,3 +1,4 @@
+import {rowing} from './cues.js';
 import {swatch} from '../../christmas/sky-paper.js';
 import {seed,cycle} from '../gallery/pigment.js';
 
@@ -118,8 +119,8 @@ export function reflection(ctx,art,rect,id,frame,pose,tools,lights,glow){
     const py=level+u*frame.w*sin(frame.angle)+frame.h*.078;
     const f=cycle(rate*.79+.05*j+.42*pose.open);
     if(pose.age>0&&!look.path&&!pose.ambientOnly&&opacity>.5){
-      const stroke=(pose.age-.22)/.824;
-      if(stroke>0&&stroke<3){
+      const stroke=(pose.age-rowing.first)/rowing.period;
+      if(stroke>0&&stroke<rowing.count){
         const q=cycle(stroke);
         for(let k=0;k<(small?6:11);k++){
           const speed=.67+.29*sin(k*4+j);

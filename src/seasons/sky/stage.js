@@ -1,4 +1,5 @@
-import {camera,ground,skySource,skyImage,frameFor,vapour,along,mountFrame} from './view.js';
+import {camera,ground,skySource,skyImage,frameFor,vapour,mountFrame} from './view.js';
+import {departure,reframe,travel} from './passage.js';
 import {cadence} from './budget.js';
 import {holdTime} from './press.js';
 import {pigments} from './plates.js';
@@ -9,7 +10,7 @@ import {hitPendant,gripPendant} from '../photos/pendants.js';
 
 // The scene borrows the same clock and canvas as the other skies.
 // A static watercolour is repainted only after resizing or a change of setting.
-export function createStage($,redraw){
+export function createStage($,redraw,radio){
   const panel=$('studio'),button=$('sky-subject'),paper=$('sky-paper'),air=$('air');
   let id,asset,image,mist,signature,turn,held,t=0,start=0,trails=[],latest=null,blocked=false;
   let entry,view,move,mode,press,quiet,art,arrival,prior,shift;
@@ -48,6 +49,7 @@ export function createStage($,redraw){
     // Trying a letter or returning to its draft only moves the camera.
     // A new URL still resets all state, even if it names this same day.
     if(resume&&next===id){cancel();return;}
+    if(next!==id)asset=image=null;
     reset();id=next;t=0;latest=null;arrival=0;
     // A new address must never display photographs from a previous one.
     air.getContext('2d').clearRect(0,0,air.width,air.height);
@@ -73,7 +75,6 @@ export function createStage($,redraw){
     const src=skySource(card);
     if(asset!==src){
       asset=src;
-      if(!signature)image=null;
       skyImage(card).then(img=>{if(src===asset){image=img;redraw();}});
     }
     const w=air.width,h=air.height;
@@ -81,33 +82,31 @@ export function createStage($,redraw){
     const arrange=panel.dataset.making==='arrange';
     const target=frameFor(w,h,arrange&&!fullView(),fullView(),space);
     const next=fullView()?'show':arrange?'desk':'scene';
-    if(entry){
-      if(next==='scene'&&!quiet){
-        const {x,y,span,tall}=entry;
-        view={x:w*x,y:h*y,size:w*span,tall};
-      }
-      entry=null;
-    }
-    if(view&&(mode!==next||!move&&arrange&&target.tall&&view.tall&&Math.abs(view.y-target.y)>1))move={view,time,w,h};
+    const landing=entry&&next==='scene'&&!quiet;
+    if(landing)view=reframe(w,entry.shot);
+    entry=null;
+    const shifted=!move&&arrange&&target.tall&&view?.tall&&Math.abs(view.y-target.y)>1;
+    if(view&&(mode!==next||shifted))move={view,time,w,h,duration:landing?.69:.44};
     mode=next;
-    if(move&&(paused||move.w!==w||move.h!==h||time-move.time>.44))move=null;
-    view=move?along(move.view,target,(time-move.time)/.44):target;
+    if(move&&(quiet||move.w!==w||move.h!==h||time-move.time>=move.duration))move=null;
+    view=move?travel(id,w,h,move.view,target,(time-move.time)/move.duration):target;
     const key=[w,h,id,next,target.y,target.size,card.design?.palette,card.design?.vignette,image?.src,!!mist].join();
-    if(key!==signature){
-      // Fade only the painted sky. Subjects, hands and photos remain live.
-      if(signature&&paper.width===w&&paper.height===h&&!quiet){
+    if(move||key!==signature){
+      // Only dissolve between different washes. The camera carries a single
+      // image so railings and their reflections can never appear twice.
+      if(!move&&signature&&paper.width===w&&paper.height===h&&!quiet){
         prior=document.createElement('canvas');
         prior.width=w;prior.height=h;
         prior.getContext('2d').drawImage(paper,0,0);
         shift=time;
       }else prior=null;
-      signature=key;
-      paper.width=w;paper.height=h;
-      ground(paper.getContext('2d'),w,h,card,image,target,mist);
+      signature=move?null:key;
+      if(paper.width!==w||paper.height!==h){paper.width=w;paper.height=h;}
+      ground(paper.getContext('2d'),w,h,card,image,view,mist);
     }
     trails=trails.filter(e=>time-e.time<e.life);
     const slow=!quiet&&slowFrames(t);
-    const props={view,live:true,slow,painted:image?.src?.endsWith(src)??false,groundView:target,small,arrange,press,art,loaded:paused?0:arrival,print:fullView(),beat,photos,atlas,turn,start,events:trails,still};
+    const props={view,live:true,slow,pulse:quiet?0:radio.pulse(),painted:image?.src?.endsWith(src)??false,groundView:view,small,arrange,press,art,loaded:paused?0:arrival,print:fullView(),beat,photos,atlas,turn,start,events:trails,still};
     latest={card,time,props};
     const ctx=air.getContext('2d');
     ctx.clearRect(0,0,w,h);
@@ -252,8 +251,16 @@ export function createStage($,redraw){
     const view=frameFor(w,h,false,true);
     const sky=await skyImage(card);
     ground(ctx,w,h,card,sky,view,await vapour());
-    renderSky(ctx,w,h,card,time,{...props,live:false,painted:sky?.src?.endsWith(skySource(card))??false,art:await pigments(card.id),loaded:0,start:Math.min(props.start,time-2.8),small:false,view,groundView:view,arrange:false,print:true});
+    renderSky(ctx,w,h,card,time,{...props,live:false,pulse:0,painted:sky?.src?.endsWith(skySource(card))??false,art:await pigments(card.id),loaded:0,start:Math.min(props.start,time-2.8),small:false,view,groundView:view,arrange:false,print:true});
     return result;
   }
-  return {active,draw,open,save,restart,continueFrom};
+  function leave(){
+    const card=latest?.card;
+    if(!card||card.id!==id||!view||!art||!asset||!image?.src?.endsWith(asset)||
+      card.design?.view||card.motion!=='live'||quiet||!air.width||!air.height)return;
+    // Only public brushes, never the card, photographs or their placement.
+    return {id,at:Math.max(t-3.6,0),shot:departure(id,air.width,air.height,view),
+      paint:{art,paper:image,haze:mist,painted:true}};
+  }
+  return {active,draw,open,save,restart,continueFrom,leave};
 }

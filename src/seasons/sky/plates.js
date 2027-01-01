@@ -85,14 +85,22 @@ export function wingFrame(phase){
 // Cropping the whole column cuts off either the point or the page corner.
 const cutouts=new WeakMap();
 export function painting(art,rect){
-  if(rect!==sheets.river[6]&&rect!==sheets.river[7]&&rect!==sheets.table[4])return art;
+  const root=rect===sheets.wind[2]||rect===sheets.wind[3];
+  if(!root&&rect!==sheets.river[6]&&rect!==sheets.river[7]&&rect!==sheets.table[4])return art;
   if(cutouts.has(rect))return cutouts.get(rect);
   const canvas=document.createElement('canvas');
   const [x,y,w,h]=rect;
   canvas.width=w;canvas.height=h;
   const ctx=canvas.getContext('2d');
   ctx.drawImage(art,x,y,w,h,0,0,w,h);
-  if(rect===sheets.table[4]){
+  if(root){
+    // Let the last wash of pigment disappear into the field or water.
+    // The cutout and its rim lights use the same transparency.
+    const wash=ctx.createLinearGradient(0,h*(rect===sheets.wind[2]?.706:.845),0,h*.992);
+    wash.addColorStop(0,'#fff');wash.addColorStop(.56,'#ffffff8a');wash.addColorStop(1,'#fff0');
+    ctx.globalCompositeOperation='destination-in';
+    ctx.fillStyle=wash;ctx.fillRect(0,0,w,h);
+  }else if(rect===sheets.table[4]){
     // The lower chopstick runs into the sheet gutter. Use the matching
     // inlaid end at its measured spacing, before sampling edge highlights.
     for(let u=0;u<50;u++)ctx.clearRect(360+u,Math.round(67-.8*u),1,110);

@@ -74,6 +74,8 @@
 ## 四季来信的维护
 
 - `src/seasons/` 的入口是 `main.js`。每幅画的日期、题签、短笺和布景资料放在 `prints/` 对应季节下，`catalog.js` 统一提供稳定的标识。`edition.js` 按日期编排和检索，`folio.js`、`finder.js` 分别处理翻页与查找，`proofs.js` 按固定标识定位缩略图。`opening/` 单独管理 3∶2 画幅上的机关位置和操作顺序，修改后同步核对[图解](docs/seasons-puzzles.md)和 `guide.html`。
+- 画面上方的小收音机可以随节日换曲，也可以只听画里的风铃和水声。配乐开关、音量和画中声开关留在浏览器里，手动选曲只跟随当前一幅画。寄信和导出短片沿用贺卡的铃声设置。
+- `radio.js` 负责播放、切换和暂停，`soundscape.js` 选用小屋已有的四段录音并生成环境音。`sky/cues.js` 让画面与落水、碰撞等声音共用同一组时刻。启动本地服务后，可以将 Playwright 的 Chromium 浏览器实例和服务地址传给 `tools/season-sound-check.mjs` 的 `checkSceneSound(browser, origin)`，复测小屏换曲、带铃声读信、收信和返回。
 - `studio/` 管理编辑、搭配与手绘，`gallery/` 管理赏画、动效和粒子。`photos/` 处理取景、放大、挂件和纸面排布。`printing.js` 让预览和存图采用相同的字距与断行，`export/` 统一静态输出和短片构图。
 - `sky/places.js` 记录每幅原画的岸线、灯位和取景位置，`sky/reflection.js` 约束水面倒影，`sky/marionette.js` 记录吊绳挂点。调整原画后用 `tools/season-proofs.js` 同步画册缩略图，并检查竖屏信纸上方和横屏右侧的构图。
 - `sky/verses.js` 集中放各个日子的开场和回应，`sky/token.js` 从场景中取出对应物件，`studio/scene-letter.js` 负责在原景里读信，`studio/studies.js` 配置布景。跨年烟花的编辑和播放由 `src/christmas/spark-editor.js` 及 `spark-score.js` 管理，预览、存图与短片使用同一组落点。

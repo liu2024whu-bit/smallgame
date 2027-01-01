@@ -2,6 +2,7 @@ import {lightFestival} from './firefly.js';
 import {gilt} from './lantern-light.js';
 import {glimmer,haloPoint,chimeWave,sidelight} from './lustre.js';
 import {village,strokeOfTwelve} from './dial.js';
+import {shore} from './winter-shore.js';
 import { rise } from './growth.js';
 import { CLOCK,LAMP } from './looks.js';
 import {springEdition} from './spring-edition.js';
@@ -175,21 +176,24 @@ export function createFestival(stamp,glow){
   const sample={};
   const cold=glow('#9de7ff'),pink=glow('#ff95b2'),mist=glow('#bc9cff'),jade=glow('#75ffdf');
   const air=[cold,jade,pink,gold,mist,hot];
-  function draw(ctx,{style,cx,top,scale,windowX,windowY,time,phase,angle,progress,writing,brush,sway,glint,wire,points,flashAge,brushX,brushY,touch=0}){
+  function draw(ctx,{sound=0,style,cx,top,scale,land,bottom,windowX,windowY,time,phase,angle,progress,writing,brush,sway,glint,wire,points,flashAge,brushX,brushY,touch=0}){
     const spring=style.shape===LAMP;
     const growth=rise(progress/.43),fade=1-rise(writing/.83);
     const cy=top+scale*(spring?.429:.466);
     const tilt=spring?.034*Math.sin(time*1.27)+.032*sway:0;
     const shift=angle;
     const shine=[1,.63,1.22][style.glow],spark=style.rhythm===3?0:time;
-    const beat=style.rhythm===1?.82+.17*Math.cos(time*2.6):1;
+    const beat=(style.rhythm===1?.82+.17*Math.cos(time*2.6):1)+.24*sound;
+    if(style.trail!==3&&style.scene===(spring?3:2)){
+      shore(ctx,stamp,gold,light,spring?hot:cold,land,bottom,cx,spark,spring,phase,writing,shine);
+    }
     // A soft reflection on the river travels with the lantern.
     ctx.save();
     ctx.globalCompositeOperation='lighter';
     ctx.translate(cx,top+scale*.889);
     ctx.scale(1,.078);
     const reflection=-tilt*scale*.66;
-    stamp(spring?hot:gold,reflection,0,scale*.73,.32*growth*fade);
+    stamp(spring?hot:gold,reflection,0,scale*.73,(.32+.36*sound)*growth*fade);
     // Break the reflection into short ripples directly under the tassel
     // or the clock. A birch clearing only gets the broad pool of light.
     if(style.scene>=2&&style.trail!==3&&growth*fade>.01){

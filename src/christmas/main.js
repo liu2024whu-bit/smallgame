@@ -1,4 +1,6 @@
 /*! 第20圈以前 · 四季来信 | SR20 · Small Room Contributors | See LICENSE */
+import {createRadio} from '../seasons/radio.js';
+import {wireRadio} from '../seasons/tuner.js';
 import {countdown} from './midnight.js';
 import {writingRoute} from './looks.js';
 import {replyShots} from '../seasons/gallery/score.js';
@@ -26,7 +28,9 @@ const state=restoreWinter(saved);
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 let motionPreference=typeof saved?.motion==='boolean'?saved.motion:null;
 let moving=motionPreference??!reduced.matches;
-const tree=createTree($('lights'),document.querySelector('.stage'),{moving});
+const radio=createRadio({winter:true,initialSound:state.sound,report:text=>{$('notice').textContent=text;}});
+wireRadio($('receiver'),radio,{bells:$('sound')});
+const tree=createTree($('lights'),document.querySelector('.stage'),{moving,pulse:radio.pulse});
 const audio=createChimes();
 const sky=createSky($('sky'));
 const atelier=createAtelier({tree,sky,note:index=>cue('note',index),refresh:settings,leaveShow});
@@ -45,6 +49,7 @@ function sceneText(){
   document.body.classList.toggle('new-year',year);
   document.body.classList.toggle('spring',spring);
   const {leaf,caption}=festivals[season];
+  radio.visit(leaf);
   edition.textContent=caption;
   const artwork=story.querySelector('h1 img');
   artwork.hidden=spring||year||!!artwork.dataset.failed;
@@ -83,6 +88,7 @@ $('choose-wish').onclick=()=>{
     {duration:330,easing:'ease-out'});
 };
 function sendWish(){
+  radio.touch();
   springSent=true;
   showScene();
   tree.wish(wishes[wishIndex]);
@@ -98,6 +104,7 @@ function leaveShow(){
   showScene();
 }
 function startYear(){
+  radio.activate();radio.quiet(3300);
   atelier.showMidnight();
   $('tree').inert=true;
   sky.midnight(number=>{
@@ -105,6 +112,7 @@ function startYear(){
     $('notice').textContent=done?'2027，新年快乐。':number;
     if(state.sound&&audio.setEnabled(true))audio.clock(number);
     if(!done)return;
+    radio.touch();
     arrived=true;
     $('open-year').hidden=$('send-sky').hidden=false;
     $('open-year').textContent=yearRead?'重读来信':'拆开来信';
@@ -206,13 +214,17 @@ function save(){
 }
 function cue(action,index){
   if(!state.sound)return;
-  if(audio.setEnabled(true))audio[action](index);
+  if(audio.setEnabled(true)){
+    if(action==='celebrate')radio.quiet(9770);
+    else if(action==='note')radio.quiet(710);
+    audio[action](index);
+  }
   else {state.sound=false;settings();}
 }
 function settings(){
   finishDelivery();
   $('sound').setAttribute('aria-pressed',state.sound);
-  $('sound').textContent=state.sound?'铃声开':'铃声关';
+  $('sound').title=state.sound?'关掉铃声':'打开铃声';
   $('motion').setAttribute('aria-pressed',moving);
   $('motion').textContent=moving?'暂停':'继续';
   $('replay').textContent=state.sound?'再听一遍':'再看一遍';
@@ -248,7 +260,7 @@ const {showOrder,reset}=bindBells(state,{
 
 function spread(open){
   state.opened=open;
-  if(open){showOrder();cue('scatter');}
+  if(open){radio.touch();showOrder();cue('scatter');}
   showScene();save();
   focus(open?'photo-'+CARDS[0].id:'unfold');
 }
@@ -263,7 +275,7 @@ function read(){
 }
 $('sound').onclick=()=>{
   state.sound=!state.sound;
-  if(state.sound)cue('note',1);else audio.setEnabled(false);
+  if(state.sound)cue('note',1);else{audio.setEnabled(false);radio.quiet(0);}
   settings();save();
 };
 $('motion').onclick=()=>{

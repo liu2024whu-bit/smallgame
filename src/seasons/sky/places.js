@@ -78,6 +78,7 @@ const focus={valentine:.29,'mothers-day':.83,birthday:.167,'teachers-day':.244,
 // A low horizon on a wide monitor would cut off the desk, so sample a
 // shallower slice of sky instead. Leave extra room below the scene on phones.
 export function position(id,w,h,view){
+  if(view.place)return view.place;
   const {line,name,study,anchor}=setting(id);
   const {size,x,y,tall}=view;
   const ratio=1.5;
@@ -111,7 +112,7 @@ export function panorama(ctx,w,h,card,img,view,tone,fibre){
   const [deep,mid,light]=tone;
   const {x,y,size,tall}=view;
   ctx.save();
-  ctx.imageSmoothingQuality='high';
+  ctx.imageSmoothingQuality=view.place?'low':'high';
   const {study,name}=setting(card.id);
   const sunlit=name==='sill'||name==='canal'||name==='party'||name==='eaves';
   if(study||bottom>=h){

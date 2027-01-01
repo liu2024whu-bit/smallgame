@@ -1,7 +1,7 @@
 import { defaultMounts, hangPhotos, hitPhoto, glassCenter, pinNear, wirePoint, fillMounts, pictureAngle } from './lockets.js';
 import { createFestival,festivalArt,festivalHit,festivalMounts,isFestival,placeLambs,illuminateLambs } from './festival.js';
 import {garlandLight,glimmer} from './lustre.js';
-import {wake,flare,tipLight,coast} from './branch-light.js';
+import {wake,flare,tipLight,coast,homecoming} from './branch-light.js';
 import { TINTS } from './stationery.js';
 import { chimeLights } from './sound.js';
 import { makeStarfield } from './starfield.js';
@@ -238,7 +238,7 @@ function sampleLetters(words,count){
   return targets;
 }
 
-export function createTree(canvas,stage,{moving,manual=false}){
+export function createTree(canvas,stage,{moving,manual=false,pulse:listen}){
   let occasionReady=Promise.resolve(),phase=-1;
   const festival=createFestival(stamp,glow);
   let tune=0,paused=false,handmade=false,letters=null,writing=0,arrival=null;
@@ -275,10 +275,13 @@ export function createTree(canvas,stage,{moving,manual=false}){
   const crownLight=createCrown(stamp);
   let sway=0,swingRate=0,stroke=0,brushX=0,brushY=0,brushed=-1;
   function rest(){sway=swingRate=stroke=0;}
-  let echo=null,flash=null,lightWave=null;
+  let echo=null,flash=null,lightWave=null,homeAt=-10;
   function brushLights(height){
     if(!moving||open||isFestival(style.shape)||style.rhythm===3||style.trail===3)return;
-    if(!lightWave||time-lightWave.start>lightWave.climb+.36)lightWave=wake(time,height);
+    if(!lightWave||time-lightWave.start>lightWave.climb+.36){
+      lightWave=wake(time,height);
+      homeAt=time+lightWave.climb;
+    }
   }
   function trace(x,y){
     brushX=x;brushY=y;brushed=time;
@@ -321,6 +324,7 @@ export function createTree(canvas,stage,{moving,manual=false}){
     if(open||!moving||paused)return;
     burst=-10;
     lightWave=null;
+    homeAt=-10;
     velocity=0;
     spread=0;
     unfurl=retint=morph=1;
@@ -358,6 +362,7 @@ export function createTree(canvas,stage,{moving,manual=false}){
       morph=moving&&last&&!isFestival(style.shape)&&!isFestival(updated.shape)?0:1;
     }
     if(updated.rhythm!==style.rhythm||updated.trail!==style.trail)lightWave=null;
+    if(updated.scene!==style.scene||updated.shape!==style.shape||updated.rhythm===3||updated.trail===3)homeAt=-10;
     if(updated.ornament!==style.ornament)unfurl=moving&&last?0:1;
     if(!updated.speed)velocity=0;
     Object.assign(style,updated);
@@ -504,6 +509,7 @@ export function createTree(canvas,stage,{moving,manual=false}){
     if(lightWave&&time-lightWave.start>lightWave.climb+.36)lightWave=null;
     const pulse=time-burst;
     const notes=chimeLights(manual?song:time-song,tune);
+    const sound=moving&&!manual&&ctx.canvas===canvas&&style.rhythm!==3&&listen?listen():0;
     let accent=0;
     for(const note of notes)accent+=note.power*(note.accent?1:.32);
     // Bloom once on the downbeat, then settle back into a rotating tree.
@@ -533,13 +539,13 @@ export function createTree(canvas,stage,{moving,manual=false}){
     const land=width*(height>=width?(manual?1.17:1.08):1);
     const tower=style.shape===CLOCK&&style.scene===2;
     const sheep=style.shape===LAMP&&style.scene===3;
-    const windowX=land*(tower?.117:sheep?.097:[.126,.132,.159,.108][style.scene]);
-    const windowY=height-land*(tower?.182:sheep?.102:[.074,.06,.06,.09][style.scene]);
-    stamp(sparkle,windowX,windowY,land*.148,(.20+.032*Math.sin(time*2.2))*(1-mix));
+    const windowX=land*(tower?.117:sheep?.097:[.131,.132,.159,.108][style.scene]);
+    const windowY=height-land*(tower?.182:sheep?.102:[.096,.06,.06,.09][style.scene]);
+    stamp(sparkle,windowX,windowY,land*.148,(.20+.032*Math.sin(time*2.2)+.23*sound)*(1-mix));
     stamp(cherry,windowX,windowY,land*.073,.22*(1-mix));
     if(isFestival(style.shape)){
       snow(0,snowCount,windowX,windowY);
-      festival(ctx,{style,cx,top,scale,windowX,windowY,time,phase,angle,progress,writing,brush:sparkle,sway,glint,wire,points,flashAge,brushX,brushY,touch});
+      festival(ctx,{sound,style,cx,top,scale,land,bottom:height,windowX,windowY,time,phase,angle,progress,writing,brush:sparkle,sway,glint,wire,points,flashAge,brushX,brushY,touch});
       if(letters&&writing>0)for(let i=0;i<points.length;i++){
         const p=points[i],k=i*3;
         const reach=rise(writing*1.72-.67*letters[k+2]-.05*p.seed/TAU);
@@ -728,7 +734,7 @@ export function createTree(canvas,stage,{moving,manual=false}){
           sweep+=rise(1-Math.abs(flashAge-distance*.87-.09)*3.7)*2.4;
         }
         const glintPass=lightWave?flare(lightWave,time,p.along):0;
-        const lift=sweep*.52+music+glintPass*(.62+.62*rise(p.along*5))*(1-.82*behind);
+        const lift=sweep*.52+music+.41*sound*(1-.78*behind)+glintPass*(.62+.62*rise(p.along*5))*(1-.82*behind);
         if(glintPass>.1&&depth>0){
           stamp(bulb||sparkle,px,py,size*2.8,clear*brightness*fade*glintPass*.36);
         }
@@ -811,8 +817,11 @@ export function createTree(canvas,stage,{moving,manual=false}){
     if(moving)dust.shower(cx,top+scale*.055,scale,pulse,sparkle,flake);
     const crown=crownAt(progress);
     if(growing&&!rewinding)flyingStar();
+    if(moving&&style.scene===0&&style.trail!==3&&style.rhythm!==3&&time-homeAt<2.38){
+      homecoming(stamp,star,glint,sparkle,cx,top+scale*.055,scale,land,height,time-homeAt,clear);
+    }
     crownLight.draw(ctx,{cx,top,scale,angle,sway,time,glint,sparkle,lit,
-      fade:crown.lit*(1-mix)*(1-heart)*(1-writing),pulse:crown.pulse+accent+(lightWave?tipLight(lightWave,time)*.62:0),
+      fade:crown.lit*(1-mix)*(1-heart)*(1-writing),pulse:crown.pulse+accent+.31*sound+(lightWave?tipLight(lightWave,time)*.62:0),
       formed:rise((progress-CROWN_AT+.072)/.185)});
     fireflies(clear);
     snow(1,snowCount,windowX,windowY);
@@ -844,7 +853,9 @@ export function createTree(canvas,stage,{moving,manual=false}){
       progress=clamp(progress-growDt/.4);
       if(!progress)rewinding=false;
     }else if(progress<1){
+      const before=progress;
       progress=clamp(progress+growDt/GROW_SECONDS);
+      if(before<CROWN_AT&&progress>=CROWN_AT)homeAt=time+dt;
       if(progress===1){arrival=null;dustStart=time;}
     }
     advance(dt);
@@ -1020,7 +1031,7 @@ export function createTree(canvas,stage,{moving,manual=false}){
       if(!last)spread=Number(opened);
       if(!complete||!animate){burst=-10;song=-10;}
       if(!animate||opened){
-        velocity=0;rest();brushed=-1;echo=null;flash=null;lightWave=null;
+        velocity=0;rest();brushed=-1;echo=null;flash=null;lightWave=null;homeAt=-10;
         dust.reset();
       }
       moving=animate;open=opened;lit=complete;

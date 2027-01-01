@@ -11,7 +11,7 @@ const objects=[
   [28,456,402,353],[469,448,312,330],[807,461,435,338],
   [8,830,415,413],[432,879,383,274],[838,871,391,286],
 ];
-const vases=new Map([['valentine',0],['mothers-day',1],['teachers-day',0],['chongyang',1],['womens-day',1],['arbor',2]]);
+const vases=new Map([['valentine',0],['mothers-day',1],['teachers-day',0],['equinox',0],['chongyang',1],['womens-day',1],['arbor',2]]);
 
 // The opening begins with a light already painted into the setting.
 // On a tap the route runs back and the far windows answer in turn.
@@ -128,7 +128,7 @@ export function glints(pose,width,height){
     const distance=Math.abs(u-.7);
     const wave=rise(1-Math.abs(showAt-.24-distance*1.37)*1.91);
     const phase=clock*(look.pulse===3?0:1.41+.51*seed(i))+i*2.473;
-    const flicker=.56+.18*sin(phase)+.094*cos(phase*2.2);
+    const flicker=.56+.18*sin(phase)+.094*cos(phase*2.2)+.67*(pose.sound||0);
     const room=poem?readable(x/width,y/height):1;
     const lamp=(.16+.36*flicker+.52*wave)*(.45+.55*grows)*room;
     const ink=inks[0],span=Math.min(H*1.03,W);
@@ -196,7 +196,7 @@ export function floatingLight(pose,j){
 // Width of the object and width of the actual contact are different. The
 // porcelain foot, for example, is considerably narrower than the rim.
 const supports={
-  valentine:[.24,.108,.402], 'mothers-day':[.177,.065,.408], 'teachers-day':[.226,.106,.403],
+  equinox:[.205,.082,.411],valentine:[.24,.108,.402], 'mothers-day':[.177,.065,.408], 'teachers-day':[.226,.106,.403],
   'womens-day':[.177,.065,.408], chongyang:[.16,.062,.408], arbor:[.289,.153,.396],
   birthday:[.724,.457,.312],eve:[.795,.369,.295],thanks:[.691,.39,.229],
   'winter-solstice':[.605,.213,.303],laba:[.603,.231,.308],
@@ -248,13 +248,13 @@ export function footlights(ctx,pose,level,height=0){
   }else if(id==='may20'){
     rest(-.054*cos(yaw),.244,.49,.215);
   }else if(plate){
-    rest(0,plate[2],plate[0],plate[1]);
+    rest(id==='equinox'?.033:0,plate[2],plate[0],plate[1]);
   }
   ctx.globalCompositeOperation='lighter';
   if(outside||id==='fathers-day'||id==='reading')return;
   // A candle tints the desk at its near edge and dims when blown out.
   const warm=id==='birthday'?1-.82*open:id==='christmas-eve'?1:.46;
-  const pulse=look.pulse===3?1:.88+.12*cos(clock*1.51);
+  const pulse=look.pulse===3?1:.88+.12*cos(clock*1.51)+.27*(pose.sound||0);
   const width=plate?.[0]??.4,base=plate?.[2]??level;
   const x=X-S*(id==='christmas-eve'?.061:.012);
   light(inks[0][1],x,Y+S*(base+.018),S*width*1.07,fill*warm*pulse*.58,.243);
@@ -278,11 +278,13 @@ export function keepsakes(ctx,pose,behind=false){
     const type=vases.get(id),bud=type===1;
     const w=bud?.106:type===2?.233:.188;
     const y=type===2?.307:bud?.329:.323;
-    if(behind===(type===2))draw(type,0,y,w);
+    const spring=id==='equinox';
+    if(behind===(type===2))draw(type,spring?.033:0,spring?.348:y,spring?.144:w);
     if(behind)return;
     const shimmer=.45+.17*cos(clock*1.78)+.28*open;
-    light(ink[1],X,Y+S*y,S*w*1.7,fill*shimmer*.38);
-    star(X-S*w*.205,Y+S*(y-.014),S*.029,fill*shimmer);
+    const x=X+(spring?.033:0)*S,level=Y+(spring?.348:y)*S;
+    light(ink[1],x,level,S*w*1.7,fill*shimmer*.38);
+    star(x-S*w*.205,level-S*.014,S*.029,fill*shimmer);
   }
   if(id==='birthday'){
     draw(3,.007,.241,.138,.013*sin(clock*2));
@@ -316,7 +318,7 @@ export function keepsakes(ctx,pose,behind=false){
         k*=rise((gap-.05*w)/(.83*w));
       }
       if(k<.012)continue;
-      const glow=fill*k*(.65+.27*sin(clock*2.74+j));
+      const glow=fill*k*(.65+.27*sin(clock*2.74+j)+.44*(pose.sound||0));
       light(ink[1],X+x*S,Y+(y+.007)*S,S*w*1.77,glow*.68);
       draw(7,x,y,w,.052*sin(clock*1.93+j),k);
       light(ink[0],X+x*S,Y+(y-.005)*S,w*S*.65,glow);

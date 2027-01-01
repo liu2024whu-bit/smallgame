@@ -72,7 +72,11 @@
   #prelude .scene-buttons button:hover{filter:brightness(1.065);translate:0 -2px}
 }
 @media(prefers-reduced-motion:no-preference){
-  #invitation{animation:ink-in .53s ease-out}
+  #prelude:not([data-passage]) #invitation{animation:ink-in .53s ease-out}
+  #prelude[data-passage] #scene-title :is(canvas,span){animation:none}
+  #prelude[data-passage] :is(#occasion,.scene-verse){animation:ink-in .53s .15s ease-out backwards}
+  #prelude[data-passage] .scene-buttons{animation:ink-in .47s .21s ease-out backwards}
+  #prelude[data-passage] .next-look{animation:ink-in .44s .27s ease-out backwards}
 
   #prelude .scene-buttons button{transition:translate .23s ease,filter .23s}
 }

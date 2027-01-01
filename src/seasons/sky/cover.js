@@ -2,6 +2,7 @@ import {materials,landscape} from './print.js';
 import {renderSky} from './draw.js';
 import {imageAt} from '../photos.js';
 import {occasion} from '../catalog.js';
+import {departure,reframe,travel} from './passage.js';
 import {cadence} from './budget.js';
 
 // Leave space at the foot of the landscape for the illuminated calendar.
@@ -34,7 +35,7 @@ export function createCover(page,paper,redraw){
   // Only public calendar art reaches these canvases, never a letter or photo.
   const turn=page.querySelector('#book-turn'),air=page.querySelector('#book-light');
   const still=matchMedia('(prefers-reduced-motion:reduce)');
-  let fade;
+  let fade,back;
   function release(){
     fade?.cancel();fade=null;
     turn.hidden=true;
@@ -65,15 +66,23 @@ export function createCover(page,paper,redraw){
     }
   }
   function clear(){
-    request=chosen=paint=props=null;release();
+    back=request=chosen=paint=props=null;release();
     paper.width=paper.height=1;
     delete page.dataset.ready;
   }
-  function open(card){
+  function open(card,scene){
+    back=scene;
     retain();
     const choice=chosen=card.id,token=request={};
     paint=props=null;slow=cadence();
     delete page.dataset.ready;
+    if(back){
+      paint=back.paint;
+      if(!still.matches)page.querySelector('.calendar')?.animate?.(
+        [{opacity:0,transform:'translateY(12px)'},{opacity:1,transform:'none'}],
+        {duration:450,delay:85,easing:'ease-out',fill:'backwards'});
+      redraw();return;
+    }
     const special=occasion(choice).chapter;
     const load=special?imageAt('assets/seasons/proofs/scene-'+choice+'.webp').catch(()=>null):materials(card);
     load.then(stock=>{
@@ -89,11 +98,14 @@ export function createCover(page,paper,redraw){
     const ctx=overlay.getContext('2d');
     ctx.clearRect(0,0,w,h);
     if(!paint||card.id!==chosen)return;
-    if(!props||w!==paper.width||h!==paper.height){
-      const view=viewFor(w,h);
-      paper.width=w;paper.height=h;
+    if(back||!props||w!==paper.width||h!==paper.height){
+      const target=viewFor(w,h),first=!props;
+      const progress=back&&!quiet?(time-back.at)/.62:1;
+      const view=progress<1?travel(card.id,w,h,reframe(w,back.shot),target,progress):target;
+      if(view===target)back=null;
+      if(paper.width!==w||paper.height!==h){paper.width=w;paper.height=h;}
       props=landscape(paper.getContext('2d'),w,h,card,paint,view);
-      ready();
+      if(first)ready();
     }
     renderSky(ctx,w,h,card,3.6+time,{...props,atlas,small,live:true,slow:!quiet&&slow(time),still:quiet});
   }
@@ -111,10 +123,7 @@ export function createCover(page,paper,redraw){
   // change resolution as the calendar slides out of the way.
   function take(id,time,windowHeight){
     if(!props?.view||id!==chosen||!paint?.art||!paint.painted||!windowHeight)return null;
-    const {x,y,size,tall}=props.view;
-    const height=paper.clientHeight/windowHeight;
-    return {id,paint,time:time+3.6,x:x/paper.width,y:y/paper.height*height,
-      span:size/paper.width,tall};
+    return {id,paint,time:time+3.6,shot:departure(id,paper.width,paper.height,props.view)};
   }
   return {open,clear,draw,festive,take};
 }

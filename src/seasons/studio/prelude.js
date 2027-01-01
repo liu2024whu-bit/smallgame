@@ -9,7 +9,7 @@ import {onSwipe} from '../swipe.js';
 import {lunar} from '../calendar.js';
 
 // The scene, letter and writing tools share one camera and one animation clock.
-export function createPrelude($,desk,theatre,{back,save,letter}){
+export function createPrelude($,desk,theatre,{radio,back,save,letter}){
   const root=$('studio'),stage=$('prelude'),editor=$('editor');
   const motion=$('scene-motion'),stir=$('stir'),caption=$('action-label');
   const note=sceneLetter($,letter);
@@ -34,6 +34,24 @@ export function createPrelude($,desk,theatre,{back,save,letter}){
     rail.children[(i+delta+rail.children.length)%rail.children.length].focus();
   };
   let topic;
+  // The title is already written on the calendar. Keep its ink in
+  // view while the distant shore moves, even at a compact phone size.
+  function fromCover(name){
+    if(reduce.matches||!name.animate||!name.offsetWidth)return;
+    const text=name.textContent,old=name.getBoundingClientRect();
+    const font=parseFloat(getComputedStyle(name).fontSize);
+    return ()=>{
+      const title=$('scene-title');
+      if(text!==title.textContent||!title.offsetWidth)return;
+      stage.dataset.passage='';
+      const box=title.getBoundingClientRect();
+      const dx=old.left-box.left+.5*(old.width-box.width);
+      const dy=old.top-box.top+.5*(old.height-box.height);
+      const scale=font/parseFloat(getComputedStyle(title).fontSize);
+      title.animate([{transform:'translate('+dx+'px,'+dy+'px) scale('+scale+')'},{transform:'none'}],
+        {duration:655,easing:'cubic-bezier(.34,0,.18,1)'});
+    };
+  }
   function headingFor(item){
     const custom=draft.card.title?.trim();
     const title=custom&&[...custom].length<=7?custom:custom?lines.title:item.name;
@@ -42,6 +60,7 @@ export function createPrelude($,desk,theatre,{back,save,letter}){
     $('occasion').hidden=label===title;
     const heading=$('scene-title');
     if(heading.textContent===title&&heading.dataset.length)return;
+    delete stage.dataset.passage;
     heading.dataset.length=[...title].length;
     heading.replaceChildren(...[...title].map((ch,i)=>{
       const stroke=document.createElement('span');
@@ -98,7 +117,9 @@ export function createPrelude($,desk,theatre,{back,save,letter}){
     if(!card.sketch)desk.keepShow({lights:card.lights?undefined:inscriptions[card.id]});
   };
   function shine(){
-    if(!theatre.paused&&draft.card.motion!=='still')theatre.bloom();
+    const moving=!theatre.paused&&draft.card.motion!=='still';
+    if(moving)theatre.bloom();
+    if(root.dataset.reading!=='letter')radio.touch(moving);
   }
   function sentence(){
     const phrase=$('scene-caption');
@@ -195,6 +216,7 @@ export function createPrelude($,desk,theatre,{back,save,letter}){
   });
   function leave(){
     if(!visible())return;
+    delete stage.dataset.passage;
     note.close();
     subject.removeAttribute('title');
     $('sky-paper').hidden=subject.hidden=true;
@@ -267,6 +289,8 @@ export function createPrelude($,desk,theatre,{back,save,letter}){
   $('scene-next').onclick=()=>desk.next(1);
   function read(){
     if(!visible()||adjusting()||root.dataset.reading==='letter')return;
+    radio.silence();
+    if(!draft.card.tune)radio.activate();
     note.read(draft,canReply,recipient?stir:$('scene-letter'));
     shine();
   }
@@ -308,5 +332,5 @@ export function createPrelude($,desk,theatre,{back,save,letter}){
   function photos(){
     if(!recipient&&visible())arrange('photo');
   }
-  return {enter,leave,reflect,visible,closeTools,photos,arrange,read,search:note.puzzle};
+  return {enter,fromCover,leave,reflect,visible,closeTools,photos,arrange,read,search:note.puzzle};
 }

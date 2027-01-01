@@ -1,3 +1,4 @@
+import {splashAt,waterAt} from './cues.js';
 import {seed,fade,layer,motif} from '../gallery/pigment.js';
 import {TAU} from './grains.js';
 import {lanternFlight} from './movement.js';
@@ -16,6 +17,7 @@ const stillLife=new Set(['valentine','mothers-day','womens-day','teachers-day','
 // The table or water catches a little light from the object above it.
 export function pool(id){
   if(id==='may20')return .255;
+  if(id==='equinox')return .411;
   if(id==='chongyang')return .408;
   if(!stillLife.has(id))return 0;
   if(id==='thanks')return .231;
@@ -65,7 +67,8 @@ export function afterlight(ctx,view,atlas,look,id,seconds,small,landing,painted=
   }else if(landing||id==='qixi'||id==='newyear'){
     const [dx,dy]=landing||[0,.239];
     for(let i=0;i<5;i++){
-      const u=(seconds-i*.22-(landing?.91:.37))/1.75;
+      const bridge=id==='qixi';
+      const u=(seconds-i*(bridge?.106:.22)-(landing?splashAt:bridge?waterAt:.37))/(bridge?.91:1.75);
       if(u<=0||u>1)continue;
       p.wave(.5+dx,.5+dy+i*.013,95+10*i,u,i%2?0:2);
     }

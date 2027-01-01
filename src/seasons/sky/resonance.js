@@ -3,6 +3,7 @@ import {fade,limit,motif,seed,tau} from '../gallery/pigment.js';
 import {pieces} from './marionette.js';
 import {framesFor} from './plates.js';
 import {frameBounds} from './pigments.js';
+import {rings} from './cues.js';
 import {scoop} from './movement.js';
 
 const {sin,cos,PI}=Math;
@@ -164,7 +165,7 @@ function chime(p,t,pose){
   const [x,y]=bell?part(.766,.274,ink(.195,-.235,0)):
     radio?part(.287,.593,ink(-.133,0,.092)):
       part(.49,.485,ink(-.357*sin(swing),.357*cos(swing)-.341,0));
-  const times=bell?[.1,.54,1.98]:radio?[1.54,2.21]:[.28,1.64];
+  const times=rings[pose.id];
   const count=p.small?17:31;
   for(const at of times){
     const q=(t-at)/(bell?1.28:1.46);

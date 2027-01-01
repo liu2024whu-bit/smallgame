@@ -50,7 +50,8 @@ export function createSky(canvas,{manual=false}={}){
     const tall=height>width;
     for(const sign of [-1,1]){
       const edge=x+sign*(tall?.37:.218);
-      lanterns.release(Math.min(.925,Math.max(.075,edge)),tall?.59:.67,time-started,moving);
+      const delay=moving&&sign===1?.14:0;
+      lanterns.release(Math.min(.925,Math.max(.075,edge)),tall?.61:.485,time-started+delay,moving,x);
     }
     draw();queue();
   }
@@ -87,7 +88,9 @@ export function createSky(canvas,{manual=false}={}){
     const t=manual?movieTime:chorus<0?-1:time-chorus;
     const bloom=manual?writing:Math.max(0,Math.min(1,(t-.48)/1.04,(5-t)/1.25));
     if(mode===LANTERN_SKY){
-      lanterns.draw(ctx,art[1],width,height,time-started,dot,wind,moving,manual,bloom);
+      const age=time-wishUntil+10;
+      const wish=wishUntil>time?(moving?Math.max(0,Math.min(1,age/.65,(4.6-age)/1.15)):1):0;
+      lanterns.draw(ctx,art[1],width,height,time-started,dot,wind,moving,manual,Math.max(bloom,wish));
     }else if(mode===1){
       loom.clearRect(0,0,fabric.width,fabric.height);
       curtain(loom,silk,time,1);

@@ -3,7 +3,7 @@ import {printedPhotos} from './design.js';
 
 // A letter borrows only the quiet half of the landscape. The uncut plate
 // and its original hit targets move together for a sender's optional puzzle.
-export function sceneLetter($,{save,reply,inspect,listen}){
+export function sceneLetter($,{save,reply,inspect,listen,stop}){
   const root=$('studio'),page=$('scene-note'),search=$('scene-search');
   const prose=$('letter-lines'),pictures=$('letter-photos'),title=$('scene-title');
   const art=$('art'),clue=$('clue'),music=$('read-music');
@@ -24,6 +24,7 @@ export function sceneLetter($,{save,reply,inspect,listen}){
       search.hidden=clue.hidden=true;
     }
     if(!page.hidden){
+      if(music.parentElement===$('scene-sound'))stop();
       page.hidden=true;
       pictures.replaceChildren();
       for(const key of ['title','to','body','from'])$('letter-'+key).textContent='';

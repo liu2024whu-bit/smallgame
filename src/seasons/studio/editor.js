@@ -14,7 +14,7 @@ function option(label,value){
   control.textContent=label;control.value=value;
   return control;
 }
-export function createEditor($,{repaint,redraw,tell,restart}){
+export function createEditor($,{radio,repaint,redraw,tell,restart}){
   const pen=createPen($('spark-pen'),lines=>{
     if(history.apply({sketch:sketch(lines),lights:undefined}))restore();
   });
@@ -36,17 +36,19 @@ export function createEditor($,{repaint,redraw,tell,restart}){
   };
   function audioLabel(){
     $('read-music').hidden=!card.tune;
-    $('read-music').textContent=sounding?'静音':'铃声';
+    $('read-music').textContent=sounding?'停铃':'铃声';
     $('read-music').setAttribute('aria-pressed',String(sounding));
     $('listen').disabled=!card.tune;
   }
   function stop(){
+    if(sounding)radio.quiet(0);
     clearTimeout(ending);chimes.setEnabled(false);sounding=false;
   }
   function listen(complete=false){
     if(!card.tune||muted)return;
     sounding=chimes.setEnabled(true);
     if(sounding){
+      radio.quiet(complete?9750:2300);
       clearTimeout(ending);
       ending=setTimeout(()=>{sounding=false;audioLabel();},complete?9750:2300);
       if(complete)chimes.celebrate(card.tune);

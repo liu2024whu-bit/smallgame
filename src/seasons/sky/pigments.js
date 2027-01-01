@@ -80,8 +80,20 @@ export function paintScene(ctx,art,id,pose,tools){
     const rate=look.pulse===3?0:time;
     const pulse=.5+.5*cos(2*rate),head=1.61*cycle(rate*.188)-.22;
     ctx.save();
-    if(id==='white-dew'&&part===list[0]){
+    const rice=id==='start-autumn',waterReed=id==='white-dew';
+    if(waterReed&&part===list[0]){
       const water=Y+.254*S;
+      // A shallow broken reflection at the bases. The nacre bands
+      // share the same ripple phase as the painted reeds.
+      for(const stalk of list){
+        const base=stalk.x+(stalk.flip?-1:1)*(stalk.root[0]*cos(stalk.angle)-stalk.root[1]*sin(stalk.angle));
+        for(let j=0;j<13;j++){
+          const u=j/13,a=rate*2+j*2.19;
+          const xx=base*(1+1.23*u)+(.001+.017*u)*sin(a+base*174);
+          const yy=.242+.156*u+.003*sin(.68*a);
+          light(inks[j%4?0:3][0],X+S*xx,Y+S*yy,S*(.016+.053*u),glow*(1-u)*.45,.32);
+        }
+      }
       for(let j=0;j<4;j++){
         const f=cycle(.276*rate+.24*j);
         light(inks[3][0],X,water+S*(.003+.035*f),S*(.19+.256*f),glow*(1-f)*.72,.043);
@@ -135,7 +147,7 @@ export function paintScene(ctx,art,id,pose,tools){
         const col=look.palette?0:a>.71?ink:a<.19?1:0;
         // Leave the bottom edge in shade, especially on a stone pier or
         // beneath crockery. Rim light belongs on the top and sides.
-        const shade=id==='qingming'?.44:fadeBelow?1-.93*rise((v-.786)/.174):1;
+        const shade=id==='qingming'?.44:rice||waterReed?1-rise((v-.68)/.233):fadeBelow?1-.93*rise((v-.786)/.174):1;
         const alpha=(k?.49:.86)*glow*(.23+.59*flash+.62*pass+.93*beat)*shade;
         const r=side*(.092+.205*b+.115*flash);
         light(inks[col][0],xx,yy,r,alpha);

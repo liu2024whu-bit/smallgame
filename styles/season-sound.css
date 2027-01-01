@@ -1,0 +1,75 @@
+/* A watercolour radio and its dial. Its volume is local to this browser. */
+#receiver{isolation:isolate;gap:.4em;min-width:44px;min-height:44px;white-space:nowrap;
+  display:inline-flex;align-items:center;justify-content:center;color:inherit}
+#receiver b{font:inherit}
+#receiver i,.dial{position:relative;display:block;flex:none;
+  background:url('../assets/seasons/stage-winter.webp') 98.3% 95.5% / 299% 382% no-repeat;
+  aspect-ratio:420/328;filter:drop-shadow(0 1px 3px #0c101d77)}
+#receiver i{width:1.74em;transform:rotate(-5deg)}
+#receiver i::after,.dial::after{content:"";position:absolute;inset:17% 15% 72% 76%;
+  background:radial-gradient(ellipse,#fff,#ffce69cc 40%,transparent 72%);border-radius:50%;opacity:0}
+#receiver[data-playing=true],#receiver[aria-expanded=true]{color:#ffe5aa}
+#receiver[data-playing=true] i::after,#tuner[data-active=true] .dial::after{opacity:1;box-shadow:0 0 7px 2px #ffb246c9}
+@media(prefers-reduced-motion:no-preference){
+  #receiver[data-playing=true] i::after,#tuner[data-active=true] .dial::after{animation:radio-warm 3.1s ease-in-out infinite}
+  @keyframes radio-warm{50%{opacity:.57;box-shadow:0 0 3px 1px #ffd681bb}}
+  #tuner:not([hidden]){animation:dial-in .24s ease-out}
+  @keyframes dial-in{from{opacity:0;transform:translateY(-6px)}}
+}
+#tuner{box-sizing:border-box;position:fixed;margin:0;inset:auto;z-index:25;width:min(303px,calc(100vw - 24px));
+  max-height:calc(100dvh - max(64px,env(safe-area-inset-top)) - env(safe-area-inset-bottom));overflow:auto;
+  overscroll-behavior:contain;border:1px solid #e8ce964d;border-radius:17px 11px 20px 12px;
+  padding:16px 18px 7px;color:#fff5df;box-shadow:0 16px 45px #05112263,inset 0 0 26px #0b14223b;
+  background:radial-gradient(ellipse at 22% -8%,#82674a50,transparent 65%),linear-gradient(#0e203669,#0a1a30ba),
+    #1d3551 url('../assets/seasons/indigo.webp') center/cover;
+  font:16px/1.55 var(--hand,var(--font-note,serif));text-shadow:0 2px 5px #09182973}
+#tuner button{display:flex;align-items:center;justify-content:center;min-height:43px;padding:0 4px;font:inherit;
+  color:inherit;letter-spacing:.04em;border:0;background:transparent;cursor:pointer;text-shadow:inherit}
+#tuner .tuner-title{display:grid;grid-template-columns:53px 1fr auto;gap:12px;align-items:center}
+#tuner .dial{width:100%;rotate:-5deg}
+#tuner strong{font-size:17px;font-weight:400;display:block}
+#tuner small{font-size:13px;letter-spacing:.08em;color:#d4dfe6}
+#tuner .power{font-size:15px;min-width:48px;color:#ffe0a2}
+.tuner-volume,.foley{display:flex;align-items:center;gap:16px}
+.tuner-volume{padding:3px 4px 2px;color:#ebe6d2;font-size:15px}
+#air-level{margin:0;flex:1;min-width:0;cursor:pointer;height:40px;accent-color:#ffe3a4;touch-action:pan-y}
+.programme{border-block:1px solid #d1dbed36;display:grid;grid-template-columns:1fr 1fr;column-gap:8px}
+#tuner .programme button:first-child{grid-column:1/-1}
+#tuner .programme button{justify-content:start;gap:7px;white-space:nowrap;font-size:15px;letter-spacing:.01em}
+#tuner .programme button::before{content:'';width:14px;aspect-ratio:1;background:url('../assets/seasons/keepsakes.webp') 100% 100% / 400% 400%;opacity:0}
+#tuner .programme [aria-pressed=true]::before{opacity:1}
+#tuner [aria-pressed=true],#tuner button:hover{color:#ffdf9e}
+#tuner :focus-visible{outline:2px solid #ffdf9e;outline-offset:-1px;border-radius:7px}
+#tuner .foley{justify-content:space-between;gap:7px;padding-top:4px}
+#tuner .foley button{font-size:15px;gap:8px}
+#tuner .foley button::after{content:'关';color:#ced8e1;font-size:13px;padding-inline:.56em;border-radius:12px;background:#ffffff16}
+#tuner .foley button[aria-pressed=true]::after{content:'开';background:#ffdf9e;color:#423018}
+@media(max-width:570px){
+  #receiver b{display:none}
+  #receiver i{width:27px}
+  #prelude header nav{gap:clamp(0px,(100vw - 380px)/7,9px)}
+  #studio[data-reading] #prelude header nav{gap:0}
+  #studio[data-reading] #prelude #to-folio span{display:none}
+}
+@media(max-width:390px){
+  #studio:not([data-receiver]) #prelude #to-folio span{display:none}
+  #studio #prelude header nav{gap:0}
+}
+@media(max-width:351px){
+  #studio #prelude header{padding-inline:6px}
+  #studio #prelude header button:not(#scene-write){padding-inline:0}
+  #studio #prelude #scene-write{padding-inline:.43em}
+  #studio #prelude header #to-folio{min-width:36px}
+  #studio[data-reading] #prelude header button{min-width:41px}
+  #tuner{padding-inline:12px}
+  #tuner .tuner-title{gap:8px}
+}
+@media(max-height:462px) and (orientation:landscape){
+  #tuner{width:min(465px,calc(100vw - 28px));padding:8px 15px 4px 16px;column-gap:14px;
+    display:grid;align-items:center;grid-template-columns:1fr 1.07fr;max-height:calc(100dvh - 63px)}
+  #tuner .programme{grid-area:1/2/4/3;display:flex;flex-direction:column;border:0}
+  #tuner .programme button{min-height:40px}
+  #tuner .foley{flex-wrap:wrap;padding:0;gap:1px}
+  #tuner .tuner-title{grid-template-columns:35px 1fr auto;gap:6px}
+  #tuner strong{font-size:15px}
+}

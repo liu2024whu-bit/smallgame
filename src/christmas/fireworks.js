@@ -31,6 +31,17 @@ const finale=[
   [3.77,.913,.383,.913,.46,.78,0],[5.2,.41,.16,.41,.12,.56,2],
 ];
 
+// The first pair shares the sky between the controls and the top of the
+// numerals. Limit both axes, including on short, nearly square phones.
+export function firstShell(w,h,right,radius){
+  if(h>w)return {
+    x:right?.827:.17,y:right?.144:.151,
+    radius:Math.min(radius,w*.154,h*(right?.066:.059)),
+  };
+  return right?{x:.867,y:.245,radius:Math.min(radius,w*.121)}:
+    {x:.098,y:.184,radius:Math.min(radius,w*.089,h*.096)};
+}
+
 // A willow of paired gold and coral, a cool double peony, a ring of
 // little florets. Keep the variations fixed across frames and exports.
 function petals(kind){
@@ -153,7 +164,11 @@ export function createFireworks(swatch){
           // On a card the text sits high and the lights replace the tree.
           // Keep the two opening shells just beyond the handwriting.
           const edge=card&&start<.3;
-          bloom(tall?px:x,edge?(tall?.36:.21):tall?py:y,base*r*(tall?.739:.96),kind,at,edge,.9);
+          const radius=base*r*(tall?.739:.96);
+          if(!card&&start<.3){
+            const spot=firstShell(w,h,x>.5,radius);
+            bloom(spot.x,spot.y,spot.radius,kind,at,false,.96);
+          }else bloom(tall?px:x,edge?(tall?.36:.21):tall?py:y,radius,kind,at,edge,.9);
         }
       }
     }else if(automatic){

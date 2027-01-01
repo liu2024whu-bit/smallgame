@@ -16,14 +16,18 @@ import {defaults,timeRate,inPicture} from '../studio/design.js';
 import {drawPendants,pendantPoses} from '../photos/pendants.js';
 import {responses} from '../gallery/responses.js';
 import {afterlight,pool} from './afterlight.js';
+import {canopy,scatter} from './canopy.js';
+import {exposure} from './exposure.js';
 import {pivot} from './play.js';
+import {starfall} from './starfall.js';
+import {meetingAt,splashAt} from './cues.js';
 import {dewTip} from './garden.js';
 import {contactSpace} from './resonance.js';
 import {arrival,arrive} from './entrance.js';
 import {glide,leafLight,rebound,station,steamAt,helpYourself,scoop,reedTip,twigWind,stemLean} from './movement.js';
 import {sceneOf} from '../scenes.js';
 import {sculpture} from './subjects.js';
-import {frameFor,water,camera,mountFrame,atmosphere} from './view.js';
+import {frameFor,water,camera,mountFrame,atmosphere,tone} from './view.js';
 import {TAU} from './grains.js';
 
 const {sin,cos,min,max,abs}=Math;
@@ -57,7 +61,7 @@ export function renderSky(ctx,w,h,card,t,props={}){
   const clock=reduced?3.6:t*timeRate(card);
   const elapsed=reduced?3.9:t-(props.start||0);
   const showAt=reduced?-1:props.beat??-1;
-  const open=showAt<0?0:rise(showAt/.89)*(1-rise((showAt-2.49)/1.21));
+  const open=showAt<0?0:rise(showAt/meetingAt)*(1-rise((showAt-2.49)/1.21));
   const lit=clampLamp(look.glow)*(soft?.82:1);
   const inks=brushes(look.palette);
   const twist=turn?camera(turn,t)*.94:0;
@@ -76,14 +80,15 @@ export function renderSky(ctx,w,h,card,t,props={}){
   const loaded=props.loaded?rise((t-props.loaded)/.61):1;
   const peel=soft||reduced?0:rise((abs(twist)-.095)/.757);
   const fill=solid?(1-peel)*loaded*rise((elapsed-(soft?.21:1.31))/(soft?.94:1.11))*(1-dissolve(press,t)):0;
+  const focus=soft||look.pulse===3||look.path?0:open*shimmer;
   const track=cycle(clock/7.35);
   ctx.save();
   // Keep the weather in the picture as the camera travels. Uniform scaling
   // keeps petals, snow and independent tap targets round on portrait screens.
-  const weather=atmosphere(card),gain=soft?.52:.88;
+  const weather=atmosphere(card),gain=soft?.52:.88-.19*focus;
   const skyHeight=tall&&!print?min(h*.56,S*1.23):h;
   if(tall&&!print)ctx.translate(0,Y-skyHeight/2);
-  const air=layer(ctx,w,skyHeight,atlas,gain,weather,clock,small);
+  const air=layer(ctx,w,skyHeight,atlas,gain,weather,clock,compact);
   air.air={left:tall||print?.06:.444,right:.964,horizon:.66,scene:sceneOf(id),rain:weather.fall===8};
   scenery(air,clock,true);
   ctx.restore();
@@ -103,7 +108,7 @@ export function renderSky(ctx,w,h,card,t,props={}){
   for(let i=0;i<dust;i++){
     const n=seed(i+81),u=cycle(seed(i+163)+clock*(.011+.023*n)),a=2.3*i+clock*.8;
     const x=w*(seed(i+206)+.012*sin(a)),y=h*(1-u);
-    const opacity=fade(u)*(.18+.69*cos(a)**6)*(print?1:tall?y<h*.44?.43:1:x<w*.45?.43:1);
+    const opacity=fade(u)*(.18+.69*cos(a)**6)*(1-.54*focus)*(print?1:tall?y<h*.44?.43:1:x<w*.45?.43:1);
     light(inks[i%7===0?3:1][0],x,y,(2+6*n*n)*factor,opacity);
     if(i%14===0)star(x,y,17*factor,opacity);
   }
@@ -118,9 +123,11 @@ export function renderSky(ctx,w,h,card,t,props={}){
   }
   const height=id==='youth'?rebound(showAt):0;
   const below=pool(id);
-  const glow=lit*shimmer;
-  const cues={S,X,Y,yaw,tilt,id,open,clock,t,showAt,poem:!tall&&!print&&!arrange,small:compact,look,fill:fill*shimmer,grows,wind:look.wind===1?-1:1,
+  const sound=soft||reduced||look.pulse===3||!props.live?0:props.pulse||0;
+  const glow=lit*shimmer*(1+.23*sound);
+  const cues={sound,S,X,Y,yaw,tilt,id,open,clock,t,showAt,poem:!tall&&!print&&!arrange,small:compact,look,fill:fill*shimmer,grows,wind:look.wind===1?-1:1,
     art:props.art?.props,light,star,inks,place};
+  if(focus)exposure(ctx,cues,tone(id)[0],focus*lit*grows);
   if(!look.view){
     glints(cues,w,h);
     if(!soft&&!reduced&&id!=='may20'&&id!=='national')sendLight(cues,elapsed,w,h);
@@ -168,7 +175,7 @@ export function renderSky(ctx,w,h,card,t,props={}){
   const spoon=id==='winter-solstice'?scoop(showAt):null;
   const dew=id==='qingming'||id==='white-dew';
   const sway=y=>(.052*sin(clock*1.39+2*y)+open*.052)*(.335-y);
-  const falling=dew?Math.min(1,Math.max(0,(showAt-.23)/.72)):0;
+  const falling=dew?Math.min(1,Math.max(0,(showAt-.23)/(splashAt-.23))):0;
   let dropX=0,dropY=0;
   let twig,dropCenter;
   if(id==='qingming'&&fill){
@@ -234,11 +241,12 @@ export function renderSky(ctx,w,h,card,t,props={}){
     if(fill>0)paintScene(ctx,props.art.paint,id,{S,X,Y,time:clock,age:showAt,open,yaw,tilt,look,small:compact,
       opacity:fill*shimmer,lit,ambientOnly:soft},{star,light,inks});
   }
-  const trail=!look.flow&&!soft&&wisps(id,{S,X,Y,time:clock,wind,open,lit:lit*grows,small:compact,yaw,tilt},
+  const trail=!look.flow&&!soft&&wisps(id,{S,X,Y,time:clock,wind,open,lit:lit*grows*(1-.43*focus),small:compact,yaw,tilt},
     {light,star,inks});
   if(trail)trail(false);
   const foreground=inFront(id);
   if(id==='arbor')keepsakes(ctx,cues,true);
+  if(flock&&!soft&&!look.path)starfall(cues,glow*grows);
   if(!foreground)paint();
   const glowPhase=clock*1.7;
   const softness=flowers||id==='goodnight'?.75:id==='mid-autumn'?.81:id==='qixi'?.88:1;
@@ -486,22 +494,17 @@ export function renderSky(ctx,w,h,card,t,props={}){
         const dy=-.366+sin(clock+k*(1-f)-l*.3)*.011-.018*f+.051*l*seed(i+90);
         light(inks[k<0?0:3][0],X+S*dx,Y+S*dy,S*(.005+.008*seed(i)),open*(1-l)*.67);
       }
-      star(x,y,(65+11*cos(clock*2+k))*factor,grows,k<0?0:3);
+      star(x,y,(65+11*cos(clock*2+k)+21*sound)*factor,grows,k<0?0:3);
     }
     // Light falls only once the two stars touch, and lands under the bridge.
     const meet=rise((showAt-.65)/.32)*(1-rise((showAt-1.23)/1.23));
     if(meet>0)star(X+.011*S*sin(clock),Y+(-.384+.011*sin(clock))*S,S*.151,meet);
-    if(showAt>.81)for(let i=0;i<(compact?32:58);i++){
-      const u=(showAt-.81-.57*seed(i))/(1.66+.5*seed(i+60));
-      if(u<=0||u>=1)continue;
-      const dx=.011*sin(clock-u*2)+(seed(i+39)-.5)*.38*sin(u*2.5);
-      const dy=-.384+.629*u*u;
-      light(inks[i%3?0:3][0],X+dx*S,Y+dy*S,S*(.007+.017*seed(i+125)),fade(u)*.79);
-    }
     star(X,Y-S*.138,S*.092,open*.66);
   }
   ctx.restore();
-  if(!soft&&open&&!look.path){
+  if(!soft&&open&&!look.path&&canopy[id]){
+    scatter(ctx,view,atlas,look,showAt,compact,{id,clock,yaw,tilt,open,shimmer,project,painted:fill});
+  }else if(!soft&&open&&!look.path){
     const landing=dew?project(dewTip[0]+sway(dewTip[1]),id==='qingming'?.173:.196,dewTip[2],yaw,tilt):null;
     if(landing)landing[0]+=dropX;
     afterlight(ctx,view,atlas,look,id,showAt,compact,landing,fill,{clock,yaw,tilt,open,shimmer,project});

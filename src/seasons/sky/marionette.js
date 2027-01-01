@@ -176,6 +176,7 @@ export function pieces(id,time,age,open){
     case 'equinox':
       place(3,-.106,.077,.004,.347,-.6+wind);
       place(4,.137,.141,.071,.269,.207+wind);
+      for(const k of [-1,1])place(1,.033+k*.075,.267,.018,.103,k*1.14+.54*wind,{height:.176});
       break;
     case 'valentine':case 'mothers-day':case 'teachers-day':case 'womens-day':{
       const rose=id==='valentine',mum=id==='mothers-day',daisy=id==='teachers-day';

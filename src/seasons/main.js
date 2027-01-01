@@ -1,4 +1,6 @@
 /*! 第20圈以前 · 四季来信 | SR20 · Small Room Contributors | See LICENSE */
+import {createRadio} from './radio.js';
+import {wireRadio} from './tuner.js';
 import {hasStage} from './sky/view.js';
 import {midnight,replySky} from './gallery/score.js';
 import {festivals} from '../christmas/stationery.js';
@@ -26,7 +28,9 @@ import {letterPart} from '../christmas/routes.js';
 const $=id=>document.getElementById(id);
 const stock=new Map(),drafts=new Map();
 const book=$('book'),studio=$('studio'),panel=$('editor'),sheet=$('print-sheet');
-const theatre=createTheatre($);
+const radio=createRadio({report:tell});
+const closeTuner=wireRadio($('receiver'),radio);
+const theatre=createTheatre($,radio);
 const film=createFilm($);
 const choose=createFolio(enterTopic,theatre);
 const print=$('canvas'),image=$('illustration');
@@ -34,7 +38,7 @@ const rack=paperRack($),proof=createProof($);
 const opening=bindOpening(image,$('clue'),unseal,theatre.touch);
 const attach=photoEditor($,refresh,tell);
 const share=createShare($,()=>exportImage(false,'sky'));
-const desk=createEditor($,{redraw:refresh,repaint,tell,restart});
+const desk=createEditor($,{radio,redraw:refresh,repaint,tell,restart});
 createNight($,{
   view:()=>({card,painting:painted,edge:desk.format().edge}),
   save:download,
@@ -46,9 +50,9 @@ const reel=createReel($('show-reel'),()=>({
   motion:!theatre.paused&&card.motion!=='still',save:download,edge:desk.format().edge,
   film:mode==='write'?reelMovie:null,add:mode==='write'?()=>prelude.photos():null
 }));
-const prelude=createPrelude($,desk,theatre,{
+const prelude=createPrelude($,desk,theatre,{radio,
   back:returnToBook,save:()=>exportImage(true),
-  letter:{save,reply:()=>visit('reply',current),inspect:attach.inspect,listen:()=>desk.listen(true)}
+  letter:{save,reply:()=>visit('reply',current),inspect:attach.inspect,listen:()=>desk.listen(true),stop:desk.stop}
 });
 const gallery=createGallery($,theatre,attach,{
   view:()=>({card,photos,open,painting:painted,editing:mode==='write'}),
@@ -170,6 +174,7 @@ async function show(data,kind,{fromEditor=false,scenic=false}={}){
   mode=kind;preview=fromEditor;
   if(mode==='write')editingDraft=data;
   card=data.card;photos=data.photos;current=occasion(card.id);
+  radio.visit(scenic?card.id:null);
   const edit=mode==='write';
   const hiddenLetter=scenic&&!edit&&data.card.play&&!!gesture(current);
   open=edit||scenic&&!hiddenLetter;
@@ -215,7 +220,13 @@ async function show(data,kind,{fromEditor=false,scenic=false}={}){
 function enterTopic(item){
   history.replaceState(null,'','#book/'+item.id);
   if(item.chapter)location.assign(item.chapter[1]);
-  else{theatre.enter(item.id);visit('write',item);}
+  else{
+    const opening=prelude.fromCover($('name'));
+    theatre.enter(item.id);
+    visit('write',item);
+    opening?.();
+    radio.activate();
+  }
 }
 function visit(kind,item){
   history.pushState({fromFolio:true},'','#'+kind+'/'+item.id);
@@ -383,6 +394,7 @@ addEventListener('pageshow',checkExpiry);
 document.addEventListener('visibilitychange',checkExpiry);
 function route(){
   $('loading').hidden=true;
+  closeTuner();radio.visit(null);
   proof.clear();
   returnPoint=null;rack.sync(false);
   reel.close();gallery.leave();prelude.leave();desk.stop();ticket++;theatre.stop();opening.stop();cancelAnimationFrame(frame);frame=0;

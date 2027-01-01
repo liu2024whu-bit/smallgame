@@ -1,5 +1,6 @@
 import {resonance,birthdaySmoke,contactSpace} from './resonance.js';
 import {rise} from '../../christmas/growth.js';
+import {rowing} from './cues.js';
 import {glide,bounces} from './movement.js';
 import {fade,motif,seed,tau} from '../gallery/pigment.js';
 const {sin,cos,PI}=Math;
@@ -47,8 +48,8 @@ function stars(p,t){
   }
 }
 function splash(p,t){
-  for(let stroke=0;stroke<3;stroke++){
-    const u=(t-stroke*.824-.22)/1.44;
+  for(let stroke=0;stroke<rowing.count;stroke++){
+    const u=(t-stroke*rowing.period-rowing.first)/1.44;
     if(u<0||u>1)continue;
     for(let k=0;k<10;k++){
       const x=.186+k*.059,y=.769-.037*cos(.758*k);

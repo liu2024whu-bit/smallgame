@@ -71,6 +71,20 @@ export function flight(seed,t,wind){
   };
 }
 
+// A wish starts inside the paper. Its two lights catch the air one after
+// the other, open out beside the inscription, then join the ordinary wind.
+export function wishFlight(seed,t,wind,tall){
+  const p=flight(seed,t,wind);
+  const age=t*seed.duration;
+  const open=rise(age/.9);
+  const side=seed.x<seed.origin?-1:1;
+  p.x=seed.origin+(p.x-seed.origin)*open+side*.037*Math.sin(open*Math.PI);
+  p.y+=(tall?.147:.122)*(1-rise(age/1.22));
+  p.size*=.37+.63*rise(age/.71);
+  p.tilt+=side*.18*Math.sin(Math.PI*open);
+  return p;
+}
+
 // Let the paper recede softly near the greeting and behind the light
 // painting. Both the printed and the animated card use these coordinates.
 export function visibility({x,y},tall,card,writing){
@@ -103,10 +117,10 @@ function flotilla(tall){
 const rows=[flotilla(false),flotilla(true)];
 export function createLanterns(glow){
   let extra=[],serial=0;
-  function release(x,y,time,moving){
-    if(!moving)extra=[];
+  function release(x,y,time,moving,origin){
+    if(!moving&&origin===undefined)extra=[];
     if(extra.length>=5)extra.shift();
-    extra.push({x,y,hand:true,phase:serial*1.62,near:true,size:.099,travel:Math.max(.25,y+.05),start:time,
+    extra.push({x,y,hand:true,origin,phase:serial*1.62,near:true,size:.099,travel:Math.max(.25,y+.05),start:time,
       duration:6+y*4,index:serial++%3});
   }
   function draw(ctx,image,width,height,time,dot,wind,moving,card,writing,showAll=true){
@@ -115,13 +129,16 @@ export function createLanterns(glow){
     const unit=Math.min(width,height)*(tall?1.23:1);
     const frame=image.naturalWidth/3;
     function lantern(seed,t,placed=false){
-      const p=flight(seed,t,wind);
+      const wish=seed.origin!==undefined;
+      if(t<0&&!placed)return;
+      const p=wish&&!placed?wishFlight(seed,t,wind,tall):flight(seed,t,wind);
       // Keep the left bank above the ridge, even on a wide landscape screen.
       if(!tall&&!seed.hand&&seed.x<.25)p.y*=Math.max(.35,Math.min(1,(.94-width/height*.194)/.608));
       const x=width*p.x,y=height*p.y,d=unit*p.size;
       const quiet=seed.hand?1:visibility(p,tall,card,writing);
       const light=seed.hand?rise((1-t)/.26)*(.98-.25*t):p.opacity;
-      const a=(placed?1:light)*(seed.near?1:.86)*quiet;
+      const reveal=wish?rise(t*seed.duration/.38):1;
+      const a=(placed?1:light*reveal)*(seed.near?1:.86)*quiet;
       if(a<.002||y< -d||x< -d||x>width+d)return;
       const gleam=.84+.13*Math.cos(seed.phase+time*3.6)+.03*Math.sin(time*9);
       dot(glow[0],x,y,d*2.8,a*gleam*.31);

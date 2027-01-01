@@ -68,7 +68,7 @@ function render(surface,card,time,beat,events,outer,photos,sealed,image,small){
 }
 // Only one animation clock is alive. Reflow, preview, navigation and visibility
 // changes don't allocate an extra loop, and motion preferences also apply on arrival.
-export function createTheatre($){
+export function createTheatre($,radio){
   const reduce=matchMedia('(prefers-reduced-motion:reduce)');
   const spread=$('book-light'),inside=$('ink-light'),outside=$('air');
   let card,book=false,frame=0,visible=true,time=0,now=0,opened=-1,paused=false,lastTrail=0;
@@ -79,8 +79,8 @@ export function createTheatre($){
   replay.setAttribute('aria-label',replay.title);
   const sky=$('landscape');
   const pause=$('pause');
-  const stage=createStage($,()=>invalidate(true));
-  let passage;
+  const stage=createStage($,()=>invalidate(true),radio);
+  let passage,reverse;
   const cover=createCover($('book'),$('book-paper'),invalidate);
   const touchScreen=matchMedia('(pointer:coarse), (max-width:850px)');
   const art=$('art'),plate=$('illustration'),sheet=$('print-sheet');
@@ -128,6 +128,7 @@ export function createTheatre($){
     if(events.length)events=events.filter(e=>time<e.time+e.life);
     const copy=paused&&reduce.matches?{...card,motion:'still'}:card;
     if(lights){
+      if(moving)radio.advance(beat);
       stage.draw(card,time,beat,photos,atlas,small,!moving,paused&&reduce.matches);
     }else if(seen&&book&&hasStage(card.id)){
       cover.draw(overlay,card,time,atlas,small,!moving);
@@ -175,14 +176,16 @@ export function createTheatre($){
     writing=editing;
     card=next;book=inBook;
     if(!same){
-      const carry=onStage&&passage?.id===next.id?passage:null;
+      const carry=onStage&&passage?.id===next.id&&!next.design?.view?passage:null;
       passage=null;
+      const back=book&&reverse?.id===next.id&&!reduce.matches?reverse:null;
+      reverse=null;
       if(carry)stage.continueFrom(carry);
-      time=carry?.time??0;opened=-1;paused=reduce.matches;lastTrail=-1;now=0;
+      time=carry?.time??back?.at??0;opened=-1;paused=reduce.matches;lastTrail=-1;now=0;
       observer.disconnect();sizing.disconnect();
       overlay=book?spread:inside;
       outside.hidden=sky.hidden=book;
-      if(book){cover.open(card);document.body.removeAttribute('data-view');}
+      if(book){cover.open(card,back);document.body.removeAttribute('data-view');}
       else sizing.observe(outside);
       seen=true;
       observer.observe(overlay);sizing.observe(overlay);
@@ -206,6 +209,7 @@ export function createTheatre($){
   }
   function stop(){
     observer.disconnect();sizing.disconnect();cancelAnimationFrame(frame);frame=0;
+    reverse=onStage&&card?stage.leave():null;
     if(book)cover.clear();
     render(overlay,null);card=null;photos=[];
     resetView();
@@ -268,7 +272,7 @@ export function createTheatre($){
     ripples=ripples.filter(e=>Math.hypot((e.x-x)*r.width,(e.y-y)*r.height)>52).slice(-2);
     ripples.push({time,life:3.7,x,y});
   });
-  pause.onclick=()=>{paused=!paused;controls();resume();};
+  pause.onclick=()=>{paused=!paused;if(paused)radio.silence();controls();resume();};
   replay.onclick=()=>{time=0;events=[];ripples=[];lastTrail=-1;tip=null;bloom();};
   reduce.addEventListener('change',()=>{
     paused=reduce.matches;
